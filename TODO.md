@@ -75,6 +75,12 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   Filed 2026-11-20 from musterd 0.30.3 / Claude Code 2.1.329, focus view, session working.
   Labels: enhancement, process.
 
+- [ ] **Monitor view** — filed by the developer 2026-12-01. A third view beside Focus and Tiles in
+  the masthead's view switcher: a dashboard for monitoring every session at once, wanted for
+  watching the sessions an agent starts (§ Post v1 "Let an agent drive Muster"; #125 is the first
+  proof of concept of Claude interacting with Muster). What it shows is not settled. Wants a
+  `/spec` pass.
+
 ## Enhancements
 
 - [ ] **Search the directory picker in the launch dialog** — filed by the developer 2026-10-22.
