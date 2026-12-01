@@ -140,7 +140,7 @@ func exactTarget(t string) string {
 // destroyed" — two different events, so setting one does not disturb the other.
 var serverOptions = [][]string{
 	{"set-option", "-g", "default-terminal", "tmux-256color"},
-	{"set-option", "-as", "terminal-features", ",xterm-256color:RGB"},
+	{"set-option", "-as", "terminal-features", ",xterm-256color:RGB:hyperlinks"},
 	{"set-option", "-g", "escape-time", "0"},
 	{"set-option", "-g", "status", "off"},
 	{"set-option", "-g", "window-size", "manual"},
@@ -297,6 +297,17 @@ func ParseTerminalName(name string) (id int64, n int, ok bool) {
 func IsShellSessionName(name string) (id int64, ok bool) {
 	id, _, ok = ParseTerminalName(name)
 	return id, ok
+}
+
+const GlobalShellSessionName = sessionPrefix + "global" + shellSessionSuffix
+
+func IsGlobalShellSessionName(name string) bool {
+	return name == GlobalShellSessionName
+}
+
+func IsMusterShellName(name string) bool {
+	_, ok := IsShellSessionName(name)
+	return ok || IsGlobalShellSessionName(name)
 }
 
 // ParseSessionName reports whether name is a bare Claude-pane session name
@@ -507,6 +518,35 @@ func (c *Client) ScrollCopyMode(ctx context.Context, target string, lines int) (
 func (c *Client) CancelCopyMode(ctx context.Context, target string) error {
 	if _, err := c.run(ctx, "send-keys", "-X", "-t", exactTarget(target), "cancel"); err != nil {
 		return fmt.Errorf("tmux send-keys cancel %q: %w", target, err)
+	}
+	return nil
+}
+
+// clearRedrawWait is how long ClearPane lets the shell act on Ctrl-L before it clears
+// history: tmux's scroll-on-clear pushes the old screen into history when the shell's
+// redraw arrives, so clearing earlier can leave that screen scrollable.
+const clearRedrawWait = 150 * time.Millisecond
+
+func (c *Client) ClearPane(ctx context.Context, target string) error {
+	inMode, _, err := c.paneCopyModeState(ctx, target)
+	if err != nil {
+		return fmt.Errorf("tmux clear pane %q: %w", target, err)
+	}
+	if inMode {
+		if err := c.CancelCopyMode(ctx, target); err != nil {
+			return err
+		}
+	}
+	if _, err := c.run(ctx, "send-keys", "-t", exactTarget(target), "C-l"); err != nil {
+		return fmt.Errorf("tmux send-keys C-l %q: %w", target, err)
+	}
+	select {
+	case <-time.After(clearRedrawWait):
+	case <-ctx.Done():
+		return fmt.Errorf("tmux clear pane %q: %w", target, ctx.Err())
+	}
+	if _, err := c.run(ctx, "clear-history", "-t", exactTarget(target)); err != nil {
+		return fmt.Errorf("tmux clear-history %q: %w", target, err)
 	}
 	return nil
 }

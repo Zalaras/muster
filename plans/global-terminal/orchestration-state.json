@@ -1,0 +1,193 @@
+{
+  "plan_name": "global-terminal",
+  "status": "completed",
+  "current_step": "completed",
+  "retry_counts": {
+    "e2e-specs": 0,
+    "daemon-impl": 0,
+    "web-impl": 0,
+    "daemon-tests": 0,
+    "web-tests": 0,
+    "render-tests": 1,
+    "e2e-validate": 1,
+    "review": 1,
+    "doc-reconcile": 0
+  },
+  "completed_steps": [
+    "e2e-specs",
+    "daemon-impl",
+    "web-impl",
+    "daemon-tests",
+    "web-tests",
+    "render-tests",
+    "e2e-validate",
+    "review"
+  ],
+  "step_started_at": {
+    "e2e-specs": "2026-12-01T14:34:21Z",
+    "daemon-impl": "2026-12-01T13:22:19Z",
+    "web-impl": "2026-12-01T13:22:19Z",
+    "daemon-tests": "2026-12-01T13:34:12Z",
+    "web-tests": "2026-12-01T10:28:22Z",
+    "render-tests": "2026-12-01T11:33:10Z",
+    "e2e-validate": "2026-12-01T11:44:13Z",
+    "review": "2026-12-01T15:13:10Z",
+    "doc-reconcile": "2026-12-01T17:51:29Z"
+  },
+  "step_finished_at": {
+    "e2e-specs": "2026-12-01T15:10:26Z",
+    "daemon-impl": "2026-12-01T13:31:37Z",
+    "daemon-tests": "2026-12-01T13:47:02Z",
+    "web-impl": "2026-12-01T13:23:29Z",
+    "web-tests": "2026-12-01T11:36:56Z",
+    "render-tests": "2026-12-01T11:36:56Z",
+    "e2e-validate": "2026-12-01T12:02:39Z",
+    "review": "2026-12-01T17:50:43Z",
+    "doc-reconcile": "2026-12-01T17:54:04Z"
+  },
+  "step_attempts": {
+    "e2e-specs": [
+      {
+        "start": "2026-12-01T09:28:51Z",
+        "finish": "2026-12-01T09:45:25Z",
+        "usage_start": 32.0,
+        "usage_finish": 33.0
+      },
+      {
+        "start": "2026-12-01T14:34:21Z",
+        "finish": "2026-12-01T15:10:26Z",
+        "usage_start": 1.0,
+        "usage_finish": 1.0
+      }
+    ],
+    "daemon-impl": [
+      {
+        "start": "2026-12-01T09:45:25Z",
+        "finish": "2026-12-01T09:54:56Z",
+        "usage_start": 33.0,
+        "usage_finish": 34.0
+      },
+      {
+        "start": "2026-12-01T13:22:19Z",
+        "finish": "2026-12-01T13:31:37Z",
+        "usage_start": 41.0,
+        "usage_finish": 42.0
+      }
+    ],
+    "web-impl": [
+      {
+        "start": "2026-12-01T09:45:25Z",
+        "finish": "2026-12-01T10:22:23Z",
+        "usage_start": 33.0,
+        "usage_finish": 34.0
+      },
+      {
+        "start": "2026-12-01T10:36:46Z",
+        "finish": "2026-12-01T10:56:50Z",
+        "usage_start": 35.0,
+        "usage_finish": 35.0
+      },
+      {
+        "start": "2026-12-01T13:22:19Z",
+        "finish": "2026-12-01T13:23:29Z",
+        "usage_start": 41.0,
+        "usage_finish": 41.0
+      }
+    ],
+    "daemon-tests": [
+      {
+        "start": "2026-12-01T09:54:56Z",
+        "finish": "2026-12-01T10:09:42Z",
+        "usage_start": 33.0,
+        "usage_finish": 34.0
+      },
+      {
+        "start": "2026-12-01T13:34:12Z",
+        "finish": "2026-12-01T13:47:02Z",
+        "usage_start": 42.0,
+        "usage_finish": 43.0
+      }
+    ],
+    "web-tests": [
+      {
+        "start": "2026-12-01T10:28:22Z",
+        "finish": "2026-12-01T10:31:11Z",
+        "usage_start": 34.0,
+        "usage_finish": 35.0
+      }
+    ],
+    "render-tests": [
+      {
+        "start": "2026-12-01T10:28:22Z",
+        "finish": "2026-12-01T10:36:46Z",
+        "usage_start": 34.0,
+        "usage_finish": 35.0
+      },
+      {
+        "start": "2026-12-01T11:33:10Z",
+        "finish": "2026-12-01T11:36:56Z",
+        "usage_start": 35.0,
+        "usage_finish": 35.0
+      }
+    ],
+    "e2e-validate": [
+      {
+        "start": "2026-12-01T11:36:56Z",
+        "finish": "2026-12-01T11:44:12Z",
+        "usage_start": 35.0,
+        "usage_finish": 36.0
+      },
+      {
+        "start": "2026-12-01T11:44:13Z",
+        "finish": "2026-12-01T12:02:39Z",
+        "usage_start": 36.0,
+        "usage_finish": 37.0
+      }
+    ],
+    "review": [
+      {
+        "start": "2026-12-01T12:02:39Z",
+        "finish": "2026-12-01T13:15:06Z",
+        "usage_start": 37.0,
+        "usage_finish": 41.0
+      },
+      {
+        "start": "2026-12-01T15:13:10Z",
+        "finish": "2026-12-01T17:48:50Z",
+        "usage_start": 1.0,
+        "usage_finish": 4.0
+      }
+    ],
+    "doc-reconcile": [
+      {
+        "start": "2026-12-01T17:51:29Z",
+        "finish": "2026-12-01T17:54:04Z",
+        "usage_start": 4.0,
+        "usage_finish": 4.0
+      }
+    ]
+  },
+  "started_at": "2026-12-01T09:28:40Z",
+  "updated_at": "2026-12-01T18:45:45Z",
+  "review_parts": {
+    "1": [
+      "code",
+      "browser",
+      "maintainability"
+    ],
+    "2": [
+      "code",
+      "browser"
+    ]
+  },
+  "review_verdicts": {
+    "1": "needs-changes",
+    "2": "approved"
+  },
+  "review_commits": {
+    "1": "c3d3127350c439538d6f4ef03b879d215e56a206",
+    "2": "a2a18855007c999cfaeb746a09cb4e19666be998"
+  },
+  "review_cycle": 2,
+  "closes_issues": []
+}

@@ -75,5 +75,25 @@ class Prototype(unittest.TestCase):
             self.assertTrue(orch.prototype_branch("x", cwd=d))
             self.assertFalse(orch.prototype_branch("y", cwd=d))
 
+class StepLog(unittest.TestCase):
+    def test_finish_refused_until_the_log_is_committed_this_attempt(self):
+        import subprocess, time
+        with tempfile.TemporaryDirectory() as d:
+            git = ["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "core.hooksPath=/dev/null"]
+            subprocess.run(["git", "init", "-q", d], check=True)
+            plan = pathlib.Path(d) / "plans" / "x"; plan.mkdir(parents=True)
+            log = plan / "daemon-implementation.md"; log.write_text("first pass\n")
+            subprocess.run(git + ["add", str(log)], check=True)
+            subprocess.run(git + ["commit", "-q", "-m", "feat(x): first pass"], check=True)
+            time.sleep(1.1)                                                       # commit times have one-second resolution
+            s = {"step_attempts": {"daemon-impl": [{"start": "2000-01-01T00:00:00Z", "finish": "2000-01-01T00:01:00Z"},
+                                                  {"start": orch.now(), "finish": None}]}}
+            self.assertIn("no commit since", orch.log_unrecorded(plan, "daemon-impl", s, cwd=d))   # the fix attempt never logged
+            log.write_text("first pass\n## Fix Attempt 1\n")
+            self.assertIn("uncommitted", orch.log_unrecorded(plan, "daemon-impl", s, cwd=d))
+            subprocess.run(git + ["commit", "-q", "-am", "fix(x): logged"], check=True)
+            self.assertIsNone(orch.log_unrecorded(plan, "daemon-impl", s, cwd=d))
+            self.assertIsNone(orch.log_unrecorded(plan, "review", s, cwd=d))     # steps without an agent log are not checked
+
 if __name__ == "__main__":
     unittest.main()

@@ -25,7 +25,7 @@ import { showDeadSurfaceNotice, type DeadSurfaceRefs } from "../render/dead";
 import { focusIsOnSwitchOrPage, type SurfaceTerminalsView } from "../render/surfaceseg";
 import { visibleIds } from "../sessions/live";
 import { installTerminalDrop } from "../terminal/dropwire";
-import { TerminalSurface } from "../terminal/pane";
+import { TerminalSurface, type PaneOptions, type PaneTarget } from "../terminal/pane";
 import {
   clearOnSelect,
   EMPTY_SHELL_ACTIVITY,
@@ -74,6 +74,12 @@ import {
   type TerminalsRevState,
 } from "../terminal/terminalsrev";
 
+function sessionTarget(session: Session, kind: SurfaceKind, n: number | null): PaneTarget {
+  return kind === "shell" && n !== null
+    ? { kind: "shell", session, n }
+    : { kind: "claude", session };
+}
+
 export interface SurfacesDeps {
   tilesLive(): readonly number[];
 }
@@ -81,6 +87,7 @@ export interface SurfacesDeps {
 export interface SurfacesHandle {
   state(): SurfaceSwitchState;
   get(id: number, kind: SurfaceKind): TerminalSurface | undefined;
+  globalSurface(options: PaneOptions): TerminalSurface;
   /** The one dispatcher every `claude`/`shell`/`docs` segment (mainhead + every tile) routes
    * through. `findDeadRefs` is consulted only on a shell-creation failure with no live
    * surface to route the notice through. */
@@ -98,6 +105,7 @@ export interface SurfacesHandle {
 
 export function initSurfaces(app: App, deps: SurfacesDeps): SurfacesHandle {
   const surfaces = new Map<string, TerminalSurface>();
+  let global: TerminalSurface | null = null;
   let surfaceSwitchState: SurfaceSwitchState = new Map();
   let terminalsState: TerminalsState = EMPTY_TERMINALS;
   let activityState: ShellActivityState = EMPTY_SHELL_ACTIVITY;
@@ -290,7 +298,7 @@ export function initSurfaces(app: App, deps: SurfacesDeps): SurfacesHandle {
       if (surfaces.has(key)) continue;
       const session = sessions.find((s) => s.id === entry.id);
       if (!session) continue;
-      const surface = new TerminalSurface(session, entry.kind, entry.n);
+      const surface = new TerminalSurface(sessionTarget(session, entry.kind, entry.n));
       installTerminalDrop(surface.root, entry.id, surface);
       surfaces.set(key, surface);
     }
@@ -312,6 +320,7 @@ export function initSurfaces(app: App, deps: SurfacesDeps): SurfacesHandle {
   // in place.
   app.on("themeChanged", () => {
     for (const surface of surfaces.values()) surface.applyTheme();
+    global?.applyTheme();
   });
 
   app.on("surfaceSwitched", (id, kind) => {
@@ -407,6 +416,10 @@ export function initSurfaces(app: App, deps: SurfacesDeps): SurfacesHandle {
       return surfaceSwitchState;
     },
     get: surfaceFor,
+    globalSurface(options) {
+      global ??= new TerminalSurface({ kind: "global" }, options);
+      return global;
+    },
     select,
     focusSelected(id) {
       const kind = getSurfaceState(surfaceSwitchState, id).selected;

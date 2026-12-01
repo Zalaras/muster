@@ -774,6 +774,44 @@ func TestHandleRestartImpact_EmptyWhenNoShellsAreOpen(t *testing.T) {
 	var body restartImpactResponse
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
 	assert.Empty(t, body.Shells)
+	assert.False(t, body.GlobalShell)
+}
+
+// TestHandleRestartImpact_GlobalShellIsReportedApartFromShells crosses the global shell's
+// presence with the session terminals present: globalShell is true iff the global session
+// exists, and it never appears in `shells` whatever else is running.
+func TestHandleRestartImpact_GlobalShellIsReportedApartFromShells(t *testing.T) {
+	tests := []struct {
+		name       string
+		global     bool
+		terminals  int
+		wantShells int
+	}{
+		{"global only", true, 0, 0},
+		{"global with terminals", true, 2, 2},
+		{"terminals only", false, 2, 2},
+		{"nothing", false, 0, 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			srv := newRestartImpactTestServer(t)
+			if tt.global {
+				createRealShellSession(t, srv.tmuxSocket, tmux.GlobalShellSessionName)
+			}
+			for i := range tt.terminals {
+				createRealShellSession(t, srv.tmuxSocket, tmux.ShellSessionName(int64(100+i)))
+			}
+
+			rec := getRestartImpact(t, srv)
+
+			require.Equal(t, http.StatusOK, rec.Code)
+			var body restartImpactResponse
+			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+			assert.Equal(t, tt.global, body.GlobalShell)
+			assert.Len(t, body.Shells, tt.wantShells)
+			assert.Contains(t, rec.Body.String(), `"globalShell"`)
+		})
+	}
 }
 
 // TestHandleRestartImpact_ListsEachShellWithItsSessionTitle covers the happy path: an

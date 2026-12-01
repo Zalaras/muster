@@ -499,7 +499,7 @@ describe("renderClaudeVersion — rebuilds #claude-version via replaceChildren (
 
 describe("renderViewSwitcher — Testable UI Elements: aria-pressed reflects selection", () => {
   function elements(): ViewSwitcherElements {
-    return { focusButton: fakeButton(), tilesButton: fakeButton() };
+    return { focusButton: fakeButton(), tilesButton: fakeButton(), terminalButton: fakeButton() };
   }
 
   it("marks Focus pressed and Tiles not pressed when view is 'focus'", () => {
@@ -514,6 +514,15 @@ describe("renderViewSwitcher — Testable UI Elements: aria-pressed reflects sel
     renderViewSwitcher(els, "tiles");
     expect(els.focusButton.getAttribute("aria-pressed")).toBe("false");
     expect(els.tilesButton.getAttribute("aria-pressed")).toBe("true");
+    expect(els.terminalButton.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("marks only Terminal pressed when Terminal is shown", () => {
+    const els = elements();
+    renderViewSwitcher(els, "terminal");
+    expect(els.focusButton.getAttribute("aria-pressed")).toBe("false");
+    expect(els.tilesButton.getAttribute("aria-pressed")).toBe("false");
+    expect(els.terminalButton.getAttribute("aria-pressed")).toBe("true");
   });
 });
 
@@ -529,6 +538,12 @@ describe("renderDensityControl — renders only in Tiles; aria-pressed reflects 
   it("hides the container in Focus regardless of density", () => {
     const els = elements();
     renderDensityControl(els, "focus", "2x2");
+    expect(els.container.hidden).toBe(true);
+  });
+
+  it("hides the container in Terminal", () => {
+    const els = elements();
+    renderDensityControl(els, "terminal", "3x2");
     expect(els.container.hidden).toBe(true);
   });
 

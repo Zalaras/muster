@@ -46,8 +46,8 @@ C4Component
 
     Container_Boundary(dashboard, "Dashboard") {
         Boundary(ctl, "Entries and controllers") {
-            Component(main, "main.ts", "entry", "Dashboard composition root: inits 24 controllers, owns render order")
-            Component(features, "features/", "62 modules", "23 stateful per-feature controllers (the update feature has two: its Settings panel and its restart banner/reload; restart is the Claude-restart panel and dialog), 1 stateless handle (effort: the strip's dismiss call, wired by focus), 9 sub-controllers handed their elements by their owner (launch: launchresume, launchgroup; groups: groupsselect, groupsdialogs; reader: readerfind, readerscroll; diff: diffviewer, diffcomments, diffreviewui), plus 26 DOM-free helpers (reader's scratch re-scan tracker, readerscratch, among them) each owned by one controller, and three notes modules beside notes.ts: notesedit (editing and saving, shared with the note window), noteswindows (window handles, query parse), notespage (the note window's controller)")
+            Component(main, "main.ts", "entry", "Dashboard composition root: inits 25 controllers, owns render order")
+            Component(features, "features/", "64 modules", "24 stateful per-feature controllers (the update feature has two: its Settings panel and its restart banner/reload; restart is the Claude-restart panel and dialog), 1 stateless handle (effort: the strip's dismiss call, wired by focus), 9 sub-controllers handed their elements by their owner (launch: launchresume, launchgroup; groups: groupsselect, groupsdialogs; reader: readerfind, readerscroll; diff: diffviewer, diffcomments, diffreviewui), plus 27 DOM-free helpers (reader's scratch re-scan tracker, readerscratch, among them) each owned by one controller, and three notes modules beside notes.ts: notesedit (editing and saving, shared with the note window), noteswindows (window handles, query parse), notespage (the note window's controller)")
             Component(doc, "doc.ts", "entry", "Pop-out reader composition root")
             Component(note, "note.ts", "entry", "Note window composition root")
             Component(wsapp, "wsapp.ts", "mapping", "The WS-to-app mapping every entry registers, then layer their own handlers on top of")
@@ -60,7 +60,7 @@ C4Component
             Component(protocol, "protocol/", "11 modules", "Wire types and parsers for protocol version 2, split per concept, no barrel; imported by every layer, wires not drawn")
             Component(ws, "ws.ts", "WebSocket", "The state socket to musterd, backoff, dispatch")
             Component(api, "api/", "12 modules", "The only fetch to musterd, one file per endpoint family, no barrel; ApiResult, never throws")
-            Component(terminal, "terminal/", "10 modules", "xterm.js surfaces, the per-terminal socket to musterd, shell key translation, drop wiring, the shell activity reducer and the terminals-list revision a window has seen")
+            Component(terminal, "terminal/", "12 modules", "xterm.js surfaces, the per-terminal socket to musterd, shell key translation, drop wiring, link detection, copy on select, the shell activity reducer and the terminals-list revision a window has seen")
             Component(dom, "dom.ts", "helpers", "Element lookup")
             Component(reader, "reader/", "13 modules", "Markdown render, nav tree, per-session memory, find matching, the ?session= parse, claude-section chips and scratch re-scan rules")
             Component(sessions, "sessions/", "17 modules", "Pure derivation — view-models, sort, rail sections, tile math, formatters, a path basename")
@@ -104,7 +104,7 @@ C4Component
     Rel(render, sessions, "view-models")
     Rel(render, app, "status type")
     Rel(render, dragmime, "sets on dragstart")
-    Rel(terminal, api, "locate drop")
+    Rel(terminal, api, "locate drop, open path")
     Rel(terminal, dragmime, "checks on drop")
     Rel(reader, sessions, "freshness")
     Rel(reader, app, "connection state")

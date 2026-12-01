@@ -134,7 +134,9 @@ Rules:
 ## 4. The two views
 
 Direction A has **two peer views**, not one view plus an extra. Both are first-class, both
-are always reachable, and the switcher sits in the masthead beside the brand.
+are always reachable, and the switcher sits in the masthead beside the brand. A third
+segment, **Terminal**, shows one global shell in `~`; it is a per-window display choice, never
+persisted, and not a peer view of sessions.
 
 | | View | Answers | Reference |
 |---|---|---|---|
@@ -156,7 +158,7 @@ What differs is only how sessions are laid out:
 
 ### 4.1 Switching
 
-- The switcher is a segmented control (`Focus` | `Tiles`), mono, `--fs-xs` (11.25px),
+- The switcher is a segmented control (`Focus` | `Tiles` | `Terminal`), mono, `--fs-xs` (11.25px),
   sharing the button border treatment. The active segment takes `--bg-hover` and `--fg`.
 - Keyboard: **⌘\\** toggles. `⌥⌘1–9` keeps its meaning in both views — focus session *n*,
   which in Tiles means promote it to a live tile. *n* is the rail's displayed order
@@ -179,7 +181,7 @@ This is the one rule that makes two views safe, and it is the same law as §7.1:
 
 ## 5. Components
 
-**Masthead** — brand, view switcher (`Focus` / `Tiles`), the `New session` button (the only
+**Masthead** — brand, view switcher (`Focus` / `Tiles` / `Terminal`), the `New session` button (the only
 launcher, present in both views), then right-aligned: 5-hour bar,
 7-day bar, model-week (selectable), refresh, daemon health. Always visible in both views; account-level truth is never
 behind a tab. It shows no model; the model shows per session only (kb:adr/usage-masthead-shows-no-model). Each

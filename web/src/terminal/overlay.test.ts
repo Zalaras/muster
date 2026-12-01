@@ -37,3 +37,19 @@ describe("overlayText — Testable UI Elements: /disconnected|another window|ses
     expect(overlayText("disconnected")).toContain("disconnected");
   });
 });
+
+describe("shellEnded overlay (global terminal)", () => {
+  it("reads the click-to-start text", () => {
+    expect(overlayText("shellEnded")).toBe("shell ended — click to start a new one");
+  });
+
+  it("4001 maps to the endedKind given, default ended", () => {
+    expect(overlayForCloseCode(4001, "shellEnded")).toBe("shellEnded");
+    expect(overlayForCloseCode(4001)).toBe("ended");
+  });
+
+  it("4000 and other codes ignore endedKind", () => {
+    expect(overlayForCloseCode(4000, "shellEnded")).toBe("superseded");
+    expect(overlayForCloseCode(1006, "shellEnded")).toBe("disconnected");
+  });
+});

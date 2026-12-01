@@ -46,6 +46,18 @@ export function shellKeyBytes(chord: ShellKeyChord): Uint8Array<ArrayBuffer> | n
   return null;
 }
 
+export function isClearChord(event: {
+  code: string;
+  altKey: boolean;
+  metaKey: boolean;
+  ctrlKey: boolean;
+  shiftKey: boolean;
+}): boolean {
+  return (
+    event.code === "KeyK" && event.metaKey && !event.altKey && !event.ctrlKey && !event.shiftKey
+  );
+}
+
 // ── Wheel: deltaY → a `scroll` frame's signed line count ────────────────────────────────
 
 // Roughly one terminal row at the pane's own 12.5px/1.65 type (style.css's `.xterm`

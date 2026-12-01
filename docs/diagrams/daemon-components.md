@@ -59,7 +59,7 @@ C4Component
             Component(cli, "internal/cli", "net/http client", "Client commands: one HTTP request to a running daemon, printed")
         }
         Boundary(srv, "Server") {
-            Component(server, "internal/server", "net/http", "Routes, three WebSockets, the ingest queue, one type per feature")
+            Component(server, "internal/server", "net/http", "Routes, four WebSockets, the ingest queue, one type per feature")
         }
         Boundary(adapters, "Adapters") {
             Component(gitutil, "internal/gitutil", "git", "The one lock-free git runner; repo, branch and worktree detection")

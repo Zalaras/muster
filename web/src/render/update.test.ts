@@ -8,7 +8,7 @@
 // `../features/updateview.test.ts`, not here — it's used below only to build the view
 // models these DOM functions render.
 import { describe, expect, it, vi } from "vitest";
-import type { RestartImpactShell } from "../api/update";
+import type { RestartImpact, RestartImpactShell } from "../api/update";
 import { makeUpdateInfo } from "../protocol/testfixtures";
 import type { UpdateInfo } from "../protocol/update";
 import {
@@ -176,10 +176,14 @@ describe("renderSettingsBadge — REQ-9's masthead badge dot and accessible name
   });
 });
 
+function impact(shells: RestartImpactShell[], globalShell = false): RestartImpact {
+  return { shells, globalShell };
+}
+
 describe("renderRestartImpact — REQ-11's confirm body naming the plain-terminal shells", () => {
   it("says no shells are open, and that Claude sessions keep running, for an empty list", () => {
     const el = { textContent: "" } as unknown as HTMLElement;
-    renderRestartImpact(el, []);
+    renderRestartImpact(el, impact([]));
     expect(el.textContent).toBe(
       "No plain-terminal shells are open. Claude sessions keep running and are re-adopted after the restart.",
     );
@@ -188,7 +192,7 @@ describe("renderRestartImpact — REQ-11's confirm body naming the plain-termina
   it("uses singular 'shell' and names the one title for a single shell", () => {
     const el = { textContent: "" } as unknown as HTMLElement;
     const shells: RestartImpactShell[] = [{ sessionId: 3, title: "fix auth" }];
-    renderRestartImpact(el, shells);
+    renderRestartImpact(el, impact(shells));
     expect(el.textContent).toBe(
       "1 plain-terminal shell will close: fix auth. Claude sessions keep running and are re-adopted after the restart.",
     );
@@ -200,16 +204,32 @@ describe("renderRestartImpact — REQ-11's confirm body naming the plain-termina
       { sessionId: 1, title: "fix auth" },
       { sessionId: 2, title: "spike" },
     ];
-    renderRestartImpact(el, shells);
+    renderRestartImpact(el, impact(shells));
     expect(el.textContent).toBe(
       "2 plain-terminal shells will close: fix auth, spike. Claude sessions keep running and are re-adopted after the restart.",
+    );
+  });
+
+  it("names the global shell as Terminal, first, when it is the only one", () => {
+    const el = { textContent: "" } as unknown as HTMLElement;
+    renderRestartImpact(el, impact([], true));
+    expect(el.textContent).toBe(
+      "1 plain-terminal shell will close: Terminal. Claude sessions keep running and are re-adopted after the restart.",
+    );
+  });
+
+  it("lists Terminal before the session shells and counts it", () => {
+    const el = { textContent: "" } as unknown as HTMLElement;
+    renderRestartImpact(el, impact([{ sessionId: 1, title: "fix auth" }], true));
+    expect(el.textContent).toBe(
+      "2 plain-terminal shells will close: Terminal, fix auth. Claude sessions keep running and are re-adopted after the restart.",
     );
   });
 
   it("substitutes 'untitled' for a shell whose owning session is unknown (null title)", () => {
     const el = { textContent: "" } as unknown as HTMLElement;
     const shells: RestartImpactShell[] = [{ sessionId: 9, title: null }];
-    renderRestartImpact(el, shells);
+    renderRestartImpact(el, impact(shells));
     expect(el.textContent).toBe(
       "1 plain-terminal shell will close: untitled. Claude sessions keep running and are re-adopted after the restart.",
     );
@@ -260,7 +280,7 @@ describe("initRestartConfirm — REQ-11's confirm dialog controller", () => {
     const shells: RestartImpactShell[] = [{ sessionId: 3, title: "fix auth" }];
 
     const controller = initRestartConfirm(els, { onConfirm: vi.fn() });
-    controller.open(shells);
+    controller.open(impact(shells));
 
     expect(els.body.textContent).toContain("fix auth");
     expect(els.dialog.open).toBe(true);
@@ -275,8 +295,8 @@ describe("initRestartConfirm — REQ-11's confirm dialog controller", () => {
       showModalCalls += 1;
       originalShowModal();
     };
-    controller.open([]);
-    controller.open([]);
+    controller.open(impact([]));
+    controller.open(impact([]));
     expect(showModalCalls).toBe(1);
   });
 
@@ -284,7 +304,7 @@ describe("initRestartConfirm — REQ-11's confirm dialog controller", () => {
     const els = fakeRestartConfirmElements();
     const onConfirm = vi.fn();
     const controller = initRestartConfirm(els, { onConfirm });
-    controller.open([]);
+    controller.open(impact([]));
 
     els.confirmBtn.click();
 
@@ -296,7 +316,7 @@ describe("initRestartConfirm — REQ-11's confirm dialog controller", () => {
     const els = fakeRestartConfirmElements();
     const onConfirm = vi.fn();
     const controller = initRestartConfirm(els, { onConfirm });
-    controller.open([]);
+    controller.open(impact([]));
 
     els.cancelBtn.click();
 
@@ -314,7 +334,7 @@ describe("initRestartConfirm — REQ-11's confirm dialog controller", () => {
   it("close() closes an open dialog (e.g. daemon-down tears it down)", () => {
     const els = fakeRestartConfirmElements();
     const controller = initRestartConfirm(els, { onConfirm: vi.fn() });
-    controller.open([]);
+    controller.open(impact([]));
     controller.close();
     expect(els.dialog.open).toBe(false);
   });

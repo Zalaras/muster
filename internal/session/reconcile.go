@@ -36,6 +36,8 @@ type ReconcileReport struct {
 //     its id still raises the watermark so it can never be handed to a new row.
 //   - "muster-<n>-shell" and "muster-<n>-shell-<k>" → killed unconditionally, whatever <n> and <k>; never adopted or
 //     reported unknown; its id also raises the watermark.
+//   - "muster-global-shell" (the global terminal) → killed the same way; it carries no id,
+//     so it raises no watermark.
 //
 // PaneChecker/PaneSnapshotter/TmuxSessions are all required at construction (NewManager
 // panics otherwise), so ownership classification is the only classification path — a
@@ -133,9 +135,9 @@ type classifiedTmuxNames struct {
 func classifyTmuxNames(names []string, knownIDs map[int64]bool) classifiedTmuxNames {
 	out := classifiedTmuxNames{live: make(map[int64]string)}
 	for _, name := range names {
-		if shellID, ok := tmux.IsShellSessionName(name); ok {
+		if tmux.IsMusterShellName(name) {
 			out.shellNames = append(out.shellNames, name)
-			if shellID > out.maxSeen {
+			if shellID, ok := tmux.IsShellSessionName(name); ok && shellID > out.maxSeen {
 				out.maxSeen = shellID
 			}
 			continue

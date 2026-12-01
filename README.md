@@ -113,6 +113,8 @@ cannot be reached.
   brew install tmux    # not installed
   brew upgrade tmux    # older than 3.2
   ```
+  Links a program hides behind a label (OSC 8, as Claude Code prints) need tmux 3.4 or
+  newer to be ⌘-clickable; on 3.2 and 3.3 they show as plain text.
 - **Claude Code**, verified against
   <!-- versions:range -->2.1.246–2.1.333<!-- /versions:range -->. Its auto-updater is
   deliberately left on — see below.

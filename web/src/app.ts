@@ -32,6 +32,7 @@ export type ConnectionStatus = "connecting" | "connected" | "reconnecting";
 export interface AppState {
   view: View; // written only by features/views.ts (from prefs)
   density: Density; // written only by features/views.ts (from prefs)
+  terminalShown: boolean;
   railSort: RailSort; // written only by features/rail.ts (from prefs)
   // Both adopted from `prefs`, in features/rail.ts's own
   // `prefs` handler (alongside `railSort` above and `document.body.dataset.railDensity`)
@@ -108,6 +109,7 @@ export function createApp(): App {
   const state: AppState = {
     view: PREF_DEFAULTS.view,
     density: PREF_DEFAULTS.density,
+    terminalShown: false,
     railSort: PREF_DEFAULTS.railSort,
     railDensity: PREF_DEFAULTS.railDensity,
     railActivity: PREF_DEFAULTS.railActivity,

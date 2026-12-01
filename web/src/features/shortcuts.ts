@@ -25,7 +25,7 @@ export function initShortcuts(app: App, deps: ShortcutsDeps): void {
    * the key is not for the rail either. */
   function newGroup(event: KeyboardEvent): void {
     event.preventDefault();
-    if (app.state.view !== "focus") return;
+    if (app.state.view !== "focus" || app.state.terminalShown) return;
     if (deps.actions.isBlockingDialogOpen() || deps.launch.isOpen()) return;
     deps.groups.newGroup();
   }

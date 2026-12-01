@@ -308,7 +308,10 @@ These are designed, not afterthoughts — three of the four are *guaranteed* to 
   (2026-08-30, plan `order-sidebar`, decision `cmd-n-ordering`). `⌥⌘0` jumps to the single
   highest-attention live session, ignoring the rail's order and the pinned block entirely
   (plan `shortcut-fixes`, discharging the `cmd-n-ordering` dissent).
-- **The choice persists** across reloads and daemon restarts. A dashboard that silently
+- **Terminal** is the third segment: one global shell in `~`, per window and never persisted.
+  Choosing it sends no prefs change; choosing Focus or Tiles from it sends one only when the
+  choice differs from the persisted view, and **⌘\\** from it returns to the persisted view.
+- **The Focus/Tiles choice persists** across reloads and daemon restarts. A dashboard that silently
   changes layout under you is worse than either layout.
 - Switching **moves geometry ownership, never duplicates it** — the same law as §3.2. Going
   Focus → Tiles hands each affected session's geometry from the pane to its tile and back

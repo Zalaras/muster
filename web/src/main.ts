@@ -32,6 +32,7 @@ import { initGroups } from "./features/groups";
 import { initRail } from "./features/rail";
 import { initRailMenu } from "./features/railmenu";
 import { initViews } from "./features/views";
+import { initGlobalTerminal } from "./features/globalterminal";
 import { initNotes } from "./features/notes";
 import { initRename } from "./features/rename";
 import { initTheme } from "./features/theme";
@@ -96,6 +97,8 @@ initRail(app, { actions, surfaces, groups, railMenu });
 // 10. views    — switcher, density control, view containers' hidden, then focus (view) in
 //     Focus, else tiles (view) in Tiles — registered inside initViews, since that phase is
 //     inherently split across two controllers by shared state (views.ts).
+// 10b. globalterminal — fits and focuses the Terminal view's pane once views has shown it
+//     (initGlobalTerminal, constructed right after initViews).
 // 11. notes    — the note panel, after the focus phase has settled the focused session
 //     and the mainhead has laid out the glyph the anchored panel sits under (initNotes)
 // 12. restart  — the Claude version readout's panel: closes when the notice or the daemon
@@ -104,6 +107,7 @@ initRail(app, { actions, surfaces, groups, railMenu });
 //     text/visibility, time-based as well as status-driven (initConnection, registered
 //     further down once `updateRestart` and `restart` exist to supply it)
 const views = initViews(app, { focus, tiles });
+initGlobalTerminal(app, { surfaces });
 initNotes(app, { surfaces });
 initTheme(app);
 const launch = initLaunch(app, { focus, surfaces });

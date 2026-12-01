@@ -5,7 +5,9 @@ Usage (run from the project root):
   orch-state.py <plan> init [--step STEP]            create a fresh in-progress state
   orch-state.py <plan> start <step>                  stamp step_started_at[<step>] (every spawn, fix re-spawns too)
   orch-state.py <plan> finish <step>                 stamp step_finished_at[<step>] only — for a fix-mode re-spawn that
-                                                     reports; leaves completed_steps/current_step alone
+                                                     reports; leaves completed_steps/current_step alone. finish and
+                                                     done refuse while an agent step's log is uncommitted or has no
+                                                     commit since its open attempt started
   orch-state.py <plan> done <step> --next STEP       mark <step> completed, move on; e2e-specs is refused while an
                                                      authoring Tests row is marked neither run nor collection-only
   orch-state.py <plan> retry <step>                  bump retry_counts[<step>]; `retry review` is refused while an impl
@@ -399,6 +401,28 @@ def uncovered_impl_fix(s):
         return None
     return last
 
+STEP_LOGS = {"daemon-impl": "daemon-implementation.md", "web-impl": "web-implementation.md",
+             "daemon-tests": "daemon-tests.md", "web-tests": "web-tests.md",
+             "render-tests": "render-tests.md", "e2e-specs": "test-specs.md"}
+
+def log_unrecorded(plan_dir, step, s, cwd=None):
+    """The step's log is uncommitted, or has no commit since its open attempt started. Why
+    (global-terminal retro, 2026-12-01): daemon-impl reported a Fix Attempt section its commit never
+    carried and daemon-tests logged nothing; a log-only fix was reported done while absent, and
+    review cycle 2 spent two Minors on it."""
+    name = STEP_LOGS.get(step)
+    lst = (s.get("step_attempts") or {}).get(step) or []
+    if not name or not lst or lst[-1].get("finish") is not None or not lst[-1].get("start"):
+        return None
+    log = pathlib.Path(plan_dir) / name
+    git = ["git"] + (["-C", cwd] if cwd else [])
+    if subprocess.run(git + ["status", "--porcelain", "--", str(log)], capture_output=True, text=True).stdout.strip():
+        return f"{log} has uncommitted edits"
+    ct = subprocess.run(git + ["log", "-1", "--format=%ct", "--", str(log)], capture_output=True, text=True).stdout.strip()
+    if not ct or datetime.datetime.fromtimestamp(int(ct), datetime.timezone.utc) < parse(lst[-1]["start"]):
+        return f"{log} has no commit since this {step} attempt started"
+    return None
+
 def fmt(td):
     m, sec = divmod(int(td.total_seconds()), 60)
     return f"{m}m{sec:02d}s"
@@ -457,10 +481,14 @@ def main():
                 att["usage_start"] = u
             s.setdefault("step_attempts", {}).setdefault(a.arg, []).append(att)
         elif a.cmd == "finish":
+            if why := log_unrecorded(path.parent, a.arg, s):
+                sys.exit(f"{why} — send {a.arg} back to write and commit its log before its report is read")
             close_attempt(s, a.arg)
         elif a.cmd == "done":
             if not a.next:
                 sys.exit("done needs --next STEP (use 'completed' after review)")
+            if why := log_unrecorded(path.parent, a.arg, s):
+                sys.exit(f"{why} — send {a.arg} back to write and commit its log before its report is read")
             if (a.arg == "review" or a.next == "completed") and not approved(path.parent):
                 sys.exit("review.md does not say '**Verdict**: approved' — the pipeline is not completed")
             if a.next == "completed" and (why := gates_green(a.plan)):

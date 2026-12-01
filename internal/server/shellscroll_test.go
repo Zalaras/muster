@@ -38,6 +38,8 @@ type fakeScroller struct {
 	entered     bool
 	scrollErr   error
 	cancelErr   error
+	clearCalls  []string
+	clearErr    error
 }
 
 func newFakeScroller() *fakeScroller {
@@ -59,6 +61,19 @@ func (f *fakeScroller) CancelCopyMode(_ context.Context, _ string) error {
 	defer f.mu.Unlock()
 	f.cancelCalls++
 	return f.cancelErr
+}
+
+func (f *fakeScroller) ClearPane(_ context.Context, target string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.clearCalls = append(f.clearCalls, target)
+	return f.clearErr
+}
+
+func (f *fakeScroller) clears() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]string(nil), f.clearCalls...)
 }
 
 func (f *fakeScroller) calls() []scrollCall {

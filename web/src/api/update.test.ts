@@ -146,7 +146,7 @@ describe("update — fetchRestartImpact (GET /api/update/restart-impact, kb:anch
   });
 
   it("decodes a 200 with one shell, title populated", async () => {
-    const body = { shells: [{ sessionId: 3, title: "fix auth" }] };
+    const body = { shells: [{ sessionId: 3, title: "fix auth" }], globalShell: false };
     fetchMock.mockResolvedValue(fakeResponse(true, body));
     const result = await fetchRestartImpact();
     expect(result).toEqual({ ok: true, value: body });
@@ -157,14 +157,14 @@ describe("update — fetchRestartImpact (GET /api/update/restart-impact, kb:anch
   });
 
   it("decodes a 200 with an empty shells array (no plain-terminal shells open)", async () => {
-    const body = { shells: [] };
+    const body = { shells: [], globalShell: false };
     fetchMock.mockResolvedValue(fakeResponse(true, body));
     const result = await fetchRestartImpact();
     expect(result).toEqual({ ok: true, value: body });
   });
 
   it("decodes a shell with a null title (the owning session is unknown)", async () => {
-    const body = { shells: [{ sessionId: 9, title: null }] };
+    const body = { shells: [{ sessionId: 9, title: null }], globalShell: false };
     fetchMock.mockResolvedValue(fakeResponse(true, body));
     const result = await fetchRestartImpact();
     expect(result).toEqual({ ok: true, value: body });
@@ -176,6 +176,7 @@ describe("update — fetchRestartImpact (GET /api/update/restart-impact, kb:anch
         { sessionId: 1, title: "fix auth" },
         { sessionId: 2, title: "spike" },
       ],
+      globalShell: false,
     };
     fetchMock.mockResolvedValue(fakeResponse(true, body));
     const result = await fetchRestartImpact();
@@ -183,7 +184,7 @@ describe("update — fetchRestartImpact (GET /api/update/restart-impact, kb:anch
   });
 
   it("rejects a 200 body whose shells is not an array", async () => {
-    fetchMock.mockResolvedValue(fakeResponse(true, { shells: "none" }));
+    fetchMock.mockResolvedValue(fakeResponse(true, { shells: "none", globalShell: false }));
     const result = await fetchRestartImpact();
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.code).toBe("unknown_error");
@@ -191,8 +192,25 @@ describe("update — fetchRestartImpact (GET /api/update/restart-impact, kb:anch
 
   it("rejects a shell entry with a non-numeric sessionId", async () => {
     fetchMock.mockResolvedValue(
-      fakeResponse(true, { shells: [{ sessionId: "3", title: "fix auth" }] }),
+      fakeResponse(true, { shells: [{ sessionId: "3", title: "fix auth" }], globalShell: false }),
     );
+    const result = await fetchRestartImpact();
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.code).toBe("unknown_error");
+  });
+
+  it("decodes globalShell: true (the Terminal view's shell is running)", async () => {
+    const body = { shells: [], globalShell: true };
+    fetchMock.mockResolvedValue(fakeResponse(true, body));
+    expect(await fetchRestartImpact()).toEqual({ ok: true, value: body });
+  });
+
+  it.each([
+    ["missing", { shells: [] }],
+    ["a string", { shells: [], globalShell: "yes" }],
+    ["null", { shells: [], globalShell: null }],
+  ])("rejects a body whose globalShell is %s", async (_name, body) => {
+    fetchMock.mockResolvedValue(fakeResponse(true, body));
     const result = await fetchRestartImpact();
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.code).toBe("unknown_error");

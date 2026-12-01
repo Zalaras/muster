@@ -159,6 +159,16 @@ func TestClassifyTmuxNames_TerminalNamesRaiseTheWatermarkAndAreKeptAsNames(t *te
 	assert.Equal(t, []string{"muster-7-shell-x"}, got.unknownNames, "a malformed terminal suffix is an unknown muster name, not a terminal")
 }
 
+// TestClassifyTmuxNames_GlobalTerminalIsAShellNameAndNeverRaisesTheWatermark: the global
+// terminal goes through the same single predicate as session terminals, but carries no id.
+func TestClassifyTmuxNames_GlobalTerminalIsAShellNameAndNeverRaisesTheWatermark(t *testing.T) {
+	got := classifyTmuxNames([]string{tmux.GlobalShellSessionName}, map[int64]bool{})
+
+	assert.Equal(t, []string{tmux.GlobalShellSessionName}, got.shellNames)
+	assert.Equal(t, int64(0), got.maxSeen)
+	assert.Empty(t, got.unknownNames)
+}
+
 // TestKillAllShells_KillsEveryTerminalNumber: the shutdown kill covers terminals beyond the first.
 func TestKillAllShells_KillsEveryTerminalNumber(t *testing.T) {
 	st := openTestStore(t)

@@ -7,17 +7,20 @@ summary: Focus and Tiles switch, density preference, view containers.
 features: [views]
 tags: [ux]
 go: []
-web: [web/src/features/views.ts]
+web: [web/src/features/views.ts, web/src/features/viewstate*.ts]
 e2e: [web/e2e/views.spec.ts]
 protocol: [prefs.put, ws.prefs]
-refs: [kb:adr/views-focus-and-tiles-peers, kb:adr/views-active-segment-click-commits-rename, kb:adr/surfaces-one-live-client-per-session, kb:adr/launch-new-session-button-in-masthead, docs/design/ux-flows.md, docs/design/design-system.md]
+refs: [kb:adr/global-terminal-view-per-window-not-persisted, kb:adr/views-focus-and-tiles-peers, kb:adr/views-active-segment-click-commits-rename, kb:adr/surfaces-one-live-client-per-session, kb:adr/launch-new-session-button-in-masthead, docs/design/ux-flows.md, docs/design/design-system.md]
 ---
-The dashboard has two peer views, Focus (kb:spec/focus) and Tiles (kb:spec/tiles), switched
-from a segmented control in the masthead or the toggle chord (kb:spec/shortcuts)
+The dashboard has two persisted peer views, Focus (kb:spec/focus) and Tiles (kb:spec/tiles),
+plus the per-window Terminal view (kb:spec/global-terminal). The masthead switcher has three
+segments (Focus, Tiles, Terminal); the toggle chord (kb:spec/shortcuts) switches Focus and Tiles
 (kb:adr/views-focus-and-tiles-peers, docs/design/design-system.md "The two views"). The
 masthead, state colours, attention ordering and degraded states are identical in both.
 
-The choice and the Tiles density are preferences: the switch sends `kb:anchor/prefs.put`
+Terminal is never persisted: choosing Focus or Tiles from it sends a prefs change only when the
+choice differs from the persisted view, and the toggle chord from Terminal returns to the
+persisted view. The Focus/Tiles choice and the Tiles density are preferences: the switch sends `kb:anchor/prefs.put`
 and the view changes only when the `kb:anchor/ws.prefs` echo arrives, never optimistically,
 so a second window stays in sync and a reconnect echoing identical prefs changes nothing.
 Both persist across reloads and daemon restarts (docs/design/ux-flows.md "Switching

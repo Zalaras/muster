@@ -45,6 +45,7 @@ type Config struct {
 	// production always wants real tmux copy-mode commands regardless of a paneSpawner
 	// test double).
 	ShellScroll shellScroller
+	OpenCmd     string
 	// Locator resolves a dropped file's path (kb:anchor/sessions.locate); nil answers 500, never a panic.
 	Locator *locate.Locator
 	// InterruptChecker is handed to the session manager's interrupt sweep
@@ -225,6 +226,8 @@ func New(cfg Config) *Server {
 	register(s, newGroupsFeature(s.manager, actions.teardownRemoved, cfg.Logger))
 	s.terminal = register(s, newTerminalFeature(terminals, s.manager, attach, cfg.Logger))
 	register(s, newShellFeature(shells, terminals, s.manager, attach, shellScroll, shellActivity.poller.sync, shellActivity.poller.revFor, cfg.Logger))
+	register(s, newGlobalTerminalFeature(shells, terminals, attach, shellScroll, cfg.Logger))
+	register(s, newOpenPathFeature(cfg.OpenCmd, nil, cfg.Logger))
 	s.locate = register(s, newLocateFeature(s.manager, cfg.Locator, cfg.Logger))
 	register(s, newBrowseFeature(cfg.Launch.BrowseRoot, cfg.Logger))
 	register(s, newReposFeature(cfg.Store, cfg.Logger))

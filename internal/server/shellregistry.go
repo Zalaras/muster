@@ -46,6 +46,8 @@ type shellRegistry struct {
 
 	names *terminalNames
 
+	globalMu sync.Mutex
+
 	// mu guards activeIDs only.
 	mu sync.Mutex
 	// activeIDs is the set of session ids this daemon instance believes currently have
@@ -149,6 +151,22 @@ func (r *shellRegistry) EnsureAny(ctx context.Context, id int64, dir string) (ta
 		return "", 0, false, err
 	}
 	return target, 1, true, nil
+}
+
+func (r *shellRegistry) EnsureGlobal(ctx context.Context, dir string) (created bool, err error) {
+	r.globalMu.Lock()
+	defer r.globalMu.Unlock()
+
+	exists, err := r.PaneExists(ctx, tmux.GlobalShellSessionName)
+	if err != nil || exists {
+		return false, err
+	}
+	spawnCtx, cancel := context.WithTimeout(ctx, shellTmuxTimeout)
+	defer cancel()
+	if _, _, err := r.tmux.NewNamedSession(spawnCtx, tmux.GlobalShellSessionName, dir, nil, interactiveShellArgv()); err != nil {
+		return false, fmt.Errorf("spawning global shell: %w", err)
+	}
+	return true, nil
 }
 
 func (r *shellRegistry) New(ctx context.Context, id int64, dir string) (target string, n int, err error) {

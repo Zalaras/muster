@@ -44,7 +44,7 @@ export function initUpdate(app: App): void {
   function applyAndRestart(): void {
     void fetchRestartImpact().then((result) => {
       if (!result.ok) return;
-      restartConfirm.open(result.value.shells);
+      restartConfirm.open(result.value);
     });
   }
 

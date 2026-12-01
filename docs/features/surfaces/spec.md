@@ -90,6 +90,8 @@ moves keyboard focus into the surface switched to: the terminal for claude and s
 shell's once its spawn resolves), the reader's body for docs. It does not take focus back
 from somewhere the developer moved it meanwhile, and a claude switch on an ended session has
 no terminal to take it.
+Every surface detects links and paths and copies on select (kb:spec/terminal-links). A shell's
+lifetime rules also cover the global shell (kb:spec/global-terminal).
 
 ## Does not
 

@@ -171,7 +171,7 @@ func parseFlags(args []string, stderr io.Writer) (*cliFlags, error) {
 	fset.StringVar(&f.issueAPIURL, "issue-api-url", "https://api.github.com", "base URL for the GitHub API the Issue button posts to — a test seam like -usage-api-url; empty disables issue capture entirely (POST /api/issue/captures and POST /api/issues then 404)")
 	fset.StringVar(&f.issueTokenFile, "issue-token-file", "", "read the GitHub bearer token from this file's trimmed contents instead of running `gh auth token` — a test seam like -usage-token-file (empty = the daemon's usual `gh auth token`)")
 	fset.BoolVar(&f.openFlag, "open", true, "auto-open the dashboard in the default browser at startup; fires only when stdin is also a real terminal")
-	fset.StringVar(&f.openCmd, "open-cmd", "open", "the program run with the dashboard URL to auto-open it — a test seam like -claude-bin")
+	fset.StringVar(&f.openCmd, "open-cmd", "open", "the program run with the dashboard URL to auto-open it, and with a path (or -R path) when a terminal link opens one — a test seam like -claude-bin")
 	fset.DurationVar(&f.claudeThemePoll, "claude-theme-poll", defaultClaudeThemePoll, "how often musterd polls Claude Code's own theme setting for the terminal pane ground and the dashboard's Follow Claude Code preference; 0 disables polling (claudeTheme.family stays unknown)")
 	fset.StringVar(&f.claudeConfigFile, "claude-config-file", defaultClaudeConfigFile, "path to Claude Code's global config file to poll for its theme setting — a test seam like -usage-token-file")
 	fset.BoolVar(&f.updateFlag, "update", false, "check for and apply the latest release, then exit — never starts the daemon or restarts anything")
@@ -473,6 +473,7 @@ func buildServerConfig(f *cliFlags, st *store.Store, log zerolog.Logger, serving
 		DaemonVersion: version,
 		TmuxSocket:    f.tmuxSocket,
 		Locator:       locate.New(),
+		OpenCmd:       f.openCmd,
 
 		InterruptChecker: claudecode.PromptInterruptedAt,
 

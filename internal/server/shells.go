@@ -32,6 +32,7 @@ const (
 type shellScroller interface {
 	ScrollCopyMode(ctx context.Context, target string, lines int) (entered bool, err error)
 	CancelCopyMode(ctx context.Context, target string) error
+	ClearPane(ctx context.Context, target string) error
 }
 
 // createShellResponse is POST /api/sessions/{id}/shell's response body
@@ -283,7 +284,7 @@ func (f *shellFeature) handleShellTerminal(w http.ResponseWriter, r *http.Reques
 }
 
 // shellTextFrame is the shell socket's client→server JSON: everything resizeFrame
-// accepts, plus `scroll` (kb:anchor/terminal.shell-ws). The Claude socket keeps decoding
+// accepts, plus `scroll` and `clear` (kb:anchor/terminal.shell-ws). The Claude socket keeps decoding
 // into resizeFrame/applyResizeFrame unchanged — this type and pumpShellSocketToPTY below
 // are reached only from GET /ws/shell/{id}.
 type shellTextFrame struct {
@@ -338,8 +339,8 @@ func pumpShellSocketToPTY(ctx context.Context, log zerolog.Logger, c *websocket.
 	}
 }
 
-// applyShellTextFrame parses one shell-socket text frame and dispatches resize or
-// scroll; an unparseable or unknown frame is ignored and logged, never fatal, the same
+// applyShellTextFrame parses one shell-socket text frame and dispatches resize, scroll or
+// clear; an unparseable or unknown frame is ignored and logged, never fatal, the same
 // contract as applyResizeFrame. inCopyMode is set from ScrollCopyMode's own entered
 // result, never assumed from a nil error — ScrollCopyMode's own "nothing to scroll to"
 // no-op returns entered=false even though err is nil, and a `lines` of 0 after clamping
@@ -364,6 +365,11 @@ func applyShellTextFrame(ctx context.Context, log zerolog.Logger, bridge paneCon
 			return
 		}
 		*inCopyMode = entered
+	case "clear":
+		if err := scroller.ClearPane(ctx, target); err != nil {
+			log.Debug().Err(err).Msg("shell clear failed")
+		}
+		*inCopyMode = false
 	default:
 		logUnknownTextFrame(log, data, nil)
 	}

@@ -1,0 +1,835 @@
+{
+  "plan": "global-terminal",
+  "cycles": [
+    {
+      "cycle": 1,
+      "at": "2026-12-01T12:03:43Z",
+      "by": "judge",
+      "counts": {
+        "candidates": 55,
+        "keep": 7,
+        "drop": 48
+      },
+      "keeps": [
+        {
+          "key": "internal/server/shells.go:914210f1866a39b8",
+          "path": "internal/server/shells.go",
+          "anchor": {
+            "kind": "above",
+            "text": "type shellTextFrame struct {",
+            "line": 286
+          },
+          "lines": [
+            "// shellTextFrame is the shell socket's client→server JSON: everything resizeFrame",
+            "// accepts, plus `scroll` and `clear` (kb:anchor/terminal.shell-ws). The Claude socket keeps decoding",
+            "// into resizeFrame/applyResizeFrame unchanged — this type and pumpShellSocketToPTY below",
+            "// are reached only from GET /ws/shell/{id}."
+          ],
+          "reason": "Edited on `main`; still true: `type shellTextFrame struct {` carries the shell socket's resize/scroll/clear frames and the Claude socket keeps its own resizeFrame."
+        },
+        {
+          "key": "internal/server/shells.go:5ecd07c4e31211ad",
+          "path": "internal/server/shells.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func applyShellTextFrame(ctx context.Context, log zerolog.Logger, bridge paneConn, scroller shellScroller, target string, data []byte, inCopyMode *bool) {",
+            "line": 338
+          },
+          "lines": [
+            "// applyShellTextFrame parses one shell-socket text frame and dispatches resize, scroll or",
+            "// clear; an unparseable or unknown frame is ignored and logged, never fatal, the same",
+            "// contract as applyResizeFrame. inCopyMode is set from ScrollCopyMode's own entered",
+            "// result, never assumed from a nil error — ScrollCopyMode's own \"nothing to scroll to\"",
+            "// no-op returns entered=false even though err is nil, and a `lines` of 0 after clamping",
+            "// (frame carried 0) never calls ScrollCopyMode at all."
+          ],
+          "reason": "Edited on `main`; still true: `func applyShellTextFrame` dispatches resize, scroll and clear, logs unknown frames and sets inCopyMode from ScrollCopyMode's entered result."
+        },
+        {
+          "key": "internal/server/update.go:1488a383e7f6abf1",
+          "path": "internal/server/update.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func restartImpactShells(ctx context.Context, sessions *session.Manager) (shells []restartImpactShell, globalShell bool, err error) {",
+            "line": 227
+          },
+          "lines": [
+            "// restartImpactShells is handleRestartImpact's domain call (docs/conventions.md § Go",
+            "// \"handlers decode, delegate, encode\"): every muster-\u003cn\u003e-shell tmux session on the",
+            "// socket, each paired with its owning session's title, and whether the global terminal's",
+            "// session is among them (reported apart so `shells` stays session terminals only). session.Manager.ShellNames is the",
+            "// one place that lists shell sessions on the socket — ShellCount and KillAllShells",
+            "// already ask it, so restart-impact's dialog and the on-exit prompt can never disagree",
+            "// about which shells exist."
+          ],
+          "reason": "Edited on `main`; still true: `func restartImpactShells` lists shells via sessions.ShellNames and reports the global shell apart from `shells`."
+        },
+        {
+          "key": "internal/session/reconcile.go:e4dd06fb36a3aaa8",
+          "path": "internal/session/reconcile.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func (m *Manager) Reconcile(ctx context.Context) ReconcileReport {",
+            "line": 21
+          },
+          "lines": [
+            "// Reconcile runs once at daemon startup, synchronously, before the first snapshot is",
+            "// served (kb:anchor/state.liveness, kb:adr/lifecycle-reconcile-before-first-snapshot).",
+            "// Call after LoadAll and before Start. Classification runs from **one** ListSessions",
+            "// snapshot, by tmux name ownership, never from the stored alive/target alone",
+            "// (kb:adr/lifecycle-reconcile-converges-with-the-socket):",
+            "//   - \"muster-\u003cid\u003e\" present on the socket → the row owns it: re-derive",
+            "//     tmux_target/tmux_pane from tmux, keep alive:=true, persist+broadcast only on an",
+            "//     actual change (reviveOwnedSession). This is what stops a live pane from ever being",
+            "//     deleted, whatever the stored alive said.",
+            "//   - \"muster-\u003cid\u003e\" absent, row alive=true → marked ended and kept.",
+            "//   - \"muster-\u003cid\u003e\" absent, row alive=false → left exactly as stored, endedAt unchanged:",
+            "//     Reconcile deletes no row, so an ended row stays a resumable card until Remove",
+            "//     (kb:adr/lifecycle-ended-rows-kept-until-remove).",
+            "//   - \"muster-\u003cn\u003e\" with no matching row → reported in UnknownSessions and warn-logged;",
+            "//     never adopted, never killed (kb:adr/lifecycle-reconcile-before-first-snapshot) —",
+            "//     its id still raises the watermark so it can never be handed to a new row.",
+            "//   - \"muster-\u003cn\u003e-shell\" and \"muster-\u003cn\u003e-shell-\u003ck\u003e\" → killed unconditionally, whatever \u003cn\u003e and \u003ck\u003e; never adopted or",
+            "//     reported unknown; its id also raises the watermark.",
+            "//   - \"muster-global-shell\" (the global terminal) → killed the same way; it carries no id,",
+            "//     so it raises no watermark.",
+            "//",
+            "// PaneChecker/PaneSnapshotter/TmuxSessions are all required at construction (NewManager",
+            "// panics otherwise), so ownership classification is the only classification path — a",
+            "// ListSessions call that itself fails is a different case and must NOT read as \"every",
+            "// not-alive row's pane is confirmed gone\": Reconcile instead acts on nothing this cycle",
+            "// and leaves every row untouched, and the next successful poll reconciles once the",
+            "// socket is reachable again.",
+            "//",
+            "// A markEnded failure during the act phase is logged and does not stop the rest — in",
+            "// particular the shell kill, which runs before the act phase, always happens regardless."
+          ],
+          "reason": "Edited on `main`; still true: `classifyTmuxNames` and `reportAndSweepUnknown` handle the muster-\u003cid\u003e, shell and global shell names as the doc lists."
+        },
+        {
+          "key": "internal/tmux/tmux.go:b70264b6452417ab",
+          "path": "internal/tmux/tmux.go",
+          "anchor": {
+            "kind": "above",
+            "text": "const clearRedrawWait = 150 * time.Millisecond",
+            "line": 520
+          },
+          "lines": [
+            "// clearRedrawWait is how long ClearPane lets the shell act on Ctrl-L before it clears",
+            "// history: tmux's scroll-on-clear pushes the old screen into history when the shell's",
+            "// redraw arrives, so clearing earlier can leave that screen scrollable."
+          ],
+          "reason": "Without it a reader would shorten or drop the wait as a pointless delay; that leaves the old screen scrollable after `clear-history` at `const clearRedrawWait = 150 * time.Millisecond`."
+        },
+        {
+          "key": "web/src/main.ts:d8609bf17d7e415f",
+          "path": "web/src/main.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "const views = initViews(app, { focus, tiles });",
+            "line": 84
+          },
+          "lines": [
+            "// Render phase order (behaviour-bearing — see each phase's own controller for why its",
+            "// position matters):",
+            "//  1. actions  — dead-pane tracking (registered inside initActions)",
+            "//  2. usage    — gauges/model week/model readout (initUsage)",
+            "//  3. update   — Updates section + Settings badge (initUpdate)",
+            "//  4. issue    — Issue button disabled state (initIssue)",
+            "//  5. tiles    — membership: tilesLive tracks density (initTiles)",
+            "//  6. focus    — default focusedId (initFocus)",
+            "//  7. surfaces — open/close diff over (id, kind) keys (initSurfaces)",
+            "//  8. reader   — mount/dispose diff over docs-selected sessions (initReader)",
+            "//  9. rail     — the groups chrome (filter row, Select, selection bar), the sections and",
+            "//     their cards, count, sort select (initRail, which calls `groups.renderChrome` first;",
+            "//     initGroups registers no phase of its own — it is constructed before focus, which reads it)",
+            "// 10. views    — switcher, density control, view containers' hidden, then focus (view) in",
+            "//     Focus, else tiles (view) in Tiles — registered inside initViews, since that phase is",
+            "//     inherently split across two controllers by shared state (views.ts).",
+            "// 10b. globalterminal — fits and focuses the Terminal view's pane once views has shown it",
+            "//     (initGlobalTerminal, constructed right after initViews).",
+            "// 11. notes    — the note panel, after the focus phase has settled the focused session",
+            "//     and the mainhead has laid out the glyph the anchored panel sits under (initNotes)",
+            "// 12. restart  — the Claude version readout's panel: closes when the notice or the daemon",
+            "//     goes away, else repaints in place (initRestart)",
+            "// 13. connection — the version readout (its restart-notice button included), then banner",
+            "//     text/visibility, time-based as well as status-driven (initConnection, registered",
+            "//     further down once `updateRestart` and `restart` exist to supply it)"
+          ],
+          "reason": "Edited on `main`; still true: `initViews(app, { focus, tiles });` is followed by `initGlobalTerminal(app, { surfaces });`, matching the phase 10 and 10b order."
+        },
+        {
+          "key": "web/src/terminal/pane.ts:b8cd757447d02974",
+          "path": "web/src/terminal/pane.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "private installLinks(term: Terminal): void {",
+            "line": 208
+          },
+          "lines": [
+            "/** ⌘-click URL and path links, with a hover hint. URLs come from the web-links add-on",
+            "* and from OSC 8 hyperlinks (`linkHandler`, set explicitly so xterm's confirm-on-plain-click",
+            "* default never shows); paths from a link provider over each buffer line. A plain click",
+            "* opens nothing. */"
+          ],
+          "reason": "Without it a reader would delete the explicit `term.options.linkHandler` as redundant with the web-links add-on; that brings back xterm's confirm-on-plain-click default in `installLinks`."
+        }
+      ],
+      "drops": [
+        {
+          "key": "internal/server/globalshell.go:9a093a4379f525eb",
+          "path": "internal/server/globalshell.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func (f *globalShellFeature) handleEnsure(w http.ResponseWriter, r *http.Request) {",
+            "line": 35
+          },
+          "lines": [
+            "// handleEnsure is POST /api/global-shell (kb:anchor/global-shell.ensure): the one thing",
+            "// that spawns the global terminal, in the daemon user's home directory. It broadcasts",
+            "// nothing — the shell has no representation on /ws."
+          ]
+        },
+        {
+          "key": "internal/server/globalshell.go:4b6769591e8d59e1",
+          "path": "internal/server/globalshell.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func (f *globalShellFeature) handleAttach(w http.ResponseWriter, r *http.Request) {",
+            "line": 54
+          },
+          "lines": [
+            "// handleAttach is GET /ws/global-shell (kb:anchor/global-shell.ws): attach only, never",
+            "// spawn. It shares the shell socket's pump, so `scroll` and `clear` frames behave as on a",
+            "// session's terminal, and passes a nil manager because no session is marked seen."
+          ]
+        },
+        {
+          "key": "internal/server/openpath.go:83067452136e2121",
+          "path": "internal/server/openpath.go",
+          "anchor": {
+            "kind": "above",
+            "text": "var revealExtensions = map[string]bool{",
+            "line": 27
+          },
+          "lines": [
+            "// revealExtensions are the extensions (lower-case) whose targets the daemon only reveals in",
+            "// Finder, never opens: opening any of them runs or installs something",
+            "// (kb:adr/terminal-links-open-path-reveals-executables)."
+          ]
+        },
+        {
+          "key": "internal/server/openpath.go:b7ca78f07d8bde30",
+          "path": "internal/server/openpath.go",
+          "anchor": {
+            "kind": "above",
+            "text": "type openRunner func(ctx context.Context, name string, args ...string) error",
+            "line": 40
+          },
+          "lines": [
+            "// openRunner runs the open command with args. The seam exists so a test can record what",
+            "// the daemon would have opened without a Finder window ever appearing."
+          ]
+        },
+        {
+          "key": "internal/server/openpath.go:521b95b7d2ba6727",
+          "path": "internal/server/openpath.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func (f *openPathFeature) handleOpenPath(w http.ResponseWriter, r *http.Request) {",
+            "line": 66
+          },
+          "lines": [
+            "// handleOpenPath is POST /api/open-path (kb:anchor/terminal.open-path). The target is only",
+            "// ever an argument to the configured open command, never executed itself."
+          ]
+        },
+        {
+          "key": "internal/server/openpath.go:af06932c00ec5916",
+          "path": "internal/server/openpath.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func expandOpenPath(raw string) (string, bool) {",
+            "line": 104
+          },
+          "lines": [
+            "// expandOpenPath resolves raw to a clean absolute path: `/…` as given, `~` and `~/…` under",
+            "// the daemon user's home directory. `~user/…`, an empty or a relative path is not ok."
+          ]
+        },
+        {
+          "key": "internal/server/openpath.go:159904ef2d4d5567",
+          "path": "internal/server/openpath.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func mustReveal(path string) (bool, error) {",
+            "line": 119
+          },
+          "lines": [
+            "// mustReveal classifies path by what it points to: an app bundle, an executable file or a",
+            "// target with a revealExtensions extension is revealed, anything else that exists is",
+            "// opened. A missing path wraps fs.ErrNotExist."
+          ]
+        },
+        {
+          "key": "internal/server/server.go:1e48f05e29b70fd9",
+          "path": "internal/server/server.go",
+          "anchor": {
+            "kind": "above",
+            "text": "OpenCmd string",
+            "line": 48
+          },
+          "lines": [
+            "// OpenCmd is the program POST /api/open-path runs as `\u003ccmd\u003e \u003cpath\u003e` (open) or",
+            "// `\u003ccmd\u003e -R \u003cpath\u003e` (reveal); empty means \"open\". It is -open-cmd, shared with the",
+            "// dashboard auto-open, and the E2E seam that keeps a test from opening real windows."
+          ]
+        },
+        {
+          "key": "internal/server/shellregistry.go:73ccc86f2e330d11",
+          "path": "internal/server/shellregistry.go",
+          "anchor": {
+            "kind": "above",
+            "text": "globalMu sync.Mutex",
+            "line": 49
+          },
+          "lines": [
+            "// globalMu makes EnsureGlobal's exists-then-spawn atomic: the global shell has no",
+            "// session id to key locks on, and two windows can POST ensure at once."
+          ]
+        },
+        {
+          "key": "internal/server/shellregistry.go:a22706102a66f58b",
+          "path": "internal/server/shellregistry.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func (r *shellRegistry) EnsureGlobal(ctx context.Context, dir string) (created bool, err error) {",
+            "line": 156
+          },
+          "lines": [
+            "// EnsureGlobal makes the global terminal's tmux session exist, spawning it in dir when it",
+            "// does not (kb:anchor/global-shell.ensure). Like spawn, never through sessionLauncher: no",
+            "// MUSTER_SESSION and no settings write. It reports whether this call created it."
+          ]
+        },
+        {
+          "key": "internal/server/terminal.go:f83652ebd798b4c2",
+          "path": "internal/server/terminal.go",
+          "anchor": {
+            "kind": "above",
+            "text": "if manager != nil {",
+            "line": 393
+          },
+          "lines": [
+            "// Marking the session seen on attach applies to both session surfaces",
+            "// (kb:adr/rail-unread-inferred-from-live-terminal-client): a successful takeover",
+            "// marks the session seen, before any PTY byte is forwarded (kb:anchor/terminal.ws /",
+            "// kb:anchor/terminal.shell-ws). The global terminal passes a nil manager: it has no",
+            "// session to mark (kb:anchor/global-shell.ws)."
+          ]
+        },
+        {
+          "key": "internal/session/actions.go:0bd0b372a21b5a41",
+          "path": "internal/session/actions.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func (m *Manager) ShellNames(ctx context.Context) ([]string, error) {",
+            "line": 209
+          },
+          "lines": [
+            "// ShellNames lists every shell tmux session name currently on the socket — each session's",
+            "// muster-\u003cn\u003e-shell[-\u003ck\u003e] terminals and the global terminal's muster-global-shell",
+            "// (kb:adr/global-terminal-shell-lives-like-a-session-shell). KillAllShells and ShellCount's",
+            "// shared read, matching the same predicates reconcile.go's own unconditional shell-kill",
+            "// loop uses. Exported so",
+            "// internal/server's restart-impact endpoint asks this one place too, rather than listing",
+            "// tmux sessions on its own."
+          ]
+        },
+        {
+          "key": "internal/tmux/tmux.go:ae96ec7750949639",
+          "path": "internal/tmux/tmux.go",
+          "anchor": {
+            "kind": "above",
+            "text": "const GlobalShellSessionName = sessionPrefix + \"global\" + shellSessionSuffix",
+            "line": 302
+          },
+          "lines": [
+            "// GlobalShellSessionName is the one tmux session of the global terminal",
+            "// (kb:adr/global-terminal-shell-lives-like-a-session-shell). It carries sessionPrefix but",
+            "// parses as neither a Claude pane nor a session's terminal, so every place that sweeps",
+            "// shells has to ask IsGlobalShellSessionName beside IsShellSessionName."
+          ]
+        },
+        {
+          "key": "internal/tmux/tmux.go:d201887d26794e0f",
+          "path": "internal/tmux/tmux.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func IsGlobalShellSessionName(name string) bool {",
+            "line": 304
+          },
+          "lines": [
+            "// IsGlobalShellSessionName reports whether name is the global terminal's tmux session."
+          ]
+        },
+        {
+          "key": "internal/tmux/tmux.go:2f1870c0ee5ba8fc",
+          "path": "internal/tmux/tmux.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func (c *Client) ClearPane(ctx context.Context, target string) error {",
+            "line": 522
+          },
+          "lines": [
+            "// ClearPane clears target's visible screen and its tmux history",
+            "// (kb:adr/terminal-links-cmd-k-clears-history): leave copy-mode if the pane is in a mode,",
+            "// send the shell Ctrl-L, give it clearRedrawWait to redraw, then drop the history."
+          ]
+        },
+        {
+          "key": "web/src/api/globalshell.ts:157628d740eb63a5",
+          "path": "web/src/api/globalshell.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "import { isRecord } from \"../protocol/decode\";",
+            "line": 1
+          },
+          "lines": [
+            "// `POST /api/global-shell` (kb:anchor/global-shell.ensure)."
+          ]
+        },
+        {
+          "key": "web/src/api/globalshell.ts:a5d262abc8b8ad75",
+          "path": "web/src/api/globalshell.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export async function ensureGlobalShell(): Promise\u003cApiResult\u003cEnsureGlobalShellResult\u003e\u003e {",
+            "line": 15
+          },
+          "lines": [
+            "/** Ensures the one global shell is running — idempotent, a running shell is returned",
+            "* untouched. Errors: `409 directory_missing` / `500 shell_spawn_failed` (`message` is",
+            "* shown in the pane's notice). */"
+          ]
+        },
+        {
+          "key": "web/src/api/openpath.ts:b5d5dd4f1c735ff5",
+          "path": "web/src/api/openpath.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "import { isRecord } from \"../protocol/decode\";",
+            "line": 1
+          },
+          "lines": [
+            "// `POST /api/open-path` (kb:anchor/terminal.open-path)."
+          ]
+        },
+        {
+          "key": "web/src/api/openpath.ts:1014439a01478da7",
+          "path": "web/src/api/openpath.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export async function openPath(path: string): Promise\u003cApiResult\u003cOpenPathResult\u003e\u003e {",
+            "line": 15
+          },
+          "lines": [
+            "/** Asks the daemon to open `path` (absolute or `~/…`, `:line[:col]` already dropped) with",
+            "* the Mac's default app, or to reveal it in Finder when it is an app, an installer or an",
+            "* executable — it never runs it. Errors: `400 bad_request` / `404 not_found` /",
+            "* `500 open_failed`. */"
+          ]
+        },
+        {
+          "key": "web/src/api/update.ts:d6f87606538a4d06",
+          "path": "web/src/api/update.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "globalShell: boolean;",
+            "line": 36
+          },
+          "lines": [
+            "/** The global shell (the Terminal view's) is running; a restart kills it too. */"
+          ]
+        },
+        {
+          "key": "web/src/app.ts:490370230bcf8de3",
+          "path": "web/src/app.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "terminalShown: boolean;",
+            "line": 35
+          },
+          "lines": [
+            "// The per-window Terminal view is shown beside the persisted `view` — never persisted, so",
+            "// written only by features/views.ts from the user's own switch."
+          ]
+        },
+        {
+          "key": "web/src/features/globalterminal.ts:328e15a660db947e",
+          "path": "web/src/features/globalterminal.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "import type { App } from \"../app\";",
+            "line": 1
+          },
+          "lines": [
+            "// The Terminal view's one pane: the global shell, which belongs to no session",
+            "// (kb:adr/global-terminal-shell-lives-like-a-session-shell). Choosing Terminal makes this",
+            "// controller ensure the shell over HTTP and attach the pane's socket, which only attaches",
+            "// and never spawns (kb:adr/surfaces-shell-spawn-http-then-attach-ws). It reattaches when the",
+            "// pane was superseded, ended or disconnected, on re-entry and on a reconnect snapshot, and",
+            "// moves keyboard focus into the pane once on entry. Whether Terminal is shown is",
+            "// `app.state.terminalShown`, written by `views.ts`; this phase reads it. The pane itself",
+            "// is built by the surface manager (`surfaces.globalSurface`)."
+          ]
+        },
+        {
+          "key": "web/src/features/globalterminal.ts:051f85684c28dab1",
+          "path": "web/src/features/globalterminal.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "app.onRender(() =\u003e {",
+            "line": 57
+          },
+          "lines": [
+            "// Render phase 10b: after `views.ts` has shown or hidden the container, so the pane is",
+            "// laid out when it is fitted and focused."
+          ]
+        },
+        {
+          "key": "web/src/features/surfaces.ts:432f5ee26b2060e6",
+          "path": "web/src/features/surfaces.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "globalSurface(options: PaneOptions): TerminalSurface;",
+            "line": 90
+          },
+          "lines": [
+            "/** The one global-shell surface, constructed on first call and kept for the page's",
+            "* lifetime (it has no session to leave). */"
+          ]
+        },
+        {
+          "key": "web/src/features/views.ts:642121cdc58047b3",
+          "path": "web/src/features/views.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "import type { App, RenderFrame } from \"../app\";",
+            "line": 1
+          },
+          "lines": [
+            "// Focus/Tiles/Terminal switcher, density buttons, and the three view containers' `hidden`.",
+            "// Owns `app.state.view`/`app.state.density` — the only module that ever writes them, always",
+            "// adopted from a `prefs` broadcast, never optimistically from a click — and",
+            "// `app.state.terminalShown`, the per-window Terminal choice, which is a click's own result",
+            "// because it is never persisted (kb:adr/global-terminal-view-per-window-not-persisted;",
+            "// the rules are `viewstate.ts`).",
+            "//",
+            "// The `prefs` handler reads `prefs.view`/`prefs.density` directly off the incoming",
+            "// message rather than off `app.state` (which it is itself about to overwrite) and",
+            "// compares against its own `lastView`/`lastDensity` — so it is safe regardless of",
+            "// whether `tiles.ts`'s own `prefs` subscriber (which needs the same \"did it actually",
+            "// change\" comparison, to reset `tilesLive`) happens to run before or after this one; see",
+            "// tiles.ts's header comment. A reconnect echoing identical prefs must not",
+            "// emit `cancelRenames` or reshuffle anything."
+          ]
+        },
+        {
+          "key": "web/src/features/viewstate.ts:3eb33fa5ab88a193",
+          "path": "web/src/features/viewstate.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "import type { View } from \"../protocol/prefs\";",
+            "line": 1
+          },
+          "lines": [
+            "// The pure rules of the three-way view switch (kb:adr/global-terminal-view-per-window-not-persisted):",
+            "// Terminal is a per-window display choice beside the persisted `prefs.view`, never a",
+            "// `prefs.view` value. Each function takes the persisted view and whether Terminal is",
+            "// shown, and answers what is shown next plus the one prefs patch (or none) the change",
+            "// owes. A prefs patch is owed only when the persisted view really changes."
+          ]
+        },
+        {
+          "key": "web/src/features/viewstate.ts:6bf5d3c239ee0b01",
+          "path": "web/src/features/viewstate.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "patch: View | null;",
+            "line": 6
+          },
+          "lines": [
+            "/** The view to send in `PUT /api/prefs`, or `null` when nothing is persisted. */"
+          ]
+        },
+        {
+          "key": "web/src/features/viewstate.ts:18159db3823ebe84",
+          "path": "web/src/features/viewstate.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function chooseView(persisted: View, view: View): ViewChange {",
+            "line": 17
+          },
+          "lines": [
+            "/** A Focus or Tiles segment click, from any shown view. */"
+          ]
+        },
+        {
+          "key": "web/src/features/viewstate.ts:6a204a622cd76d31",
+          "path": "web/src/features/viewstate.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function toggleView(persisted: View, terminal: boolean): ViewChange {",
+            "line": 21
+          },
+          "lines": [
+            "/** ⌘\\: from Terminal back to the persisted view, elsewhere Focus ↔ Tiles. */"
+          ]
+        },
+        {
+          "key": "web/src/render/masthead.ts:511d15119aa49f13",
+          "path": "web/src/render/masthead.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export type ShownView = View | \"terminal\";",
+            "line": 102
+          },
+          "lines": [
+            "/** The view on screen: a persisted view, or the per-window Terminal. */"
+          ]
+        },
+        {
+          "key": "web/src/render/masthead.ts:5476d8aa0483056c",
+          "path": "web/src/render/masthead.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function renderViewSwitcher(elements: ViewSwitcherElements, shown: ShownView): void {",
+            "line": 110
+          },
+          "lines": [
+            "/** Focus/Tiles/Terminal segmented control (design-system §4.1). `aria-pressed` is the",
+            "* tested contract for all three buttons. */"
+          ]
+        },
+        {
+          "key": "web/src/terminal/copy.ts:42d794c5d7c41737",
+          "path": "web/src/terminal/copy.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function selectionToCopy(selection: string): string | null {",
+            "line": 1
+          },
+          "lines": [
+            "// Copy-on-select policy, free of DOM and xterm so Vitest drives it with plain functions.",
+            "// A selection that is empty or only whitespace copies nothing; a refused clipboard write",
+            "// shows no notice and never throws."
+          ]
+        },
+        {
+          "key": "web/src/terminal/links.ts:d48d1b58b474a123",
+          "path": "web/src/terminal/links.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export interface PathMatch {",
+            "line": 1
+          },
+          "lines": [
+            "// Pure link detection for terminal text: absolute and `~/` path links with their",
+            "// ranges, the `:line[:col]` strip, which URLs may be opened and the hover hint. No DOM and",
+            "// no xterm types, so Vitest covers it directly (terminal/CLAUDE.md: pure modules take no",
+            "// HTMLElement). URL detection itself is `@xterm/addon-web-links`' job; this module only",
+            "// decides what `pane.ts` may open and keeps path matches from overlapping a URL."
+          ]
+        },
+        {
+          "key": "web/src/terminal/links.ts:9043f4661b34f456",
+          "path": "web/src/terminal/links.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "start: number;",
+            "line": 2
+          },
+          "lines": [
+            "/** Zero-based index of the first character in the line. */"
+          ]
+        },
+        {
+          "key": "web/src/terminal/links.ts:16e47901b6182e2b",
+          "path": "web/src/terminal/links.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "end: number;",
+            "line": 3
+          },
+          "lines": [
+            "/** Zero-based index one past the last character, `:line[:col]` included. */"
+          ]
+        },
+        {
+          "key": "web/src/terminal/links.ts:9e71d5655e07f746",
+          "path": "web/src/terminal/links.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "text: string;",
+            "line": 4
+          },
+          "lines": [
+            "/** The text as written, `:line[:col]` included. */"
+          ]
+        },
+        {
+          "key": "web/src/terminal/links.ts:450bc79d592ce194",
+          "path": "web/src/terminal/links.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "path: string;",
+            "line": 5
+          },
+          "lines": [
+            "/** What the daemon is asked to open: `text` without `:line[:col]`. */"
+          ]
+        },
+        {
+          "key": "web/src/terminal/links.ts:dad58397438de066",
+          "path": "web/src/terminal/links.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function isOpenableUrl(uri: string): boolean {",
+            "line": 17
+          },
+          "lines": [
+            "/** Only `http:` and `https:` are ever opened from a terminal link. */"
+          ]
+        },
+        {
+          "key": "web/src/terminal/links.ts:f757da0b9dec460a",
+          "path": "web/src/terminal/links.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function findPathLinks(line: string): PathMatch[] {",
+            "line": 38
+          },
+          "lines": [
+            "/** Absolute (`/…`) and home (`~/…`) paths in one line of terminal text. A lone `/` or",
+            "* `~`, a relative path, and any run inside a URL are not matches. */"
+          ]
+        },
+        {
+          "key": "web/src/terminal/pane.ts:4287e12d1fb8b46c",
+          "path": "web/src/terminal/pane.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export type PaneTarget =",
+            "line": 20
+          },
+          "lines": [
+            "/** What a surface is attached to: a session's Claude pane, one of its shell terminals, or",
+            "* the one global shell, which belongs to no session. */"
+          ]
+        },
+        {
+          "key": "web/src/terminal/pane.ts:514ead418653f3f9",
+          "path": "web/src/terminal/pane.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "onEndedClick?: () =\u003e void;",
+            "line": 26
+          },
+          "lines": [
+            "/** Called when the `shell ended` overlay of the global pane is clicked. */"
+          ]
+        },
+        {
+          "key": "web/src/terminal/pane.ts:3abb26a372c9798b",
+          "path": "web/src/terminal/pane.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "private installCopyOnSelect(term: Terminal): void {",
+            "line": 241
+          },
+          "lines": [
+            "/** Releasing the mouse after a drag or double-click copies the selection. The release is",
+            "* listened for on the document, so a drag that ends outside the pane still copies. */"
+          ]
+        },
+        {
+          "key": "web/src/terminal/pane.ts:ddd45903614663cf",
+          "path": "web/src/terminal/pane.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "private installShellInputHandlers(term: Terminal): void {",
+            "line": 257
+          },
+          "lines": [
+            "/** The shell surface's ⌘K clear, readline key translation and wheel-driven copy-mode scroll",
+            "* (kb:adr/surfaces-shell-scroll-via-daemon-copy-mode), both via xterm.js's own",
+            "* custom-handler hooks so neither handler contends with xterm's internal key/wheel",
+            "* processing (rather than a second DOM listener racing it). Called once, from the",
+            "* constructor, only when `kind === \"shell\"`. */"
+          ]
+        },
+        {
+          "key": "web/src/terminal/pane.ts:53094894c7f5c130",
+          "path": "web/src/terminal/pane.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "get overlay(): OverlayKind | null {",
+            "line": 328
+          },
+          "lines": [
+            "/** The overlay now showing, or `null`. */"
+          ]
+        },
+        {
+          "key": "web/src/terminal/pane.ts:515fd54af6a11fc1",
+          "path": "web/src/terminal/pane.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "showOverlay(kind: OverlayKind): void {",
+            "line": 332
+          },
+          "lines": [
+            "/** Shows an overlay from outside, for the global pane when its daemon call failed. */"
+          ]
+        },
+        {
+          "key": "web/src/terminal/pane.ts:c31a6e8fa89e85a5",
+          "path": "web/src/terminal/pane.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "reattach(): void {",
+            "line": 336
+          },
+          "lines": [
+            "/** Drops any overlay and opens a fresh socket, closing the old one first. */"
+          ]
+        },
+        {
+          "key": "web/src/terminal/pane.ts:75db5f7f0f9d15ad",
+          "path": "web/src/terminal/pane.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "get isOpen(): boolean {",
+            "line": 345
+          },
+          "lines": [
+            "/** Whether the xterm instance has been laid out and opened. */"
+          ]
+        },
+        {
+          "key": "web/src/terminal/shellkeys.ts:70a9065e53ab6b8b",
+          "path": "web/src/terminal/shellkeys.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function isClearChord(event: {",
+            "line": 49
+          },
+          "lines": [
+            "/** ⌘K on a shell surface: clear the screen and the tmux history. */"
+          ]
+        }
+      ]
+    }
+  ]
+}

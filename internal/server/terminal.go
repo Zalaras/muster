@@ -67,6 +67,7 @@ type terminalSurface int
 const (
 	surfaceClaude terminalSurface = iota
 	surfaceShell
+	surfaceGlobal
 )
 
 // terminalKey identifies one attach target's slot in terminalRegistry.
@@ -389,12 +390,10 @@ func attachAndPump(w http.ResponseWriter, r *http.Request, log zerolog.Logger, r
 	defer func() { _ = bridge.Close() }()
 	defer registry.release(p.key, conn)
 
-	// Marking the session seen on attach applies to both surfaces
-	// (kb:adr/rail-unread-inferred-from-live-terminal-client): a successful takeover
-	// marks the session seen, before any PTY byte is forwarded (kb:anchor/terminal.ws /
-	// kb:anchor/terminal.shell-ws).
-	if err := manager.MarkSeen(r.Context(), sessionID); err != nil {
-		log.Warn().Err(err).Int64("session_id", sessionID).Msg("marking session seen failed")
+	if manager != nil {
+		if err := manager.MarkSeen(r.Context(), sessionID); err != nil {
+			log.Warn().Err(err).Int64("session_id", sessionID).Msg("marking session seen failed")
+		}
 	}
 
 	ctx, cancel := context.WithCancel(r.Context())

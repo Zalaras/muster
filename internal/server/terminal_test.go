@@ -388,6 +388,36 @@ func TestHandleTerminal_ScrollFrameIsIgnoredNotFatalAndNeverParsedAsAResize(t *t
 	assert.Equal(t, widthBefore, widthAfter, "D6: a scroll frame must never be misread as a resize to 0x0")
 }
 
+// TestHandleTerminal_ClearFrameIsIgnoredNotFatalAndNeverClearsClaudeHistory covers D4's last
+// clause: a `clear` frame on the Claude socket is ignored and logged, never closes the
+// socket and never drops the pane's scrollback (only terminal sockets clear).
+func TestHandleTerminal_ClearFrameIsIgnoredNotFatalAndNeverClearsClaudeHistory(t *testing.T) {
+	srv := newTerminalTestServer(t)
+	sess := launchRealSession(t, srv, shellCommand())
+	httpSrv := httptest.NewServer(srv.Handler())
+	t.Cleanup(httpSrv.Close)
+	dc := tmux.New(srv.tmuxSocket)
+
+	c := dialTerminalOK(t, httpSrv, sess.ID)
+	defer func() { _ = c.CloseNow() }()
+
+	require.NoError(t, c.Write(context.Background(), websocket.MessageBinary, []byte("seq 1 300; echo HIST_$((40+2))\n")))
+	_ = readUntilContains(t, c, "HIST_42", 5*time.Second)
+	historyBefore, err := dc.DisplayVar(context.Background(), sess.TmuxTarget, "#{history_size}")
+	require.NoError(t, err)
+	require.NotEqual(t, "0", historyBefore, "setup: the pane must hold scrollback")
+
+	require.NoError(t, c.Write(context.Background(), websocket.MessageText, []byte(`{"type":"clear"}`)))
+
+	require.NoError(t, c.Write(context.Background(), websocket.MessageBinary, []byte("echo D4_STILL_ALIVE\n")))
+	out := readUntilContains(t, c, "D4_STILL_ALIVE", 5*time.Second)
+	assert.Contains(t, out, "D4_STILL_ALIVE", "a clear frame on the Claude socket must never close the socket")
+
+	historyAfter, err := dc.DisplayVar(context.Background(), sess.TmuxTarget, "#{history_size}")
+	require.NoError(t, err)
+	assert.NotEqual(t, "0", historyAfter, "a clear frame must never drop a Claude pane's history")
+}
+
 // TestHandleTerminal_SecondSocketSupersedesTheFirst checks from the plainest
 // reachable state: no prior activity on the first socket before the second connects.
 func TestHandleTerminal_SecondSocketSupersedesTheFirst(t *testing.T) {

@@ -1188,12 +1188,14 @@ is ignored — the first request's wins. Any failure leaves the old binary untou
 **Auth**: UI cookie (401 `unauthorized`). No body. → `200`:
 
 ```jsonc
-{ "shells": [ { "sessionId": 3, "title": "fix auth" } ] }   // [] when none; title null when the owning session is unknown
+{ "shells": [ { "sessionId": 3, "title": "fix auth" } ],   // [] when none; title null when the owning session is unknown
+  "globalShell": true }                                     // boolean: true iff the global shell is running
 ```
 
 One entry per terminal tmux session (`muster-<n>-shell` or `muster-<n>-shell-<m>`) alive on the daemon's socket — the set reconcile
 kills on restart (`kb:anchor/sessions.shell` / `kb:anchor/state.liveness`), which is why the dashboard's Update-and-restart confirm names
-them. Computed on request from tmux, never cached (shells have no wire representation
+them. `shells` lists session terminals only; the global shell (`kb:anchor/global-shell.ensure`), which
+reconcile kills too, is reported in `globalShell` alone. Computed on request from tmux, never cached (shells have no wire representation
 elsewhere). No errors beyond auth.
 
 <!-- kb:anchor sessions.effort-warning-dismiss -->
@@ -1227,6 +1229,76 @@ last request the daemon applies wins.
 - `404 unknown_session`: `{"error": {"code": "unknown_session", "message": "unknown session id"}}`
 - `413 request_too_large` — body over 20 MiB:
   `{"error": {"code": "request_too_large", "message": "note is too large to save"}}`
+
+<!-- kb:anchor global-shell.ensure -->
+### `POST /api/global-shell`
+
+**Auth**: UI cookie (401 `unauthorized`). No body.
+
+Ensures the **global shell** is running — one plain shell that belongs to no session
+(`kb:spec/global-terminal`), the lazy-spawn step behind the dashboard's Terminal view. It runs the
+user's interactive `$SHELL` (fallback `/bin/zsh`) with the daemon user's home directory as cwd,
+with **no `MUSTER_SESSION`** in its environment and no settings written on its behalf, in its own
+tmux session on Muster's socket (not a `muster-<id>` session). Idempotent: two windows calling it
+at once produce one shell; a running shell is returned untouched. Broadcasts nothing — the global
+shell has no representation on `/ws` and none in SQLite. It dies on `exit`, at reconcile
+(`kb:anchor/state.liveness`), on a kill shutdown and on Update-and-restart, and is counted wherever
+shells are counted (`kb:anchor/update.restart-impact`).
+
+**Response 200:**
+
+```json
+{ "created": true }
+```
+
+- `created` — boolean, `true` iff this call spawned the shell.
+
+**Errors** (envelope per `kb:anchor/transport`):
+
+- `409 directory_missing` — the home directory cannot be resolved or is not a directory.
+  `{ "error": { "code": "directory_missing", "message": "/Users/d/gone no longer exists" } }`
+- `500 shell_spawn_failed` — tmux refused the spawn; `message` is a fixed phrase, the tmux error
+  goes to the daemon log only.
+  `{ "error": { "code": "shell_spawn_failed", "message": "couldn't open a shell — tmux reported an error; see the daemon log" } }`
+
+<!-- kb:anchor terminal.open-path -->
+### `POST /api/open-path`
+
+**Auth**: UI cookie (401 `unauthorized`). The ⌘-click target of a path in any terminal
+(`kb:spec/terminal-links`).
+
+**Request:**
+
+```json
+{ "path": "~/Documents/notes.md" }
+```
+
+`path` — string, absolute (`/…`) or home-relative (`~` or `~/…`); `~` expands to the daemon user's
+home directory. The client has already dropped any trailing `:line[:col]`.
+
+The daemon stats the path (following symlinks) and then either **reveals** it in Finder (`open -R`)
+when the target is an app bundle (a directory whose name ends `.app`), a regular file with any
+execute bit set, or a file whose extension is, case-insensitively, one of `.app .command .tool
+.terminal .pkg .mpkg .workflow .action .prefpane .jar .fileloc .inetloc`; or **opens** it (`open`) otherwise — a folder in
+Finder, a file in its default app. It never runs the target.
+
+**Response 200:**
+
+```json
+{ "action": "opened" }
+```
+
+- `action` — `"opened"` | `"revealed"`.
+
+**Errors** (envelope per `kb:anchor/transport`):
+
+- `400 bad_request` — unparseable body, `path` missing or empty, or neither absolute nor
+  `~`-prefixed (`~user/…` included).
+  `{ "error": { "code": "bad_request", "message": "invalid body" } }`
+- `404 not_found` — nothing exists at the path.
+  `{ "error": { "code": "not_found", "message": "no such file or directory" } }`
+- `500 open_failed` — the open command failed; fixed phrase, the error goes to the daemon log only.
+  `{ "error": { "code": "open_failed", "message": "couldn't open the path; see the daemon log" } }`
 
 <!-- kb:anchor diff.summary -->
 ### `GET /api/sessions/{id}/diff/summary`
@@ -2107,6 +2179,18 @@ copy-mode from the daemon is what buys scrolling without spending selection.
 A `scroll` frame on `kb:anchor/terminal.ws` is an unknown text frame there — ignored and logged,
 never fatal — and the dashboard never sends one from a Claude surface.
 
+This route also accepts a `clear` text frame:
+
+```jsonc
+{ "type": "clear" }   // ⌘K on a shell surface
+```
+
+The daemon clears that terminal's tmux pane: leaves any mode, has the shell redraw an empty screen
+with its prompt (the bytes `Ctrl-L` sends), and clears the pane's tmux history, so a later `scroll`
+back finds no output from before the clear. The redraw arrives as ordinary binary PTY output. A
+`clear` on `kb:anchor/terminal.ws` is an unknown text frame there — ignored and logged, never
+fatal — and the dashboard never sends one from a Claude surface.
+
 **Close codes**: `4000` `superseded`, `4001` `pane_ended` (the shell exited — `exit`, or an
 external kill), going away (1001) on daemon shutdown. Unlike `kb:anchor/terminal.ws`'s `4001`, this one does
 **not** nudge the liveness poll: a shell's death is not its session's death, and a live session
@@ -2117,6 +2201,27 @@ terminal's tmux session are distinct targets, so a session's Claude socket and e
 sockets are independent — opening one never supersedes another. Two clients on the *same* target still
 supersede each other exactly as `kb:anchor/terminal.ws` describes. A successful shell attach marks the
 session seen exactly as `kb:anchor/terminal.ws`'s attach does.
+
+<!-- kb:anchor global-shell.ws -->
+### WebSocket `/ws/global-shell` — the global shell PTY bridge
+
+One socket per live global-terminal surface, bridged to a daemon-owned PTY running `tmux attach`
+against the global shell's tmux session (`kb:anchor/global-shell.ensure`). **Attach only** — this
+route never spawns.
+
+**Auth**: UI cookie on the upgrade + the `kb:anchor/transport` Origin check. Pre-upgrade errors
+(plain HTTP): 401 `unauthorized`, 409 `no_shell` (the global shell is not running).
+
+**Frames**: exactly as `kb:anchor/terminal.shell-ws` — raw binary both ways, `resize` with the same
+clamps and `pty.Setsize` **then** `tmux resize-window` order, the `scroll` and `clear` frames, copy-mode
+cancelled before input reaches a pane in a mode, an unknown text frame ignored and logged.
+
+**Close codes**: `4000` `superseded`, `4001` `pane_ended` (the shell exited or was killed), going
+away (1001) on daemon shutdown. No close touches any session's liveness.
+
+**One-live-client law**: the global shell is its own attach target. Two sockets on it supersede
+each other as `kb:anchor/terminal.ws` describes; it never supersedes, nor is superseded by, any
+session's Claude or terminal socket. An attach marks no session seen.
 
 <!-- kb:anchor state -->
 ## The state machine

@@ -1,4 +1,4 @@
-import importlib.util, json, io, sys, unittest, pathlib
+import importlib.util, json, io, os, sys, unittest, pathlib
 spec = importlib.util.spec_from_file_location("guard", pathlib.Path(__file__).with_name("pretool-guard.py"))
 guard = importlib.util.module_from_spec(spec); spec.loader.exec_module(guard)
 
@@ -79,6 +79,14 @@ class Writes(unittest.TestCase):
         self.assertIsNone(self.w("Explore", "internal/a_test.go"))
     def test_outside_tree_ignored(self):
         self.assertIsNone(self.w("daemon-impl", "/tmp/scratch/a_test.go"))
+    def test_cwd_in_a_subdirectory_resolves_from_the_repo_root(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as root:
+            os.makedirs(os.path.join(root, "web", "e2e"))
+            open(os.path.join(root, ".git"), "w").close()   # a worktree's .git is a file
+            sub, helper = os.path.join(root, "web"), os.path.join(root, "web", "e2e", "helpers", "x.ts")
+            self.assertIsNone(self.w("e2e-specs", helper, cwd=sub))
+            self.assertIsNotNone(self.w("web-impl", helper, cwd=sub))
 
 if __name__ == "__main__":
     unittest.main()

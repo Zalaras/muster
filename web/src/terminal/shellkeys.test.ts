@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import {
   accumulateWheelDelta,
+  isClearChord,
   shellKeyBytes,
   wheelDeltaToScrollLines,
   type ShellKeyChord,
@@ -167,4 +168,16 @@ describe("accumulateWheelDelta — sub-line wheel accumulation across frames (re
       expect(accumulateWheelDelta(carried, reverse).lines).toBe(lines);
     },
   );
+});
+
+describe("isClearChord — Cmd+K clears a shell", () => {
+  const base = { code: "KeyK", altKey: false, metaKey: true, ctrlKey: false, shiftKey: false };
+  it("matches Cmd+K", () => expect(isClearChord(base)).toBe(true));
+  it.each([
+    ["without Cmd", { metaKey: false }],
+    ["with Alt", { altKey: true }],
+    ["with Ctrl", { ctrlKey: true }],
+    ["with Shift", { shiftKey: true }],
+    ["another key", { code: "KeyL" }],
+  ])("does not match %s", (_n, o) => expect(isClearChord({ ...base, ...o })).toBe(false));
 });

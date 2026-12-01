@@ -667,6 +667,17 @@ body {
   }
 }
 
+@media (max-width: 1360px) {
+  .masthead {
+    gap: 6px;
+    padding-inline: 8px;
+  }
+
+  .view-switcher .seg-btn {
+    padding-inline: 6px;
+  }
+}
+
 /* Honesty rule (design-system §6.7): loud, full-width, on the dedicated banner tokens —
  * this describes the daemon, not any session's state, so it never grounds on --rose
  * (§3: a state colour may only ever mean its state). */
@@ -2333,6 +2344,38 @@ body {
 .endcap .pill .acts-row {
   justify-content: center;
   margin-top: 10px;
+}
+
+/* ── Terminal view ───────────────────────────────────────────────────────────────────── */
+
+.terminal-view {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.terminal-view[hidden] {
+  display: none;
+}
+
+.terminal-view-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex: none;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-raised);
+}
+
+.terminal-view-title {
+  font-weight: 600;
+}
+
+.terminal-view-dir {
+  font-family: var(--mono);
+  color: var(--fg-dim);
 }
 
 /* ── Tiles view ───────────────────────────────────────────────────────────────────── */

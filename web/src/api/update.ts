@@ -33,6 +33,7 @@ export interface RestartImpactShell {
 
 export interface RestartImpact {
   shells: RestartImpactShell[];
+  globalShell: boolean;
 }
 
 function parseRestartImpactShell(value: unknown): RestartImpactShell | null {
@@ -48,7 +49,9 @@ function parseRestartImpact(value: unknown): RestartImpact | null {
   if (!isRecord(value)) return null;
   const shells = parseListOf(value["shells"], parseRestartImpactShell);
   if (!shells) return null;
-  return { shells };
+  const globalShell = value["globalShell"];
+  if (typeof globalShell !== "boolean") return null;
+  return { shells, globalShell };
 }
 
 /** `GET /api/update/restart-impact` (kb:anchor/update.restart-impact): the plain-terminal

@@ -203,6 +203,12 @@ export const ISSUE_REPO_FIXTURE = "muster-e2e/fake-repo";
  * host — but E2E always passes a live URL so `POST /api/issue/captures` still works for
  * tests that don't care about the filing step).
  */
+async function writeOpenRecorder(daemon: ScratchDaemon): Promise<void> {
+  const record = join(daemon.dataDir, "open-record.txt").replace(/'/g, "'\\''");
+  await writeFile(daemon.openCmdPath, `#!/bin/sh\nprintf '%s\\n' "$*" >> '${record}'\n`, "utf-8");
+  await chmod(daemon.openCmdPath, 0o755);
+}
+
 async function startIssueDenyStub(): Promise<{ server: HttpServer; url: string }> {
   return await new Promise((resolvePromise, reject) => {
     const server = createHttpServer((_req, res) => {
@@ -521,6 +527,9 @@ export class ScratchDaemon {
    * mid-test for the poller-flip fixtures.
    */
   readonly claudeConfigPath: string;
+  /** The `-open-cmd` recording script inside `dataDir`: appends its argv, joined by a
+   * space, as one line to `<dataDir>/open-record.txt` and opens nothing. */
+  readonly openCmdPath: string;
   /** The deny stub server started for this run when no `issueApiURL` option was given,
    * or `null` when the caller supplied its own (nothing here to close). Closed in
    * `teardown()`. */
@@ -630,6 +639,7 @@ export class ScratchDaemon {
     this.issueApiURL = issueApiURL;
     this.embeddedBinPath = join(dataDir, "musterd");
     this.claudeConfigPath = join(dataDir, "claude-config.json");
+    this.openCmdPath = join(dataDir, "open-cmd.sh");
     this.onExit = onExit;
     this.usagePoll = usagePoll;
     this.usageApiURL = usageApiURL;
@@ -693,6 +703,7 @@ export class ScratchDaemon {
       daemon.denyStubServer = denyStubServer;
       await mkdir(daemon.browseRoot, { recursive: true });
       await mkdir(daemon.claudeProjectsDir, { recursive: true });
+      await writeOpenRecorder(daemon);
       if (daemon.serveEmbedded) {
         // A COPY, not the shared musterdBin in place — the
         // fixture must prove a binary can be moved away from the checkout and still serve
@@ -783,6 +794,11 @@ export class ScratchDaemon {
       // real developer's `~/.claude/projects` transcripts.
       "-claude-projects-dir",
       this.claudeProjectsDir,
+      // Unconditional on every scratch daemon: the recording script appends its argv as
+      // one line to `open-record.txt` in the data dir, so no E2E run can open a real
+      // Finder window or app (helpers/terminal-links.ts reads that record).
+      "-open-cmd",
+      this.openCmdPath,
       // Unconditional on every scratch daemon (Implementation Notes >
       // E2E harness) — `""` by default, which the daemon treats as "construct no update
       // manager at all" (never the real github.com/Zalaras/muster host, and never the

@@ -99,16 +99,18 @@ export function renderUsageBucket(
   refs.resets.title = vm.resetsTitle ?? "";
 }
 
+export type ShownView = View | "terminal";
+
 export interface ViewSwitcherElements {
   focusButton: HTMLButtonElement;
   tilesButton: HTMLButtonElement;
+  terminalButton: HTMLButtonElement;
 }
 
-/** Focus/Tiles segmented control (design-system §4.1). `aria-pressed` is the tested
- * contract for both buttons. */
-export function renderViewSwitcher(elements: ViewSwitcherElements, view: View): void {
-  elements.focusButton.setAttribute("aria-pressed", String(view === "focus"));
-  elements.tilesButton.setAttribute("aria-pressed", String(view === "tiles"));
+export function renderViewSwitcher(elements: ViewSwitcherElements, shown: ShownView): void {
+  elements.focusButton.setAttribute("aria-pressed", String(shown === "focus"));
+  elements.tilesButton.setAttribute("aria-pressed", String(shown === "tiles"));
+  elements.terminalButton.setAttribute("aria-pressed", String(shown === "terminal"));
 }
 
 export interface DensityControlElements {
@@ -120,10 +122,10 @@ export interface DensityControlElements {
 /** The density control renders only in Tiles (design-system §4). */
 export function renderDensityControl(
   elements: DensityControlElements,
-  view: View,
+  shown: ShownView,
   density: Density,
 ): void {
-  elements.container.hidden = view !== "tiles";
+  elements.container.hidden = shown !== "tiles";
   elements.twoByTwoButton.setAttribute("aria-pressed", String(density === "2x2"));
   elements.threeByTwoButton.setAttribute("aria-pressed", String(density === "3x2"));
 }

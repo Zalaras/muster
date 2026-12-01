@@ -5,18 +5,52 @@
 // manager is the only thing that constructs/disposes these — DOM+socket code stays out of the pure
 // modules (sessions/live.ts's membership math has none of this, per conventions).
 import { FitAddon } from "@xterm/addon-fit";
+import { WebLinksAddon } from "@xterm/addon-web-links";
 import { Terminal } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
+import { openPath } from "../api/openpath";
 import type { Session } from "../protocol/session";
 import { wsUrl } from "../ws";
+import { copySelection } from "./copy";
+import { findPathLinks, isOpenableUrl, linkHint, openPathNotice } from "./links";
 import { showNotice as showNoticeOn } from "./notice";
 import { overlayForCloseCode, overlayText, type OverlayKind } from "./overlay";
-import { accumulateWheelDelta, shellKeyBytes } from "./shellkeys";
-import type { SurfaceKind } from "./surfaceswitch";
+import { accumulateWheelDelta, isClearChord, shellKeyBytes } from "./shellkeys";
+
+export type PaneTarget =
+  | { kind: "claude"; session: Session }
+  | { kind: "shell"; session: Session; n: number }
+  | { kind: "global" };
+
+export interface PaneOptions {
+  onEndedClick?: () => void;
+}
 
 // Debounce window for resize frames after the initial one (kb:anchor/terminal.ws / design-system
 // §4.2/§7.2).
 const RESIZE_DEBOUNCE_MS = 100;
+
+function paneLabel(target: PaneTarget): string {
+  switch (target.kind) {
+    case "global":
+      return "Global shell";
+    case "shell":
+      return `Shell: ${target.session.title ?? "untitled"}`;
+    case "claude":
+      return `Terminal: ${target.session.title ?? "untitled"}`;
+  }
+}
+
+function socketPath(target: PaneTarget): string {
+  switch (target.kind) {
+    case "global":
+      return "global-shell";
+    case "shell":
+      return `shell/${target.session.id}/${target.n}`;
+    case "claude":
+      return `terminal/${target.session.id}`;
+  }
+}
 
 export interface TerminalSurfaceGeometry {
   cols: number;
@@ -60,12 +94,8 @@ export class TerminalSurface {
   private readonly bodyEl: HTMLElement;
   private readonly overlayEl: HTMLElement;
   private readonly noticeEl: HTMLElement;
-  private readonly sessionId: number;
-  private readonly kind: SurfaceKind;
-  /** The terminal number of a `"shell"` surface (`/ws/shell/{id}/{n}`); `null` for `claude`.
-   * A terminal ending is learned from the daemon's `terminals` list, not from this socket's
-   * `4001`, so there is one source of truth for the fallback. */
-  private readonly terminalN: number | null;
+  private readonly target: PaneTarget;
+  private readonly onEndedClick: (() => void) | undefined;
   private term: Terminal | null = null;
   private fitAddon: FitAddon | null = null;
   private opened = false;
@@ -83,17 +113,14 @@ export class TerminalSurface {
   private wheelAccumDeltaY = 0;
   private wheelFlushScheduled = false;
 
-  constructor(session: Session, kind: SurfaceKind = "claude", terminalN: number | null = null) {
-    this.sessionId = session.id;
-    this.kind = kind;
-    this.terminalN = terminalN;
+  constructor(target: PaneTarget, options: PaneOptions = {}) {
+    this.target = target;
+    this.onEndedClick = options.onEndedClick;
+    const kind = target.kind;
 
     this.root = document.createElement("div");
     this.root.className = "terminal-surface";
-    this.root.setAttribute(
-      "aria-label",
-      `${kind === "shell" ? "Shell" : "Terminal"}: ${session.title ?? "untitled"}`,
-    );
+    this.root.setAttribute("aria-label", paneLabel(target));
 
     this.bodyEl = document.createElement("div");
     this.bodyEl.className = "terminal-body";
@@ -104,7 +131,9 @@ export class TerminalSurface {
     // The one interactive overlay affordance (design-system States: "clicking reclaims")
     // — a no-op for every other overlay kind, and for the empty (no overlay) state.
     this.overlayEl.addEventListener("click", () => {
-      if (this.overlayKind === "superseded") this.attach();
+      if (this.overlayKind === "superseded" && this.onEndedClick === undefined) this.attach();
+      else if (this.overlayKind === "superseded") this.onEndedClick?.();
+      else if (this.overlayKind === "shellEnded") this.onEndedClick?.();
     });
 
     // Lives alongside `.terminal-overlay`, toggled the same way (the `hidden` attribute).
@@ -115,7 +144,7 @@ export class TerminalSurface {
 
     this.root.append(this.bodyEl, this.overlayEl, this.noticeEl);
 
-    if (kind === "claude" && !session.alive) {
+    if (target.kind === "claude" && !target.session.alive) {
       this.setOverlay("ended");
       return;
     }
@@ -143,6 +172,8 @@ export class TerminalSurface {
     });
     const fitAddon = new FitAddon();
     term.loadAddon(fitAddon);
+    this.installLinks(term);
+    this.installCopyOnSelect(term);
     term.onData((data) => {
       if (this.socket?.readyState === WebSocket.OPEN) {
         this.socket.send(new TextEncoder().encode(data));
@@ -154,19 +185,90 @@ export class TerminalSurface {
     // Installed for `kind === "shell"` only — a `claude` surface never attaches either
     // handler, so xterm's own key/wheel handling (which Claude Code itself reads
     // correctly) is completely unreached for it.
-    if (kind === "shell") this.installShellInputHandlers(term);
+    if (kind !== "claude") this.installShellInputHandlers(term);
 
-    this.attach();
+    if (kind !== "global") this.attach();
   }
 
-  /** The shell surface's readline key translation and wheel-driven copy-mode scroll
-   * (kb:adr/surfaces-shell-scroll-via-daemon-copy-mode), both via xterm.js's own
-   * custom-handler hooks so neither handler contends with xterm's internal key/wheel
-   * processing (rather than a second DOM listener racing it). Called once, from the
-   * constructor, only when `kind === "shell"`. */
+  private setLinkHint(text: string | null): void {
+    if (text === null) this.root.removeAttribute("title");
+    else this.root.title = linkHint(text);
+  }
+
+  private openUrl(event: MouseEvent, uri: string): void {
+    if (!event.metaKey || !isOpenableUrl(uri)) return;
+    window.open(uri, "_blank", "noopener");
+  }
+
+  private async openPathLink(path: string): Promise<void> {
+    const result = await openPath(path);
+    const outcome = result.ok ? result.value.action : "failed";
+    this.showNotice(openPathNotice(outcome, path));
+  }
+
+  /** ⌘-click URL and path links, with a hover hint. URLs come from the web-links add-on
+   * and from OSC 8 hyperlinks (`linkHandler`, set explicitly so xterm's confirm-on-plain-click
+   * default never shows); paths from a link provider over each buffer line. A plain click
+   * opens nothing. */
+  private installLinks(term: Terminal): void {
+    const hover = (_event: MouseEvent, text: string): void => this.setLinkHint(text);
+    const leave = (): void => this.setLinkHint(null);
+    term.options.linkHandler = {
+      activate: (event, text) => this.openUrl(event, text),
+      hover,
+      leave,
+    };
+    term.loadAddon(new WebLinksAddon((event, uri) => this.openUrl(event, uri), { hover, leave }));
+    term.registerLinkProvider({
+      provideLinks: (y, callback) => {
+        const line = term.buffer.active.getLine(y - 1)?.translateToString(true) ?? "";
+        const matches = findPathLinks(line);
+        callback(
+          matches.length === 0
+            ? undefined
+            : matches.map((match) => ({
+                range: {
+                  start: { x: match.start + 1, y },
+                  end: { x: match.end, y },
+                },
+                text: match.text,
+                activate: (event: MouseEvent) => {
+                  if (event.metaKey) void this.openPathLink(match.path);
+                },
+                hover,
+                leave,
+              })),
+        );
+      },
+    });
+  }
+
+  private installCopyOnSelect(term: Terminal): void {
+    this.root.addEventListener("mousedown", () => {
+      document.addEventListener(
+        "mouseup",
+        () => {
+          void copySelection(
+            term.getSelection(),
+            (text) => navigator.clipboard.writeText(text),
+            () => this.showNotice("Copied"),
+          );
+        },
+        { once: true },
+      );
+    });
+  }
+
   private installShellInputHandlers(term: Terminal): void {
     term.attachCustomKeyEventHandler((event) => {
       if (event.type !== "keydown") return true;
+      if (isClearChord(event)) {
+        event.preventDefault();
+        if (this.socket?.readyState === WebSocket.OPEN) {
+          this.socket.send(JSON.stringify({ type: "clear" }));
+        }
+        return false;
+      }
       const bytes = shellKeyBytes(event);
       if (!bytes) return true;
       event.preventDefault();
@@ -201,11 +303,7 @@ export class TerminalSurface {
    * session — guarded in the constructor, and `reattachIfDisconnected` re-checks it. */
   private attach(): void {
     if (this.disposed) return;
-    const path =
-      this.kind === "shell"
-        ? `shell/${this.sessionId}/${this.terminalN}`
-        : `terminal/${this.sessionId}`;
-    const socket = new WebSocket(wsUrl(`/ws/${path}`));
+    const socket = new WebSocket(wsUrl(`/ws/${socketPath(this.target)}`));
     socket.binaryType = "arraybuffer";
     this.socket = socket;
     this.lastSentCols = 0;
@@ -225,9 +323,32 @@ export class TerminalSurface {
       if (this.socket !== socket) return; // superseded by our own reattach already
       this.socket = null;
       if (this.disposed) return;
-      this.setOverlay(overlayForCloseCode(event.code));
+      this.setOverlay(
+        overlayForCloseCode(event.code, this.target.kind === "global" ? "shellEnded" : "ended"),
+      );
     });
     socket.addEventListener("error", () => socket.close());
+  }
+
+  get overlay(): OverlayKind | null {
+    return this.overlayKind;
+  }
+
+  showOverlay(kind: OverlayKind): void {
+    if (!this.disposed && this.term) this.setOverlay(kind);
+  }
+
+  reattach(): void {
+    if (this.disposed || !this.term) return;
+    const previous = this.socket;
+    this.socket = null;
+    previous?.close();
+    this.clearOverlay();
+    this.attach();
+  }
+
+  get isOpen(): boolean {
+    return this.opened;
   }
 
   private setOverlay(kind: OverlayKind): void {

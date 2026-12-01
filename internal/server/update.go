@@ -204,7 +204,8 @@ type restartImpactShell struct {
 }
 
 type restartImpactResponse struct {
-	Shells []restartImpactShell `json:"shells"`
+	Shells      []restartImpactShell `json:"shells"`
+	GlobalShell bool                 `json:"globalShell"`
 }
 
 // handleRestartImpact is GET /api/update/restart-impact (kb:anchor/update.restart-impact): every
@@ -215,27 +216,32 @@ type restartImpactResponse struct {
 // when apply is possible, but the endpoint itself carries no such restriction —
 // kb:anchor/update.restart-impact "Errors: none beyond auth").
 func (f *updateFeature) handleRestartImpact(w http.ResponseWriter, r *http.Request) {
-	shells, err := restartImpactShells(r.Context(), f.sessions)
+	shells, globalShell, err := restartImpactShells(r.Context(), f.sessions)
 	if err != nil {
 		f.log.Warn().Err(err).Msg("listing tmux sessions for restart-impact failed")
-		shells = []restartImpactShell{}
+		shells, globalShell = []restartImpactShell{}, false
 	}
-	writeJSON(w, http.StatusOK, restartImpactResponse{Shells: shells})
+	writeJSON(w, http.StatusOK, restartImpactResponse{Shells: shells, GlobalShell: globalShell})
 }
 
 // restartImpactShells is handleRestartImpact's domain call (docs/conventions.md § Go
 // "handlers decode, delegate, encode"): every muster-<n>-shell tmux session on the
-// socket, each paired with its owning session's title. session.Manager.ShellNames is the
+// socket, each paired with its owning session's title, and whether the global terminal's
+// session is among them (reported apart so `shells` stays session terminals only). session.Manager.ShellNames is the
 // one place that lists shell sessions on the socket — ShellCount and KillAllShells
 // already ask it, so restart-impact's dialog and the on-exit prompt can never disagree
 // about which shells exist.
-func restartImpactShells(ctx context.Context, sessions *session.Manager) ([]restartImpactShell, error) {
+func restartImpactShells(ctx context.Context, sessions *session.Manager) (shells []restartImpactShell, globalShell bool, err error) {
 	names, err := sessions.ShellNames(ctx)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
-	shells := make([]restartImpactShell, 0, len(names))
+	shells = make([]restartImpactShell, 0, len(names))
 	for _, name := range names {
+		if tmux.IsGlobalShellSessionName(name) {
+			globalShell = true
+			continue
+		}
 		id, ok := tmux.IsShellSessionName(name)
 		if !ok {
 			continue
@@ -246,5 +252,5 @@ func restartImpactShells(ctx context.Context, sessions *session.Manager) ([]rest
 		}
 		shells = append(shells, restartImpactShell{SessionID: id, Title: title})
 	}
-	return shells, nil
+	return shells, globalShell, nil
 }

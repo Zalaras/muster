@@ -68,10 +68,22 @@ def match_any(path, globs):
         # fnmatch's * crosses '/', so `plans/*/plan.md` and `web/src/**/*.test.ts` behave as intended
     return False
 
+def repo_root(cwd):
+    """The nearest ancestor of cwd holding .git (a dir, or a worktree's file), else cwd: the
+    session's cwd follows a mid-session cd, and a path made relative to web/ escapes every glob."""
+    d = os.path.abspath(cwd)
+    while True:
+        if os.path.exists(os.path.join(d, ".git")):
+            return d
+        up = os.path.dirname(d)
+        if up == d:
+            return os.path.abspath(cwd)
+        d = up
+
 def rel(path, cwd):
     p = path
     if os.path.isabs(p):
-        root = cwd or os.getcwd()
+        root = repo_root(cwd or os.getcwd())
         try:
             p = os.path.relpath(p, root)
         except ValueError:

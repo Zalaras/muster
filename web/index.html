@@ -40,6 +40,7 @@
         <div id="view-switcher" class="view-switcher" role="group" aria-label="View">
           <button type="button" id="view-focus-btn" class="seg-btn" aria-pressed="true">Focus</button>
           <button type="button" id="view-tiles-btn" class="seg-btn" aria-pressed="false">Tiles</button>
+          <button type="button" id="view-terminal-btn" class="seg-btn" aria-pressed="false" title="A shell in ~, not tied to any session">Terminal</button>
         </div>
         <button id="new-session-button" type="button" class="btn">New session</button>
         <div class="masthead-right">
@@ -161,6 +162,11 @@
         <div id="tiles-grid" class="grid" hidden></div>
         <div id="tiles-strip" class="strip" hidden></div>
       </div>
+
+      <section id="view-terminal" class="terminal-view" aria-label="Global terminal" hidden>
+        <header class="terminal-view-head"><span class="terminal-view-title">Terminal</span><span class="terminal-view-dir">~</span></header>
+        <div id="global-terminal-slot" class="terminal-slot"></div>
+      </section>
     </div>
     <div id="protocol-mismatch" role="alert" tabindex="-1" hidden>protocol changed — reload the dashboard</div>
 

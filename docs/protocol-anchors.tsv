@@ -31,6 +31,8 @@
 3.28	groups.delete
 3.29	sessions.effort-warning-dismiss
 3.30	sessions.note
+3.31	global-shell.ensure
+3.32	terminal.open-path
 4	ingest
 4.1	ingest.transport
 4.2	ingest.envelope
@@ -46,6 +48,7 @@
 5.9	ws.groups
 6	terminal.ws
 6.1	terminal.shell-ws
+6.2	global-shell.ws
 7	state
 7.1	state.displayed
 7.2	state.tracked

@@ -206,11 +206,6 @@ func (m *Manager) EndAll(ctx context.Context) int {
 	return ended
 }
 
-// ShellNames lists every muster-<n>-shell tmux session name currently on the socket —
-// KillAllShells and ShellCount's shared read, matching the same tmux.IsShellSessionName
-// predicate reconcile.go's own unconditional shell-kill loop uses. Exported so
-// internal/server's restart-impact endpoint asks this one place too, rather than listing
-// tmux sessions on its own.
 func (m *Manager) ShellNames(ctx context.Context) ([]string, error) {
 	names, err := m.tmuxSessions.ListSessions(ctx)
 	if err != nil {
@@ -218,7 +213,7 @@ func (m *Manager) ShellNames(ctx context.Context) ([]string, error) {
 	}
 	var shells []string
 	for _, name := range names {
-		if _, ok := tmux.IsShellSessionName(name); ok {
+		if tmux.IsMusterShellName(name) {
 			shells = append(shells, name)
 		}
 	}
