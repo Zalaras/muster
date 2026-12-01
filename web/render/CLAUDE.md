@@ -34,5 +34,5 @@ restart, kill, rename round-trips, anything that reads the daemon's answer — `
 `web/scripts/e2e-lint.sh` rule 6 fails a newly added E2E test that touches no daemon.
 
 **Running**: `npm run render-test` from `web/` (render-lint, then Playwright under
-`playwright.render.config.ts`, gate lock shared — beside unit tests, never a sweep). Build
+`playwright.render.config.ts`, gate lock exclusive, like every Playwright run). Build
 the bundle first; a missing `index.html` is named in the error.

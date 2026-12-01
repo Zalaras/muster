@@ -161,8 +161,8 @@ render-lint: ## Mechanical checks on web/render
 	cd web && npm run -s render:lint
 
 .PHONY: render-test
-render-test: $(GATELOCK) ## Render tests under the shared gate lock (builds the web first; no daemon)
-	$(GATELOCK) run --shared -- $(MAKE) web-build render-test-run
+render-test: $(GATELOCK) ## Render tests under the exclusive gate lock (builds the web first; no daemon)
+	$(GATELOCK) run --exclusive -- $(MAKE) web-build render-test-run
 
 .PHONY: render-test-run
 render-test-run: ## The render tests alone, no build (make render-test runs this under the lock)

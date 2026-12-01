@@ -46,9 +46,9 @@
 #     PATH, so a `bash -c` subshell cannot see it (m4-hook-lifetime D25). The shim is
 #     recreated below when no real rg exists.
 #   * Node is pinned via .nvmrc; nvm is sourced if present so `make web-*` see that Node.
-#   * The whole run holds the machine-wide gate lock (tools/gatelock): shared for --wave 1|2
-#     (no Playwright there; two trees' wave gates may overlap), exclusive otherwise — a scoped
-#     e2e run is still a Playwright run. It waits GATES_LOCK_WAIT (default 150s: the 10-minute
+#   * The whole run holds the machine-wide gate lock (tools/gatelock): shared for --wave 1
+#     (no Playwright there; two trees' wave-1 gates may overlap), exclusive otherwise — wave 2
+#     runs the render sweep and a scoped e2e run is still a Playwright run. It waits GATES_LOCK_WAIT (default 150s: the 10-minute
 #     Bash ceiling minus a ~390 s full baseline; a scoped baseline is shorter, the budget stands)
 #     and exits 75 when the wait expires — busy, not red: rerun, the ledger reuses every PASS.
 set -u
@@ -155,12 +155,12 @@ $(printf '%s\n' "$importers" | grep -E '^web/e2e/helpers/' | sed -E 's|^web/e2e/
 
 if (( PRINT_SCOPE )); then e2e_scope; exit 0; fi
 
-# Re-exec once under the gate lock (header): only the baseline, wave 3 and --checks-only can
-# reach Playwright (scoped or full, either is exclusive), so waves 1 and 2 take it shared. Nested
+# Re-exec once under the gate lock (header): the baseline, waves 2 and 3 and --checks-only can
+# reach Playwright (render or e2e, scoped or full, each is exclusive), so only wave 1 takes it shared. Nested
 # `make test`/`make e2e` below then no-op their own acquire via MUSTER_GATELOCK. Exit 75 = busy
 # (the holder is named).
 if [[ -z "${MUSTER_GATELOCK:-}" ]]; then
-  case "$WAVE" in 1|2) _mode=shared ;; *) _mode=exclusive ;; esac
+  case "$WAVE" in 1) _mode=shared ;; *) _mode=exclusive ;; esac
   go build -o bin/gatelock ./tools/gatelock || exit 2   # built, not `go run`: go run masks exit codes (75 included)
   exec bin/gatelock run --$_mode --wait "${GATES_LOCK_WAIT:-150s}" -- "$0" "${ORIG_ARGS[@]}"
 fi
@@ -425,7 +425,7 @@ if [[ -n "$WAVE" ]]; then
     1) (( DAEMON_TOUCHED )) && { run_one build "go build ./..."; run_one lint-src "lint_src"; run_one renderfix-tag "renderfix_tag"; run_one render-fixtures "make check-render-fixtures"; }
        (( WEB_TOUCHED ))    && { run_one web-build-src "web_build_src"; run_one features-inventory "features_inventory"; } ;;
     2) (( DAEMON_TOUCHED )) && { go_test_gate; run_one lint "make lint"; run_one render-fixtures "make check-render-fixtures"; }
-       (( WEB_TOUCHED ))    && { run_one web-test "make web-test"; run_one web-build "make web-build"; run_one render-test "make render-test"; run_one web-lint "make web-lint"; } ;;   # render-test holds the lock shared, as this wave does; web-lint whether or not the plan authored it
+       (( WEB_TOUCHED ))    && { run_one web-test "make web-test"; run_one web-build "make web-build"; run_one render-test "make render-test"; run_one web-lint "make web-lint"; } ;;   # render-test needs the lock exclusive, as this wave holds it; web-lint whether or not the plan authored it
     3) ;;   # the scoped e2e gate, below, after `--touch` has widened the header it reads
   esac
   run_one features "go tool kb scope --plan $PLAN --touch"   # a fix wave that moved code into another feature widens **Touches** itself
@@ -435,8 +435,9 @@ if [[ -n "$WAVE" ]]; then
   # A wave runs every authored check except the suites a later wave owns — this is what makes
   # `make web-lint` (and any other static check the plan authored) part of every wave gate.
   # Wave 1 also leaves the full lint and web-build to wave 2 (sanctioned test-file breakage above).
-  # Waves 1 and 2 hold the gate lock shared, so any authored Playwright line (`make e2e*` or a
-  # raw `playwright test`) is skipped there rather than refused as a self-deadlock; wave 3 owns it.
+  # Wave 1 holds the gate lock shared, so an authored Playwright line (`make e2e*` or a raw
+  # `playwright test`) is skipped there rather than refused as a self-deadlock; wave 2 skips
+  # the e2e ones too, because wave 3 owns them.
   case "$WAVE" in
     1) WAVE_SKIP='^(make test|make web-test|make render-test|make e2e.*|make lint|make web-build|.*playwright.*)$' ;;
     2) WAVE_SKIP='^(make e2e.*|.*playwright.*)$' ;;
@@ -466,7 +467,7 @@ PASS	make test"
   run_one renderfix-tag "renderfix_tag"     # the render rig stays out of musterd
   run_one render-fixtures "make check-render-fixtures"   # the daemon's wire as the render tier replays it; stale means a daemon change nobody regenerated (kb:adr/process-render-fixtures-generated-from-daemon)
   run_one render-lint "make render-lint"   # render specs take state only through loadFixture
-  run_one render-test "make render-test"   # display properties against the generated fixtures, shared lock
+  run_one render-test "make render-test"   # display properties against the generated fixtures
   run_one web-lint  "make web-lint"        # Biome lint + format over web/src, web/e2e, web/scripts
   run_one contrast  "make contrast"        # AA contrast/hue/literal gate over web/src/style.css
   run_one features-inventory "features_inventory"   # every features/*.ts named in its CLAUDE.md

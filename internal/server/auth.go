@@ -2,14 +2,15 @@ package server
 
 import (
 	"crypto/hmac"
-	"net"
 	"net/http"
+
+	"github.com/Zalaras/muster/internal/clientauth"
 )
 
 // cookieBaseName is the auth cookie's name before the port is added, and the whole name on
 // a host without a port. Daemons before kb:adr/connection-auth-cookie-named-by-port set it
 // on every host, so requireCookie still accepts it there.
-const cookieBaseName = "muster_auth"
+const cookieBaseName = clientauth.CookieBaseName
 
 // authCookieName is the cookie this daemon sets and reads for r
 // (kb:adr/connection-auth-cookie-named-by-port).
@@ -20,10 +21,7 @@ func authCookieName(r *http.Request) string {
 // authCookieNameForHost is muster_auth_<port> for a host:port, and cookieBaseName for a
 // host without one.
 func authCookieNameForHost(host string) string {
-	if _, port, err := net.SplitHostPort(host); err == nil && port != "" {
-		return cookieBaseName + "_" + port
-	}
-	return cookieBaseName
+	return clientauth.CookieName(host)
 }
 
 // cookieMaxAge is 30 days: the UI token is reusable at /auth, not single-shot

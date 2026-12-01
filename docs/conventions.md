@@ -166,7 +166,7 @@ seam (the shape chosen, why, and what it reused or matched).
   `web/render/fixtures/<scenario>.json`; `make check-render-fixtures` (in `make check` and every
   gate) fails when a daemon change alters them. A render spec takes state only through
   `loadFixture`, an unmocked `/api/**` answers 404, the clock is pinned to the fixture epoch, and
-  `make render-test` holds the gate lock shared under `web/playwright.render.config.ts`.
+  `make render-test` holds the gate lock exclusively under `web/playwright.render.config.ts`.
 - E2E fakes Claude Code by default: synthesize hook / status-line POSTs from the shapes
   the fact records measured — fast, free, deterministic. A **real** `claude` may
   only appear in the canary suite and interface probes (haiku-only, per CLAUDE.md).
@@ -184,8 +184,8 @@ seam (the shape chosen, why, and what it reused or matched).
   saying why, never lengthen one; a fixed hold exists only as `settleFor()` for a
   stays-unchanged check. Rationale and measurements: `docs/history/design/test-strategy.md`.
 - A Playwright run has the machine to itself: it holds the gate lock (`tools/gatelock`)
-  exclusively from `playwright.config.ts`'s globalSetup, so a direct `npx playwright test`
-  counts too; `make test` / `make test-race` hold it shared (unit runs may overlap each other,
+  exclusively from globalSetup in both Playwright configs (E2E and render), so a direct
+  `npx playwright test` counts too; `make test` / `make test-race` hold it shared (unit runs may overlap each other,
   never a sweep — kb:lesson/concurrent-e2e-across-worktrees-goes-red). A busy lock waits and
   names its holder every 15 s; when the wait expires it exits 75 — rerun, nothing failed.
 - The pipeline's gates run E2E **scoped** per cycle — `make e2e SPECS='…'` over the specs the

@@ -9,7 +9,7 @@ features: []
 tags: []
 files: [cmd/musterd/main.go, internal/server/server.go]
 tests: []
-refs: [kb:spec/connection, kb:spec/ingest, kb:spec/surfaces, kb:spec/launch, kb:spec/reader, kb:spec/usage, kb:spec/update, kb:spec/issue, kb:spec/drop, kb:diagram/context, kb:diagram/daemon-components, kb:adr/connection-dashboard-embedded-in-binary, kb:adr/ingest-all-hooks-command-wrappers, plans/_audit/diagrams-from-code.md]
+refs: [kb:spec/connection, kb:spec/cli, kb:spec/ingest, kb:spec/surfaces, kb:spec/launch, kb:spec/reader, kb:spec/usage, kb:spec/update, kb:spec/issue, kb:spec/drop, kb:diagram/context, kb:diagram/daemon-components, kb:adr/connection-dashboard-embedded-in-binary, kb:adr/ingest-all-hooks-command-wrappers, plans/_audit/diagrams-from-code.md]
 ---
 Read this to see what Muster deploys and how each piece talks to the outside. The boxes
 inside the boundary are Muster's own; everything else is a system it touches, the same
@@ -54,6 +54,7 @@ C4Container
 
     System_Boundary(muster, "Muster") {
         Container(dashboard, "Dashboard", "TypeScript, Vite, xterm.js, in the default browser", "index.html and the doc.html pop-out; embedded in and served by musterd")
+        Container(cli, "musterd client commands", "Go, the same binary run with a command word", "One HTTP request per command to a running daemon; prints the answer and exits")
         Container(musterd, "musterd", "Go, net/http", "Daemon on 127.0.0.1: routes, state machine, ingest queue, PTY bridge, pollers")
         ContainerDb(sqlite, "SQLite", "muster.db, pure-Go driver, WAL", "event, session, repo, kv and usage tables")
         ContainerDb(datadir, "Data directory", "Files", "tokens.json and the wrapper scripts (hook, status line, legacy), written by musterd at startup; the saved port file")
@@ -68,6 +69,9 @@ C4Container
 
     Rel(user, dashboard, "Uses", "browser")
     Rel(dashboard, musterd, "Commands, state, terminals", "HTTP, WebSockets")
+    Rel(user, cli, "Runs", "shell")
+    Rel(cli, musterd, "Commands, state", "HTTP, auth cookie")
+    Rel(cli, datadir, "Reads tokens.json", "filesystem")
     Rel(musterd, sqlite, "Reads and writes", "database/sql")
     Rel(musterd, claude, "Launches", "tmux new-session")
     Rel(musterd, tmux, "Preflight, drives, attaches", "tmux -V, CLI, PTY")

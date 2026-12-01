@@ -9,13 +9,13 @@ features: []
 tags: []
 files: []
 tests: []
-refs: [SPEC.md, kb:diagram/containers, kb:spec/launch, kb:spec/ingest, kb:spec/surfaces, kb:spec/usage, kb:spec/issue, kb:spec/update, kb:spec/drop]
+refs: [SPEC.md, kb:diagram/containers, kb:spec/cli, kb:spec/launch, kb:spec/ingest, kb:spec/surfaces, kb:spec/usage, kb:spec/issue, kb:spec/update, kb:spec/drop]
 ---
 Read this for the shortest true answer to "what is Muster and what does it touch". One
 person, one system, and every outside system Muster depends on, with no technology named;
 the containers diagram opens the Muster box and puts a protocol on each wire.
 
-The user works in Muster from a browser to launch Claude Code sessions, watch their state and
+The user works in Muster from a browser, or from a shell through the `musterd` client commands, to launch Claude Code sessions, watch their state and
 context, watch account usage, and type into them. Muster launches Claude Code and observes
 it through the signals Claude Code sends back and the files it writes; it never reads the
 terminal to learn state. Sessions live in tmux, which keeps them alive when the dashboard

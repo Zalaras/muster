@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/Zalaras/muster/internal/clientauth"
 	"github.com/Zalaras/muster/internal/store"
 )
 
@@ -51,17 +52,11 @@ func randomToken() (string, error) {
 	return hex.EncodeToString(b), nil
 }
 
-type tokensFile struct {
-	DashboardURL string `json:"dashboardUrl"`
-	UIToken      string `json:"uiToken"`
-	IngestToken  string `json:"ingestToken"`
-}
-
 // writeTokensFile writes <data-dir>/tokens.json (mode 0600) on every startup — the
 // launcher/E2E handoff. Rewritten identically across restarts since the tokens themselves
 // persist in kv.
 func writeTokensFile(dataDir, dashboardURL, uiToken, ingestToken string) error {
-	tf := tokensFile{
+	tf := clientauth.TokensFile{
 		DashboardURL: dashboardURL,
 		UIToken:      uiToken,
 		IngestToken:  ingestToken,
@@ -71,7 +66,7 @@ func writeTokensFile(dataDir, dashboardURL, uiToken, ingestToken string) error {
 		return fmt.Errorf("encoding tokens file: %w", err)
 	}
 
-	path := filepath.Join(dataDir, "tokens.json")
+	path := filepath.Join(dataDir, clientauth.TokensFileName)
 	if err := os.WriteFile(path, b, 0o600); err != nil {
 		return fmt.Errorf("writing %s: %w", path, err)
 	}

@@ -21,6 +21,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/Zalaras/muster/internal/claudecode"
+	"github.com/Zalaras/muster/internal/cli"
 	"github.com/Zalaras/muster/internal/locate"
 	"github.com/Zalaras/muster/internal/selfupdate"
 	"github.com/Zalaras/muster/internal/server"
@@ -74,11 +75,20 @@ func main() {
 		return
 	}
 
+	var exit *errExit
+	if errors.As(err, &exit) {
+		os.Exit(exit.code)
+	}
+
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "musterd:", err)
 		os.Exit(1)
 	}
 }
+
+type errExit struct{ code int }
+
+func (e *errExit) Error() string { return fmt.Sprintf("exit status %d", e.code) }
 
 // cliFlags is every -flag musterd accepts, already parsed and validated by parseFlags.
 type cliFlags struct {
@@ -115,10 +125,11 @@ type cliFlags struct {
 func parseFlags(args []string, stderr io.Writer) (*cliFlags, error) {
 	fset := flag.NewFlagSet("musterd", flag.ContinueOnError)
 	fset.SetOutput(stderr)
-
-	defaultDataDir := "muster-data"
-	if home, err := os.UserHomeDir(); err == nil {
-		defaultDataDir = filepath.Join(home, "Library", "Application Support", "Muster")
+	fset.Usage = func() {
+		fmt.Fprintln(fset.Output(), "Usage: musterd [flags]")
+		fmt.Fprintln(fset.Output(), "       musterd <command> [arguments]   commands talk to a running daemon; musterd help lists them")
+		fmt.Fprintln(fset.Output(), "\nFlags:")
+		fset.PrintDefaults()
 	}
 
 	// -claude-config-file's default is empty when DefaultConfigPath itself fails (no
@@ -145,7 +156,7 @@ func parseFlags(args []string, stderr io.Writer) (*cliFlags, error) {
 		portArg = &s
 		return nil
 	})
-	fset.StringVar(&f.dataDir, "data-dir", defaultDataDir, "directory for the database, tokens and other daemon-local state")
+	fset.StringVar(&f.dataDir, "data-dir", cli.DefaultDataDir(), "directory for the database, tokens and other daemon-local state")
 	fset.StringVar(&f.webDist, "web-dist", "", "serve the dashboard from this directory instead of the embedded copy (dev override; empty uses the binary's embedded dashboard)")
 	fset.BoolVar(&f.debug, "debug", false, "debug logging")
 	fset.StringVar(&f.claudeBin, "claude-bin", "claude", "the `claude` binary to spawn for a launched session (lets E2E launch a stub)")
@@ -178,6 +189,10 @@ func parseFlags(args []string, stderr io.Writer) (*cliFlags, error) {
 		return nil, err
 	}
 	f.port = port
+	if fset.NArg() > 0 {
+		fmt.Fprintf(stderr, "musterd: %q is not a flag; a command word comes first, as in musterd %s\n", fset.Arg(0), fset.Arg(0))
+		return nil, &errExit{code: cli.ExitUsage}
+	}
 
 	switch f.onExit {
 	case "ask", "leave", "kill":
@@ -225,6 +240,13 @@ func resolveInstall(updatePublicKeyFile string) (string, selfupdate.Install, fun
 }
 
 func run(args []string, stdin *os.File, stdout, stderr io.Writer) error {
+	if len(args) > 0 && cli.IsCommandWord(args[0]) {
+		return runClient(args, stdin, stdout, stderr)
+	}
+	return runDaemon(args, stdin, stdout, stderr)
+}
+
+func runDaemon(args []string, stdin *os.File, stdout, stderr io.Writer) error {
 	f, err := parseFlags(args, stderr)
 	if err != nil {
 		return err
@@ -325,6 +347,14 @@ func run(args []string, stdin *os.File, stdout, stderr io.Writer) error {
 
 	shutdownGracefully(f, srv, httpServer, input, stderr, log)
 	return nil
+}
+
+func runClient(args []string, stdin *os.File, stdout, stderr io.Writer) error {
+	code := cli.Run(context.Background(), args, cli.Streams{In: stdin, Out: stdout, Err: stderr})
+	if code == cli.ExitOK {
+		return nil
+	}
+	return &errExit{code: code}
 }
 
 // newLogger builds the daemon's root logger, writing human-readable output to stderr.

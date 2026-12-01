@@ -55,7 +55,8 @@ C4Component
             Component(reader, "internal/reader", "Go", "A session's markdown scope, confinement and write-log rules")
             Component(bridge, "internal/termbridge", "creack/pty", "PTY lifecycle for one attach")
             Component(ghissue, "internal/ghissue", "GitHub API, gh", "Issue creation")
-            Component(cmd, "cmd/musterd", "main", "Flags, data dir, preflight, http.Server, restart loop")
+            Component(cmd, "cmd/musterd", "main", "Flags, data dir, preflight, http.Server, restart loop; hands a command word to the client")
+            Component(cli, "internal/cli", "net/http client", "Client commands: one HTTP request to a running daemon, printed")
         }
         Boundary(srv, "Server") {
             Component(server, "internal/server", "net/http", "Routes, three WebSockets, the ingest queue, one type per feature")
@@ -76,6 +77,7 @@ C4Component
             Component(keyedlock, "internal/keyedlock", "Go", "Per-key lock, generic over the key type")
             Component(evict, "internal/evict", "Go", "Generic map-eviction rule")
             Component(atomicfile, "internal/atomicfile", "Go", "Atomic file replace: temp, sync, rename")
+            Component(clientauth, "internal/clientauth", "Go", "The tokens file's name and shape, and the auth cookie's name rule")
         }
     }
 
@@ -87,6 +89,9 @@ C4Component
     Rel(cmd, locate, "constructs")
     Rel(cmd, selfupd, "classifies, re-execs")
     Rel(cmd, atomicfile, "saved port")
+    Rel(cmd, cli, "runs a command word, default data dir")
+    Rel(cmd, clientauth, "writes the tokens file")
+    Rel(cli, clientauth, "reads the tokens file, names the cookie")
 
     Rel(server, session, "applies inputs")
     Rel(server, usage, "records samples")
@@ -105,6 +110,7 @@ C4Component
     Rel(server, boundedwait, "shutdown wait tails")
     Rel(server, keyedlock, "shell, terminal locks")
     Rel(server, evict, "issue-capture eviction")
+    Rel(server, clientauth, "names the auth cookie")
 
     Rel(session, store, "persists rows")
     Rel(session, tmuxpkg, "liveness, kill")

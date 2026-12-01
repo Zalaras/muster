@@ -135,6 +135,8 @@ refs:
   flags:
     binary: musterd          # a backticked `musterd -flag` token is checked against the flags…
     source: cmd/musterd      # …its non-test Go sources define
+    sources: [internal/cli]  # the client commands' flags
+    patterns: ['\{name: "([a-z][a-z0-9-]*)", kind:']   # a row of the client's flag tables
   # Tokens that look like repo paths but are not, one reason each; refs reports one that now exists.
   whitelist:
     test/expect/types: a @playwright/test import path, not a repo dir

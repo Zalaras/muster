@@ -74,7 +74,7 @@ carries a verdict and your files are committed.
 
 ```bash
 make web-build          # from the repo root — the harness serves the built bundle
-make render-test        # shared gate lock; render-lint runs first
+make render-test        # exclusive gate lock; render-lint runs first
 ```
 
 Run `make render-test` in the foreground with an explicit `timeout` — it waits on the lock when a

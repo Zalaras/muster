@@ -83,6 +83,15 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
 
 ## Enhancements
 
+- [ ] **Attach to a session's or a terminal's live screen from the command line** — the two terminal
+  sockets have no command. Held by the developer 2026-12-01. Expected: a command that makes the
+  shell it runs in the session's terminal until detached. (plan `cli-wrapper` § Out of scope)
+
+- [ ] **Launch a session on Claude Code's own defaults** — a launch must name a model and a starting
+  mode, from the dashboard and from the command line alike (`-model` and `-mode` are required
+  here; the developer, 2026-12-01). Expected: either may be left out, and Claude Code then decides
+  it, as effort already works. (plan `cli-wrapper` § Out of scope)
+
 - [ ] **Search the directory picker in the launch dialog** — filed by the developer 2026-10-22.
   The launch dialog's Finder-style picker (`docs/features/launch/spec.md`: a Recent sidebar, a
   breadcrumb and one child listing) only lets you descend one directory at a time. Typing in the
@@ -181,6 +190,11 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   later changes sit below the map box, reachable only by wheel-scrolling a map with no visible
   scrollbar. Expected: one clickable mark per change, all inside the map box, at any change count.
   From `plans/diff-viewer/`.
+
+- [ ] **The claude-version issue-capture spec sometimes sees status `unknown`** —
+  `web/e2e/claude-version.spec.ts:57` expects the issue capture's `claudeCode.status` to be `below`
+  and sometimes receives `unknown`; it went red once in a gate run and passed on re-run of the same
+  tree. Expected: the spec passes every run. From `plans/cli-wrapper/`.
 
 ## Tweaks
 

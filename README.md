@@ -93,6 +93,16 @@ the binary, and the archive's SHA-256 must match that signed file — nothing is
 otherwise. A `musterd` installed by Homebrew is updated with `brew upgrade musterd` once the
 tap exists, and the dialog says so instead of offering the buttons.
 
+## Command line
+
+With a command word after it, `musterd` is a client of a running daemon instead of starting
+one: `musterd session list`, `musterd group create "PR reviews"`,
+`musterd session launch . -model opus -mode acceptEdits` and the rest do what the dashboard does, from a shell. `musterd help` lists every command and
+`musterd help <command>` shows one command's flags. A command finds the daemon through
+`tokens.json` in `-data-dir` (the same default as the daemon's); `-json` prints the daemon's
+response unchanged. Exit codes: 0 success, 1 the daemon refused, 2 usage error, 3 the daemon
+cannot be reached.
+
 ## Requirements
 
 - **macOS.** Muster is single-user, macOS-only tooling — see [`SPEC.md`](SPEC.md).
