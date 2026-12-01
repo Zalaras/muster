@@ -2815,3 +2815,14 @@ that the dashboard shows.
   file explorer.
   Filed 2026-11-06 from musterd 0.29.0 / Claude Code 2.1.319, focus view, session idle.
   Labels: enhancement, documents, claude-code.
+
+- [x] **Richer terminal functionality** ✅ closed 2026-12-01 (the developer, as enough for now after plan `global-terminal` shipped the Terminal view, terminal links, copy on select and ⌘K) — a second pass over the shell. The first pass
+  (`plans/plain-terminal-session/spec.md`, #21 — cross-reference; the owning entry is in the history file)
+  deliberately ships the smallest useful shell: one per Claude session, tethered to its
+  directory, ephemeral. What a second pass could pick up, once there's real usage behind the
+  choices rather than guesses — these are examples, not a committed list: a true `kind:
+  "shell"` session row (own state, rail card, `⌥⌘1–9` addressability); a global terminal
+  untethered from any session, with its own directory picker; VS Code-style shell restore
+  across daemon restarts instead of reconcile killing orphans; a real tab strip rather than
+  a single toggle; a rail-card marker so a shell
+  running in a session you aren't viewing is visible in Focus view. Wants a `/spec` pass.

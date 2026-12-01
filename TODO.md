@@ -112,17 +112,6 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   Filed 2026-10-21 from musterd 0.25.1 / Claude Code 2.1.306, focus view, session working.
   Labels: enhancement, rail.
 
-- [ ] **Richer terminal functionality** — a second pass over the shell. The first pass
-  (`plans/plain-terminal-session/spec.md`, #21 — cross-reference; the owning entry is in the history file)
-  deliberately ships the smallest useful shell: one per Claude session, tethered to its
-  directory, ephemeral. What a second pass could pick up, once there's real usage behind the
-  choices rather than guesses — these are examples, not a committed list: a true `kind:
-  "shell"` session row (own state, rail card, `⌥⌘1–9` addressability); a global terminal
-  untethered from any session, with its own directory picker; VS Code-style shell restore
-  across daemon restarts instead of reconcile killing orphans; a real tab strip rather than
-  a single toggle; a rail-card marker so a shell
-  running in a session you aren't viewing is visible in Focus view. Wants a `/spec` pass.
-
 - [ ] **Rail cards should carry a session summary, not a truncated last reply** ([#17](https://github.com/Zalaras/muster/issues/17))
   — "it would be nicer to have a summary of what's going on in the chat. Just a short sentence
   or two". Today the card shows Claude's last reply cut short, which reads as a
