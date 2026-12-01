@@ -1,0 +1,161 @@
+"""Tests for gates.sh's result ledger and gate order, against a scratch repo whose `make`, `go`
+and `rg` are stand-ins that only record their arguments — no suite runs and no gate lock is taken.
+Run by `make hooks-test`."""
+import os, pathlib, shutil, subprocess, tempfile, unittest
+
+HERE = pathlib.Path(__file__).parent
+SHIM = """#!/bin/sh
+echo "$(basename "$0") $*" >> "$SHIM_LOG"
+[ "$(basename "$0") $1 $2" = "go env GOPATH" ] && echo "$SHIM_GOPATH"
+[ "$(basename "$0") $1" = "rg --version" ] && exit 0
+[ "$(basename "$0")" = rg ] && exit 1
+if [ -n "$SHIM_FAIL" ]; then case "$*" in *"$SHIM_FAIL"*) exit 1 ;; esac; fi
+exit 0
+"""
+PLAN = "# Plan: t\n\n**Features**: none\n\n```checks\nA1 true\nA2 go test ./internal/x\n```\n"
+FILES = {
+    "plans/t/plan.md": PLAN,
+    "README.md": "readme\n",
+    "CLAUDE.md": "root guide\n",
+    "docs/conventions.md": "conventions\n",
+    "docs/note.md": "note\n",
+    "internal/x/x.go": "package x\n",
+    "internal/x/CLAUDE.md": "package guide\n",
+    "internal/x/testdata/fixture.md": "fixture\n",
+    "web/src/features/a.ts": "export {};\n",
+    "web/src/features/CLAUDE.md": "`a.ts`\n",
+    "web/e2e/a.spec.ts": "\n",
+    "web/scripts/e2e-lint.sh": "exit 0\n",
+    ".claude/skills/orchestrate/scripts/comment-checks.py": "",
+    ".claude/skills/orchestrate/scripts/affected-go-packages.py": "print('./...')\n",
+    ".claude/skills/orchestrate/scripts/size-warn.sh": "#!/bin/sh\nexit 0\n",
+}
+SUITES = ["make test-race", "make check-render-fixtures", "make render-test", "make e2e", "go test ./internal/x"]
+GO_SUITES = ["make test-race", "make check-render-fixtures", "go test ./internal/x", "make lint"]
+WEB_SUITES = ["make render-test", "make e2e", "make web-test", "make web-build"]
+
+
+class GatesTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = pathlib.Path(tempfile.mkdtemp(prefix="gates-test-")).resolve()
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.repo = self.tmp / "repo"
+        for rel, body in FILES.items():
+            self.write(rel, body)
+        scripts = self.repo / ".claude/skills/orchestrate/scripts"
+        shutil.copy(HERE / "gates.sh", scripts / "gates.sh")
+        os.chmod(scripts / "size-warn.sh", 0o755)
+        bin_dir = self.tmp / "bin"
+        bin_dir.mkdir()
+        for name in ("make", "go", "rg"):
+            (bin_dir / name).write_text(SHIM)
+            os.chmod(bin_dir / name, 0o755)
+        self.log = self.tmp / "shim.log"
+        (self.tmp / "t").mkdir()
+        self.env = {
+            "PATH": f"{bin_dir}:/usr/bin:/bin", "HOME": str(self.tmp), "TMPDIR": str(self.tmp / "t"),
+            "NVM_DIR": str(self.tmp / "no-nvm"), "MUSTER_GATELOCK": "1",
+            "SHIM_LOG": str(self.log), "SHIM_GOPATH": str(self.tmp / "gopath"), "SHIM_FAIL": "",
+        }
+        self.git("init", "-q", "-b", "main")
+        self.commit()
+
+    def write(self, rel, body):
+        path = self.repo / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(body)
+
+    def git(self, *args):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+                       cwd=self.repo, check=True, capture_output=True)
+
+    def commit(self):
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "c")
+
+    def gates(self, *flags, fail=""):
+        """Runs gates.sh; returns (exit code, output, the commands the stand-ins were handed)."""
+        self.log.write_text("")
+        run = subprocess.run(["bash", ".claude/skills/orchestrate/scripts/gates.sh", "t", *flags], cwd=self.repo,
+                             env={**self.env, "SHIM_FAIL": fail}, capture_output=True, text=True)
+        return run.returncode, run.stdout + run.stderr, self.log.read_text().splitlines()
+
+    def test_docs_commit_reuses_suites_and_reruns_docs_checks(self):
+        code, out, ran = self.gates("--full-e2e")
+        self.assertEqual(code, 0, out)
+        for cmd in SUITES:
+            self.assertIn(cmd, ran)
+        for rel in ("docs/note.md", "plans/t/review.md", "CLAUDE.md", "internal/x/CLAUDE.md"):
+            self.write(rel, "changed\n")
+        self.commit()
+        code, out, ran = self.gates("--full-e2e")
+        self.assertEqual(code, 0, out)
+        for cmd in GO_SUITES + WEB_SUITES:
+            self.assertNotIn(cmd, ran, out)
+        self.assertIn("make check-kb", ran)
+        self.assertIn("proven against this code", out)
+
+    def test_a_document_a_go_test_reads_reruns_the_go_suites_only(self):
+        self.gates("--full-e2e")
+        self.write("README.md", "changed\n")
+        self.commit()
+        code, out, ran = self.gates("--full-e2e")
+        self.assertEqual(code, 0, out)
+        for cmd in GO_SUITES:
+            self.assertIn(cmd, ran)
+        for cmd in WEB_SUITES:
+            self.assertNotIn(cmd, ran, out)
+
+    def test_code_and_markdown_fixtures_rerun_every_suite(self):
+        for rel in ("internal/x/x.go", "internal/x/testdata/fixture.md"):
+            self.gates("--full-e2e")
+            self.write(rel, "changed\n")
+            code, out, ran = self.gates("--full-e2e")
+            self.assertEqual(code, 0, out)
+            for cmd in GO_SUITES + WEB_SUITES:
+                self.assertIn(cmd, ran, rel)
+
+    def test_a_red_fast_check_stops_before_the_suites(self):
+        code, out, ran = self.gates("--full-e2e", fail="check-kb")
+        self.assertEqual(code, 1, out)
+        self.assertIn("FAIL  kb-check", out)
+        self.assertIn("slow suites not run: 1 fast check(s) failed", out)
+        self.assertIn("PASS  A1", out)
+        for cmd in SUITES:
+            self.assertNotIn(cmd, ran, out)
+        code, out, ran = self.gates("--full-e2e", "--all", fail="check-kb")
+        self.assertEqual(code, 1, out)
+        for cmd in SUITES:
+            self.assertIn(cmd, ran, out)
+        self.write("internal/x/x.go", "package x // fixed\n")
+        code, out, ran = self.gates("--full-e2e")
+        self.assertEqual(code, 0, out)
+        for cmd in SUITES:
+            self.assertIn(cmd, ran)
+
+    def test_wave_two_runs_its_suites_only_after_its_fast_checks(self):
+        self.git("checkout", "-q", "-b", "plan/t")
+        self.write("internal/x/x.go", "package x // changed\n")
+        self.write("web/src/features/a.ts", "export {}; // changed\n")
+        self.commit()
+        code, out, ran = self.gates("--wave", "2", fail="check-kb")
+        self.assertEqual(code, 1, out)
+        self.assertIn("make web-lint", ran)
+        for cmd in ("make test", "make render-test", "make check-render-fixtures", "go test ./internal/x"):
+            self.assertNotIn(cmd, ran, out)
+        code, out, ran = self.gates("--wave", "2")
+        self.assertEqual(code, 0, out)
+        for cmd in ("make test", "make render-test", "make check-render-fixtures", "go test ./internal/x"):
+            self.assertIn(cmd, ran, out)
+        self.assertNotIn("make e2e", ran)
+
+    def test_an_unlisted_document_read_by_a_go_test_fails_the_guard(self):
+        self.write("internal/x/x_test.go", 'package x\nvar p = filepath.Join("..", "..", "docs", "protocol.md")\n')
+        code, out, _ = self.gates("--full-e2e")
+        self.assertEqual(code, 1, out)
+        self.assertIn("FAIL  suite-docs", out)
+        self.assertIn("protocol.md", out)
+
+
+if __name__ == "__main__":
+    unittest.main()

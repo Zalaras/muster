@@ -260,7 +260,12 @@ result.
    them; the whole suite runs once, at Final Validation
    (kb:adr/process-e2e-gates-scoped-full-sweep-once-at-completion).
    Note the summary's `<F> failed` count; the ledger makes a re-run on an identical tree a reuse —
-   nobody runs it twice (kb:adr/process-gates-run-once-by-orchestrator-before-review).
+   nobody runs it twice (kb:adr/process-gates-run-once-by-orchestrator-before-review) — and a suite
+   PASS survives a docs-only commit (kb:adr/process-gate-suite-passes-keyed-on-code). The fast
+   checks run first; `NOTE  slow suites not run` means one was red and no suite started
+   (kb:adr/process-gates-fast-checks-before-suites). A red that is yours (a glob, an inventory, a
+   record) you fix and rerun; one that is an agent's you rerun with `--all`, so the reviewers
+   still read the suites' results.
    A red line does **not** stop the review — the reviewers report it as a Critical and one fix wave
    answers gate and findings together. Exit **75** is not red: the gate lock is busy (the output
    names the holder) — rerun the same command; never sleep or poll for it. This holds for every
@@ -340,7 +345,12 @@ goes back to its agent once; still unsatisfied, to `proposed-backlog.md` with th
    - **Every severity routes.** An agent with any tagged issue — Critical, Major or Minor — is spawned in its wave with all of them; Minors are never deferred to `TODO.md`. The re-review that follows is a delta (item 2 above); the Minors it finds take the Minor wave and check, never another cycle.
    - **Exception — plan-log and doc-label Minors:** a Minor whose whole fix is wording or a label inside `plans/<plan>/*.md`, `docs/` or `TODO.md` (no code, test or assertion) is yours to make while the wave runs, in your own `docs(<plan-name>)` commit, cited in the completion summary and checked like any Minor (kb:lesson/orchestrator-work-spawned-as-agent).
    - `[note]` items are never routed; list them in the completion summary.
-1a. **Decision items first.**
+1a. **Decision items first — but a question holds only the work its answer decides**
+   (kb:adr/process-pending-question-blocks-only-dependent-work). Before asking, start everything
+   the answer cannot change — the other agents' waves and gates, your own items, the Minor check —
+   and keep going while it is open. When an option changes no code, carry on as if it were chosen,
+   through Step 7 and Final Validation: an answer that only edits docs leaves both standing, one
+   that changes code takes the ordinary fix waves. `status completed` waits for the answer.
    - `[orchestrator:user-decision]` (the `decide` skill's never-debated list) →
      straight to the developer, no debate: first explain both options in plain words — what each
      changes and what it costs — then ask one `AskUserQuestion` with the reviewer's two options quoted
@@ -495,7 +505,7 @@ Completion steps in order.
 
 Run the baseline gates and the plan's authored checks **fresh, via the bundled runner** — never a
 hand-rolled loop, never a cached agent verdict — **after Step 7 and Completion step 4**, so the sweep sees the tree that
-will land, in the foreground with `timeout: 600000` (~7 min; the harness backgrounds it and wakes you):
+will land, in the foreground with `timeout: 600000` (the harness backgrounds a long run and wakes you):
 
 ```bash
 .claude/skills/orchestrate/scripts/gates.sh <plan-name> --full-e2e   # baseline + ```checks block, e2e = the whole suite
@@ -504,8 +514,9 @@ will land, in the foreground with `timeout: 600000` (~7 min; the harness backgro
 
 This is the run's **one full E2E sweep**: every gate before it ran the e2e line scoped to the plan's
 specs, so this is where a regression in a spec no feature link reaches shows up
-(kb:adr/process-e2e-gates-scoped-full-sweep-once-at-completion). Every other line is a ledger reuse
-on an unchanged tree. The script header documents what it runs, how it dedupes, where it logs and
+(kb:adr/process-e2e-gates-scoped-full-sweep-once-at-completion). Every suite an earlier gate
+proved on this code is a ledger reuse, the full sweep included when a cycle gate's scope was
+`all` and only docs changed since. The script header documents what it runs, how it dedupes, where it logs and
 how it handles the `rg` shim. Paste its summary into the completion report. **Every baseline gate
 and every authored check must pass** — otherwise the pipeline is not complete; the `WARN size` line
 never counts against it. A red e2e line here routes exactly like a wave-3 `implementation-bug`

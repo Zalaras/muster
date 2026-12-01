@@ -2,7 +2,7 @@
 # Run the pipeline's baseline gates plus a plan's authored ```checks block, fresh.
 #
 # Usage (from anywhere; the script cds to the project root):
-#   gates.sh <plan> [--no-e2e|--full-e2e] [--checks-only] [--baseline-only] [--fresh] [--wave 1|2|3]
+#   gates.sh <plan> [--no-e2e|--full-e2e] [--checks-only] [--baseline-only] [--fresh] [--all] [--wave 1|2|3]
 #
 #   --no-e2e         omit the e2e gate (an `E2E Scope: none` plan at Final Validation)
 #   --full-e2e       the e2e gate is the whole suite — Final Validation, once per plan; the only
@@ -12,6 +12,8 @@
 #   --checks-only    run only the plan's ```checks block
 #   --baseline-only  run only the baseline gates
 #   --fresh          ignore the result ledger and re-run every gate for real
+#   --all            run the slow suites even when a fast check is red (a pre-review gate whose red is
+#                    an agent's to fix: the reviewers still need the suites' results)
 #   --code-fingerprint  print the tree fingerprint outside plans/ that a full run records, and exit
 #   --wave N         the gate for one fix wave: that wave's build/test/e2e commands for the
 #                    side(s) the branch touched, plus every authored check the wave can reach
@@ -34,8 +36,11 @@
 #                    helpers as unused on a clean tree.)
 #
 # Every command runs once — a checks line whose command string equals a baseline gate is
-# reported under its ID without a second run. Exit status is 0 iff every gate and every check
-# passed; a WARN line (size-warn.sh: funlen, dupl, file length) reports hits and never fails
+# reported under its ID without a second run. The fast checks (builds, lints, the kb and comment
+# checks, the web unit tests) run first and all report; the slow suites (Go tests, render fixtures,
+# the render and e2e sweeps, an authored test command) start only when every fast check passed, so
+# a ten-second red never costs a suite run (kb:adr/process-gates-fast-checks-before-suites).
+# Exit status is 0 iff every gate and every check passed; a WARN line (size-warn.sh: funlen, dupl, file length) reports hits and never fails
 # (kb:adr/process-size-linters-warn-never-fail). Per-command output lands in $GATES_LOG_DIR
 # (default: a fresh mktemp dir), and the last 25 lines of each failure are echoed inline.
 #
@@ -67,7 +72,7 @@ code_fingerprint() {
     git ls-files --others --exclude-standard -- ':!plans' | while IFS= read -r f; do shasum -a 256 "$f"; done
   } 2>/dev/null | shasum -a 256 | cut -d' ' -f1
 }
-RUN_E2E=1; E2E_MODE=scoped; PRINT_SCOPE=0; RUN_BASELINE=1; RUN_CHECKS=1; RUN_FRESH=0; WAVE=""
+RUN_E2E=1; E2E_MODE=scoped; PRINT_SCOPE=0; RUN_BASELINE=1; RUN_CHECKS=1; RUN_FRESH=0; RUN_ALL=0; WAVE=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --no-e2e) RUN_E2E=0 ;;
@@ -76,6 +81,7 @@ while [[ $# -gt 0 ]]; do
     --checks-only) RUN_BASELINE=0 ;;
     --baseline-only) RUN_CHECKS=0 ;;
     --fresh) RUN_FRESH=1 ;;
+    --all) RUN_ALL=1 ;;
     --wave) shift; WAVE="${1:-}" ;;
     --wave=*) WAVE="${1#*=}" ;;
     --code-fingerprint) code_fingerprint; exit 0 ;;
@@ -191,14 +197,16 @@ PATH="$(go env GOPATH 2>/dev/null || echo "$HOME/go")/bin:$PATH"   # goreleaser 
 
 # --- result ledger -------------------------------------------------------------------------
 # SEEN dedupes within one invocation; the ledger extends that across invocations, keyed on a
-# fingerprint of the working tree. The pipeline proved the same tree green up to four times per
+# fingerprint of what the command reads: the whole working tree for a docs check, the code alone
+# for a suite (below), so a docs commit re-runs the docs checks and reuses every suite PASS
+# (kb:adr/process-gate-suite-passes-keyed-on-code). The pipeline proved the same tree green up to four times per
 # review cycle (the wave-3 gate, Final Validation, the reviewer's own run) because "nothing has
 # changed since, that run counts" was a judgement call spanning separate processes that nothing
 # could enforce. Only a PASS is ever reused — a FAIL always re-runs, so the ledger can never
 # mask a red. The TTL bounds inputs the fingerprint cannot see (installed web dependencies, the
 # Go build cache, the pinned claude binary); --fresh discards the ledger entirely. The key is the
 # command string, so a scoped `make e2e SPECS='…'` PASS never stands in for the full `make e2e`
-# Final Validation runs (--full-e2e), which is by design the one run that is not a reuse.
+# Final Validation runs (--full-e2e); a full sweep an earlier gate ran on this code does.
 LEDGER="${GATES_LEDGER:-${TMPDIR:-/tmp}/muster-gates-ledger-$PLAN.tsv}"
 LEDGER_TTL="${GATES_LEDGER_TTL:-14400}"   # 4 h
 
@@ -211,17 +219,55 @@ tree_fingerprint() {
   } 2>/dev/null | shasum -a 256 | cut -d' ' -f1
 }
 
+# The code a suite can read: the tree without plans/, docs/, .claude's prose, the root-level
+# documents and every nested CLAUDE.md. Markdown under a code directory (testdata) stays in. The
+# go family adds the documents a Go test reads; `suite_docs_guard` fails when a test reads one
+# that is not listed, since an unlisted read would let a stale PASS stand.
+SUITE_EXCLUDE=(':!plans' ':!docs' ':!.claude/*.md' ':(exclude,glob)*.md' ':!*/CLAUDE.md')
+SUITE_GO_DOCS="README.md docs/conventions.md"
+suite_fingerprint() {          # $1 = go|web
+  {
+    git ls-files -s -- . "${SUITE_EXCLUDE[@]}"; git diff HEAD -- . "${SUITE_EXCLUDE[@]}"
+    git ls-files --others --exclude-standard -- . "${SUITE_EXCLUDE[@]}" | while IFS= read -r f; do shasum -a 256 "$f"; done
+    # shellcheck disable=SC2086
+    [[ "$1" == go ]] && shasum -a 256 $SUITE_GO_DOCS
+  } 2>/dev/null | shasum -a 256 | cut -d' ' -f1
+}
+suite_docs_guard() {           # a test line that climbs with ".." to a document outside the code
+  local line f rc=0
+  while IFS= read -r line; do
+    for f in $(printf '%s' "$line" | grep -oE '[A-Za-z0-9_.-]+\.md'); do
+      case " $SUITE_GO_DOCS " in *"/$f "*|*" $f "*) continue ;; esac
+      if [[ -f "$f" || "$f" == CLAUDE.md ]] || printf '%s' "$line" | grep -qE '"(docs|plans|\.claude)"'; then
+        echo "a Go test reads $f through a .. path; add it to SUITE_GO_DOCS in gates.sh"; rc=1
+      fi
+    done
+  done < <(grep -rh --include='*_test.go' '"\.\."' cmd internal tools test 2>/dev/null | grep -E '\.md')
+  return $rc
+}
+
 # No git HEAD means no trustworthy fingerprint — run everything rather than reuse blindly.
-FP=""
-git rev-parse HEAD >/dev/null 2>&1 && FP="$(tree_fingerprint)"
+FP=""; FP_GO=""; FP_WEB=""
+if git rev-parse HEAD >/dev/null 2>&1; then
+  FP="$(tree_fingerprint)"; FP_GO="$(suite_fingerprint go)"; FP_WEB="$(suite_fingerprint web)"
+fi
+fp_for() {                     # $1 = cmd; prints the fingerprint its PASS is keyed on
+  case "$1" in
+    "go build ./..."|"go test "*|"make test"|"make test "*|"make test-race"|"make lint"|"make check-render-fixtures"|renderfix_tag|lint_src)
+      printf '%s' "$FP_GO" ;;
+    "make web-build"|"make web-test"|"make web-lint"|"make contrast"|"make render-lint"|"make render-test"|"make e2e-lint"|"make e2e"|"make e2e "*|web_build_src)
+      printf '%s' "$FP_WEB" ;;
+    *) printf '%s' "$FP" ;;
+  esac
+}
 NOW="$(date +%s)"
 PRIOR=""
 if [[ -n "$FP" ]]; then
   if (( RUN_FRESH )); then
     : > "$LEDGER" 2>/dev/null || true
   elif [[ -f "$LEDGER" ]]; then
-    PRIOR="$(awk -F'\t' -v fp="$FP" -v now="$NOW" -v ttl="$LEDGER_TTL" \
-      '$1==fp && $3=="PASS" && (now-$2)<=ttl {print $2 "\t" $4}' "$LEDGER")"
+    PRIOR="$(awk -F'\t' -v a="$FP" -v b="$FP_GO" -v c="$FP_WEB" -v now="$NOW" -v ttl="$LEDGER_TTL" \
+      '($1==a || $1==b || $1==c) && $3=="PASS" && (now-$2)<=ttl {print $1 "\t" $2 "\t" $4}' "$LEDGER")"
   fi
 fi
 
@@ -229,7 +275,8 @@ prior_at() {                   # $1 = cmd; prints the epoch of a reusable PASS, 
   [[ -n "$PRIOR" ]] || return 0
   # Via ENVIRON, never `awk -v`: -v processes backslash escapes in the value, so a command
   # containing \. or \( never matched itself and re-ran every time.
-  GATES_CMD="$1" awk -F'\t' '$2==ENVIRON["GATES_CMD"] {print $1; exit}' <<<"$PRIOR"
+  GATES_FP="$(fp_for "$1")" GATES_CMD="$1" \
+    awk -F'\t' '$1==ENVIRON["GATES_FP"] && $3==ENVIRON["GATES_CMD"] {print $2; exit}' <<<"$PRIOR"
 }
 
 # --- runner --------------------------------------------------------------------------------
@@ -256,8 +303,9 @@ run_one() {                    # $1 = label/ID, $2 = command string
   at="$(prior_at "$cmd")"
   if [[ -n "$at" ]]; then
     RESULTS+=("PASS	$id	$cmd	(ledger)")
-    printf 'PASS  %-4s %s  (proven against this exact tree at %s — not re-run)\n' \
-      "$id" "$cmd" "$(date -r "$at" '+%H:%M:%S')"
+    local what="exact tree"; [[ "$(fp_for "$cmd")" == "$FP" ]] || what="code"
+    printf 'PASS  %-4s %s  (proven against this %s at %s — not re-run)\n' \
+      "$id" "$cmd" "$what" "$(date -r "$at" '+%H:%M:%S')"
     SEEN="$SEEN
 PASS	$cmd"
     return
@@ -272,7 +320,7 @@ PASS	$cmd"
   SEEN="$SEEN
 $status	$cmd"
   if [[ "$status" == PASS && -n "$FP" ]]; then
-    printf '%s\t%s\tPASS\t%s\n' "$FP" "$NOW" "$cmd" >>"$LEDGER" 2>/dev/null || true
+    printf '%s\t%s\tPASS\t%s\n' "$(fp_for "$cmd")" "$NOW" "$cmd" >>"$LEDGER" 2>/dev/null || true
   fi
   RESULTS+=("$status	$id	$cmd")
   printf '%s  %-4s %s\n' "$status" "$id" "$cmd"
@@ -406,11 +454,49 @@ SKIP	make test"
   fi
 }
 
+# --- authored checks, in two passes -------------------------------------------------------------
+# A ```checks line that runs a suite belongs with the slow suites; every other line is a fast check.
+SLOW_CHECK='(^|[ ;&|(])(go test|make (test|test-race|render-test|check-render-fixtures|e2e[a-z-]*)|playwright)( |$)'
+WAVE_SKIP=''
+run_checks() {                 # $1 = fast|slow
+  (( RUN_CHECKS )) || return 0
+  local block line id cmd slow
+  # Lines between the ```checks fence and the next ``` fence; skip blanks and # comments.
+  block="$(awk '/^```checks[[:space:]]*$/{f=1;next} f&&/^```/{f=0} f' "$PLAN_FILE")"
+  if [[ -z "$block" ]]; then
+    [[ "$1" == fast ]] && echo "NOTE  no \`\`\`checks block in $PLAN_FILE — plan predates the Automated Checks convention; baseline only"
+    return 0
+  fi
+  if [[ "$1" == fast ]]; then
+    [[ -n "$WAVE" ]] && echo "== authored checks reachable in wave $WAVE" || echo "== authored checks from $PLAN_FILE"
+  fi
+  while IFS= read -r line; do
+    [[ -z "${line// }" || "$line" == \#* ]] && continue
+    id="${line%% *}"; cmd="${line#* }"
+    if [[ "$id" == "$line" ]]; then
+      [[ "$1" == fast ]] && { echo "FAIL  ??   malformed checks line (no command): $line"; FAILS=$((FAILS+1)); }
+      continue
+    fi
+    slow=fast; printf '%s' "$cmd" | grep -qE "$SLOW_CHECK" && slow=slow
+    [[ "$slow" == "$1" ]] || continue
+    if [[ -n "$WAVE" ]] && printf '%s' "$cmd" | grep -qE "${WAVE_SKIP}"; then
+      echo "SKIP  $id   $cmd  (a later wave owns this suite)"; continue
+    fi
+    run_one "$id" "$cmd"
+  done <<<"$block"
+}
+
+suites_may_run() {             # after the fast checks: refuses the slow suites while one is red
+  (( FAILS && ! RUN_ALL )) || return 0
+  echo "NOTE  slow suites not run: $FAILS fast check(s) failed — fix and rerun (an unchanged PASS is reused), or pass --all"
+  return 1
+}
+
 # --- wave gate ------------------------------------------------------------------------------
 # Which side did this branch touch? Committed range plus the working tree; when neither can be
 # determined (no merge-base, detached tree) both run, so a wave gate never under-runs.
+DAEMON_TOUCHED=0; WEB_TOUCHED=0
 if [[ -n "$WAVE" ]]; then
-  DAEMON_TOUCHED=0; WEB_TOUCHED=0
   _changed="$(changed_files)"
   if [[ -z "${_changed// }" ]]; then
     DAEMON_TOUCHED=1; WEB_TOUCHED=1
@@ -422,16 +508,15 @@ if [[ -n "$WAVE" ]]; then
 
   echo "== wave $WAVE gate (plan $PLAN; daemon=$DAEMON_TOUCHED web=$WEB_TOUCHED)"
   case "$WAVE" in
-    1) (( DAEMON_TOUCHED )) && { run_one build "go build ./..."; run_one lint-src "lint_src"; run_one renderfix-tag "renderfix_tag"; run_one render-fixtures "make check-render-fixtures"; }
+    1) (( DAEMON_TOUCHED )) && { run_one build "go build ./..."; run_one lint-src "lint_src"; run_one renderfix-tag "renderfix_tag"; }
        (( WEB_TOUCHED ))    && { run_one web-build-src "web_build_src"; run_one features-inventory "features_inventory"; } ;;
-    2) (( DAEMON_TOUCHED )) && { go_test_gate; run_one lint "make lint"; run_one render-fixtures "make check-render-fixtures"; }
-       (( WEB_TOUCHED ))    && { run_one web-test "make web-test"; run_one web-build "make web-build"; run_one render-test "make render-test"; run_one web-lint "make web-lint"; } ;;   # render-test needs the lock exclusive, as this wave holds it; web-lint whether or not the plan authored it
+    2) (( DAEMON_TOUCHED )) && run_one lint "make lint"
+       (( WEB_TOUCHED ))    && { run_one web-build "make web-build"; run_one web-test "make web-test"; run_one web-lint "make web-lint"; } ;;   # web-lint whether or not the plan authored it
     3) ;;   # the scoped e2e gate, below, after `--touch` has widened the header it reads
   esac
   run_one features "go tool kb scope --plan $PLAN --touch"   # a fix wave that moved code into another feature widens **Touches** itself
   run_one comments "python3 .claude/skills/orchestrate/scripts/comment-checks.py --gates"   # plan IDs / review labels in added production lines; the SubagentStop hook's backstop
   run_one kb-check "make check-kb"   # a new file owned by no feature, or a dead cited path, shows here, not at the full run (groups retro: four hand glob edits)
-  [[ "$WAVE" == 3 ]] && run_e2e_gate
   # A wave runs every authored check except the suites a later wave owns — this is what makes
   # `make web-lint` (and any other static check the plan authored) part of every wave gate.
   # Wave 1 also leaves the full lint and web-build to wave 2 (sanctioned test-file breakage above).
@@ -444,30 +529,26 @@ if [[ -n "$WAVE" ]]; then
     3) WAVE_SKIP='^$' ;;
   esac
   RUN_BASELINE=0
+  run_checks fast
+  if suites_may_run; then
+    case "$WAVE" in
+      1) (( DAEMON_TOUCHED )) && run_one render-fixtures "make check-render-fixtures" ;;
+      2) (( DAEMON_TOUCHED )) && { go_test_gate; run_one render-fixtures "make check-render-fixtures"; }
+         (( WEB_TOUCHED ))    && run_one render-test "make render-test" ;;   # needs the lock exclusive, as this wave holds it
+      3) run_e2e_gate ;;
+    esac
+    run_checks slow
+  fi
 fi
 
 if (( RUN_BASELINE )); then
   echo "== baseline gates (plan $PLAN)"
   run_one build "go build ./..."
-  # The race detector is a real failure but ~2x the plain suite's CPU: it tipped a two-run machine
-  # into a 10-minute timeout (restart-latest-claude, 2026-11-04) and in six weeks of cycle gates
-  # never caught a race a tester had not. So Final Validation (--full-e2e / --no-e2e) pays for it
-  # once per run; a cycle gate runs the plain suite. A green race run is a superset of `make test`,
-  # so an authored check naming the plain command dedupes to this PASS instead of a second run.
-  if [[ -z "$WAVE" ]] && { (( ! RUN_E2E )) || [[ "$E2E_MODE" == full ]]; }; then
-    run_one test "make test-race"
-    [[ "$(seen_status "make test-race")" == PASS ]] && SEEN="$SEEN
-PASS	make test"
-  else
-    go_test_gate   # a cycle gate: the packages the change reaches (kb:adr/process-cycle-gates-affected-only)
-  fi
   run_one lint  "make lint"
   run_one web-build "make web-build"
   run_one web-test  "make web-test"
   run_one renderfix-tag "renderfix_tag"     # the render rig stays out of musterd
-  run_one render-fixtures "make check-render-fixtures"   # the daemon's wire as the render tier replays it; stale means a daemon change nobody regenerated (kb:adr/process-render-fixtures-generated-from-daemon)
   run_one render-lint "make render-lint"   # render specs take state only through loadFixture
-  run_one render-test "make render-test"   # display properties against the generated fixtures
   run_one web-lint  "make web-lint"        # Biome lint + format over web/src, web/e2e, web/scripts
   run_one contrast  "make contrast"        # AA contrast/hue/literal gate over web/src/style.css
   run_one features-inventory "features_inventory"   # every features/*.ts named in its CLAUDE.md
@@ -478,29 +559,32 @@ PASS	make test"
   run_one features "go tool kb scope --plan $PLAN --touch"   # changed files' owning features all in **Features** or **Touches**, widening the latter itself (frontmatter retro, 2026-09-23)
   run_one comments "python3 .claude/skills/orchestrate/scripts/comment-checks.py --gates"   # plan IDs / review labels in added production lines (settings-update-failures retro, 2026-09-25)
   run_one comment-ledger "go run ./tools/commentpass verify $PLAN"   # every added production comment is a ledger keep (the comment pass ran before these gates)
+  run_one suite-docs "suite_docs_guard"   # every document a Go test reads is in the go suite fingerprint
   run_warn size ".claude/skills/orchestrate/scripts/size-warn.sh --changed"   # funlen/dupl/file length on this branch's files; read by the maintainability reviewer, never a failure
   run_warn e2e-level "sh web/scripts/e2e-lint.sh --census"   # E2E tests that never touch the daemon — render-test candidates; the audit's input, never a failure
-  run_e2e_gate   # scoped per cycle; `--full-e2e` at Final Validation is the one whole-suite run
 fi
-
-if (( RUN_CHECKS )); then
-  [[ -n "$WAVE" ]] && echo "== authored checks reachable in wave $WAVE" || echo "== authored checks from $PLAN_FILE"
-  # Lines between the ```checks fence and the next ``` fence; skip blanks and # comments.
-  block="$(awk '/^```checks[[:space:]]*$/{f=1;next} f&&/^```/{f=0} f' "$PLAN_FILE")"
-  if [[ -z "$block" ]]; then
-    echo "NOTE  no \`\`\`checks block in $PLAN_FILE — plan predates the Automated Checks convention; baseline only"
-  else
-    while IFS= read -r line; do
-      [[ -z "${line// }" || "$line" == \#* ]] && continue
-      id="${line%% *}"; cmd="${line#* }"
-      if [[ "$id" == "$line" ]]; then
-        echo "FAIL  ??   malformed checks line (no command): $line"; FAILS=$((FAILS+1)); continue
+if [[ -z "$WAVE" ]]; then
+  run_checks fast
+  if suites_may_run; then
+    if (( RUN_BASELINE )); then
+      echo "== slow suites"
+      # The race detector is a real failure but ~2x the plain suite's CPU: it tipped a two-run machine
+      # into a 10-minute timeout (restart-latest-claude, 2026-11-04) and in six weeks of cycle gates
+      # never caught a race a tester had not. So Final Validation (--full-e2e / --no-e2e) pays for it
+      # once per run; a cycle gate runs the plain suite. A green race run is a superset of `make test`,
+      # so an authored check naming the plain command dedupes to this PASS instead of a second run.
+      if (( ! RUN_E2E )) || [[ "$E2E_MODE" == full ]]; then
+        run_one test "make test-race"
+        [[ "$(seen_status "make test-race")" == PASS ]] && SEEN="$SEEN
+PASS	make test"
+      else
+        go_test_gate   # a cycle gate: the packages the change reaches (kb:adr/process-cycle-gates-affected-only)
       fi
-      if [[ -n "$WAVE" ]] && printf '%s' "$cmd" | grep -qE "${WAVE_SKIP}"; then
-        echo "SKIP  $id   $cmd  (a later wave owns this suite)"; continue
-      fi
-      run_one "$id" "$cmd"
-    done <<<"$block"
+      run_one render-fixtures "make check-render-fixtures"   # the daemon's wire as the render tier replays it; stale means a daemon change nobody regenerated (kb:adr/process-render-fixtures-generated-from-daemon)
+      run_one render-test "make render-test"   # display properties against the generated fixtures
+      run_e2e_gate   # scoped per cycle; `--full-e2e` at Final Validation is the one whole-suite run
+    fi
+    run_checks slow
   fi
 fi
 
