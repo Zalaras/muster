@@ -297,7 +297,36 @@
     renderQueue();
   }
 
+  // Unsent notes survive a reload or a closed tab: kept per prototype host, restored on load,
+  // their elements found again by selector once the page has drawn them.
+  const NOTES_KEY = "protoFeedbackNotes";
+  function keepNotes() {
+    try {
+      localStorage.setItem(NOTES_KEY, JSON.stringify(notes.map((n) => ({ note: n.note, info: n.info }))));
+    } catch {
+      // Storage unavailable — notes then live only as long as the tab.
+    }
+  }
+  function restoreNotes() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(NOTES_KEY) || "[]");
+      if (!Array.isArray(saved)) return;
+      for (const s of saved) if (s && typeof s.note === "string") notes.push({ note: s.note, el: null, info: s.info || null });
+    } catch {
+      // Not ours, or unreadable — start empty.
+    }
+  }
+  function refind(n) {
+    if (n.el?.isConnected || !n.info?.selector) return;
+    try {
+      n.el = document.querySelector(n.info.selector);
+    } catch {
+      // A selector this page can no longer parse — the note stays page-level.
+    }
+  }
+
   function renderQueue() {
+    keepNotes();
     sendBtn.hidden = clearBtn.hidden = lstBtn.hidden = notes.length === 0;
     sendBtn.textContent = `Send ${notes.length}`;
     lstBtn.textContent = `Notes ${notes.length}`;
@@ -359,6 +388,7 @@
     const b = bar.getBoundingClientRect();
     let loose = 0; // markers with no element on screen, lined up to the left of the bar
     [...marks.children].forEach((m, i) => {
+      if (notes[i]) refind(notes[i]);
       const el = notes[i]?.el;
       if (el?.isConnected) {
         const r = el.getBoundingClientRect();
@@ -425,6 +455,12 @@
     } catch (err) {
       status(`Not sent (${err.message}) — is make proto-run still up?`);
     }
+  }
+
+  restoreNotes();
+  if (notes.length) {
+    renderQueue();
+    setTimeout(placeMarks, 1500); // the dashboard draws after its first snapshot
   }
 
   pickBtn.onclick = () => setPicking(!picking);
