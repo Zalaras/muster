@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en" data-theme="instrument"><head><meta charset="utf-8">
+<title>tiles-redesign — mockups</title>
+<link rel="stylesheet" href="../../../web/src/style.css">
+<link rel="stylesheet" href="mockup.css">
+</head><body><div class="frame">
+<h1>tiles-redesign — three ways to run several sessions in one window</h1>
+<div class="sub">plan mockups · 2026-12-01 · built on the shipped web/src/style.css tokens, masthead and controls</div>
+
+<p>Today Tiles drops most of what Focus has: no rail (so no groups, sort, Select or bulk actions), no
+<code>⋯</code> session menu, no group control, no model or effort, no docs, no diff button, no effort warning.
+All three options start from one rule: <b>every tile carries the Focus header</b> (compacted to fit),
+so a session has the same controls wherever it is shown. They differ in how the window is shared.</p>
+
+<div class="opts">
+  <div class="opt"><h3><a href="opt-a-rail-grid.html">A — Rail + grid</a></h3>
+    <p>Keep the Focus rail; the pane becomes a 1 / 2 / 2×2 / 3×2 / 3×3 grid. Click a card to put it in the active tile.</p>
+    <p>Focus and Tiles merge: Focus is layout "1".</p></div>
+  <div class="opt"><h3><a href="opt-b-stage-bench.html">B — Stage + bench</a></h3>
+    <p>One full Focus pane on stage, 2–4 small live tiles beside it, a slim attention queue on the left.</p>
+    <p>Drive one, answer the others in place.</p></div>
+  <div class="opt"><h3><a href="opt-c-group-workspaces.html">C — Group workspaces</a></h3>
+    <p>A tab per group, auto-fit grid, no rail; an inbox collects "needs you" from other tabs. Note/docs/diff open inside a tile.</p>
+    <p>Most terminal space; groups carry the organisation.</p></div>
+</div>
+
+<h2 class="part">Feature parity — where each Focus feature lives</h2>
+<table class="parity">
+<tr><th>Focus feature</th><th>Tiles today</th><th>A · rail + grid</th><th>B · stage + bench</th><th>C · workspaces</th></tr>
+<tr><td>Rail: groups, sort, filter, pins</td><td>—</td><td>same rail</td><td>slim queue (attention); groups in its menu</td><td>tabs; sort/pins in tab ⋯</td></tr>
+<tr><td>Select + bulk actions</td><td>—</td><td>same rail</td><td>queue footer</td><td>tab ⋯ → Select</td></tr>
+<tr><td>Activity lines (You / Claude)</td><td>—</td><td>rail cards</td><td>—</td><td>All tab only</td></tr>
+<tr><td>Session ⋯ menu</td><td>—</td><td>every tile</td><td>every tile</td><td>every tile</td></tr>
+<tr><td>Group control</td><td>—</td><td>tile header</td><td>stage header; bench via ⋯</td><td>drag tile to tab; ⋯</td></tr>
+<tr><td>Model (effort) + mismatch warning</td><td>—</td><td>tile header + strip</td><td>stage; bench via swap</td><td>tile line 2 + strip</td></tr>
+<tr><td>Note</td><td>marker only</td><td>glyph in header</td><td>stage glyph; bench via ⋯</td><td>drawer inside tile</td></tr>
+<tr><td>claude | shell | ▾ | docs</td><td>claude | shell</td><td>full, per tile</td><td>stage full; bench claude|shell</td><td>full; docs in tile drawer</td></tr>
+<tr><td>Diff button / viewer</td><td>—</td><td>footer chip → maximise</td><td>stage size row</td><td>chip → tile drawer</td></tr>
+<tr><td>Location panel (repo hover)</td><td>hover text</td><td>header meta</td><td>stage</td><td>line 2</td></tr>
+<tr><td>Live terminals at once</td><td>4 or 6</td><td>1–9</td><td>3–5</td><td>auto, per group</td></tr>
+</table>
+
+<h2 class="part">My read</h2>
+<ul class="notes">
+  <li><b>A</b> is the smallest conceptual step and loses nothing — it is Focus with more panes, and it absorbs the <i>Tiles per group</i> backlog item as a fill mode.</li>
+  <li><b>B</b> matches "drive one, supervise the rest" best, and makes answering a prompt a one-key act without losing your place.</li>
+  <li><b>C</b> gives the most terminal space but trades away the always-visible list; it pays off only if everything is grouped.</li>
+  <li>The parts mix: A's grid with C's in-tile drawers, or A with B's amber "answer here" edge, both work.</li>
+</ul>
+</div></body></html>

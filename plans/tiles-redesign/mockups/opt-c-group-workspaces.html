@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en" data-theme="instrument"><head><meta charset="utf-8">
+<title>tiles-redesign — C · group workspaces</title>
+<link rel="stylesheet" href="../../../web/src/style.css">
+<link rel="stylesheet" href="mockup.css">
+<style>
+.wsbar { display: flex; align-items: stretch; gap: 0; background: var(--bg-raised); border-bottom: 1px solid var(--line); flex: none; padding: 0 10px; }
+.wstab { display: flex; align-items: center; gap: 7px; padding: 7px 14px; font-size: var(--fs-sm); color: var(--fg-dim); border-bottom: 2px solid transparent; }
+.wstab.on { color: var(--fg); border-bottom-color: var(--fg-muted); background: var(--bg); }
+.wstab .dots { display: flex; gap: 3px; }
+.wstab .n { font-family: var(--mono); font-size: var(--fs-2xs); color: var(--fg-dim); }
+.wsbar .sp { margin-left: auto; }
+.inbox { align-self: center; display: flex; gap: 8px; align-items: center; font-family: var(--mono); font-size: var(--fs-xs);
+  border: 1px solid var(--amber-line); padding: 3px 9px; color: var(--amber); background: var(--bg); }
+.inboxpop { position: absolute; right: 10px; top: 92px; z-index: 5; width: 340px; background: var(--bg-raised); border: 1px solid var(--line-control); box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+.inboxpop .row { display: flex; gap: 8px; padding: 7px 10px; border-bottom: 1px solid var(--line); align-items: center; font-size: var(--fs-sm); }
+.inboxpop .row .w { font-family: var(--mono); font-size: var(--fs-2xs); color: var(--fg-dim); margin-left: auto; }
+.inboxpop .row .b { font-family: var(--mono); font-size: var(--fs-2xs); color: var(--s); text-transform: uppercase; }
+.inboxpop .ft { padding: 5px 10px; font-family: var(--mono); font-size: var(--fs-2xs); color: var(--fg-dim); }
+.drawer { width: 46%; flex: none; border-left: 1px solid var(--line); background: var(--bg-raised); display: flex; flex-direction: column; }
+.drawer .dh { display: flex; gap: 8px; align-items: center; padding: 5px 9px; border-bottom: 1px solid var(--line); font-family: var(--mono); font-size: var(--fs-2xs); color: var(--fg-dim); }
+.drawer .dh .sp { margin-left: auto; }
+.drawer .db { padding: 8px 10px; font-size: var(--fs-sm); color: var(--fg-muted); line-height: 1.5; }
+.drawer .db h4 { margin: 0 0 4px; color: var(--fg); font-size: var(--fs-sm); }
+.drawer .db li { margin-bottom: 2px; }
+.addtile { display: flex; align-items: center; justify-content: center; background: var(--bg); color: var(--fg-dim);
+  font-family: var(--mono); font-size: var(--fs-xs); border: 1px dashed var(--line-control); flex-direction: column; gap: 6px; }
+</style>
+</head><body>
+<svg width="0" height="0" style="position:absolute"><symbol id="ng" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><rect x="3" y="1.2" width="9.5" height="11.6" rx="1"/><path d="M1.5 4h3M1.5 7h3M1.5 10h3M6.5 5h4M6.5 7.5h4M6.5 10h2.5"/></symbol></svg>
+<div class="frame">
+<h1>C — Group workspaces: a tab per group, no rail, an inbox for "needs you"</h1>
+<div class="sub">tiles-redesign mockups · 2026-12-01 · <a href="index.html">← all options</a></div>
+
+<p>Groups become <b>workspaces</b>: a tab bar under the masthead, one tab per group plus <b>All</b>, each tab
+showing its sessions' state dots. A workspace's grid <b>auto-fits</b> its live sessions (3 → one large + two stacked, 4 → 2×2,
+5 → 3+2), so the grid is all screen and no rail. Sessions elsewhere that need you collect in an
+<b>inbox</b> at the right of the tab bar; picking one jumps to its workspace and activates its tile.</p>
+<ul class="notes">
+  <li><b>Two-line tile header:</b> line 1 is identity and controls (note, name, bypass, state, timer, <code>claude|shell|▾|docs</code>, <code>⤢</code>, <code>⋯</code>); line 2 is the Focus meta (repo / branch, <code>↳</code>, model (effort), context, diff chip). Nothing hides.</li>
+  <li><b>Panels open inside the tile:</b> notes, docs and diff open as a drawer <em>in that tile</em>, so you can read a plan beside the terminal that's executing it while the other tiles keep running.</li>
+  <li><b>Maximise</b> (<code>⤢</code>, <span class="kbd">⌥↩</span>) fills the workspace with one tile — that is Focus. Esc returns.</li>
+  <li><b>Session management</b> (sort, Select + bulk actions, pins, past sessions) moves to the tab's <code>⋯</code>; drag a tile onto a tab to move it to that group.</li>
+</ul>
+
+<div class="cap">muster workspace (3 live), notes drawer open in one tile, inbox open</div>
+<div class="screen">
+  <header class="masthead">
+    <div class="brand"><h1>Muster</h1></div>
+    <button class="btn">New session</button>
+    <div class="masthead-right">
+      <span class="usage">5h <b>34%</b></span><span class="usage">7d <b>58%</b></span>
+      <button class="btn">Issue</button><button class="btn">Settings</button>
+      <span class="usage">claude 2.1.333</span><span class="health"></span>
+    </div>
+  </header>
+  <div class="wsbar new">
+    <div class="wstab"><span>All</span><span class="n">8</span></div>
+    <div class="wstab on"><span>muster</span><span class="dots"><span class="dot s-work"></span><span class="dot s-plan"></span><span class="dot s-work"></span><span class="dot s-idle"></span></span><span class="n">⋯</span></div>
+    <div class="wstab"><span>kb</span><span class="dots"><span class="dot s-blocked"></span><span class="dot s-failed"></span></span></div>
+    <div class="wstab"><span>gardening</span><span class="dots"><span class="dot s-idle"></span></span></div>
+    <div class="wstab"><span>ungrouped</span><span class="dots"><span class="dot s-ended"></span></span></div>
+    <div class="wstab"><span>+</span></div>
+    <span class="sp"></span>
+    <span class="inbox">● 2 need you ▾</span>
+  </div>
+  <div class="m-grid" style="grid-template-columns:1.25fr 1fr;grid-template-rows:1fr 1fr">
+    <div class="m-tile s-work active" style="grid-row:1 / span 2">
+      <div class="m-th"><svg class="ng has"><use href="#ng"/></svg><span class="nm">diff viewer polish</span><span class="st">working</span><span class="tm">2m</span><span class="sp"></span><span class="surfseg"><button aria-pressed="true">claude</button><button>shell</button><button>▾</button><button>docs</button></span><button class="ib">⤢</button><button class="ib">⋯</button></div>
+      <div class="m-th2"><span>muster / <b>plan/diff-polish</b></span><span><b>Opus 5.5 (high)</b></span><span>ctx 41%</span><span class="diffchip">diff <span class="a">+42</span> <span class="d">−7</span></span></div>
+      <div style="flex:1;display:flex;min-height:0">
+<pre class="term"><span class="u">&gt; tighten the word-diff highlight in split view</span>
+
+<span class="tool">● Read</span>(web/src/render/diffrows.ts)
+  ⎿  Read 212 lines
+<span class="tool">● Update</span>(web/src/render/diffrows.ts)
+  ⎿  Updated with 14 additions and 6 removals
+<span class="tool">● Bash</span>(make web-test)
+  ⎿  <span class="ok">✓ 418 passed</span>
+<span class="tool">● Bash</span>(make render-test SPECS=diff)
+  ⎿  <span class="ok">✓ 37 passed</span>
+
+<span class="dim">✻ Comparing gutter widths… (12s)</span></pre>
+        <div class="drawer new">
+          <div class="dh"><span>note</span><span>docs</span><span>diff</span><span class="sp"></span><span>✕</span></div>
+          <div class="db"><h4>diff viewer polish</h4>
+            <ul style="padding-left:16px;margin:0">
+              <li>split view: word highlight bleeds into whitespace</li>
+              <li>comment gutter off by 1px at 3×2</li>
+              <li>check Chrome only (not Waterfox)</li>
+            </ul></div>
+        </div>
+      </div>
+    </div>
+    <div class="m-tile s-plan">
+      <div class="m-th"><svg class="ng"><use href="#ng"/></svg><span class="nm">fix sweep 12</span><span class="st">planning</span><span class="tm">6m</span><span class="sp"></span><span class="surfseg"><button aria-pressed="true">claude</button><button>shell</button><button>▾</button><button>docs</button></span><button class="ib">⤢</button><button class="ib">⋯</button></div>
+      <div class="m-th2"><span>muster / <b>main</b></span><span><b>Opus 5.5 (max)</b></span><span>ctx 22%</span></div>
+<pre class="term"><span class="u">&gt; /fix --bugs</span>
+<span class="tool">● Task</span>(research #131)
+<span class="tool">● Task</span>(research #134)
+<span class="dim">Plan mode · 3 batches proposed</span>
+  batch 1  rail card timer · #134 #135
+  batch 2  notifications · #131</pre>
+    </div>
+    <div class="m-tile s-work">
+      <div class="m-th"><svg class="ng"><use href="#ng"/></svg><span class="nm">triage issues</span><span class="st">working</span><span class="tm">40s</span><span class="sp"></span><span class="surfseg"><button>claude</button><button aria-pressed="true">shell</button><button>▾</button><button>docs</button></span><button class="ib">⤢</button><button class="ib">⋯</button></div>
+      <div class="m-th2"><span>muster / <b>main</b></span><span><b>Sonnet 5.5 (med)</b></span><span>ctx 9%</span></div>
+<pre class="term"><span class="dim">~/code/muster (main) $</span> gh issue list --limit 3
+#136  Tile footer jumps when a session ends
+#135  Rail timer drifts after sleep
+<span class="dim">~/code/muster (main) $</span> <span class="cur"> </span></pre>
+    </div>
+  </div>
+  <div class="inboxpop">
+    <div class="row s-blocked"><span class="dot"></span><span>release v0.3</span><span class="b">needs you</span><span class="w">kb · 1m</span></div>
+    <div class="row s-failed"><span class="dot"></span><span>index rebuild</span><span class="b">failed</span><span class="w">kb · 9m</span></div>
+    <div class="ft">↩ jumps to the kb tab and activates the tile · ⌥J next</div>
+  </div>
+  <span class="callout" style="left:14px;top:420px">↑ groups = tabs (dots = states)</span>
+  <span class="callout" style="left:430px;top:320px">note / docs / diff open inside the tile</span>
+  <span class="callout" style="left:790px;top:330px">canary (done) is off-grid: idle sessions park in the tab's ⋯</span>
+</div>
+
+<h2 class="part">What you keep, what it costs</h2>
+<ul class="notes">
+  <li><b>Most screen for terminals</b> of the three — no rail, no strip.</li>
+  <li><b>Cost:</b> you lose the at-a-glance list of <em>every</em> session; the tab dots and the inbox stand in for it. The rail's per-card activity lines (<i>You:</i> / <i>Claude:</i>) have no home except the All tab.</li>
+  <li><b>Groups become load-bearing:</b> an ungrouped session lives in "ungrouped", so it suits a habit of grouping everything.</li>
+</ul>
+</div></body></html>

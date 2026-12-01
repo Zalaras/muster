@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en" data-theme="instrument"><head><meta charset="utf-8">
+<title>tiles-redesign — B · stage + bench</title>
+<link rel="stylesheet" href="../../../web/src/style.css">
+<link rel="stylesheet" href="mockup.css">
+<style>
+.queue { width: 216px; flex: none; border-right: 1px solid var(--line); background: var(--bg-raised); display: flex; flex-direction: column; }
+.q { display: flex; gap: 8px; align-items: flex-start; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+.q .tx { min-width: 0; flex: 1; }
+.q .n { font-size: var(--fs-sm); font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.q .w { font-family: var(--mono); font-size: var(--fs-2xs); color: var(--fg-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.q .w .b { color: var(--s); text-transform: uppercase; letter-spacing: .05em; }
+.q .dot { margin-top: 5px; }
+.q.on { background: var(--bg-hover); box-shadow: inset 2px 0 0 var(--edge); }
+.q .where { font-family: var(--mono); font-size: var(--fs-2xs); color: var(--fg-dim); border: 1px solid var(--line-control); padding: 0 4px; flex: none; }
+.stage { flex: 1; min-width: 0; display: flex; flex-direction: column; border-right: 1px solid var(--line); }
+.stagehead { display: flex; align-items: center; gap: 10px; padding: 9px 14px; background: var(--bg-raised); border-bottom: 1px solid var(--line); }
+.stagehead .nm { font-weight: 700; font-size: var(--fs-lg); }
+.stagehead .meta { font-family: var(--mono); font-size: var(--fs-xs); color: var(--fg-dim); }
+.stagehead .meta b { color: var(--fg); font-weight: 400; }
+.stagehead .ingroup { font-family: var(--mono); font-size: var(--fs-xs); border: 1px solid var(--line-control); padding: 2px 8px; color: var(--fg-muted); }
+.stagehead .sp { margin-left: auto; }
+.stagehead .ng { width: 15px; height: 15px; color: var(--fg); }
+.sizerowm { display: flex; padding: 3px 14px; font-family: var(--mono); font-size: var(--fs-2xs); color: var(--fg-dim); border-top: 1px solid var(--line); background: var(--bg-raised); }
+.sizerowm .sp { margin-left: auto; }
+.bench { width: 400px; flex: none; display: flex; flex-direction: column; gap: 1px; background: var(--line); }
+.bench .m-tile { flex: 1; }
+.bench .m-th .nm { font-size: var(--fs-sm); }
+.benchhead { display: flex; gap: 8px; align-items: center; padding: 6px 10px; background: var(--bg-raised); font-family: var(--mono); font-size: var(--fs-2xs); color: var(--fg-dim); text-transform: uppercase; letter-spacing: .1em; }
+.benchhead .sp { margin-left: auto; }
+.m-tile.s-blocked.pulse { box-shadow: inset 0 0 0 1px var(--amber); }
+</style>
+</head><body>
+<svg width="0" height="0" style="position:absolute"><symbol id="ng" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><rect x="3" y="1.2" width="9.5" height="11.6" rx="1"/><path d="M1.5 4h3M1.5 7h3M1.5 10h3M6.5 5h4M6.5 7.5h4M6.5 10h2.5"/></symbol></svg>
+<div class="frame">
+<h1>B — Stage + bench: one big session, the others live beside it</h1>
+<div class="sub">tiles-redesign mockups · 2026-12-01 · <a href="index.html">← all options</a></div>
+
+<p>One session is <b>on stage</b>: exactly today's Focus pane, header and all (group control, model,
+effort strip, size row, diff button, location panel, notes, docs). Beside it a <b>bench</b> of 2–4 smaller
+<b>live</b> terminals you can type into without moving them. On the left, the rail becomes a slim
+<b>queue</b>, sorted by attention, that says where each session is (stage / bench slot / off).</p>
+<ul class="notes">
+  <li><b>Swap:</b> click a bench tile's header (or <span class="kbd">⌥2</span>–<span class="kbd">⌥4</span>) → it goes on stage, the stage session takes its bench slot. Nothing else moves.</li>
+  <li><b>Answer in place:</b> a blocked bench tile gets an amber edge; its terminal is live, so you press <span class="kbd">1</span> right there and stay on what you were doing.</li>
+  <li><b>Bench size:</b> 2, 3 or 4 tiles; "pin to bench" in a session's <code>⋯</code> keeps one there whatever else happens.</li>
+  <li><b>Features on the bench:</b> a bench header is compact (dot, name, state, timer, <code>claude|shell</code>, <code>⋯</code>). Everything else — group, model, effort, docs, diff, notes — is one swap away, or in <code>⋯</code>.</li>
+</ul>
+
+<div class="cap">"diff viewer polish" on stage, three on the bench, the kb release waiting for an answer</div>
+<div class="screen">
+  <header class="masthead">
+    <div class="brand"><h1>Muster</h1></div>
+    <div class="view-switcher"><button class="seg-btn">Focus</button><button class="seg-btn" aria-pressed="true">Stage</button><button class="seg-btn">Tiles</button></div>
+    <button class="btn">New session</button>
+    <div class="masthead-right">
+      <span class="usage">5h <b>34%</b></span><span class="usage">7d <b>58%</b></span>
+      <button class="btn">Issue</button><button class="btn">Settings</button>
+      <span class="usage">claude 2.1.333</span><span class="health"></span>
+    </div>
+  </header>
+  <div class="body">
+    <aside class="queue new">
+      <div class="m-railhead"><span>queue · attention</span><span class="sp"></span><span>8</span></div>
+      <div class="q s-blocked"><span class="dot"></span><div class="tx"><div class="n">release v0.3</div><div class="w"><span class="b">needs you</span> · kb · 1m</div></div><span class="where">B2</span></div>
+      <div class="q s-failed"><span class="dot"></span><div class="tx"><div class="n">index rebuild</div><div class="w"><span class="b">failed</span> · kb · 9m</div></div></div>
+      <div class="q s-work on"><span class="dot"></span><div class="tx"><div class="n">diff viewer polish</div><div class="w"><span class="b">working</span> · muster · 2m</div></div><span class="where">stage</span></div>
+      <div class="q s-work"><span class="dot"></span><div class="tx"><div class="n">triage issues</div><div class="w"><span class="b">working</span> · muster · 40s</div></div><span class="where">B3</span></div>
+      <div class="q s-plan"><span class="dot"></span><div class="tx"><div class="n">fix sweep 12</div><div class="w"><span class="b">planning</span> · muster · 6m</div></div><span class="where">B1</span></div>
+      <div class="q s-idle"><span class="dot"></span><div class="tx"><div class="n">canary 2.1.333</div><div class="w"><span class="b">done</span> · muster · 18m</div></div></div>
+      <div class="q s-idle"><span class="dot"></span><div class="tx"><div class="n">vault lint</div><div class="w"><span class="b">done</span> · gardening · 1h</div></div></div>
+      <div class="q s-ended"><span class="dot"></span><div class="tx"><div class="n">spike: tmux sizing</div><div class="w"><span class="b">ended</span> · 3h</div></div></div>
+      <div style="margin-top:auto;padding:8px 10px;font-family:var(--mono);font-size:var(--fs-2xs);color:var(--fg-dim);border-top:1px solid var(--line)">groups ▾ · Select · ⋯</div>
+    </aside>
+    <section class="stage">
+      <div class="stagehead">
+        <svg class="ng"><use href="#ng"/></svg><span class="nm">diff viewer polish</span>
+        <span class="ingroup">muster ▾</span>
+        <span class="meta">muster / plan/diff-polish · <b>Opus 5.5 (high)</b></span>
+        <span class="sp"></span>
+        <span class="surfseg"><button aria-pressed="true">claude</button><button>shell</button><button>▾</button><button>docs</button></span>
+        <button class="ib">⋯</button>
+      </div>
+<pre class="term" style="font-size:12px;padding:12px 16px"><span class="u">&gt; tighten the word-diff highlight in split view, and keep the comment gutter aligned</span>
+
+<span class="tool">● Read</span>(web/src/render/diffrows.ts)
+  ⎿  Read 212 lines
+<span class="tool">● Read</span>(web/src/render/diffwords.ts)
+  ⎿  Read 96 lines
+<span class="tool">● Update</span>(web/src/render/diffrows.ts)
+  ⎿  Updated web/src/render/diffrows.ts with 14 additions and 6 removals
+       118 -  const words = splitWords(line);
+       118 +  const words = splitWords(line, { keepWhitespace: true });
+<span class="tool">● Bash</span>(make web-test)
+  ⎿  <span class="ok">✓ 418 passed (6.1s)</span>
+<span class="tool">● Bash</span>(make render-test SPECS=diff)
+  ⎿  <span class="ok">✓ 37 passed</span>
+
+<span class="dim">✻ Comparing gutter widths… (12s · esc to interrupt)</span>
+
+
+<span class="dim">──────────────────────────────────────────────────────────────────────────────────</span>
+<span class="u">&gt;</span> <span class="cur"> </span>
+<span class="dim">──────────────────────────────────────────────────────────────────────────────────</span>
+<span class="dim">  ⏵⏵ accept edits on (shift+tab to cycle)</span></pre>
+      <div class="sizerowm"><span>104×30</span><span class="sp"></span><span class="diffchip">diff <span class="a">+42</span> <span class="d">−7</span></span></div>
+    </section>
+    <aside class="bench new">
+      <div class="benchhead"><span>bench</span><div class="seg"><button class="seg-btn" style="padding:0 6px">2</button><button class="seg-btn" aria-pressed="true" style="padding:0 6px">3</button><button class="seg-btn" style="padding:0 6px">4</button></div><span class="sp"></span><span>⌥2–⌥4 swap</span></div>
+      <div class="m-tile s-plan">
+        <div class="m-th"><span class="dot"></span><span class="nm">fix sweep 12</span><span class="st">planning</span><span class="tm">6m</span><span class="sp"></span><button class="ib" title="Put on stage">⤢</button><button class="ib">⋯</button></div>
+<pre class="term small"><span class="tool">● Task</span>(research #131)
+<span class="tool">● Task</span>(research #134)
+<span class="dim">Plan mode · 3 batches proposed</span>
+  batch 1  rail card timer · #134 #135</pre>
+      </div>
+      <div class="m-tile s-blocked pulse">
+        <div class="m-th"><span class="dot"></span><span class="nm">release v0.3</span><span class="chip-danger">bypass</span><span class="st">needs you</span><span class="tm">1m</span><span class="sp"></span><button class="ib">⤢</button><button class="ib">⋯</button></div>
+<pre class="term small"><span class="box">╭ Bash command ─────────────────────╮
+│   git push --tags                 │
+│ Do you want to proceed?           │
+│ ❯ 1. Yes                          │
+│   2. No, and tell Claude what to do│
+╰───────────────────────────────────╯</span></pre>
+      </div>
+      <div class="m-tile s-work">
+        <div class="m-th"><span class="dot"></span><span class="nm">triage issues</span><span class="st">working</span><span class="tm">40s</span><span class="sp"></span><span class="surfseg"><button>claude</button><button aria-pressed="true">shell</button></span><button class="ib">⤢</button><button class="ib">⋯</button></div>
+<pre class="term small"><span class="dim">$</span> gh issue list --limit 3
+#136  Tile footer jumps when a session ends
+#135  Rail timer drifts after sleep
+<span class="dim">$</span> <span class="cur"> </span></pre>
+      </div>
+    </aside>
+  </div>
+  <span class="callout" style="left:14px;top:500px">queue: where each session is (stage / B1–B3)</span>
+  <span class="callout" style="left:1010px;top:470px">↑ amber edge: answer it here, stage untouched</span>
+</div>
+
+<h2 class="part">What you keep, what it costs</h2>
+<ul class="notes">
+  <li><b>Nothing lost on stage:</b> it is the Focus pane. On the bench, full controls are behind <code>⋯</code> or one swap.</li>
+  <li><b>Cost:</b> bench terminals are small (~50 cols); reading a long diff there means swapping. Max ~5 live at once.</li>
+  <li><b>Fits:</b> "I drive one session, keep an eye on and quickly answer the rest." Could replace Focus outright (bench size 0 = today's Focus).</li>
+</ul>
+</div></body></html>

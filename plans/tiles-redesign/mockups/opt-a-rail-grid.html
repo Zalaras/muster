@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en" data-theme="instrument"><head><meta charset="utf-8">
+<title>tiles-redesign — A · rail + grid</title>
+<link rel="stylesheet" href="../../../web/src/style.css">
+<link rel="stylesheet" href="mockup.css">
+</head><body>
+<svg width="0" height="0" style="position:absolute"><symbol id="ng" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><rect x="3" y="1.2" width="9.5" height="11.6" rx="1"/><path d="M1.5 4h3M1.5 7h3M1.5 10h3M6.5 5h4M6.5 7.5h4M6.5 10h2.5"/></symbol></svg>
+<div class="frame">
+<h1>A — Rail + grid: Focus, but the pane holds several sessions</h1>
+<div class="sub">tiles-redesign mockups · 2026-12-01 · <a href="index.html">← all options</a></div>
+
+<p>Tiles stops being a separate place. It keeps the <b>Focus rail</b> (groups, sort, filter, Select,
+bulk actions, pins, activity lines) and swaps the one pane for a grid. Every tile carries the
+<b>same session header as Focus</b>, compacted: note, name, bypass, group, repo · branch, model (effort),
+<code>claude | shell | ▾ | docs</code>, <code>⋯</code>, and the diff chip in its footer. The snapshot strip goes away:
+the rail <em>is</em> the strip, and a card in the grid shows its slot number.</p>
+<ul class="notes">
+  <li><b>Put a session in the grid:</b> click a card → it replaces the <b>active</b> tile (outlined). Drag a card onto any tile to place it there. <span class="kbd">⌥1</span>–<span class="kbd">⌥6</span> activates a tile.</li>
+  <li><b>Layout:</b> 1 · 2 · 2×2 · 3×2 · 3×3. <b>1</b> is today's Focus, so Focus becomes the one-tile layout of the same view.</li>
+  <li><b>Fill:</b> "by attention" (today's top-N) or "group ▸ muster" fills the grid with one group's live sessions (covers the <i>Tiles per group</i> backlog item).</li>
+  <li><b>Maximise:</b> double-click a tile header (or <span class="kbd">⌥↩</span>) to go to layout 1 with that session; again to go back.</li>
+</ul>
+
+<div class="cap">2×2, filled from the muster group, kb tile active, its ⋯ open</div>
+<div class="screen">
+  <header class="masthead">
+    <div class="brand"><h1>Muster</h1></div>
+    <button class="btn">New session</button>
+    <div class="masthead-right">
+      <span class="usage">5h <b>34%</b></span><span class="usage">7d <b>58%</b></span>
+      <button class="btn">Issue</button><button class="btn">Settings</button>
+      <span class="usage">claude 2.1.333</span><span class="health"></span>
+    </div>
+  </header>
+  <div class="body">
+    <aside class="m-rail">
+      <div class="m-railhead"><span>Attention ▾</span><span>8</span><span class="sp"></span><span>Select</span><span>⋯</span></div>
+      <div class="m-cards">
+        <div class="m-sec">▾ muster <span class="cnt">4</span></div>
+        <div class="rc s-work"><div class="in"><div class="r1"><span class="t">diff viewer polish</span></div><div class="r0"><span class="b">working</span><span>2m</span></div><div class="r2">muster · plan/diff-polish</div><div class="act">Claude: Editing web/src/render/diffrows.ts</div></div><span class="slot">1</span></div>
+        <div class="rc s-plan"><div class="in"><div class="r1"><span class="t">fix sweep 12</span></div><div class="r0"><span class="b">planning</span><span>6m</span></div><div class="r2">muster · main</div></div><span class="slot">2</span></div>
+        <div class="rc s-work"><div class="in"><div class="r1"><span class="t">triage issues</span></div><div class="r0"><span class="b">working</span><span>40s</span></div><div class="r2">muster · main</div></div><span class="slot">3</span></div>
+        <div class="rc s-idle"><div class="in"><div class="r1"><span class="t">canary 2.1.333</span></div><div class="r0"><span class="b">done</span><span>18m</span></div><div class="r2">muster · main</div></div></div>
+        <div class="m-sec">▾ kb <span class="cnt">2</span></div>
+        <div class="rc s-blocked cur"><div class="in"><div class="r1"><span class="t">release v0.3</span><span class="chip-danger">bypass</span></div><div class="r0"><span class="b">needs you</span><span>1m</span></div><div class="r2">kb · release/0.3</div><div class="act">Allow Bash(git push --tags)?</div></div><span class="slot on">4</span></div>
+        <div class="rc s-failed"><div class="in"><div class="r1"><span class="t">index rebuild</span></div><div class="r0"><span class="b">failed</span><span>9m</span></div><div class="r2">kb · main</div></div></div>
+        <div class="m-sec">▾ ungrouped <span class="cnt">2</span></div>
+        <div class="rc s-idle"><div class="in"><div class="r1"><span class="t">vault lint</span></div><div class="r0"><span class="b">done</span><span>1h</span></div><div class="r2">gardening · main</div></div></div>
+        <div class="rc s-ended"><div class="in"><div class="r1"><span class="t">spike: tmux sizing</span></div><div class="r0"><span class="b">ended</span><span>3h</span></div><div class="r2">scratch</div></div></div>
+      </div>
+    </aside>
+    <div style="flex:1;display:flex;flex-direction:column;min-width:0">
+      <div class="m-tools new">
+        <span class="lbl">layout</span>
+        <div class="seg"><button class="seg-btn">1</button><button class="seg-btn">2</button><button class="seg-btn" aria-pressed="true">2×2</button><button class="seg-btn">3×2</button><button class="seg-btn">3×3</button></div>
+        <span class="lbl">fill</span>
+        <div class="seg"><button class="seg-btn">attention</button><button class="seg-btn" aria-pressed="true">group ▸ muster ▾</button><button class="seg-btn">manual</button></div>
+        <span class="sp"></span><span>click a card → replaces the active tile · drag → place</span>
+      </div>
+      <div class="m-grid" style="grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr">
+        <div class="m-tile s-work">
+          <div class="m-th"><svg class="ng has"><use href="#ng"/></svg><span class="kbd">1</span><span class="nm">diff viewer polish</span><span class="grp">muster ▾</span><span class="meta">muster · plan/diff-polish · <b>Opus 5.5 (high)</b></span><span class="sp"></span><span class="surfseg"><button aria-pressed="true">claude</button><button>shell</button><button>▾</button><button>docs</button></span><button class="ib">⋯</button></div>
+<pre class="term"><span class="u">&gt; tighten the word-diff highlight in split view</span>
+
+<span class="tool">● Read</span>(web/src/render/diffrows.ts)
+  ⎿  Read 212 lines
+<span class="tool">● Update</span>(web/src/render/diffrows.ts)
+  ⎿  Updated with 14 additions and 6 removals
+<span class="tool">● Bash</span>(make web-test)
+  ⎿  <span class="ok">✓ 418 passed</span>
+
+<span class="dim">✻ Thinking… (12s · esc to interrupt)</span></pre>
+          <div class="m-tf"><span>98×21</span><span>live</span><span>ctx 41%</span><span class="sp"></span><span class="diffchip">diff <span class="a">+42</span> <span class="d">−7</span></span></div>
+        </div>
+        <div class="m-tile s-plan">
+          <div class="m-th"><svg class="ng"><use href="#ng"/></svg><span class="kbd">2</span><span class="nm">fix sweep 12</span><span class="grp">muster ▾</span><span class="meta">muster · main · <b>Opus 5.5 (max)</b></span><span class="sp"></span><span class="surfseg"><button aria-pressed="true">claude</button><button>shell</button><button>▾</button><button>docs</button></span><button class="ib">⋯</button></div>
+<pre class="term"><span class="u">&gt; /fix --bugs</span>
+
+<span class="tool">● Task</span>(research #131)
+<span class="tool">● Task</span>(research #134)
+<span class="tool">● Task</span>(research #135)
+
+<span class="dim">Plan mode · 3 batches proposed</span>
+  batch 1  rail card timer · #134 #135
+  batch 2  notifications · #131</pre>
+          <div class="m-tf"><span>98×21</span><span>live</span><span>ctx 22%</span><span class="sp"></span></div>
+        </div>
+        <div class="m-tile s-work">
+          <div class="m-th"><svg class="ng"><use href="#ng"/></svg><span class="kbd">3</span><span class="nm">triage issues</span><span class="grp">muster ▾</span><span class="meta">muster · main · <b>Sonnet 5.5 (med)</b></span><span class="sp"></span><span class="surfseg"><button>claude</button><button aria-pressed="true">shell <span class="dim">●</span></button><button>▾</button><button>docs</button></span><button class="ib">⋯</button></div>
+          <div class="warnstrip">⚠ asked for high, came up at medium <span class="x">Dismiss</span></div>
+<pre class="term"><span class="dim">~/code/muster (main) $</span> gh issue list --limit 5
+#136  Tile footer jumps when a session ends
+#135  Rail timer drifts after sleep
+#134  Cache timer shows -0s
+<span class="dim">~/code/muster (main) $</span> <span class="cur"> </span></pre>
+          <div class="m-tf"><span>98×20</span><span>live</span><span>shell 1</span><span class="sp"></span></div>
+        </div>
+        <div class="m-tile s-blocked active">
+          <div class="m-th"><svg class="ng has"><use href="#ng"/></svg><span class="kbd">4</span><span class="nm">release v0.3</span><span class="chip-danger">bypass</span><span class="grp">kb ▾</span><span class="meta">kb · release/0.3 · <b>Opus 5.5 (high)</b></span><span class="sp"></span><span class="surfseg"><button aria-pressed="true">claude</button><button>shell</button><button>▾</button><button>docs</button></span><button class="ib" style="background:var(--bg-hover);color:var(--fg)">⋯</button></div>
+<pre class="term"><span class="tool">● Bash</span>(git tag v0.3.0 &amp;&amp; git push --tags)
+
+<span class="box">╭──────────────────────────────────────────╮
+│ Bash command                             │
+│   git push --tags                        │
+│ Do you want to proceed?                  │
+│ ❯ 1. Yes                                 │
+│   2. No, and tell Claude what to do      │
+╰──────────────────────────────────────────╯</span></pre>
+          <div class="m-tf"><span>98×21</span><span>live</span><span>ctx 63%</span><span class="sp"></span><span class="diffchip">diff <span class="a">+3</span> <span class="d">−1</span></span></div>
+          <div class="m-menu" style="right:8px;top:32px">
+            <div>Rename</div><div>Move to group <span>▸</span></div><div>Pin to top</div><div>Note…</div>
+            <hr><div>Restart with latest Claude</div><div>Copy session id</div><div>Open diff</div>
+            <hr><div class="hi">Maximise <span>⌥↩</span></div><div>Remove from grid</div>
+            <hr><div class="dz">Stop…</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <span class="callout" style="left:150px;top:96px">card slot no. = its tile</span>
+  <span class="callout" style="left:900px;top:30px">new: layout + fill ↓</span>
+  <span class="callout" style="left:1050px;top:470px">active tile — a card click lands here</span>
+</div>
+
+<h2 class="part">What you keep, what it costs</h2>
+<ul class="notes">
+  <li><b>Nothing lost:</b> every Focus control is in each tile's header or its <code>⋯</code>; the rail is identical in both.</li>
+  <li><b>Cost:</b> the rail takes 280px, so a 3×2 grid gets narrow tiles (~370px). The rail can collapse to a stripe column (backlog #37, resizable side panels) to win it back.</li>
+  <li><b>Biggest change:</b> Focus and Tiles merge into one view with a layout control; the masthead's view switcher goes away.</li>
+</ul>
+</div></body></html>
