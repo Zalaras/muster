@@ -1,0 +1,28 @@
+{
+  "sweep": "sweep-2026-12-01",
+  "parallel": 1,
+  "started_at": "2026-12-01T21:21:45Z",
+  "updated_at": "2026-12-02T04:03:43Z",
+  "batches": [
+    {
+      "n": 1,
+      "name": "sweep-2026-12-01-1",
+      "entries": [
+        "e1"
+      ],
+      "work_type": "daemon",
+      "status": "landed",
+      "worktree": "/Users/damian/Documents/code/Projects/muster-sweep-2026-12-01-1",
+      "branch": "plan/sweep-2026-12-01-1",
+      "pid": 37584,
+      "log": "plans/sweep-2026-12-01/batch-1.log",
+      "started_at": "2026-12-02T03:58:30Z",
+      "finished_at": "2026-12-02T04:03:30Z",
+      "subject": "fix(connection): stop musterd without a five-second wait on an unused connection",
+      "closes": [],
+      "landed_sha": "687f7c51",
+      "error": null,
+      "question": null
+    }
+  ]
+}
