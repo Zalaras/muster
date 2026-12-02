@@ -189,6 +189,12 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   pressing the Focus view button from Tiles leaves Tiles showing; connected, it switches. Expected:
   the view switches either way, unless staying is decided as intended. From `plans/notifications/`.
 
+- [ ] **Not showing all the added directories** ([#132](https://github.com/Zalaras/muster/issues/132)) — After
+  many directories were added to a session, including one added later in the session, only one added
+  directory is shown. Expected: All of the added directories should be shown for the session.
+  Filed 2026-11-25 from musterd 0.32.3 / Claude Code 2.1.332, focus view, session idle; 1 image attached.
+  Labels: bug, focus.
+
 ## Tweaks
 
 - [ ] **Native notifications through a Muster app** — notifications arrive under Muster's own name even with no dashboard tab open, and clicking one with no tab open opens the dashboard at that session.
