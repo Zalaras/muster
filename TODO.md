@@ -68,13 +68,6 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   Filed 2026-11-11 from musterd 0.29.1 / Claude Code 2.1.293, focus view, session working.
   Labels: enhancement, sessions.
 
-- [ ] **Add notifications** ([#131](https://github.com/Zalaras/muster/issues/131)) — Notifications
-  that only appear in the browser can be missed, since the dashboard may not be in view. Expected:
-  The daemon should handle notifications so they are delivered even when the browser is not open or
-  visible.
-  Filed 2026-11-20 from musterd 0.30.3 / Claude Code 2.1.329, focus view, session working.
-  Labels: enhancement, process.
-
 - [ ] **Monitor view** — filed by the developer 2026-12-01. A third view beside Focus and Tiles in
   the masthead's view switcher: a dashboard for monitoring every session at once, wanted for
   watching the sessions an agent starts (§ Post v1 "Let an agent drive Muster"; #125 is the first
@@ -122,25 +115,6 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   is cached and invalidated so it isn't recomputed every render. Wants a `/spec` pass.
 
 ## Bugs
-
-- [ ] **Long background tasks note the session as IDLE** ([#96](https://github.com/Zalaras/muster/issues/96)) — A
-  session running a long background task is shown as IDLE on the dashboard, and the author asks
-  whether this is intended or whether it should show WORKING. Expected: A session with a long
-  background task still running should show WORKING rather than IDLE, unless an existing decision
-  says otherwise. May need a decision on what counts as working before it is a fix.
-  Filed 2026-10-15 from musterd 0.21.2 / Claude Code 2.1.300, focus view, session idle.
-  Labels: bug, lifecycle.
-
-- [ ] **planning status dropped after last message** ([#110](https://github.com/Zalaras/muster/issues/110)) — A
-  session in plan mode went to idle after the main session replied that it was waiting on two
-  subagents, instead of staying in its planning status. Expected: A session in plan mode that is
-  waiting on subagents should keep showing its planning status rather than dropping to idle.
-  Filed 2026-10-21 from musterd 0.25.1 / Claude Code 2.1.306, focus view, session idle.
-  Labels: bug, lifecycle.
-  Researched 2026-11-03 and held out of a `/fix` sweep: nothing here is specific to plan mode — it is
-  the same question as #96, and today's behaviour is the accepted
-  kb:adr/lifecycle-background-tasks-count-not-state, so a change goes through `/spec` together with
-  #96. Research: `plans/sweep-2026-11-03/research/e3.md`.
 
 - [ ] **Review how menus behave while the daemon is down** — an open card right-click menu
   closes at each reconnect attempt (about 2 s, 4 s and 8 s) while musterd is unreachable; the
@@ -260,13 +234,6 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   without depending on the gh CLI.
   Filed 2026-11-04 from musterd 0.28.0 / Claude Code 2.1.318, focus view, session idle.
   Labels: enhancement, process.
-
-- [ ] **Add restart option to right click menu** ([#119](https://github.com/Zalaras/muster/issues/119)) — There
-  is no restart option in the right click menu, even though a restart mechanism onto the latest
-  Claude Code version already exists. Expected: The right click menu should offer a restart action
-  so a session can be restarted manually for other reasons, such as reloading an MCP.
-  Filed 2026-11-06 from musterd 0.29.0 / Claude Code 2.1.293, focus view, session started.
-  Labels: enhancement, rail, lifecycle, ux, claude-code.
 
 - [ ] **Session switching slows under a flood of updates** — filed by the developer 2026-11-19.
   Switching sessions is instantaneous in normal use, but when the dashboard receives a very high

@@ -2759,6 +2759,25 @@ that the dashboard shows.
   holds it is a connection that has sent nothing, after a grace of about a quarter of a second; a
   request already in progress still gets its full time to finish. From `plans/gate-run-cost/`.
 
+- [x] ~~**Long background tasks note the session as IDLE**~~ ([#96](https://github.com/Zalaras/muster/issues/96)) — **closed 2026-12-02** (the developer, working as decided: `kb:adr/lifecycle-background-tasks-count-not-state` — idle plus a background-task count — stands): A
+  session running a long background task is shown as IDLE on the dashboard, and the author asks
+  whether this is intended or whether it should show WORKING. Expected: A session with a long
+  background task still running should show WORKING rather than IDLE, unless an existing decision
+  says otherwise. May need a decision on what counts as working before it is a fix.
+  Filed 2026-10-15 from musterd 0.21.2 / Claude Code 2.1.300, focus view, session idle.
+  Labels: bug, lifecycle.
+
+- [x] ~~**planning status dropped after last message**~~ ([#110](https://github.com/Zalaras/muster/issues/110)) — **closed 2026-12-02** (the developer, working as decided: the subagent case of #96; `kb:adr/lifecycle-background-tasks-count-not-state` stands): A
+  session in plan mode went to idle after the main session replied that it was waiting on two
+  subagents, instead of staying in its planning status. Expected: A session in plan mode that is
+  waiting on subagents should keep showing its planning status rather than dropping to idle.
+  Filed 2026-10-21 from musterd 0.25.1 / Claude Code 2.1.306, focus view, session idle.
+  Labels: bug, lifecycle.
+  Researched 2026-11-03 and held out of a `/fix` sweep: nothing here is specific to plan mode — it is
+  the same question as #96, and today's behaviour is the accepted
+  kb:adr/lifecycle-background-tasks-count-not-state, so a change goes through `/spec` together with
+  #96. Research: `plans/sweep-2026-11-03/research/e3.md`.
+
 ## Tweaks
 
 - [x] **Add mark unread right click option** ([#103](https://github.com/Zalaras/muster/issues/103)) ✅ done 2026-10-26 (plan `remove-unread-right-click-1`, via `/fix`) — There
@@ -2801,6 +2820,13 @@ that the dashboard shows.
   Filed 2026-11-05 from musterd 0.29.0 / Claude Code 2.1.318, focus view, session started.
   Labels: enhancement, sessions, lifecycle.
 
+- [x] ~~**Add restart option to right click menu**~~ ([#119](https://github.com/Zalaras/muster/issues/119)) — **dropped 2026-12-02** (the developer: not doing; issue closed): There
+  is no restart option in the right click menu, even though a restart mechanism onto the latest
+  Claude Code version already exists. Expected: The right click menu should offer a restart action
+  so a session can be restarted manually for other reasons, such as reloading an MCP.
+  Filed 2026-11-06 from musterd 0.29.0 / Claude Code 2.1.293, focus view, session started.
+  Labels: enhancement, rail, lifecycle, ux, claude-code.
+
 ## Features
 
 - [x] **Need a way to restart all claude session with latest Claude version** ([#88](https://github.com/Zalaras/muster/issues/88)) ✅ done 2026-11-04 (plan `restart-latest-claude`, via `/orchestrate`; approved review cycle 2) —
@@ -2812,6 +2838,13 @@ that the dashboard shows.
   view a session's code diff directly in the dashboard. Revisits
   `kb:adr/nongoal-diff-review-placeholder-button` (today's placeholder just opens the worktree
   in an editor, an acknowledged hack); would need a superseding ADR before being planned.
+
+- [x] ~~**Add notifications**~~ ([#131](https://github.com/Zalaras/muster/issues/131)) — **closed 2026-12-02** (the developer, after the `notifications` plan shipped in-browser notifications in a7bc731c; delivery with the browser closed not pursued): Notifications
+  that only appear in the browser can be missed, since the dashboard may not be in view. Expected:
+  The daemon should handle notifications so they are delivered even when the browser is not open or
+  visible.
+  Filed 2026-11-20 from musterd 0.30.3 / Claude Code 2.1.329, focus view, session working.
+  Labels: enhancement, process.
 
 ## Enhancements
 
