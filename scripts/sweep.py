@@ -13,7 +13,10 @@ Each batch is one fresh process, `claude -p "/fix-batch <sweep> <n>"`, in its ow
 worktree ../<repo>-<sweep>-<n> on plan/<sweep>-<n>, so a batch never sees another's context. Its
 result is plans/<sweep>-<n>/batch-result.json in that tree. Landing is this loop's job and serial:
 squash the completed branch onto local main with the batch's subject, tick its entries into the
-history file, remove the tree and the branch. Nothing here pushes — /land --sweep does, once.
+history file, remove the tree and the branch. A squash whose only conflicts are generated files
+(another land added records too) is regenerated with `go tool kb gen`, not failed
+(kb:lesson/completed-batch-could-not-land-after-a-concurrent-land). Nothing here pushes —
+/land --sweep does, once.
 
 Runs from the primary checkout, on main. The child environment drops every CLAUDE* and
 MUSTER_SESSION variable: a session launched from inside a Claude session or a Muster-managed pane
@@ -219,6 +222,27 @@ def branch_file(branch, path):
     return r.stdout if r.returncode == 0 else ""
 
 
+def generated(path):
+    """A file `go tool kb gen` writes whole: main's copy opens with the kb:generated marker."""
+    r = git("show", f"main:{path}", check=False)
+    return r.returncode == 0 and "kb:generated" in "\n".join(r.stdout.splitlines()[:20])
+
+
+def regenerate_conflicts(files):
+    """Clears a squash whose every conflict is a generated file: main's side, then a regenerate
+    from the merged records, staged and checked. False leaves the conflict for the caller to reset."""
+    if not files or not all(generated(f) for f in files):
+        return False
+    if git("checkout", "--ours", "--", *files, check=False).returncode != 0:
+        return False
+    if subprocess.run(["go", "tool", "kb", "gen"], cwd=ROOT, capture_output=True).returncode != 0:
+        return False
+    rewritten = git("diff", "--name-only", check=False).stdout.split()
+    if git("add", "--", *sorted(set(files) | set(rewritten)), check=False).returncode != 0:
+        return False
+    return subprocess.run(["go", "tool", "kb", "check"], cwd=ROOT, capture_output=True).returncode == 0
+
+
 def land(sweep, spec, state, b):
     br = b["branch"]
     if dirty_tracked():
@@ -240,9 +264,11 @@ def land(sweep, spec, state, b):
     r = git("merge", "--squash", br, check=False)
     if r.returncode != 0:
         files = git("diff", "--name-only", "--diff-filter=U", check=False).stdout.split()
-        git("reset", "--merge", check=False)
-        b["status"], b["error"] = "failed", f"conflict with main in: {' '.join(files) or '(unknown)'}"
-        return
+        if not regenerate_conflicts(files):
+            git("reset", "--merge", check=False)
+            b["status"], b["error"] = "failed", f"conflict with main in: {' '.join(files) or '(unknown)'}"
+            return
+        print(f"sweep: batch {b['n']} conflicted with main only in generated files; regenerated: {' '.join(files)}")
     r = git("commit", "-q", "-m", b["subject"], check=False)
     if r.returncode != 0:
         git("reset", "--merge", check=False)
