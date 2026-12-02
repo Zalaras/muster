@@ -2752,6 +2752,13 @@ that the dashboard shows.
   includes it, or when the daemon's listing right after the spawn fails. Expected: a terminal the
   daemon reports as made is shown while it runs (`kb:adr/surfaces-terminal-ended-read-from-lists`).
 
+- [x] **Stopping musterd waits up to five seconds on a connection that never sent a request** ✅ done 2026-12-02 (plan `sweep-2026-12-01-1`, via `/fix`) —
+  stopping or restarting musterd within a few seconds of a dashboard page load takes up to five
+  seconds; the E2E harness force-kills its scratch daemon at that mark in about one test in ten, and
+  a full sweep takes 17–19 minutes where it took 6–7. Expected: musterd stops promptly when all that
+  holds it is a connection that has sent nothing, after a grace of about a quarter of a second; a
+  request already in progress still gets its full time to finish. From `plans/gate-run-cost/`.
+
 ## Tweaks
 
 - [x] **Add mark unread right click option** ([#103](https://github.com/Zalaras/muster/issues/103)) ✅ done 2026-10-26 (plan `remove-unread-right-click-1`, via `/fix`) — There

@@ -185,13 +185,6 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   and sometimes receives `unknown`; it went red once in a gate run and passed on re-run of the same
   tree. Expected: the spec passes every run. From `plans/cli-wrapper/`.
 
-- [ ] **Stopping musterd waits up to five seconds on a connection that never sent a request** —
-  stopping or restarting musterd within a few seconds of a dashboard page load takes up to five
-  seconds; the E2E harness force-kills its scratch daemon at that mark in about one test in ten, and
-  a full sweep takes 17–19 minutes where it took 6–7. Expected: musterd stops promptly when all that
-  holds it is a connection that has sent nothing, after a grace of about a quarter of a second; a
-  request already in progress still gets its full time to finish. From `plans/gate-run-cost/`.
-
 - [ ] **Focus from Tiles does nothing while the daemon is down** — with musterd unreachable,
   pressing the Focus view button from Tiles leaves Tiles showing; connected, it switches. Expected:
   the view switches either way, unless staying is decided as intended. From `plans/notifications/`.
