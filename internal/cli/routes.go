@@ -27,5 +27,8 @@ func LeftOutRoutes() map[string]string {
 		"GET /ws":                        "state returns the same data on request",
 		"GET /ws/terminal/{id}":          "attaching a live terminal is held for later",
 		"GET /ws/shell/{id}/{n}":         "attaching a live terminal is held for later",
+		"GET /ws/global-shell":           "attaching a live terminal is held for later",
+		"POST /api/global-shell":         "opening the global terminal waits for the work that lets a client drive a terminal",
+		"POST /api/open-path":            "serves a terminal link's click; a shell runs open",
 	}
 }

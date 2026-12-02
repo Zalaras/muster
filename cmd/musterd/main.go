@@ -309,7 +309,7 @@ func runDaemon(args []string, stdin *os.File, stdout, stderr io.Writer) error {
 	srv := server.New(buildServerConfig(f, st, log, serving, install, reclassify, exePath, updatePublicKey))
 	srv.Start()
 
-	httpServer := &http.Server{Handler: srv.Handler()}
+	httpServer := newStoppableServer(srv.Handler())
 
 	serveErr := make(chan error, 1)
 	go func() {
@@ -546,10 +546,10 @@ func maybeOpenDashboard(ctx context.Context, f *cliFlags, stdin *os.File, restar
 // stopForRestart is the restart branch's teardown: it stops serving and closes the store
 // synchronously, so the WAL is checkpointed and no ingest event is lost before main
 // performs the actual syscall.Exec. Sessions are deliberately left running.
-func stopForRestart(httpServer *http.Server, srv *server.Server, st *store.Store, log zerolog.Logger) {
+func stopForRestart(httpServer *stoppableServer, srv *server.Server, st *store.Store, log zerolog.Logger) {
 	restartShutdownCtx, restartShutdownCancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer restartShutdownCancel()
-	if err := httpServer.Shutdown(restartShutdownCtx); err != nil {
+	if err := httpServer.stop(restartShutdownCtx); err != nil {
 		log.Warn().Err(err).Msg("http server shutdown")
 	}
 	srv.Shutdown(restartShutdownCtx)

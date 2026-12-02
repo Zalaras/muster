@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"net/http"
 	"os"
 	"time"
 
@@ -41,7 +40,7 @@ const onExitPromptTimeout = 10 * time.Second
 // budget starts — the ask prompt has its own 10s timeout (onExitPromptTimeout), separate
 // from shutdownTimeout's budget for the rest of teardown. With zero live sessions and zero
 // shells neither branch prints anything.
-func shutdownGracefully(f *cliFlags, srv *server.Server, httpServer *http.Server, in *lineInput, stderr io.Writer, log zerolog.Logger) {
+func shutdownGracefully(f *cliFlags, srv *server.Server, httpServer *stoppableServer, in *lineInput, stderr io.Writer, log zerolog.Logger) {
 	stopPollCtx, stopPollCancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	srv.StopLivenessPoll(stopPollCtx)
 	stopPollCancel()
@@ -91,7 +90,7 @@ func shutdownGracefully(f *cliFlags, srv *server.Server, httpServer *http.Server
 	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer shutdownCancel()
 
-	if err := httpServer.Shutdown(shutdownCtx); err != nil {
+	if err := httpServer.stop(shutdownCtx); err != nil {
 		log.Warn().Err(err).Msg("http server shutdown")
 	}
 	srv.Shutdown(shutdownCtx)

@@ -21,7 +21,7 @@
 - Run `golangci-lint --tests=false` too while a test file is broken (kb:lesson/sanctioned-test-break-blinds-lint).
 
 <!-- kb:trailer -->
-<!-- kb:hash e657c1b5dc4c0dcd -->
+<!-- kb:hash 704e1c6672622964 -->
 - **connection** — Token and cookie auth, the /ws hello and snapshot, protocol version, connection banner, Claude version readout. → `docs/features/connection/INDEX.md`
-- 28 records name files in this directory: `go tool kb for <path>` lists them for one file.
+- 29 records name files in this directory: `go tool kb for <path>` lists them for one file.
 <!-- /kb:trailer -->

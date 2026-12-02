@@ -1,0 +1,98 @@
+{
+  "plan_name": "sweep-2026-12-01-1",
+  "status": "completed",
+  "current_step": "completed",
+  "retry_counts": {
+    "e2e-specs": 0,
+    "daemon-impl": 0,
+    "web-impl": 0,
+    "daemon-tests": 0,
+    "web-tests": 0,
+    "render-tests": 0,
+    "e2e-validate": 0,
+    "review": 1,
+    "doc-reconcile": 0
+  },
+  "completed_steps": [
+    "daemon-tests",
+    "daemon-impl",
+    "review"
+  ],
+  "step_started_at": {
+    "daemon-tests": "2026-12-01T21:31:02Z",
+    "daemon-impl": "2026-12-02T03:22:44Z",
+    "review": "2026-12-02T03:23:33Z"
+  },
+  "step_finished_at": {
+    "daemon-tests": "2026-12-01T21:41:41Z",
+    "daemon-impl": "2026-12-02T03:23:33Z",
+    "review": "2026-12-02T03:35:55Z"
+  },
+  "step_attempts": {
+    "daemon-tests": [
+      {
+        "start": "2026-12-01T21:25:40Z",
+        "finish": "2026-12-01T21:28:24Z",
+        "usage_start": 10.0,
+        "usage_finish": 11.0
+      },
+      {
+        "start": "2026-12-01T21:31:02Z",
+        "finish": "2026-12-01T21:41:41Z",
+        "usage_start": 11.0,
+        "usage_finish": 11.0
+      }
+    ],
+    "daemon-impl": [
+      {
+        "start": "2026-12-01T21:28:24Z",
+        "finish": "2026-12-01T21:31:01Z",
+        "usage_start": 11.0,
+        "usage_finish": 11.0
+      },
+      {
+        "start": "2026-12-02T03:22:44Z",
+        "finish": "2026-12-02T03:23:33Z",
+        "usage_start": 13.0,
+        "usage_finish": 13.0
+      }
+    ],
+    "review": [
+      {
+        "start": "2026-12-01T21:41:46Z",
+        "finish": "2026-12-01T21:54:35Z",
+        "usage_start": 11.0,
+        "usage_finish": 11.0
+      },
+      {
+        "start": "2026-12-02T03:23:33Z",
+        "finish": "2026-12-02T03:35:55Z",
+        "usage_start": 13.0,
+        "usage_finish": 14.0
+      }
+    ]
+  },
+  "started_at": "2026-12-01T21:25:09Z",
+  "updated_at": "2026-12-02T03:42:01Z",
+  "review_parts": {
+    "1": [
+      "code"
+    ],
+    "2": [
+      "code"
+    ]
+  },
+  "review_verdicts": {
+    "1": "approved",
+    "2": "approved"
+  },
+  "review_commits": {
+    "1": "9cdd6b6a9f44cf24f2f07592c387485f6d172b0a",
+    "2": "35953bd751b96862d4c6b8b45893da33e1b8224c"
+  },
+  "closes_issues": [],
+  "no_new_behaviour": {
+    "1": "the fix adds three left-out reasons to the CLI route list; no route, command or dashboard behaviour changes"
+  },
+  "review_cycle": 2
+}
