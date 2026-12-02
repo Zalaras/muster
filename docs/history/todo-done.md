@@ -2778,6 +2778,13 @@ that the dashboard shows.
   kb:adr/lifecycle-background-tasks-count-not-state, so a change goes through `/spec` together with
   #96. Research: `plans/sweep-2026-11-03/research/e3.md`.
 
+- [x] **Can't use the select for the group** ([#124](https://github.com/Zalaras/muster/issues/124)) ✅ done 2026-12-02 (the developer confirmed it working; closed with no fix landed) — In
+  select mode in the rail, the group's own select-all checkbox cannot be clicked; sessions only
+  highlight as selected when each is picked one by one. Expected: The group checkbox should select
+  or unselect all sessions in that group at once.
+  Filed 2026-11-11 from musterd 0.29.1 / Claude Code 2.1.293, focus view, session started.
+  Labels: bug, rail, ux.
+
 ## Tweaks
 
 - [x] **Add mark unread right click option** ([#103](https://github.com/Zalaras/muster/issues/103)) ✅ done 2026-10-26 (plan `remove-unread-right-click-1`, via `/fix`) — There

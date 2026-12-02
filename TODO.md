@@ -134,13 +134,6 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   the session's list. Expected: each shape measured with `/interface-probe` and recorded as a fact,
   and the list behaves as measured. From `plans/see-added-dirs/`.
 
-- [ ] **Can't use the select for the group** ([#124](https://github.com/Zalaras/muster/issues/124)) — In
-  select mode in the rail, the group's own select-all checkbox cannot be clicked; sessions only
-  highlight as selected when each is picked one by one. Expected: The group checkbox should select
-  or unselect all sessions in that group at once.
-  Filed 2026-11-11 from musterd 0.29.1 / Claude Code 2.1.293, focus view, session started.
-  Labels: bug, rail, ux.
-
 - [ ] **Height change of launch dialog changes it's size** ([#130](https://github.com/Zalaras/muster/issues/130)) — Changing
   the height of the launch dialog changes its size, which makes the surrounding content jump around.
   Expected: The launch dialog should stay more static so that nothing jumps around when its height
