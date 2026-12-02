@@ -93,7 +93,7 @@ Also settle the **E2E Scope** header explicitly — the orchestrator must not in
 
 Whatever the scope, every gate run before Completion runs E2E only over the specs the plan can
 affect (its features' specs, its own, and those its helper edits reach); the whole suite runs
-once at Final Validation (kb:adr/process-e2e-gates-scoped-full-sweep-once-at-completion).
+once at Final Validation (kb:adr/process-e2e-full-sweep-once-after-approval).
 
 And the **Fixture plan** header (docs/conventions.md §Testing) when E2E Scope is not `none`: per new
 spec, `daemon` (fresh per test — the default, and mandatory when any test asserts daemon-global state

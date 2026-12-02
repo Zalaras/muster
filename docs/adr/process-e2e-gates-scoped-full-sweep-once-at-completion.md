@@ -1,7 +1,7 @@
 ---
 id: process-e2e-gates-scoped-full-sweep-once-at-completion
 type: decision
-status: accepted
+status: superseded
 date: 2026-10-19
 summary: Gate runs before Completion run E2E scoped to the specs the plan can affect; the whole suite runs once, at Final Validation, and only that run completes a plan.
 features: []

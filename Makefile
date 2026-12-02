@@ -78,7 +78,7 @@ e2e-lint: ## Mechanical checks on web/e2e (fixtures only from helpers/fixtures.t
 # make -j, so make's serial default is what makes this ordering hold).
 # SPECS narrows the run to those files (paths as Playwright takes them from web/); the pipeline's
 # gates pass the plan's scope every cycle and run the bare suite once at Final Validation
-# (kb:adr/process-e2e-gates-scoped-full-sweep-once-at-completion).
+# (kb:adr/process-e2e-full-sweep-once-after-approval).
 SPECS ?=
 # The suite's bin/musterd must be a dev build (update.spec, shell.spec): on a commit that is exactly
 # a release tag `git describe` prints a bare release version, so the suffix keeps it dev-shaped.

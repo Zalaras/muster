@@ -66,7 +66,7 @@ reads it with the implementer's reasons.
 The e2e line in that run is **scoped**: `make e2e SPECS='…'` over the specs owned by the plan's
 Features/Touches features, the specs it changed or named, and every spec importing a helper it
 changed — the log's `NOTE  e2e scope` line lists them; the whole suite runs once more at
-Completion (kb:adr/process-e2e-gates-scoped-full-sweep-once-at-completion). Within that scope it
+Completion (kb:adr/process-e2e-full-sweep-once-after-approval). Within that scope it
 is still a regression run, not just this plan's own files. Tag failures by cause, not by convenience:
 
 - Rendered DOM or a displayed value contradicts the plan → `[web-impl]`

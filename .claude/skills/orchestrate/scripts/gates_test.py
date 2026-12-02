@@ -24,7 +24,11 @@ FILES = {
     "internal/x/testdata/fixture.md": "fixture\n",
     "web/src/features/a.ts": "export {};\n",
     "web/src/features/CLAUDE.md": "`a.ts`\n",
-    "web/e2e/a.spec.ts": "\n",
+    "web/e2e/a.spec.ts": 'import { x } from "./helpers/daemon";\nimport { y } from "./helpers/narrow";\n',
+    "web/e2e/b.spec.ts": 'import { x } from "./helpers/daemon";\n',
+    "web/e2e/helpers/daemon.ts": "export const x = 1;\n",
+    "web/e2e/helpers/narrow.ts": "export const y = 1;\n",
+    "web/package.json": "{}\n",
     "web/scripts/e2e-lint.sh": "exit 0\n",
     ".claude/skills/orchestrate/scripts/comment-checks.py": "",
     ".claude/skills/orchestrate/scripts/affected-go-packages.py": "print('./...')\n",
@@ -148,6 +152,47 @@ class GatesTest(unittest.TestCase):
         for cmd in ("make test", "make render-test", "make check-render-fixtures", "go test ./internal/x"):
             self.assertIn(cmd, ran, out)
         self.assertNotIn("make e2e", ran)
+
+    def test_main_mode_skips_the_plan_bound_checks_and_reuses_the_branch_run(self):
+        code, out, ran = self.gates("--full-e2e")
+        self.assertEqual(code, 0, out)
+        self.assertIn("go run ./tools/commentpass verify t", ran)
+        code, out, ran = self.gates("--main")
+        self.assertEqual(code, 0, out)
+        for cmd in ("go tool kb scope --plan t --touch", "go run ./tools/commentpass verify t", "make e2e", "make test-race", "make render-test"):
+            self.assertNotIn(cmd, ran, out)
+        self.assertNotIn("A1", out)
+        self.write("internal/x/x.go", "package x // another land changed this\n")
+        code, out, ran = self.gates("--main")
+        self.assertEqual(code, 0, out)
+        for cmd in ("make test-race", "make render-test", "make lint", "make e2e"):
+            self.assertIn(cmd, ran, out)
+
+    def test_main_mode_runs_no_e2e_for_a_plan_whose_e2e_scope_is_none(self):
+        self.write("plans/t/plan.md", PLAN.replace("**Features**: none", "**E2E Scope**: none\n**Features**: none"))
+        self.commit()
+        code, out, ran = self.gates("--main")
+        self.assertEqual(code, 0, out)
+        self.assertIn("make test-race", ran)
+        self.assertNotIn("make e2e", ran, out)
+
+    def scope(self, *changed):
+        """The spec files a cycle gate would run on a branch that changed the given files."""
+        self.git("checkout", "-q", "-b", "plan/t")
+        for rel in changed:
+            self.write(rel, (self.repo / rel).read_text() + "// changed\n")
+        self.commit()
+        return [ln for ln in self.gates("--e2e-scope")[1].splitlines() if ln.startswith("e2e/")]
+
+    def test_a_harness_wide_change_does_not_widen_the_cycle_scope(self):
+        self.assertEqual(self.scope("web/package.json", "web/e2e/b.spec.ts"), ["e2e/b.spec.ts"])
+
+    def test_a_helper_every_spec_imports_adds_no_spec(self):
+        out = self.scope("web/e2e/helpers/daemon.ts", "web/e2e/b.spec.ts")
+        self.assertEqual(out, ["e2e/b.spec.ts"])
+
+    def test_a_helper_one_spec_imports_adds_that_spec(self):
+        self.assertEqual(self.scope("web/e2e/helpers/narrow.ts"), ["e2e/a.spec.ts"])
 
     def test_an_unlisted_document_read_by_a_go_test_fails_the_guard(self):
         self.write("internal/x/x_test.go", 'package x\nvar p = filepath.Join("..", "..", "docs", "protocol.md")\n')

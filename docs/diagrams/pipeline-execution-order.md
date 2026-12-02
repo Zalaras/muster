@@ -9,7 +9,7 @@ features: []
 tags: [pipeline]
 files: [.claude/skills/spec/SKILL.md, .claude/skills/plan-work/SKILL.md, .claude/skills/orchestrate/SKILL.md, .claude/skills/retro/SKILL.md, .claude/skills/land/SKILL.md, .claude/agents/*.md]
 tests: []
-refs: [kb:adr/process-doc-reconcile-after-review, kb:adr/process-comment-pass-owns-code-comments, kb:adr/process-e2e-gates-scoped-full-sweep-once-at-completion, plans/_audit/diagrams-from-code.md]
+refs: [kb:adr/process-doc-reconcile-after-review, kb:adr/process-comment-pass-owns-code-comments, kb:adr/process-e2e-full-sweep-once-after-approval, plans/_audit/diagrams-from-code.md]
 ---
 One feature, end to end. Each arrow into a skill is a gate that refuses rather than warns:
 `/plan-work` refuses a spec whose `Status` is not `Approved`; `/orchestrate` refuses a `draft`
@@ -29,9 +29,9 @@ correctness against the plan, the browser matrix (UI plans only), a maintainabil
 plan withheld — and merges their parts into one `review.md` whose verdict is computed, never
 opined (kb:adr/process-review-split-three-reviewers-computed-verdict). Doc Reconcile
 is reached only by an `approved` merged review, and only its `reconciled` verdict reaches
-Completion (kb:adr/process-doc-reconcile-after-review), whose Final Validation is the one full E2E
-sweep; every earlier gate ran E2E scoped to the plan's specs
-(kb:adr/process-e2e-gates-scoped-full-sweep-once-at-completion). Retry budgets and wave ordering
+Completion (kb:adr/process-doc-reconcile-after-review), whose Final Validation reuses the full E2E
+sweep started at approval; cycle gates ran E2E scoped
+(kb:adr/process-e2e-full-sweep-once-after-approval). Retry budgets and wave ordering
 live in the orchestrate skill's tables.
 
 `/retro` runs in the session that ran `/orchestrate`, while the stumbles are in context, and
@@ -68,9 +68,9 @@ flowchart TD
         RM --> M
         M -->|needs-changes, in waves| DI
         M -->|needs-changes, in waves| WI
-        M -->|approved| DR[Doc Reconcile]
+        M -->|approved| DR[Doc Reconcile — the one full E2E sweep runs beside it]
         DR -->|contradiction| CP
-        DR -->|reconciled| C[Completion — Final Validation: the one full E2E sweep; accept ADRs, record closes]
+        DR -->|reconciled| C[Completion — Final Validation reuses that sweep; accept ADRs, record closes]
         C -->|full sweep red| DI
         C -->|full sweep red| WI
     end

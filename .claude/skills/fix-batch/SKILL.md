@@ -162,7 +162,7 @@ whose fix is a flake, spawn `e2e-specs` in VALIDATE MODE after green.
    GATES_LOG_DIR=$TMPDIR/gates-<sweep>-<n>-c1 .claude/skills/orchestrate/scripts/gates.sh <sweep>-<n>
    ```
    Scoped e2e per cycle, the whole suite once at step 7
-   (kb:adr/process-e2e-gates-scoped-full-sweep-once-at-completion). Never `--baseline-only`. If
+   (kb:adr/process-e2e-full-sweep-once-after-approval). Never `--baseline-only`. If
    the `features` gate widened `**Touches**`, commit `docs(<sweep>-<n>): touch <owner>` before
    any re-run. Note the summary's `<F> failed`.
 

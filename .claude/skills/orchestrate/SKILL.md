@@ -32,7 +32,7 @@ If no plan name was provided, list available plans from the `plans/` directory a
    - `new-specs` → Step 1 authors tests; expected verdict `authored`
    - `harness-only` → the E2E deliverable is an edit to `web/e2e/helpers/*` or fixtures, no new
      spec. Step 1 still runs e2e-specs (expected verdict `harness-only`). **Step 5 is yours, not an
-     agent's**: run `make e2e` yourself (the whole suite — a harness edit scopes to `all` anyway),
+     agent's**: run `make e2e` yourself (the whole suite — this step is the harness's own proof),
      read the plan's E criteria against the diff, record it in
      `completed_steps` (kb:lesson/orchestrator-work-spawned-as-agent).
    - `none` → skip Steps 1 and 5
@@ -258,7 +258,7 @@ result.
    ```
    Its e2e line is **scoped** to the specs this plan can affect — the `NOTE  e2e scope` line names
    them; the whole suite runs once, at Final Validation
-   (kb:adr/process-e2e-gates-scoped-full-sweep-once-at-completion).
+   (kb:adr/process-e2e-full-sweep-once-after-approval).
    Note the summary's `<F> failed` count; the ledger makes a re-run on an identical tree a reuse —
    nobody runs it twice (kb:adr/process-gates-run-once-by-orchestrator-before-review) — and a suite
    PASS survives a docs-only commit (kb:adr/process-gate-suite-passes-keyed-on-code). The fast
@@ -324,6 +324,13 @@ result.
 item 1a below. An outcome that changes no code leaves the approval standing; one that changes code
 runs through the ordinary fix waves, their gates and a delta re-review, counting one review
 cycle (kb:lesson/decision-made-inside-a-fix-wave).
+
+**Approved starts the run's one full sweep** (kb:adr/process-e2e-full-sweep-once-after-approval).
+Once the code is final — the verdict is `approved` and any Minor wave has passed its gate — start
+`gates.sh <plan> --full-e2e --all` in the background (`--no-e2e --all` for E2E Scope: none) and
+carry on with the Minor check, Step 7 and the Completion steps while it runs. `--all` keeps a docs
+check that is red mid-edit from stopping the suites. A red suite line routes as Final Validation's
+does; a green one is what Final Validation reuses.
 
 **Approved with open Minors is conditional too — the Minor wave and check, never a re-review**
 (kb:adr/process-minors-verified-not-re-reviewed). Route each agent-tagged Minor into its wave per
@@ -512,11 +519,9 @@ will land, in the foreground with `timeout: 600000` (the harness backgrounds a l
 .claude/skills/orchestrate/scripts/gates.sh <plan-name> --no-e2e     # only for E2E Scope: none
 ```
 
-This is the run's **one full E2E sweep**: every gate before it ran the e2e line scoped to the plan's
-specs, so this is where a regression in a spec no feature link reaches shows up
-(kb:adr/process-e2e-gates-scoped-full-sweep-once-at-completion). Every suite an earlier gate
-proved on this code is a ledger reuse, the full sweep included when a cycle gate's scope was
-`all` and only docs changed since. The script header documents what it runs, how it dedupes, where it logs and
+The run's **one full E2E sweep** started at approval (Step 6); here its suites are a ledger reuse
+and the docs checks run on the tree that will land
+(kb:adr/process-e2e-full-sweep-once-after-approval). Code that changed since runs them again. The script header documents what it runs, how it dedupes, where it logs and
 how it handles the `rg` shim. Paste its summary into the completion report. **Every baseline gate
 and every authored check must pass** — otherwise the pipeline is not complete; the `WARN size` line
 never counts against it. A red e2e line here routes exactly like a wave-3 `implementation-bug`

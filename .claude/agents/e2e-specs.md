@@ -246,7 +246,7 @@ but you. A red soak is yours to fix now, never a flake to report.
 
 You do **not** run the suite beyond your own files: the gate the orchestrator runs right after
 you is the sweep — scoped to every spec the plan's features own or its helpers reach, and the
-whole suite once at Final Validation (kb:adr/process-e2e-gates-scoped-full-sweep-once-at-completion).
+whole suite once at Final Validation (kb:adr/process-e2e-full-sweep-once-after-approval).
 When that gate reds a spec you did not author, the orchestrator routes it back to you in a fix
 wave, and the triage below applies then.
 

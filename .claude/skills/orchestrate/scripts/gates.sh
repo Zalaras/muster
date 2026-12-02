@@ -2,7 +2,7 @@
 # Run the pipeline's baseline gates plus a plan's authored ```checks block, fresh.
 #
 # Usage (from anywhere; the script cds to the project root):
-#   gates.sh <plan> [--no-e2e|--full-e2e] [--checks-only] [--baseline-only] [--fresh] [--all] [--wave 1|2|3]
+#   gates.sh <plan> [--no-e2e|--full-e2e] [--checks-only] [--baseline-only] [--fresh] [--all] [--main] [--wave 1|2|3]
 #
 #   --no-e2e         omit the e2e gate (an `E2E Scope: none` plan at Final Validation)
 #   --full-e2e       the e2e gate is the whole suite — Final Validation, once per plan; the only
@@ -14,17 +14,24 @@
 #   --fresh          ignore the result ledger and re-run every gate for real
 #   --all            run the slow suites even when a fast check is red (a pre-review gate whose red is
 #                    an agent's to fix: the reviewers still need the suites' results)
+#   --main           the check `/land` runs on `main` after a squash and before the push: the baseline
+#                    without the lines bound to the plan branch (feature scope, the comment checks,
+#                    the ```checks block), with the whole e2e suite unless the plan's E2E Scope is
+#                    `none`. A land onto a `main` that has not moved reuses every suite PASS the
+#                    branch's own run recorded, for a day; one onto a moved `main` runs them on the
+#                    merged tree (kb:lesson/sweep-ran-on-a-main-two-lands-left-red)
 #   --code-fingerprint  print the tree fingerprint outside plans/ that a full run records, and exit
 #   --wave N         the gate for one fix wave: that wave's build/test/e2e commands for the
 #                    side(s) the branch touched, plus every authored check the wave can reach
 #                    (wave 1 skips the test and e2e suites, wave 2 skips e2e, wave 3 runs the
 #                    scoped e2e gate).
 #
-#   The e2e gate is SCOPED by default (kb:adr/process-e2e-gates-scoped-full-sweep-once-at-completion):
+#   The e2e gate is SCOPED by default (kb:adr/process-e2e-full-sweep-once-after-approval):
 #   `make e2e SPECS='…'` over the spec files this plan can affect, computed below from the branch
-#   diff, the plan's Features/Touches headers and the feature registry's ownership. The whole suite
-#   runs once, at Final Validation (--full-e2e), and `status completed` is refused until that run
-#   is green on the current tree.
+#   diff, the plan's Features/Touches headers and the feature registry's ownership — never the
+#   whole suite. That runs once per run (--full-e2e): the orchestrator starts it when the review is
+#   approved, Final Validation reuses it, and `status completed` is refused until such a run is
+#   green on the current tree.
 #                    A wave gate that named only build/test/e2e let a wave pass while the plan's
 #                    own `make web-lint` check was red (markdown-viewing retro, 2026-09-14).
 #                    Wave 1 runs `make lint` and `make web-build` tolerating only compile errors
@@ -72,7 +79,7 @@ code_fingerprint() {
     git ls-files --others --exclude-standard -- ':!plans' | while IFS= read -r f; do shasum -a 256 "$f"; done
   } 2>/dev/null | shasum -a 256 | cut -d' ' -f1
 }
-RUN_E2E=1; E2E_MODE=scoped; PRINT_SCOPE=0; RUN_BASELINE=1; RUN_CHECKS=1; RUN_FRESH=0; RUN_ALL=0; WAVE=""
+RUN_E2E=1; E2E_MODE=scoped; PRINT_SCOPE=0; RUN_BASELINE=1; RUN_CHECKS=1; RUN_FRESH=0; RUN_ALL=0; ON_MAIN=0; WAVE=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --no-e2e) RUN_E2E=0 ;;
@@ -82,6 +89,7 @@ while [[ $# -gt 0 ]]; do
     --baseline-only) RUN_CHECKS=0 ;;
     --fresh) RUN_FRESH=1 ;;
     --all) RUN_ALL=1 ;;
+    --main) ON_MAIN=1; RUN_CHECKS=0 ;;
     --wave) shift; WAVE="${1:-}" ;;
     --wave=*) WAVE="${1#*=}" ;;
     --code-fingerprint) code_fingerprint; exit 0 ;;
@@ -94,17 +102,21 @@ case "$WAVE" in ''|1|2|3) ;; *) echo "--wave takes 1, 2 or 3 (got: $WAVE)" >&2; 
 
 PLAN_FILE="plans/$PLAN/plan.md"
 [[ -f "$PLAN_FILE" ]] || { echo "no such plan: $PLAN_FILE" >&2; exit 2; }
+if (( ON_MAIN )); then         # what the plan's own Final Validation ran: no e2e for E2E Scope none
+  if grep -qE '^\*\*E2E Scope\*\*:[[:space:]]*none' "$PLAN_FILE"; then RUN_E2E=0; else E2E_MODE=full; fi
+fi
 
 # --- E2E scope -------------------------------------------------------------------------------
 # The spec files this plan can affect, as `make e2e SPECS=…` wants them (`e2e/<file>.spec.ts`, sorted):
-# `all` on a harness-wide change; else the specs owned by a **Features**/**Touches** feature or by
-# a changed code file's owner (so it runs after the `--touch` line has widened the header), the
-# specs the branch changed or the **Fixture plan** names, and the importers of a changed helper
-# through helper→helper imports to a fixpoint. Only files on disk count: a Fixture-plan spec not
-# yet authored would make Playwright exit 1 on "no tests found". The set is approximate by design
-# — a shared-package edit can break a spec no feature link reaches — which is why the full sweep
-# still runs once (--full-e2e).
-E2E_HARNESS_WIDE='^(web/playwright\.config\.ts|web/package(-lock)?\.json|web/vite\.config\.ts|web/tsconfig[^/]*\.json|web/scripts/e2e-lint\.sh|Makefile|\.nvmrc|internal/webui/)'
+# the specs owned by a **Features**/**Touches** feature or by a changed code file's owner (so it
+# runs after the `--touch` line has widened the header), the specs the branch changed or the
+# **Fixture plan** names, and the importers of a changed helper through helper→helper imports to a
+# fixpoint — unless those importers are every spec file, when they add none: a helper the whole
+# suite imports says nothing about which specs this plan can break. Only files on disk count: a
+# Fixture-plan spec not yet authored would make Playwright exit 1 on "no tests found". The set is
+# approximate by design, and no change widens it to the whole suite: a harness-wide edit
+# (`web/package.json`, the Playwright config) or a shared-package edit can break a spec no feature
+# link reaches, which is what the run's one full sweep is for (--full-e2e).
 
 changed_files() {              # committed range from main plus the working tree, one path per line
   local base; base="$(git merge-base main HEAD 2>/dev/null || true)"
@@ -117,13 +129,8 @@ header_names() {               # $1 = Features|Touches → the header's names, o
 }
 
 e2e_scope() {                  # prints `all`, nothing, or the spec list on one line
-  local changed code feats specs owned helpers queue seen h importers all_specs
+  local changed code feats specs owned helpers queue seen h importers all_specs reached
   changed="$(changed_files)"
-  local wide; wide="$(printf '%s\n' "$changed" | grep -E "$E2E_HARNESS_WIDE" || true)"
-  if [[ -n "$wide" ]]; then
-    echo "e2e scope: all — harness-wide change: $(printf '%s' "$wide" | tr '\n' ' ')" >&2
-    echo all; return
-  fi
   code="$(printf '%s\n' "$changed" | grep -E '^(cmd|internal|web/src|web/e2e)/.*\.(go|ts)$' || true)"
   feats="$( { header_names Features; header_names Touches
               # shellcheck disable=SC2086
@@ -140,22 +147,28 @@ e2e_scope() {                  # prints `all`, nothing, or the spec list on one 
 $(printf '%s\n' "$changed" | grep -E '^web/e2e/[^/]+\.spec\.ts$' || true)
 $(grep -E '^\*\*Fixture plan\*\*:' "$PLAN_FILE" | grep -oE '[a-z0-9-]+\.spec\.ts' | sed 's|^|web/e2e/|' || true)"
   helpers="$(printf '%s\n' "$changed" | grep -E '^web/e2e/helpers/[^/]+\.ts$' | sed -E 's|^web/e2e/helpers/(.*)\.ts$|\1|' || true)"
-  queue="$helpers"; seen=""
+  queue="$helpers"; seen=""; reached=""
   while [[ -n "${queue// }" ]]; do
     h="$(printf '%s\n' "$queue" | sed '/^$/d' | sed -n 1p)"; queue="$(printf '%s\n' "$queue" | sed '/^$/d' | sed 1d)"
     printf '%s\n' "$seen" | grep -qx -- "$h" && continue
     seen="$seen
 $h"
     importers="$(grep -lE "from \"\./(helpers/)?$h\"" web/e2e/*.spec.ts web/e2e/helpers/*.ts 2>/dev/null || true)"
-    specs="$specs
+    reached="$reached
 $(printf '%s\n' "$importers" | grep -E '\.spec\.ts$' || true)"
     queue="$queue
 $(printf '%s\n' "$importers" | grep -E '^web/e2e/helpers/' | sed -E 's|^web/e2e/helpers/(.*)\.ts$|\1|' || true)"
   done
+  all_specs="$(ls web/e2e/*.spec.ts 2>/dev/null | sort)"
+  reached="$(printf '%s\n' "$reached" | sed '/^$/d' | sort -u)"
+  if [[ -n "$reached" && "$reached" == "$all_specs" ]]; then
+    echo "e2e scope: a changed helper is imported by every spec file — it adds none" >&2
+  else
+    specs="$specs
+$reached"
+  fi
   specs="$(printf '%s\n' "$specs" | sed '/^$/d' | sort -u | while IFS= read -r s; do [[ -f "$s" ]] && printf '%s\n' "${s#web/}"; done)"
   [[ -n "$specs" ]] || return 0
-  all_specs="$(cd web && ls e2e/*.spec.ts | sort)"
-  [[ "$specs" == "$all_specs" ]] && { echo "e2e scope: all — the set reached every spec file" >&2; echo all; return; }
   printf '%s\n' "$specs" | tr '\n' ' ' | sed 's/ $//'; echo
 }
 
@@ -209,6 +222,7 @@ PATH="$(go env GOPATH 2>/dev/null || echo "$HOME/go")/bin:$PATH"   # goreleaser 
 # Final Validation runs (--full-e2e); a full sweep an earlier gate ran on this code does.
 LEDGER="${GATES_LEDGER:-${TMPDIR:-/tmp}/muster-gates-ledger-$PLAN.tsv}"
 LEDGER_TTL="${GATES_LEDGER_TTL:-14400}"   # 4 h
+(( ON_MAIN )) && LEDGER_TTL="${GATES_LEDGER_TTL:-86400}"   # a land the next morning still reuses the branch's run
 
 tree_fingerprint() {
   {
@@ -354,18 +368,13 @@ SKIP	make e2e"
   if [[ "$E2E_MODE" == full ]]; then run_one e2e "make e2e"; return; fi
   scope="$(e2e_scope)"
   if [[ -z "$scope" ]]; then
-    echo "SKIP  e2e  make e2e  (scope empty: no spec changed, named or owned by a Features/Touches feature — the whole suite runs at Final Validation, --full-e2e)"
+    echo "SKIP  e2e  make e2e  (scope empty: no spec changed, named or owned by a Features/Touches feature — the whole suite runs once, --full-e2e)"
     SEEN="$SEEN
 SKIP	make e2e"
     return
   fi
-  if [[ "$scope" == all ]]; then
-    echo "NOTE  e2e scope: all (a harness-wide file or an everywhere-imported helper changed)"
-    run_one e2e "make e2e"
-    return
-  fi
   count="$(wc -w <<<"$scope" | tr -d ' ')"
-  echo "NOTE  e2e scope: $count spec file(s) — $scope — the whole suite runs once at Final Validation (--full-e2e)"
+  echo "NOTE  e2e scope: $count spec file(s) — $scope — the whole suite runs once per run (--full-e2e)"
   run_one e2e "make e2e SPECS='$scope'"
   status="$(seen_status "make e2e SPECS='$scope'")"
   SEEN="$SEEN
@@ -556,9 +565,11 @@ if (( RUN_BASELINE )); then
   run_one e2e-honest "! rg -n 'test\\.(skip|fixme|only)\\(' web/e2e"   # a skipped/only spec is a vacuous pass (file-drop-fix E9 class)
   run_one kb-check  "make check-kb"   # records parse, cited kb: ids resolve, generated INDEX/contract/rules/CLAUDE trailers fresh, cited paths / make targets / musterd flags exist (two second review cycles were dead references, 2026-09-10)
   run_one e2e-lint  "make e2e-lint"   # fixtures only via helpers/fixtures.ts, no fixed sleeps (test-strategy)
-  run_one features "go tool kb scope --plan $PLAN --touch"   # changed files' owning features all in **Features** or **Touches**, widening the latter itself (frontmatter retro, 2026-09-23)
-  run_one comments "python3 .claude/skills/orchestrate/scripts/comment-checks.py --gates"   # plan IDs / review labels in added production lines (settings-update-failures retro, 2026-09-25)
-  run_one comment-ledger "go run ./tools/commentpass verify $PLAN"   # every added production comment is a ledger keep (the comment pass ran before these gates)
+  if (( ! ON_MAIN )); then   # these three read the plan branch's diff; `main` after a squash has none
+    run_one features "go tool kb scope --plan $PLAN --touch"   # changed files' owning features all in **Features** or **Touches**, widening the latter itself (frontmatter retro, 2026-09-23)
+    run_one comments "python3 .claude/skills/orchestrate/scripts/comment-checks.py --gates"   # plan IDs / review labels in added production lines (settings-update-failures retro, 2026-09-25)
+    run_one comment-ledger "go run ./tools/commentpass verify $PLAN"   # every added production comment is a ledger keep (the comment pass ran before these gates)
+  fi
   run_one suite-docs "suite_docs_guard"   # every document a Go test reads is in the go suite fingerprint
   run_warn size ".claude/skills/orchestrate/scripts/size-warn.sh --changed"   # funlen/dupl/file length on this branch's files; read by the maintainability reviewer, never a failure
   run_warn e2e-level "sh web/scripts/e2e-lint.sh --census"   # E2E tests that never touch the daemon — render-test candidates; the audit's input, never a failure
@@ -582,7 +593,7 @@ PASS	make test"
       fi
       run_one render-fixtures "make check-render-fixtures"   # the daemon's wire as the render tier replays it; stale means a daemon change nobody regenerated (kb:adr/process-render-fixtures-generated-from-daemon)
       run_one render-test "make render-test"   # display properties against the generated fixtures
-      run_e2e_gate   # scoped per cycle; `--full-e2e` at Final Validation is the one whole-suite run
+      run_e2e_gate   # scoped per cycle; `--full-e2e` is the run's one whole-suite run
     fi
     run_checks slow
   fi

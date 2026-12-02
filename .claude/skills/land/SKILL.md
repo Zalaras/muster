@@ -38,7 +38,8 @@ nothing was pushed. Here the skill is only steps 2, 4 and 5, plus the state file
 4. Step 4's print, for the whole sweep: `git log --oneline origin/main..main`, the issues the
    subjects close, the predicted release (the widest type wins; several `fix` commits cut one
    patch).
-5. `git push` — the one prompt. Then step 7's report per batch; the loop already removed the
+5. Step 5's install and `--main` gate (for the last landed batch's plan, `<sweep>-<n>`), then
+   `git push` — the one prompt. Then step 7's report per batch; the loop already removed the
    trees and branches (any it kept are named in the status table's note).
 
 ## 1. Preflight — refuse, don't warn
@@ -202,8 +203,19 @@ Print, and get confirmation:
 git checkout main
 git merge --squash plan/<plan>
 git commit -m "<subject>"
+git diff --quiet HEAD~1 -- web/package-lock.json || (cd web && npm ci)
+.claude/skills/orchestrate/scripts/gates.sh <plan> --main
 git push
 ```
+
+The two lines before the push look at the merged tree, which no branch run saw. The install keeps
+the primary's packages on the lockfile the squash brought (`make worktree` clones them into every
+new tree). `--main` is the baseline without the plan-bound lines, with the whole E2E suite unless the plan's
+E2E Scope is `none`: on a `main` that had not moved it reuses the branch's suite passes and takes
+seconds; after another land it runs them for real
+(kb:adr/process-e2e-full-sweep-once-after-approval).
+A red line stops here — no push; name the line and ask
+(kb:lesson/sweep-ran-on-a-main-two-lands-left-red). Exit 75 is the gate lock: rerun.
 
 `git push` is not in `.claude/settings.json`'s allowlist, so the point of no return prompts on
 its own — leave it that way. Push plainly: no force-push, and no amending a commit already on

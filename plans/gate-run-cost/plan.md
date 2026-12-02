@@ -35,11 +35,16 @@ Measured from the run's session transcript and the gate logs' timestamps (9 h 22
 - `orchestrate/SKILL.md`: a question holds only the work its answer decides (ADR
   `process-pending-question-blocks-only-dependent-work`); the gate and Final Validation wording.
 - `gates_test.py`, run by `make hooks-test`.
+- 2026-12-02, decided with the developer: a cycle gate never runs the whole E2E suite; the one
+  full sweep starts when the review is approved and Final Validation reuses it; `/land` runs
+  `gates.sh <plan> --main` on `main` before the push (ADR `process-e2e-full-sweep-once-after-approval`,
+  from `/retro sweep-2026-12-01` pick 1 and the gate-run discussion). `scripts/sweep.py` regenerates
+  generated files when they are a batch's only conflict with `main` (pick 2).
 
 ## Out of scope
 
-Still under discussion with the developer: when the one whole-suite run happens and whether a
-harness-wide change keeps a cycle gate scoped; the E2E slow-down since 2026-11-20.
+The E2E slow-down since 2026-11-20: its mechanism is fixed (`687f7c51`, a full sweep is back to
+about 10 minutes); what switched it on that day is not identified.
 
 ## Automated Checks
 
