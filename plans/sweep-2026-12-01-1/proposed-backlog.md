@@ -25,3 +25,11 @@ this batch proves only the daemon's exit time.
 - **Change requested**: no.
 - **Suggested section**: Tweaks (Tooling).
 - **Pre-existing**: n/a — a measurement, not a code change.
+
+## Decisions (the developer, 2026-12-02)
+
+1. CLI commands for the global terminal and for opening a terminal link's path — "CLI command is
+   deferred to LLM work". filed: TODO.md § Post v1, a note on "Let an agent drive Muster".
+2. Re-measure the E2E sweep time and the force-kill rate — already done: measured 2026-12-02 on the
+   fix branch before the notifications merge, 813 passed in 9.7 minutes (18.5–19.1 before), no
+   force-kill warning. Not filed.

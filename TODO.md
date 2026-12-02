@@ -431,6 +431,9 @@ New post-v1 ideas go here; re-rank when reached.
   - **Who launched what.** A controlling session running in Muster carries `MUSTER_SESSION`; the
     daemon could tag the sessions it launches (e.g. into their own group) so the rail shows which
     came from the agent.
+  - **The Terminal view's routes.** `POST /api/global-shell`, `GET /ws/global-shell` and
+    `POST /api/open-path` have left-out reasons in `internal/cli/routes.go`, not commands; their
+    commands come with this work. From `plans/sweep-2026-12-01-1/`.
 
 ## Notes, not work items
 
