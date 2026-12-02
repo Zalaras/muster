@@ -446,7 +446,7 @@ async function poppedThenDaemonDown(
   const box = await boxOf(notePanel(page));
   await dragPanel(page, at.x - box.x, at.y - box.y);
   await settledBox(page);
-  await page.routeWebSocket("**/ws", (ws) => {
+  await page.routeWebSocket(/\/ws(\?.*)?$/, (ws) => {
     ws.send(JSON.stringify(fixture.hello));
     ws.send(JSON.stringify(fixture.snapshot));
     ws.close();

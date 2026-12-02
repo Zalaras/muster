@@ -15,7 +15,23 @@ import type { ClaudeThemeMessage } from "./protocol/theme";
 import type { UpdateMessage } from "./protocol/update";
 import { UNKNOWN_USAGE, type Usage, type UsageMessage } from "./protocol/usage";
 import { makeRepo, makeSession } from "./sessions/testfixtures";
-import { backoffDelay, type SocketLike, WsClient, type WsClientHandlers } from "./ws";
+import { backoffDelay, type SocketLike, WsClient, type WsClientHandlers, wsUrl } from "./ws";
+
+describe("wsUrl", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ["http:", undefined, "ws://h:1/ws"],
+    ["https:", undefined, "wss://h:1/ws"],
+    ["http:", { tab: "abc-12345" }, "ws://h:1/ws?tab=abc-12345"],
+    ["http:", { tab: "a b" }, "ws://h:1/ws?tab=a+b"],
+  ] as const)("%s %j -> %s", (protocol, query, expected) => {
+    vi.stubGlobal("location", { protocol, host: "h:1" });
+    expect(wsUrl("/ws", query)).toBe(expected);
+  });
+});
 
 const hello = makeHello();
 

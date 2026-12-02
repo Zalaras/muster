@@ -44,6 +44,13 @@ export class HookFeed {
     this.sent += 1;
   }
 
+  /** Posts a status-line payload; the daemon persists it as an event row too, so it counts. */
+  async postStatus(payload: Record<string, unknown>): Promise<void> {
+    const res = await this.request.post(this.daemon.ingestURL("status"), { data: payload });
+    expect(res.status(), "the ingest endpoint acknowledges every status post with 200").toBe(200);
+    this.sent += 1;
+  }
+
   /** Waits for every posted hook to be persisted, then holds 500 ms (a stays-unchanged window). */
   async persisted(page: Page): Promise<void> {
     await expect

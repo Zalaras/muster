@@ -570,7 +570,7 @@ export class ScratchDaemon {
   private readonly resolvedMusterdBin: string;
   /** This run's `MUSTER_E2E_STUB_VERSION` value,
    * or `undefined` to leave the stub answering `STUB_CLAUDE_VERSION`. */
-  private readonly stubClaudeVersion: string | undefined;
+  private stubClaudeVersion: string | undefined;
   /** True iff this run's stub answers
    * `--version` with a failure instead of a version string. */
   private readonly stubClaudeVersionFails: boolean;
@@ -975,6 +975,16 @@ export class ScratchDaemon {
     await this.kill();
     this.paneIdMemo.clear();
     await this.spawnAndWait();
+  }
+
+  /**
+   * Restarts on the same port and data dir with the stub `claude` answering `version` to
+   * `--version` from then on — the installed Claude Code changing while the daemon is down.
+   * Later `restart()` calls keep the new answer.
+   */
+  async restartWithStubVersion(version: string): Promise<void> {
+    this.stubClaudeVersion = version;
+    await this.restart();
   }
 
   /**

@@ -2,7 +2,12 @@
 // kb:anchor/prefs.put) — one of the protocol/ concept modules, each owning one wire
 // concept's type and parser; `decode.ts` holds the primitives every one of them shares.
 
-import { isBoolean, isRecord, isString } from "./decode";
+import { isBoolean, isRecord, isString, parseDefaulted } from "./decode";
+import {
+  NOTIFICATION_PREF_DEFAULTS,
+  type NotificationPrefs,
+  parseNotificationPrefs,
+} from "./notifyprefs";
 
 // kb:anchor/prefs.put: the rail's sort mode pref.
 export const RAIL_SORTS = ["manual", "attention"] as const;
@@ -50,9 +55,10 @@ export interface Prefs {
   // kb:anchor/prefs.put: which text a card's activity line
   // shows. Missing key (a daemon predating this field) defaults to "turn", same tolerance as above.
   railActivity: RailActivity;
+  notifications: NotificationPrefs;
 }
 
-// One-owner defaults for every pref — `parsePrefsField`'s
+// One-owner defaults for every pref — `parseDefaulted`'s
 // fallback for a missing wire key below, and `app.ts`'s initial `AppState` before the
 // first snapshot ever arrives. `view`/`density` have no *wire* default (every daemon
 // always sends both, so `parsePrefs` rejects a payload missing either rather than
@@ -68,6 +74,7 @@ export const PREF_DEFAULTS: Prefs = {
   updateCheck: true,
   railDensity: "comfortable",
   railActivity: "turn",
+  notifications: NOTIFICATION_PREF_DEFAULTS,
 };
 
 // kb:anchor/ws.prefs: full-object echo of every accepted `PUT /api/prefs`,
@@ -101,17 +108,6 @@ export function isRailActivity(value: unknown): value is RailActivity {
   return (RAIL_ACTIVITIES as readonly unknown[]).includes(value);
 }
 
-/** Reads one prefs field that has a fixed default for a missing key and a guard for a
- * present one — every field below `view`/`density` (which have no default; every
- * daemon always sends them) shares this exact "missing key defaults, present-but-wrong-shape
- * rejects the whole object" shape. Extracted so `parsePrefs` states each field once,
- * under Biome's complexity ceiling, rather than repeating a ternary-then-guard pair per
- * field inline. */
-function parsePrefsField<T>(raw: unknown, fallback: T, guard: (v: unknown) => v is T): T | null {
-  const v = raw === undefined ? fallback : raw;
-  return guard(v) ? v : null;
-}
-
 export function parsePrefs(value: unknown): Prefs | null {
   if (!isRecord(value)) return null;
   const view = value["view"];
@@ -120,29 +116,29 @@ export function parsePrefs(value: unknown): Prefs | null {
   if (!isDensity(density)) return null;
   // Missing key (a daemon predating this field) defaults to the daemon's own
   // documented default (kb:anchor/ws.prefs, PREF_DEFAULTS above).
-  const usageModel = parsePrefsField(value["usageModel"], PREF_DEFAULTS.usageModel, isString);
+  const usageModel = parseDefaulted(value["usageModel"], PREF_DEFAULTS.usageModel, isString);
   if (usageModel === null) return null;
   // Missing key (a daemon predating this field) defaults to PREF_DEFAULTS.railSort
   // (kb:anchor/prefs.put's documented default).
-  const railSort = parsePrefsField(value["railSort"], PREF_DEFAULTS.railSort, isRailSort);
+  const railSort = parseDefaulted(value["railSort"], PREF_DEFAULTS.railSort, isRailSort);
   if (railSort === null) return null;
   // Missing key (a daemon predating this field) defaults to
   // PREF_DEFAULTS.theme (kb:anchor/prefs.put's documented default) — the daemon treats
   // the string as opaque beyond its pattern, so no further validation happens client-side.
-  const theme = parsePrefsField(value["theme"], PREF_DEFAULTS.theme, isString);
+  const theme = parseDefaulted(value["theme"], PREF_DEFAULTS.theme, isString);
   if (theme === null) return null;
   // Missing key (a daemon predating this field) defaults to PREF_DEFAULTS.updateCheck
   // (kb:anchor/prefs.put's documented default), same tolerance as usageModel/railSort/theme above.
-  const updateCheck = parsePrefsField(value["updateCheck"], PREF_DEFAULTS.updateCheck, isBoolean);
+  const updateCheck = parseDefaulted(value["updateCheck"], PREF_DEFAULTS.updateCheck, isBoolean);
   if (updateCheck === null) return null;
   // Missing key (a daemon predating this field) defaults to
   // PREF_DEFAULTS.railDensity (kb:anchor/prefs.put's documented default). A *stored*
   // value outside the enum is the daemon's problem, not the wire's — it falls back to
   // "comfortable" server-side before it is ever sent. If an
-  // out-of-enum railDensity somehow reaches the client anyway, parsePrefsField's guard
+  // out-of-enum railDensity somehow reaches the client anyway, parseDefaulted's guard
   // fails and parsePrefs rejects the whole prefs object (protocol/prefs.test.ts's "rejects a
   // railDensity value outside the compact|comfortable|expanded enum").
-  const railDensity = parsePrefsField(
+  const railDensity = parseDefaulted(
     value["railDensity"],
     PREF_DEFAULTS.railDensity,
     isRailDensity,
@@ -151,12 +147,14 @@ export function parsePrefs(value: unknown): Prefs | null {
   // Missing key (a daemon predating this field) defaults to
   // PREF_DEFAULTS.railActivity (kb:anchor/prefs.put's documented default), same tolerance
   // as railDensity above.
-  const railActivity = parsePrefsField(
+  const railActivity = parseDefaulted(
     value["railActivity"],
     PREF_DEFAULTS.railActivity,
     isRailActivity,
   );
   if (railActivity === null) return null;
+  const notifications = parseNotificationPrefs(value["notifications"]);
+  if (notifications === null) return null;
   return {
     view,
     density,
@@ -166,6 +164,7 @@ export function parsePrefs(value: unknown): Prefs | null {
     updateCheck,
     railDensity,
     railActivity,
+    notifications,
   };
 }
 

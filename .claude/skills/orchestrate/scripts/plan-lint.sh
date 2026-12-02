@@ -317,5 +317,14 @@ if section 'Affected Files' | grep -qF 'internal/server/state.go' && ! grep -qF 
   echo "NOTE  Affected Files names internal/server/state.go but the plan never names web/e2e/shell.spec.ts — it asserts the whole empty-daemon snapshot, so a new snapshot key edits it; list it under Existing tests this breaks, or ignore this if the snapshot's shape is unchanged"
 fi
 
+# 18. Warn, never fail: the prefs object is pinned whole by web/e2e/views.spec.ts and, inside the
+#     snapshot, by shell.spec.ts. notifications added a prefs key through prefs.go (check 17 never
+#     fired: state.go was untouched), named neither spec, and met both red as cycle-1 Criticals.
+if section 'Affected Files' | grep -qE 'internal/server/prefs[^ ]*\.go'; then
+  for s in views.spec.ts shell.spec.ts; do
+    grep -qF "$s" "$P" || echo "NOTE  Affected Files names internal/server/prefs*.go but the plan never names web/e2e/$s — it asserts the whole prefs object, so a new prefs key edits it; list it under Existing tests this breaks, or ignore this if the prefs shape is unchanged"
+  done
+fi
+
 if (( FAILS )); then echo "plan-lint: $FAILS failure(s) in $P"; exit 1; fi
 echo "plan-lint: $P clean"

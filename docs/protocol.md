@@ -113,6 +113,8 @@ sits on the line before each `##`/`###` heading, and code and docs cite a sectio
 | `PUT /api/sessions/{id}/diff/comments/{commentId}` | Create or replace one diff comment (`kb:anchor/diff.comment`) |
 | `DELETE /api/sessions/{id}/diff/comments/{commentId}` | Delete one diff comment (`kb:anchor/diff.comment-delete`) |
 | `POST /api/sessions/{id}/diff/ticks` | Add and remove review tick keys (`kb:anchor/diff.ticks`) |
+| `PUT /api/notify/presence` | A tab reports visibility, focus and browser permission for notification delivery (`kb:anchor/notify.presence`) |
+| `POST /api/notify/test` | Send a test notification to the asking tab (`kb:anchor/notify.test`) |
 
 Design rule: **commands travel over HTTP; the WS pushes state one way (server→client)**.
 Rationale: idempotency and errors are natural in request/response, the E2E harness can
@@ -300,17 +302,27 @@ dashboard browses via the daemon instead.
   "theme": "dark",        // optional: ^[a-z][a-z0-9-]{0,31}$ — the dashboard theme; "follow" = no override
   "updateCheck": true,    // optional: boolean — whether the daemon checks GitHub Releases for a newer musterd
   "railDensity": "comfortable",   // optional: "compact" | "comfortable" | "expanded" — card density in the rail and the Tiles strip
-  "railActivity": "turn" }        // optional: "turn" | "prompt" | "reply" | "both" — which text a card's activity line shows
+  "railActivity": "turn",         // optional: "turn" | "prompt" | "reply" | "both" — which text a card's activity line shows
+  "notifications": {               // optional: merged field by field (events key by key) into the stored object; unknown keys ignored
+    "enabled": true,               //   boolean — Notify me
+    "channel": "auto",             //   "auto" | "browser" | "inpage"
+    "sound": true,                 //   boolean — Play a sound
+    "fiveHourAt": 80,              //   50 | 75 | 80 | 90 | 95 | 100 — the 5-hour threshold, percent
+    "sevenDayAt": 90,              //   50 | 75 | 80 | 90 | 95 | 100 — the weekly threshold, percent
+    "events": { "permission": true, "turnFinished": false, "turnFailed": true, "sessionEnded": true,
+                "fiveHour": true, "sevenDay": true, "limitReset": false, "claudeUpdated": true } } }  // each boolean
 ```
 
 → `204`, no body. Persisted in kv under one JSON key (survives daemon restarts —
 ux-flows §3.8) and re-broadcast to all UI sockets as a `prefs` message carrying the
 **full** prefs object, which is how a second window stays in sync. Defaults before any
-PUT: `{"view":"focus","density":"2x2","usageModel":"Fable","railSort":"manual","theme":"follow","updateCheck":true,"railDensity":"comfortable","railActivity":"turn"}`.
+PUT: `{"view":"focus","density":"2x2","usageModel":"Fable","railSort":"manual","theme":"follow","updateCheck":true,"railDensity":"comfortable","railActivity":"turn","notifications":{"enabled":true,"channel":"auto","sound":true,"fiveHourAt":80,"sevenDayAt":90,"events":{"permission":true,"turnFinished":false,"turnFailed":true,"sessionEnded":true,"fiveHour":true,"sevenDay":true,"limitReset":false,"claudeUpdated":true}}}`.
 **Errors:** 400 `invalid_request` — body not JSON, no known field present, a field
 value outside its enum (the message names the field, e.g. `railDensity must be one of compact,
 comfortable, expanded`), `usageModel` empty / longer than 32 chars, `theme` not
-matching its pattern, or `updateCheck` not a JSON boolean.
+matching its pattern, `updateCheck` not a JSON boolean, or a `notifications` value outside its enum
+or of the wrong type (the message names the dotted field, e.g. `{"error": {"code": "invalid_request",
+"message": "notifications.fiveHourAt must be one of 50, 75, 80, 90, 95, 100"}}`).
 
 `updateCheck`: governs the daemon's **automatic checking only** — a user-initiated check
 (`kb:anchor/update.check`) runs whatever this is set to, and the binary never changes
@@ -340,6 +352,11 @@ the enum loads as `comfortable`.
 is open, Claude's reply once it closes), `prompt`, `reply` or `both`
 (kb:adr/rail-activity-line-turn-aware-default-with-pref). Chosen in the Settings dialog; the
 client applies it only from the echo. A persisted value outside the enum loads as `turn`.
+
+`notifications`: the notification preferences (kb:spec/notifications). The echo always carries
+the full object with every key; an empty `notifications` object is a valid no-op field. A
+persisted blob with no `notifications` key, or a key inside it missing or invalid, loads that
+key's default without disturbing any other pref.
 
 <!-- kb:anchor sessions.pane -->
 ### `GET /api/sessions/{id}/pane`
@@ -1470,6 +1487,48 @@ Comments and ticks are touched only by these three writes and by Remove. No hook
 `/clear` rebind, resume, reconcile, liveness change or daemon restart changes them; they are never
 on the Session object and never in an issue snapshot (`kb:anchor/issue.captures`).
 
+<!-- kb:anchor notify.presence -->
+### `PUT /api/notify/presence`
+
+**Auth**: UI cookie (401 `unauthorized` without it).
+**Request** (all four fields required):
+
+```jsonc
+{ "tab": "k3x9-…",          // the id this page passed as /ws?tab= (kb:anchor/ws)
+  "visible": true,          // document.visibilityState is "visible"
+  "focused": false,         // the document has focus
+  "permission": "granted" } // "granted" | "denied" | "default" | "unsupported" — Notification.permission; unsupported when the API is absent
+```
+
+Sent after every `hello` on that socket and again whenever one of the three values changes.
+The presence lives with the tab's socket and is forgotten when that socket closes.
+**Response 200:** `{ "browser": "Waterfox" }` — the macOS application name of the process on
+the other end of this request's connection (`"Google Chrome"`, …); `null` when it cannot be told.
+**Errors:**
+- 400 `invalid_request` — body not JSON, a field missing or of the wrong type, a value outside
+  its enum; the message names the field: `{"error": {"code": "invalid_request", "message": "permission must be one of granted, denied, default, unsupported"}}`.
+- 404 `unknown_tab` — no open `/ws` socket carries this tab id: `{"error": {"code": "unknown_tab", "message": "no open /ws socket carries this tab id"}}`. The client re-sends after its next `hello`.
+
+<!-- kb:anchor notify.test -->
+### `POST /api/notify/test`
+
+**Auth**: UI cookie (401 `unauthorized` without it).
+**Request:** `{ "tab": "k3x9-…" }` — the asking tab's id.
+**Response 200:**
+
+```jsonc
+{ "channel": "browser",  // "browser" | "inpage" | null — where the test notification went
+  "reason": null }       // null | "off" | "browser-not-allowed" — why nothing was sent; non-null iff channel is null
+```
+
+The test honours Notify me and the delivery choice, ignores the per-event switches and the
+while-looking quiet rule, and always goes to the asking tab. With `channel` non-null the daemon
+has sent that tab a `notify` (`kb:anchor/ws.notify`) with `event: "test"` before responding.
+`browser-not-allowed`: the choice is Browser and the asking tab's `permission` is not `granted`.
+**Errors:**
+- 400 `invalid_request`: `{"error": {"code": "invalid_request", "message": "tab is required"}}`
+- 404 `unknown_tab`: `{"error": {"code": "unknown_tab", "message": "no open /ws socket carries this tab id"}}` — also when the tab has not yet reported presence.
+
 <!-- kb:anchor ingest -->
 ## HTTP endpoints — ingest (Claude Code → daemon)
 
@@ -1582,6 +1641,11 @@ is the production path, not an edge case.
   (ux-flows §3.5) until `hello` arrives again.
 - At daemon shutdown the server closes every open `/ws` socket with close code 1001 (going
   away, reason `musterd shutting down`).
+- The upgrade URL accepts an optional query `tab` — a client-generated id, 8–64 characters of
+  `[A-Za-z0-9-]`, fresh per page load, never stored — naming the socket for notification
+  delivery (`kb:anchor/ws.notify`). A socket without `tab`, or with an invalid one (ignored,
+  never refused), still receives every broadcast but is never a notification target. A later
+  socket with the same `tab` replaces the earlier as that tab's socket.
 
 Every message: `{"type": "<name>", …}`. Unknown types are ignored.
 
@@ -1923,7 +1987,7 @@ full object built at send time. Neither half hydrates across a daemon restart. T
 ### `prefs`
 
 ```jsonc
-{ "type": "prefs", "prefs": { "view": "tiles", "density": "3x2", "usageModel": "Fable", "railSort": "manual", "theme": "dark", "updateCheck": true, "railDensity": "comfortable", "railActivity": "turn" } }  // full-object echo of PUT /api/prefs
+{ "type": "prefs", "prefs": { "view": "tiles", "density": "3x2", "usageModel": "Fable", "railSort": "manual", "theme": "dark", "updateCheck": true, "railDensity": "comfortable", "railActivity": "turn", "notifications": { /* kb:anchor/prefs.put */ } } }  // full-object echo of PUT /api/prefs
 ```
 
 <!-- kb:anchor ws.session-removed -->
@@ -2088,6 +2152,37 @@ deleted one, so a client applying messages in order never sees a `groupId` namin
 group; a client must still render such a session in Ungrouped until the next `groups` message,
 never as an error. Group-level endpoints address the Ungrouped section as id `0`
 (kb:adr/rail-ungrouped-is-section-zero-on-the-wire); a session with no group has `groupId: null`.
+
+<!-- kb:anchor ws.notify -->
+### `notify`
+
+```jsonc
+{ "type": "notify",
+  "id": "n-17",              // unique per notification for this daemon run
+  "event": "permission",     // "permission" | "turnFinished" | "turnFailed" | "sessionEnded" | "fiveHour" | "sevenDay" | "limitReset" | "claudeUpdated" | "test"
+  "channel": "browser",      // "browser" | "inpage" — the daemon's resolved choice; the client never re-decides it
+  "sound": true,             // prefs.notifications.sound at send time
+  "sessionId": 3,            // number | null — non-null iff a session event (permission, turnFinished, turnFailed, sessionEnded)
+  "error": null,             // string | null — the failure's raw error token; non-null iff turnFailed
+  "usage": null,             // { "window": "fiveHour" | "sevenDay", "threshold": number | null, "resetsAt": ISO8601 } | null —
+                             //   non-null iff fiveHour, sevenDay or limitReset; threshold null iff limitReset; resetsAt the new window's for limitReset
+  "claudeCode": null }       // { "from": string, "to": string, "status": "verified" | "below" | "above" } | null — non-null iff claudeUpdated;
+                             //   status is kb:anchor/ws.hello's classification of `to`
+```
+
+Sent to **exactly one** socket per notification, never broadcast. A session event is sent after
+the `sessionUpsert` carrying its transition, on the same socket, so the client names the session
+from its own state; the client composes all text. It never carries prompt text, Claude's reply
+or hook payload content.
+
+**Target choice**, at send time: candidates are tabs with an open socket (`/ws?tab=`) and a
+presence (`kb:anchor/notify.presence`). When the resolved channel may use the browser (Browser,
+Auto), candidates whose `permission` is `granted` are preferred; among candidates, the one whose
+presence most recently reported `focused: true` wins, else the most recently connected. Auto
+resolves to `browser` when the chosen tab's permission is `granted`, else `inpage`. Browser with
+no `granted` candidate drops the event; In page targets the most recently focused candidate. An
+event with no candidate waits up to 10 s for one, then is dropped. Session events are not sent
+while any presence is visible and focused.
 
 <!-- kb:anchor terminal.ws -->
 ## WebSocket `/ws/terminal/{id}` — the PTY bridge

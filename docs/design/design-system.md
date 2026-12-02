@@ -316,7 +316,7 @@ text, because no dark palette can hold both "white on `--danger`" and "`--danger
 **Modal** — `--bg-raised` on the `--scrim` backdrop, 1px `--line-control` border, header
 rule, footer rule. The launch dialog is 720px wide (its picker panes scroll internally);
 confirm dialogs are 440px; the issue dialog is 560px, capped at 80vh (its preview scrolls
-internally); the **Settings** dialog is 440px and holds the theme picker (a segmented
+internally); the **Settings** dialog is 920px on both of its tabs (capped at the viewport less 32px, so switching tabs never resizes it; **General** and **Notifications**, a tab row under the title whose selected tab is underlined in `--fg`, never `--amber`, and the dialog reopens on the tab last used in that browser). General holds the theme picker (a segmented
 control of four radios — Follow Claude Code · Instrument · Dark · Light — applied on change,
 no Save) plus a one-line hint, and below it the **Updates** fieldset (running and available
 version, the `Check for updates daily` checkbox, a `role="status"` line, and the **Update** /
@@ -386,6 +386,10 @@ count) over that state's session titles in `--fg-muted`; an empty group says `em
 
 **Form fields** — text inputs, selects and textareas sit on `--well` with a 1px `--edge`
 border (≥ 3:1 on the surface they sit on — nothing else marks a field's extent).
+
+**Switch** (plan `notifications`) — a native checkbox with `role="switch"`, drawn as a 30×16 track and a knob: off is a `--well` track with a `--edge` border, on a `--fg-muted` track, never `--amber` (the Needs-Input hue and the one filled primary). Focus-visible as the Segmented control; disabled takes the `.btn:disabled` family.
+
+**In-page notification** (plan `notifications`) — a stack fixed top right below the view's own header, never over its controls (Focus: below the mainhead and the effort strip when shown; Tiles: below the density toolbar), with open menus, popovers and the daemon-down banner above it and modal dialogs above it too — a card's 8 s does not run while a modal is open (kb:adr/notifications-card-stack-below-the-view-header, kb:adr/notifications-card-clock-held-while-a-modal-is-open); newest on top, 320px cards on `--bg-raised` with a 1px `--line-control` border and a 3px left stripe in the event's state token (permission `--amber`, turn failed `--rose`, turn finished and session ended `--idle`, usage, limit reset, Claude Code and test `--fg-muted`); a title line, a body line and a dismiss `×`. No icon.
 
 **Segmented control** — mono, `--fs-xs` (11.25px), 1px `--edge` track border; native radio inputs
 visually hidden inside their labels, the checked segment taking `--bg-hover` ground and

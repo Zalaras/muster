@@ -10,6 +10,7 @@
 import type { Group, UngroupedLayout } from "./protocol/groups";
 import { type ClaudeCodeInfo, type Hello, isSupportedProtocolVersion } from "./protocol/hello";
 import { type DocChanged, type Message, type Snapshot, parseMessage } from "./protocol/messages";
+import type { NotifyMessage } from "./protocol/notify";
 import type { Prefs } from "./protocol/prefs";
 import type { Session } from "./protocol/session";
 import type { ClaudeFamily } from "./protocol/theme";
@@ -24,9 +25,10 @@ const RECONNECT_CAP_MS = 8000;
  * `main.ts` and `doc.ts` both call this for the daemon's `/ws` socket; `terminal/pane.ts`
  * builds its per-surface `/ws/terminal/{id}` and `/ws/shell/{id}` sockets off the same
  * rule instead of a third hand-copied `location.protocol === "https:" ? "wss:" : "ws:"`. */
-export function wsUrl(path: string): string {
+export function wsUrl(path: string, query?: Record<string, string>): string {
   const protocol = location.protocol === "https:" ? "wss:" : "ws:";
-  return `${protocol}//${location.host}${path}`;
+  const search = query ? `?${new URLSearchParams(query).toString()}` : "";
+  return `${protocol}//${location.host}${path}${search}`;
 }
 
 /** 500ms doubling per attempt, capped at 8s. Pure — Vitest covers the schedule. */
@@ -52,6 +54,7 @@ export interface WsClientHandlers {
   onDocChanged?: (docChanged: DocChanged) => void;
   onTerminals?: (sessionId: number, rev: number, terminals: TerminalInfo[]) => void;
   onGroups?: (groups: Group[], ungrouped: UngroupedLayout) => void;
+  onNotify?: (notify: NotifyMessage) => void;
   onDisconnected?: () => void;
   onProtocolMismatch?: (protocolVersion: number) => void;
 }
@@ -177,6 +180,10 @@ export class WsClient {
     }
     if (message.type === "groups") {
       this.handlers.onGroups?.(message.groups, message.ungrouped);
+      return;
+    }
+    if (message.type === "notify") {
+      this.handlers.onNotify?.(message);
       return;
     }
     this.handlers.onSnapshot?.(message);

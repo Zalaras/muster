@@ -38,6 +38,7 @@ import { initRename } from "./features/rename";
 import { initTheme } from "./features/theme";
 import { initLaunch } from "./features/launch";
 import { initSettings } from "./features/settings";
+import { initNotify } from "./features/notify";
 import { initShortcuts } from "./features/shortcuts";
 import { initConnection } from "./features/connection";
 import { initRestart } from "./features/restart";
@@ -112,6 +113,7 @@ initNotes(app, { surfaces });
 initTheme(app);
 const launch = initLaunch(app, { focus, surfaces });
 initSettings(app);
+const notify = initNotify(app, { focus });
 initShortcuts(app, { views, focus, actions, launch, groups });
 const restart = initRestart(app, { actions });
 const connection = initConnection(app, {
@@ -134,6 +136,9 @@ installDropGuard(document);
 setInterval(app.render, 1000);
 app.render();
 
-const client = new WsClient(wsUrl("/ws"), dashboardWsHandlers(app, connection, actions));
+const client = new WsClient(
+  wsUrl("/ws", { tab: notify.tabId }),
+  dashboardWsHandlers(app, connection, actions),
+);
 
 client.start();

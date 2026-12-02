@@ -1492,7 +1492,7 @@ test("a window holding a restart record reloads on a mismatched-protocol reconne
     closeServer: (() => Promise<void>) | null;
   } = { sendToPage: null, closeServer: null };
   let rewriteNextHello = false;
-  await page.routeWebSocket("**/ws", (ws) => {
+  await page.routeWebSocket(/\/ws(\?.*)?$/, (ws) => {
     wsRoute.sendToPage = (raw) => ws.send(raw);
     const server = ws.connectToServer();
     wsRoute.closeServer = () => server.close();

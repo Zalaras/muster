@@ -42,3 +42,15 @@ export function checkRadioValue(radios: readonly HTMLInputElement[], value: stri
 export function setText(el: HTMLElement, text: string): void {
   if (el.textContent !== text) el.textContent = text;
 }
+
+export function isShown(el: HTMLElement): boolean {
+  return !el.hidden && el.getClientRects().length > 0;
+}
+
+export function lowestShownBottom(els: readonly HTMLElement[], floor: number): number {
+  let bottom = floor;
+  for (const el of els) {
+    if (isShown(el)) bottom = Math.max(bottom, el.getBoundingClientRect().bottom);
+  }
+  return bottom;
+}

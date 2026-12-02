@@ -17,6 +17,7 @@ import {
   parseGroupsMessage,
   parseSnapshotGroups,
 } from "./groups";
+import { type NotifyMessage, parseNotifyMessage } from "./notify";
 import { type ClaudeCodeMessage, type Hello, parseClaudeCodeMessage, parseHello } from "./hello";
 import { type Prefs, type PrefsMessage, parsePrefs, parsePrefsMessage } from "./prefs";
 import { type Session, parseSession } from "./session";
@@ -92,7 +93,8 @@ export type Message =
   | DocChanged
   | UpdateMessage
   | TerminalsMessage
-  | GroupsMessage;
+  | GroupsMessage
+  | NotifyMessage;
 
 function parseSnapshot(rec: Record<string, unknown>): Snapshot | null {
   const sessions = parseListOf(rec["sessions"], parseSession);
@@ -190,6 +192,8 @@ export function parseMessage(data: unknown): Message | null {
       return parseTerminalsMessage(data);
     case "groups":
       return parseGroupsMessage(data);
+    case "notify":
+      return parseNotifyMessage(data);
     default:
       return null; // unknown message types are ignored (kb:anchor/conventions)
   }

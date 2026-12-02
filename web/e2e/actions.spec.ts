@@ -660,7 +660,7 @@ test("the card menu's Resume and Remove… and the cap's Resume are disabled whi
     // registered before navigation (Playwright: "only WebSockets created after this
     // method was called will be routed").
     const wsRouteBox: { close: (() => Promise<void>) | null } = { close: null };
-    await page.routeWebSocket("**/ws", (ws) => {
+    await page.routeWebSocket(/\/ws(\?.*)?$/, (ws) => {
       ws.connectToServer();
       wsRouteBox.close = () => ws.close();
       ws.onClose(() => {

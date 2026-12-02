@@ -385,7 +385,7 @@ export async function routeGroupsFrames(page: Page): Promise<GroupsFrameHold> {
   let holding = false;
   const held: string[] = [];
   let toPage: { send(message: string): void } | null = null;
-  await page.routeWebSocket("**/ws", (ws) => {
+  await page.routeWebSocket(/\/ws(\?.*)?$/, (ws) => {
     const server = ws.connectToServer();
     toPage = ws;
     server.onMessage((message) => {

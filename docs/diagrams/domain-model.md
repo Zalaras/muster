@@ -2,7 +2,7 @@
 id: domain-model
 type: diagram
 status: active
-date: 2026-10-14
+date: 2026-12-01
 kind: domain
 summary: The logical model in plain terms — a Session, its Group, its Repo, Terminals, Tabs, Events, Context Usage and plan, beside Account Usage and User Settings.
 features: []
@@ -50,6 +50,7 @@ classDiagram
         pinned, position
         group, or none
         unread, last_prompt
+        last notifying event, remembered across restarts
     }
     class Group {
         identity: id

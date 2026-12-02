@@ -60,14 +60,22 @@ test("Cmd+\\ toggles the view and Opt+Cmd+1 focuses the top-priority session reg
     await page.goto(daemon.dashboardUrl);
     // Launch B first, A second — but only A gets a permission prompt, so under the
     // Attention sort selected below it must sort to the top regardless of launch order.
-    const sessionB = await launchSession(page, daemon, { directory: dirB.path, title: "prio-b" });
-    const sessionA = await launchSession(page, daemon, { directory: dirA.path, title: "prio-a" });
+    const sessionB = await launchSession(page, daemon, {
+      directory: dirB.path,
+      title: "prio-b",
+    });
+    const sessionA = await launchSession(page, daemon, {
+      directory: dirA.path,
+      title: "prio-a",
+    });
 
     const claudeA = "claude-prio-a";
     await request.post(daemon.ingestURL("hook"), {
       data: envelopedSessionStart(claudeA, await envelopeOpts(sessionA, daemon)),
     });
-    await request.post(daemon.ingestURL("hook"), { data: rawUserPromptSubmit(claudeA) });
+    await request.post(daemon.ingestURL("hook"), {
+      data: rawUserPromptSubmit(claudeA),
+    });
     await request.post(daemon.ingestURL("hook"), {
       data: rawNotification(claudeA, "p1", "permission_prompt"),
     });
@@ -187,6 +195,23 @@ test("GET /api/state's prefs snapshot carries the full prefs object before and a
     updateCheck: true,
     railDensity: "comfortable",
     railActivity: "turn",
+    notifications: {
+      enabled: true,
+      channel: "auto",
+      sound: true,
+      fiveHourAt: 80,
+      sevenDayAt: 90,
+      events: {
+        permission: true,
+        turnFinished: false,
+        turnFailed: true,
+        sessionEnded: true,
+        fiveHour: true,
+        sevenDay: true,
+        limitReset: false,
+        claudeUpdated: true,
+      },
+    },
   });
 
   const putRes = await page.request.put(`${daemon.baseURL}/api/prefs`, {
@@ -216,5 +241,22 @@ test("GET /api/state's prefs snapshot carries the full prefs object before and a
     updateCheck: true,
     railDensity: "comfortable",
     railActivity: "turn",
+    notifications: {
+      enabled: true,
+      channel: "auto",
+      sound: true,
+      fiveHourAt: 80,
+      sevenDayAt: 90,
+      events: {
+        permission: true,
+        turnFinished: false,
+        turnFailed: true,
+        sessionEnded: true,
+        fiveHour: true,
+        sevenDay: true,
+        limitReset: false,
+        claudeUpdated: true,
+      },
+    },
   });
 });

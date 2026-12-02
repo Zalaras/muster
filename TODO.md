@@ -192,7 +192,13 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   holds it is a connection that has sent nothing, after a grace of about a quarter of a second; a
   request already in progress still gets its full time to finish. From `plans/gate-run-cost/`.
 
+- [ ] **Focus from Tiles does nothing while the daemon is down** — with musterd unreachable,
+  pressing the Focus view button from Tiles leaves Tiles showing; connected, it switches. Expected:
+  the view switches either way, unless staying is decided as intended. From `plans/notifications/`.
+
 ## Tweaks
+
+- [ ] **Native notifications through a Muster app** — notifications arrive under Muster's own name even with no dashboard tab open, and clicking one with no tab open opens the dashboard at that session.
 
 - [ ] **Revisit the reader nav's scrolling** — the docs reader's nav scrolls as one column, so with
   a long file list the outline sits far below it and the files header and filter scroll out of
@@ -275,6 +281,19 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   for its SQL database, and investigate whether it is worthwhile for notes and the diff viewer.
   Filed 2026-11-19 from musterd 0.30.3 / Claude Code 2.1.328, focus view, session working.
   Labels: enhancement, sessions.
+
+- [ ] **A notification card showing before the tab was hidden clears at once on return** — a
+  card already on screen when the tab goes to the background disappears a few milliseconds after the
+  tab is visible again. Expected: it gets a fresh 8 s on return, as it does after a modal closes.
+  From `plans/notifications/`.
+
+- [ ] **A notification card that waited in a hidden tab shows no timestamp** — a card held while
+  the tab was in the background appears with no time, so it can read as current long after its
+  event. Expected: a card carries the time of its event. From `plans/notifications/`.
+
+- [ ] **Send test notification reports "off" when the outbox is full** — the test button answers
+  `reason: "off"` when the chosen socket's outbox is full, which the contract has no reason for.
+  Expected: a full outbox is reported as its own reason. From `plans/notifications/`.
 
 ## Tooling and docs
 

@@ -95,6 +95,7 @@ export function dashboardWsHandlers(
       app.render();
     },
     onClaudeCode: (claudeCode) => connection.claudeCodeChanged(claudeCode),
+    onNotify: (notify) => app.emit("notify", notify),
     onProtocolMismatch: () => connection.showProtocolMismatch(),
   };
 }

@@ -16,6 +16,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// defaultNotificationsJSON is prefs.notifications before any PUT touched it (kb:anchor/prefs.put).
+const defaultNotificationsJSON = `{"enabled":true,"channel":"auto","sound":true,"fiveHourAt":80,"sevenDayAt":90,"events":{"permission":true,"turnFinished":false,"turnFailed":true,"sessionEnded":true,"fiveHour":true,"sevenDay":true,"limitReset":false,"claudeUpdated":true}}`
+
 // putPrefsRequest issues PUT /api/prefs with the UI cookie attached (mirrors
 // sessions_test.go's postSessionsRequest for the other write endpoint).
 func putPrefsRequest(t *testing.T, srv *testServer, body string) *httptest.ResponseRecorder {
@@ -130,7 +133,7 @@ func TestHandlePutPrefs_PersistsToKVUnderOneJSONKey(t *testing.T) {
 	raw, ok, err := srv.store.KVGet(context.Background(), "prefs")
 	require.NoError(t, err)
 	require.True(t, ok)
-	assert.JSONEq(t, `{"view":"tiles","density":"3x2","usageModel":"Fable","railSort":"manual","theme":"follow","updateCheck":true,"railDensity":"comfortable","railActivity":"turn"}`, raw)
+	assert.JSONEq(t, `{"view":"tiles","density":"3x2","usageModel":"Fable","railSort":"manual","theme":"follow","updateCheck":true,"railDensity":"comfortable","railActivity":"turn","notifications":`+defaultNotificationsJSON+`}`, raw)
 }
 
 func TestLoadPrefs_DefaultsBeforeAnyPUT(t *testing.T) {
@@ -444,7 +447,7 @@ func TestHandlePutPrefs_UsageModelPersistsToKVAlongsideViewAndDensity(t *testing
 	raw, ok, err := srv.store.KVGet(context.Background(), "prefs")
 	require.NoError(t, err)
 	require.True(t, ok)
-	assert.JSONEq(t, `{"view":"tiles","density":"3x2","usageModel":"Opus","railSort":"manual","theme":"follow","updateCheck":true,"railDensity":"comfortable","railActivity":"turn"}`, raw)
+	assert.JSONEq(t, `{"view":"tiles","density":"3x2","usageModel":"Opus","railSort":"manual","theme":"follow","updateCheck":true,"railDensity":"comfortable","railActivity":"turn","notifications":`+defaultNotificationsJSON+`}`, raw)
 }
 
 // TestHandlePutPrefs_BroadcastsUsageModelInPrefsMessage covers the echo clause
@@ -671,7 +674,7 @@ func TestHandlePutPrefs_ThemePersistsToKV(t *testing.T) {
 	raw, ok, err := srv.store.KVGet(context.Background(), "prefs")
 	require.NoError(t, err)
 	require.True(t, ok)
-	assert.JSONEq(t, `{"view":"focus","density":"2x2","usageModel":"Fable","railSort":"manual","theme":"dark","updateCheck":true,"railDensity":"comfortable","railActivity":"turn"}`, raw)
+	assert.JSONEq(t, `{"view":"focus","density":"2x2","usageModel":"Fable","railSort":"manual","theme":"dark","updateCheck":true,"railDensity":"comfortable","railActivity":"turn","notifications":`+defaultNotificationsJSON+`}`, raw)
 }
 
 // TestHandlePutPrefs_ThemeFollowRoundTripsAfterAnOverride checks from the "returning

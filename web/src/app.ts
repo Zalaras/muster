@@ -5,6 +5,7 @@
 import { emptyGroupsFields, type Group, type UngroupedLayout } from "./protocol/groups";
 import type { ClaudeCodeInfo } from "./protocol/hello";
 import type { DocChanged, Snapshot } from "./protocol/messages";
+import type { NotifyMessage } from "./protocol/notify";
 import {
   type Density,
   PREF_DEFAULTS,
@@ -85,6 +86,7 @@ export interface AppEvents {
   // callback on one side and a per-instance `MutationObserver` on the other.
   themeChanged: () => void;
   surfaceSwitched: (id: number, kind: SurfaceKind) => void;
+  notify: (notify: NotifyMessage) => void;
 }
 
 export interface App {

@@ -289,7 +289,7 @@ test("before the first hello the dot is pending with the connecting word and tit
   // ever arrived" without touching the daemon (resilience.spec.ts's pop-out test uses the
   // same technique). Only sockets created after this call are routed.
   const route: { connect: (() => void) | null } = { connect: null };
-  await page.routeWebSocket("**/ws", (ws) => {
+  await page.routeWebSocket(/\/ws(\?.*)?$/, (ws) => {
     route.connect = () => ws.connectToServer();
   });
   await page.goto(daemon.dashboardUrl);
@@ -321,7 +321,7 @@ test("an update restart that outlasts the banner's 30 s window turns the dot fro
   await page.clock.install();
   const samples = await recordHealth(page);
   const route: { sendToPage: ((raw: string) => void) | null } = { sendToPage: null };
-  await page.routeWebSocket("**/ws", (ws) => {
+  await page.routeWebSocket(/\/ws(\?.*)?$/, (ws) => {
     route.sendToPage = (raw) => ws.send(raw);
     const server = ws.connectToServer();
     server.onMessage((message) => ws.send(message));
@@ -381,7 +381,7 @@ test("the dot's pending, ok and down colours are three distinct colours, none of
   daemon,
 }) => {
   const route: { connect: (() => void) | null } = { connect: null };
-  await page.routeWebSocket("**/ws", (ws) => {
+  await page.routeWebSocket(/\/ws(\?.*)?$/, (ws) => {
     route.connect = () => ws.connectToServer();
   });
   await page.goto(daemon.dashboardUrl);

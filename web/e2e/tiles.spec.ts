@@ -163,7 +163,7 @@ test("Tiles: Removing a dead tile backfills its slot from the strip and broadcas
     // each captured message is re-sent to the page manually to keep the connection
     // transparent — same pattern the test above uses for interception.
     const wsFrames: string[] = [];
-    await page.routeWebSocket("**/ws", (ws) => {
+    await page.routeWebSocket(/\/ws(\?.*)?$/, (ws) => {
       const server = ws.connectToServer();
       server.onMessage((message) => {
         if (typeof message === "string") wsFrames.push(message);

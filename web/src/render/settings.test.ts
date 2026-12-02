@@ -47,7 +47,47 @@ function fakeInput(value: string, checked = false): HTMLInputElement & { fireCha
   return input as unknown as HTMLInputElement & { fireChange: () => void };
 }
 
+type FakeTab = HTMLButtonElement & {
+  click: () => void;
+  press: (key: string) => { prevented: boolean };
+  attrs: Record<string, string>;
+  focused: boolean;
+};
+
+/** A fake tab button: records `aria-selected`, `tabIndex` and focus, and replays click/keydown. */
+function fakeTab(tab: string): FakeTab {
+  const listeners: Record<string, (event: unknown) => void> = {};
+  const attrs: Record<string, string> = {};
+  const button = {
+    dataset: { tab },
+    tabIndex: 0,
+    focused: false,
+    attrs,
+    setAttribute: (name: string, value: string) => {
+      attrs[name] = value;
+    },
+    focus: () => {
+      button.focused = true;
+    },
+    addEventListener: (type: string, listener: (event: unknown) => void) => {
+      listeners[type] = listener;
+    },
+    click: () => listeners["click"]?.({}),
+    press: (key: string) => {
+      const event = { key, prevented: false, preventDefault: () => (event.prevented = true) };
+      listeners["keydown"]?.(event);
+      return { prevented: event.prevented };
+    },
+  };
+  return button as unknown as FakeTab;
+}
+
+function fakePanel(): HTMLElement {
+  return { hidden: false } as unknown as HTMLElement;
+}
+
 function fakeElements(): SettingsDialogElements & {
+  tabs: FakeTab[];
   themeRadios: (HTMLInputElement & { fireChange: () => void })[];
   railActivityRadios: (HTMLInputElement & { fireChange: () => void })[];
   closeBtn: HTMLButtonElement & { click: () => void };
@@ -56,6 +96,8 @@ function fakeElements(): SettingsDialogElements & {
     dialog: fakeDialog(),
     themeRadios: [fakeInput("follow"), fakeInput("dark"), fakeInput("light")],
     closeBtn: fakeClickButton(),
+    tabs: [fakeTab("general"), fakeTab("notifications")],
+    panels: { general: fakePanel(), notifications: fakePanel() },
     railActivityRadios: [
       fakeInput("turn"),
       fakeInput("prompt"),
@@ -69,6 +111,7 @@ function fakeHandlers(): SettingsDialogHandlers {
   return {
     onChooseTheme: vi.fn(),
     onChooseRailActivity: vi.fn(),
+    onChooseTab: vi.fn(),
   };
 }
 
@@ -179,5 +222,64 @@ describe("initSettingsDialog — setChecked (INV-7: the broadcast is the only so
     const controller = initSettingsDialog(els, fakeHandlers());
     controller.setChecked("some-removed-theme", "turn");
     expect(els.themeRadios.every((r) => !r.checked)).toBe(true);
+  });
+});
+
+describe("initSettingsDialog — tabs (REQ-15)", () => {
+  it("selectTab shows only the chosen panel, marks aria-selected and roves tabIndex", () => {
+    const els = fakeElements();
+    const handlers = fakeHandlers();
+    const controller = initSettingsDialog(els, handlers);
+    controller.selectTab("notifications");
+    expect(els.panels.general.hidden).toBe(true);
+    expect(els.panels.notifications.hidden).toBe(false);
+    expect((els.tabs as FakeTab[]).map((t) => t.attrs["aria-selected"])).toEqual(["false", "true"]);
+    expect(els.tabs.map((t) => t.tabIndex)).toEqual([-1, 0]);
+    controller.selectTab("general");
+    expect(els.panels.general.hidden).toBe(false);
+    expect(els.panels.notifications.hidden).toBe(true);
+  });
+
+  it("selectTab is programmatic: it never calls onChooseTab", () => {
+    const els = fakeElements();
+    const handlers = fakeHandlers();
+    initSettingsDialog(els, handlers).selectTab("notifications");
+    expect(handlers.onChooseTab).not.toHaveBeenCalled();
+  });
+
+  it("clicking a tab selects it, focuses it and reports the choice", () => {
+    const els = fakeElements();
+    const handlers = fakeHandlers();
+    initSettingsDialog(els, handlers);
+    els.tabs[1]!.click();
+    expect(els.panels.notifications.hidden).toBe(false);
+    expect(els.panels.general.hidden).toBe(true);
+    expect(els.tabs[1]!.focused).toBe(true);
+    expect(handlers.onChooseTab).toHaveBeenCalledExactlyOnceWith("notifications");
+  });
+
+  it.each([
+    { from: 0, key: "ArrowRight", to: "notifications" },
+    { from: 1, key: "ArrowRight", to: "general" },
+    { from: 0, key: "ArrowLeft", to: "notifications" },
+    { from: 1, key: "ArrowLeft", to: "general" },
+  ])("$key on tab $from moves to $to (wrapping) and reports it", ({ from, key, to }) => {
+    const els = fakeElements();
+    const handlers = fakeHandlers();
+    initSettingsDialog(els, handlers);
+    const result = els.tabs[from]!.press(key);
+    expect(result.prevented).toBe(true);
+    expect(els.panels[to as "general" | "notifications"].hidden).toBe(false);
+    expect(handlers.onChooseTab).toHaveBeenCalledExactlyOnceWith(to);
+  });
+
+  it("ignores other keys and a tab whose data-tab is unknown", () => {
+    const els = fakeElements();
+    const handlers = fakeHandlers();
+    els.tabs[0]!.dataset["tab"] = "bogus";
+    initSettingsDialog(els, handlers);
+    expect(els.tabs[1]!.press("Enter").prevented).toBe(false);
+    els.tabs[0]!.click();
+    expect(handlers.onChooseTab).not.toHaveBeenCalled();
   });
 });

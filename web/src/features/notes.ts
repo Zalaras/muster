@@ -1,5 +1,5 @@
 import type { App, RenderFrame } from "../app";
-import { requireElement } from "../dom";
+import { isShown, lowestShownBottom, requireElement } from "../dom";
 import type { Session } from "../protocol/session";
 import { placeAnchored } from "../render/anchored";
 import { rerenderNoteDiagrams } from "../render/notes";
@@ -35,10 +35,6 @@ import { createNoteWindows } from "./noteswindows";
 
 type DockedForm = "anchored" | "popped";
 type Form = "closed" | DockedForm;
-
-function visible(el: HTMLElement): boolean {
-  return !el.hidden && el.getClientRects().length > 0;
-}
 
 function viewportSize(): Size {
   return { width: window.innerWidth, height: window.innerHeight };
@@ -80,12 +76,9 @@ export function initNotes(app: App, deps: NotesDeps): void {
   function slotBounds(): Rect | null {
     if (mainEl.getClientRects().length === 0) return null;
     const main = mainEl.getBoundingClientRect();
-    let top = main.top;
+    const top = lowestShownBottom([mainheadEl, effortStripEl], main.top);
     let bottom = main.bottom;
-    for (const el of [mainheadEl, effortStripEl]) {
-      if (visible(el)) top = Math.max(top, el.getBoundingClientRect().bottom);
-    }
-    if (visible(sizenoteEl)) bottom = Math.min(bottom, sizenoteEl.getBoundingClientRect().top);
+    if (isShown(sizenoteEl)) bottom = Math.min(bottom, sizenoteEl.getBoundingClientRect().top);
     return { x: main.left, y: top, width: main.width, height: Math.max(0, bottom - top) };
   }
 

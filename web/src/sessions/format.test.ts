@@ -5,6 +5,7 @@ import {
   elapsedSeconds,
   formatAge,
   formatResets,
+  formatResetsBare,
   formatResetsTitle,
   formatTimer,
   formatTokens,
@@ -301,5 +302,21 @@ describe("remainingSeconds: the unclamped countdown mirror of elapsedSeconds", (
     ["2026-01-01T00:00:00.500Z", 0.5],
   ])("until %s is %s seconds", (iso, seconds) => {
     expect(remainingSeconds(iso, now)).toBe(seconds);
+  });
+});
+
+describe("formatResetsBare: formatResets without its brackets", () => {
+  it.each([
+    ["the same local day", [2026, 7, 23, 14, 20]],
+    ["another day", [2026, 7, 25, 6, 5]],
+  ] as const)("is formatResets minus the parentheses for %s", (_name, resetsParts) => {
+    const now = new Date(localIso(2026, 7, 23, 9, 15));
+    const iso = localIsoAt(resetsParts);
+    expect(`(${formatResetsBare(iso, now)})`).toBe(formatResets(iso, now));
+  });
+
+  it("is a bare clock for today", () => {
+    const now = new Date(localIso(2026, 7, 23, 9, 15));
+    expect(formatResetsBare(localIso(2026, 7, 23, 6, 5), now)).toBe("06:05");
   });
 });

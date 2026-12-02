@@ -2,12 +2,12 @@
 id: containers
 type: diagram
 status: active
-date: 2026-09-15
+date: 2026-12-01
 kind: container
 summary: Inside the Muster box — dashboard, musterd, SQLite and the data directory — and the wire to each outside system, every one labelled by protocol.
 features: []
 tags: []
-files: [cmd/musterd/main.go, internal/server/server.go]
+files: [cmd/musterd/main.go, internal/server/server.go, internal/server/notifybrowser.go]
 tests: []
 refs: [kb:spec/connection, kb:spec/cli, kb:spec/ingest, kb:spec/surfaces, kb:spec/launch, kb:spec/reader, kb:spec/usage, kb:spec/update, kb:spec/issue, kb:spec/drop, kb:diagram/context, kb:diagram/daemon-components, kb:adr/connection-dashboard-embedded-in-binary, kb:adr/ingest-all-hooks-command-wrappers, plans/_audit/diagrams-from-code.md]
 ---
@@ -50,6 +50,7 @@ C4Container
         System_Ext(git, "git", "Version control command line")
         System_Ext(gh, "gh", "GitHub command line")
         System_Ext(spotlight, "Spotlight", "mdfind")
+        System_Ext(lsofps, "lsof and ps", "Process lookups")
     }
 
     System_Boundary(muster, "Muster") {
@@ -86,6 +87,7 @@ C4Container
     Rel(musterd, git, "Repo state; lists .md files", "git")
     Rel(musterd, gh, "Gets token", "gh auth token")
     Rel(musterd, spotlight, "Finds dropped file", "mdfind")
+    Rel(musterd, lsofps, "Names a tab's browser", "lsof, ps")
 
     UpdateRelStyle(musterd, claude, $offsetX="-20", $offsetY="-70")
     UpdateRelStyle(claude, musterd, $offsetX="-40", $offsetY="30")

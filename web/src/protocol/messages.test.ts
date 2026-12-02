@@ -92,6 +92,7 @@ describe("parseMessage — snapshot", () => {
         updateCheck: true,
         railDensity: "comfortable",
         railActivity: "turn",
+        notifications: validSnapshot.prefs.notifications,
       },
     };
     expect(parseMessage(snapshot)).toEqual(snapshot);
@@ -109,6 +110,7 @@ describe("parseMessage — snapshot", () => {
         updateCheck: true,
         railDensity: "comfortable",
         railActivity: "turn",
+        notifications: validSnapshot.prefs.notifications,
       },
     });
   });
@@ -136,6 +138,7 @@ describe("parseMessage — snapshot", () => {
         updateCheck: true,
         railDensity: "comfortable",
         railActivity: "turn",
+        notifications: validSnapshot.prefs.notifications,
       },
     });
   });
@@ -259,6 +262,7 @@ describe("parseMessage — snapshot with sessions", () => {
         updateCheck: true,
         railDensity: "comfortable",
         railActivity: "turn",
+        notifications: validSnapshot.prefs.notifications,
       },
       claudeTheme: { family: "unknown" },
       groups: [],

@@ -63,6 +63,7 @@ type claudeVersionFeature struct {
 	log       zerolog.Logger
 
 	onInstalled func(ctx context.Context, installed *string)
+	onChanged   func(ClaudeCodeInfo)
 
 	mu      sync.RWMutex
 	current ClaudeCodeInfo
@@ -149,6 +150,9 @@ func (f *claudeVersionFeature) tick(ctx context.Context) {
 	f.mu.Unlock()
 	if changed {
 		f.broadcast(info)
+		if f.onChanged != nil {
+			f.onChanged(info)
+		}
 	}
 	if changed || !f.toldInstalled {
 		f.tellInstalled(ctx, info.Installed)

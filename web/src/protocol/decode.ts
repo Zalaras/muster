@@ -64,3 +64,12 @@ export function parseNullable<T>(
   const parsed = parseItem(value);
   return parsed === null ? undefined : parsed;
 }
+
+export function parseDefaulted<T>(
+  raw: unknown,
+  fallback: T,
+  guard: (v: unknown) => v is T,
+): T | null {
+  const v = raw === undefined ? fallback : raw;
+  return guard(v) ? v : null;
+}

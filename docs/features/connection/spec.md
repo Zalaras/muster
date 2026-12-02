@@ -42,7 +42,7 @@ Commands travel over HTTP; the WebSocket pushes state one way
 (kb:adr/connection-commands-http-ws-push-only). On every connect the server sends
 `kb:anchor/ws.hello`, then `kb:anchor/ws.snapshot`, then live deltas; there is no replay.
 The hello carries the protocol version, the daemon version and the latest Claude Code
-classification (`unknown` also covers "not checked yet"). The snapshot is the same object as `GET /api/state`. Sessions arrive as
+classification (`unknown` also covers "not checked yet"). The snapshot is the same object as `GET /api/state`. A dashboard tab's upgrade carries `?tab=<id>` (8-64 of A-Za-z0-9-), the id the daemon targets a `notify` at (kb:spec/notifications); the `doc.html` pop-out sends none. Sessions arrive as
 whole objects and the client sorts them (kb:adr/connection-whole-object-session-upserts).
 The protocol version bumps only when an existing field changes shape
 (kb:adr/connection-protocol-bumps-only-on-shape-change); a client that does not know the

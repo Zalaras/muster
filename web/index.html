@@ -395,9 +395,15 @@
       </div>
     </dialog>
 
+    <section id="notify-stack" class="notify-stack" aria-label="Notifications"></section>
+
     <dialog id="settings-dialog" class="modal confirm" aria-labelledby="settings-dialog-title">
       <h2 id="settings-dialog-title">Settings</h2>
-      <form id="settings-form" class="fields">
+      <div class="settings-tabs" role="tablist" aria-label="Settings sections">
+        <button type="button" role="tab" id="settings-tab-general" data-tab="general" aria-selected="true" aria-controls="settings-form">General</button>
+        <button type="button" role="tab" id="settings-tab-notifications" data-tab="notifications" aria-selected="false" aria-controls="settings-notifications" tabindex="-1">Notifications</button>
+      </div>
+      <form id="settings-form" class="fields" role="tabpanel" aria-labelledby="settings-tab-general">
         <fieldset class="seg">
           <legend>Theme</legend>
           <div class="seg-track">
@@ -441,6 +447,78 @@
           </div>
         </fieldset>
       </form>
+      <div id="settings-notifications" class="notify-settings" role="tabpanel" aria-labelledby="settings-tab-notifications" hidden>
+        <div class="notify-col">
+          <label class="notify-row notify-master">
+            <span>Notify me</span>
+            <input type="checkbox" role="switch" class="switch" id="notify-enabled" />
+          </label>
+          <p class="notify-note">Off silences every notification below.</p>
+          <fieldset class="notify-seg">
+            <legend>Deliver through</legend>
+            <div class="seg-track">
+              <label><input type="radio" name="notifyChannel" value="auto" />Auto</label>
+              <label><input type="radio" name="notifyChannel" value="browser" />Browser</label>
+              <label><input type="radio" name="notifyChannel" value="inpage" />In page</label>
+            </div>
+            <dl class="notify-desc">
+              <dt>Browser</dt>
+              <dd>Your browser's own notification. Needs an open dashboard tab, and the browser allowed here and in macOS.</dd>
+              <dt>In page</dt>
+              <dd>A card inside the dashboard. Needs an open tab; waits there if the tab is in the background.</dd>
+              <dt>Auto</dt>
+              <dd>Browser if it is allowed, else in page.</dd>
+            </dl>
+          </fieldset>
+          <label class="notify-row">
+            <span>Play a sound</span>
+            <input type="checkbox" role="switch" class="switch" id="notify-sound" />
+          </label>
+          <section class="notify-permission" aria-labelledby="notify-permission-title">
+            <h3 id="notify-permission-title">Permission</h3>
+            <div class="notify-perm-row">
+              <span id="notify-browser" class="notify-browser">Browser</span>
+              <span id="notify-permission-state" class="notify-perm-state">Not asked yet</span>
+              <button type="button" id="notify-allow" class="btn" hidden>Allow</button>
+            </div>
+            <p id="notify-permission-note" class="notify-note"></p>
+          </section>
+        </div>
+        <div class="notify-col">
+          <h3 class="notify-when">Notify me when</h3>
+          <fieldset class="notify-group">
+            <legend>Sessions</legend>
+            <div class="notify-event"><label><input type="checkbox" role="switch" class="switch" data-event="permission" /><span>Waiting for permission</span></label></div>
+            <div class="notify-event"><label><input type="checkbox" role="switch" class="switch" data-event="turnFinished" /><span>Turn finished</span></label></div>
+            <div class="notify-event"><label><input type="checkbox" role="switch" class="switch" data-event="turnFailed" /><span>Turn failed</span></label></div>
+            <div class="notify-event"><label><input type="checkbox" role="switch" class="switch" data-event="sessionEnded" /><span>Session ended</span></label></div>
+          </fieldset>
+          <fieldset class="notify-group">
+            <legend>Usage</legend>
+            <div class="notify-event">
+              <label><input type="checkbox" role="switch" class="switch" data-event="fiveHour" /><span>5-hour usage passes</span></label>
+              <select data-threshold="fiveHourAt" aria-label="5-hour threshold">
+                <option value="50">50%</option><option value="75">75%</option><option value="80">80%</option><option value="90">90%</option><option value="95">95%</option><option value="100">100%</option>
+              </select>
+            </div>
+            <div class="notify-event">
+              <label><input type="checkbox" role="switch" class="switch" data-event="sevenDay" /><span>Weekly usage passes</span></label>
+              <select data-threshold="sevenDayAt" aria-label="Weekly threshold">
+                <option value="50">50%</option><option value="75">75%</option><option value="80">80%</option><option value="90">90%</option><option value="95">95%</option><option value="100">100%</option>
+              </select>
+            </div>
+            <div class="notify-event"><label><input type="checkbox" role="switch" class="switch" data-event="limitReset" /><span>Usage limit resets</span></label></div>
+          </fieldset>
+          <fieldset class="notify-group">
+            <legend>Claude Code</legend>
+            <div class="notify-event"><label><input type="checkbox" role="switch" class="switch" data-event="claudeUpdated" /><span>Claude Code is updated</span></label></div>
+          </fieldset>
+          <div class="notify-test">
+            <button type="button" id="notify-test-button" class="btn">Send test notification</button>
+            <p id="notify-test-status" class="notify-note" role="status"></p>
+          </div>
+        </div>
+      </div>
       <div class="modal-foot">
         <button type="button" id="settings-close-button" class="btn">Close</button>
       </div>

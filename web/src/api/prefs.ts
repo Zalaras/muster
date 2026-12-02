@@ -1,6 +1,7 @@
 // Prefs writes — a "response carries no state, the socket does" shape: the new value
 // reaches every UI socket via the `prefs` WS broadcast, so the caller here never needs a
 // decoded body.
+import type { NotificationPrefsPatch } from "../protocol/notifyprefs";
 import type { Prefs } from "../protocol/prefs";
 import { requestEmpty, type ApiResult } from "./http";
 
@@ -8,7 +9,9 @@ import { requestEmpty, type ApiResult } from "./http";
 // changes one field at a time. Derived from `Prefs` rather than listed a second time —
 // `usageModel`'s "1-32 chars after trim, validated daemon-side" and every other field's own
 // semantics stay documented once, on `Prefs` itself.
-export type PrefsRequest = Partial<Prefs>;
+export type PrefsRequest = Partial<Omit<Prefs, "notifications">> & {
+  notifications?: NotificationPrefsPatch;
+};
 
 /** `PUT /api/prefs` (kb:anchor/prefs.put). `204` with no body on success — the new prefs
  * value reaches every UI socket (this one included) via the `prefs` WS broadcast

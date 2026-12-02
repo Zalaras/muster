@@ -48,8 +48,9 @@ respond without hunting.
 A Go daemon plus a web dashboard in its own window (not a browser tab). The dashboard is
 the primary workspace: it launches sessions, shows their state, and embeds **interactive
 terminal panes** so sessions can be viewed and prompted directly from it. Sessions run
-inside tmux, owned by the daemon, so they survive daemon and UI restarts. There are no
-notifications by design — the point is to be working *in* the dashboard.
+inside tmux, owned by the daemon, so they survive daemon and UI restarts. When the dashboard is
+not in front, the browser and in-page notifications tell the developer what needs them
+(kb:spec/notifications).
 
 ### Operating envelope
 
@@ -63,7 +64,6 @@ notifications by design — the point is to be working *in* the dashboard.
 
 ## 2. Out of scope (explicit non-goals)
 
-- **Notifications** (macOS banners etc.) — the dashboard is the alert surface. (kb:adr/nongoal-macos-notifications)
 - **Cost/spend tracking.** (kb:adr/nongoal-cost-tracking)
 - **A "lead" orchestrator chat session** in the dashboard (Claude Code's native
   cross-session messaging already exists for this). (kb:adr/nongoal-lead-orchestrator-session)

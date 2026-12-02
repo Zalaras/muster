@@ -184,6 +184,11 @@ async function installRoutes(
     return route.fulfill({ path: file });
   });
   await page.route("**/api/**", (route) => route.fulfill(NO_DAEMON));
+  // The tab's presence report (kb:anchor/notify.presence) is sent after every hello; answering it
+  // keeps the console free of a 404 the display never causes. The browser stays unnamed.
+  await page.route("**/api/notify/presence", (route) =>
+    route.fulfill(jsonResponse(200, { browser: null })),
+  );
   await page.route("**/api/repos", (route) => route.fulfill(jsonResponse(200, fixture.repos)));
   // The reader's two GETs, from the recording (kb:anchor/sessions.reader{,-file}); a session
   // or a path the recording lacks gets the live daemon's own 404 shape.
@@ -234,7 +239,7 @@ async function installRoutes(
   );
 
   let socket: WebSocketRoute | null = null;
-  await page.routeWebSocket("**/ws", (ws) => {
+  await page.routeWebSocket(/\/ws(\?.*)?$/, (ws) => {
     socket = ws;
     ws.send(JSON.stringify(fixture.rawHello));
     ws.send(JSON.stringify(fixture.rawSnapshot));

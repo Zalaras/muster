@@ -6,6 +6,8 @@
 import type { App } from "../app";
 import { sendPrefsPatch } from "../api/prefs";
 import { requireElement, requireElements } from "../dom";
+import { safeLocalStorage } from "../storage";
+import { readSettingsTab, writeSettingsTab } from "./settingstab";
 import { initSettingsDialog, type SettingsDialogElements } from "../render/settings";
 
 /** The controller entry: locates the Settings button + dialog, wires the PUT and
@@ -18,16 +20,26 @@ export function initSettings(app: App): void {
     dialog: requireElement<HTMLDialogElement>("#settings-dialog"),
     themeRadios: requireElements<HTMLInputElement>('#settings-dialog input[name="theme"]'),
     closeBtn: requireElement<HTMLButtonElement>("#settings-close-button"),
+    tabs: requireElements<HTMLButtonElement>('#settings-dialog [role="tab"]'),
+    panels: {
+      general: requireElement<HTMLElement>("#settings-form"),
+      notifications: requireElement<HTMLElement>("#settings-notifications"),
+    },
     railActivityRadios: requireElements<HTMLInputElement>(
       '#settings-dialog input[name="railActivity"]',
     ),
   };
+  const storage = safeLocalStorage();
   const controller = initSettingsDialog(elements, {
     onChooseTheme: (theme) => sendPrefsPatch({ theme }),
     onChooseRailActivity: (railActivity) => sendPrefsPatch({ railActivity }),
+    onChooseTab: (tab) => writeSettingsTab(storage, tab),
   });
 
-  settingsButtonEl.addEventListener("click", () => controller.open());
+  settingsButtonEl.addEventListener("click", () => {
+    controller.selectTab(readSettingsTab(storage));
+    controller.open();
+  });
 
   app.on("prefs", (prefs) => controller.setChecked(prefs.theme, prefs.railActivity));
   // Every open dialog closes when the daemon goes down, since a PUT (or any other request)

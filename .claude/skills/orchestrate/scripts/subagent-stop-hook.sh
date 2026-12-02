@@ -25,8 +25,18 @@ case "$role" in daemon-impl|web-impl|daemon-tests|web-tests|render-tests|e2e-spe
 root="${CLAUDE_PROJECT_DIR:-.}"
 [[ "$cwd" != "-" && -d "$cwd" ]] && root="$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null || echo "$root")"
 cd "$root" || exit 0
+msg=""
 if ! out="$(python3 .claude/skills/orchestrate/scripts/comment-checks.py "$role" 2>&1)"; then
-  printf 'Finish blocked by the comment check for %s. Fix each line below, commit by pathspec, then finish:\n%s\n' "$role" "$out" >&2
-  exit 2
+  msg="Finish blocked by the comment check for $role. Fix each line below, commit by pathspec, then finish:
+$out"
 fi
-exit 0
+# The run log: a role's own files committed after its last log commit means the change is unrecorded
+# (log-check.py says why). Both checks report in one block, since a retry always passes.
+if ! out="$(python3 .claude/skills/orchestrate/scripts/log-check.py "$role" 2>&1)"; then
+  msg="${msg:+$msg
+
+}Finish blocked by the run-log check for $role: $out"
+fi
+[[ -z "$msg" ]] && exit 0
+printf '%s\n' "$msg" >&2
+exit 2

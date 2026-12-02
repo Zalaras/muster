@@ -2,23 +2,25 @@
 id: store-schema
 type: diagram
 status: active
-date: 2026-10-15
+date: 2026-12-01
 kind: er
-summary: Every SQLite table at its final shape after migrations 0001-0021, with the schema's two foreign keys.
+summary: Every SQLite table at its final shape after migrations 0001-0022, with the schema's three foreign keys.
 features: []
 tags: [store]
 files: [internal/store/migrations/*.sql, internal/store/*.go]
 tests: [TestMigrate_AppliesInitSchema, TestMigrate_CreatesSchemaMigrationsTableIfAbsent]
-refs: [kb:ref/data-model, kb:spec/rail, kb:adr/rail-groups-daemon-rows-whole-list-broadcast, kb:adr/rail-ungrouped-is-section-zero-on-the-wire, kb:adr/lifecycle-session-identity-is-tmux-target, kb:adr/ingest-seq-assigned-at-ingest, kb:adr/ingest-envelope-binds-never-cwd, plans/_audit/diagrams-from-code.md]
+refs: [kb:ref/data-model, kb:adr/notifications-memory-recorded-per-transition, kb:spec/rail, kb:adr/rail-groups-daemon-rows-whole-list-broadcast, kb:adr/rail-ungrouped-is-section-zero-on-the-wire, kb:adr/lifecycle-session-identity-is-tmux-target, kb:adr/ingest-seq-assigned-at-ingest, kb:adr/ingest-envelope-binds-never-cwd, plans/_audit/diagrams-from-code.md]
 ---
-Final shape, with the additive `ALTER TABLE`s of 0003-0021 folded into `session`. Migrations are
+Final shape, with the additive `ALTER TABLE`s of 0003-0021 folded into `session`; 0022 adds `notify_session`. Migrations are
 forward-only and purely additive: no migration has ever changed or dropped a column, and the one
 data statement is 0006's `rail_pos` backfill.
 
-The schema has **two** foreign keys — `session.repo_id REFERENCES repo(id)`, with no
+The schema has **three** foreign keys — `session.repo_id REFERENCES repo(id)`, with no
 `ON DELETE` clause, so `NO ACTION`, and `session.group_id REFERENCES rail_group(id) ON DELETE SET
 NULL` (0013), a guard only: the daemon moves a group's members before it deletes the row
-(kb:adr/rail-groups-daemon-rows-whole-list-broadcast). Both are genuinely enforced: `PRAGMA
+(kb:adr/rail-groups-daemon-rows-whole-list-broadcast), and `notify_session.session_id REFERENCES
+session(id) ON DELETE CASCADE` (0022): a session's notification memory goes with it
+(kb:adr/notifications-memory-recorded-per-transition). All three are genuinely enforced: `PRAGMA
 foreign_keys = ON` is set at connection time. `event.session_id` is deliberately *not* a foreign key and carries no
 relationship line here: it is NULL while an event is unrouted, and an envelope that names an
 unknown Muster session is persisted unrouted rather than guessed at
@@ -41,6 +43,7 @@ section's place and collapsed flag under `rail_ungrouped` (kb:adr/rail-ungrouped
 erDiagram
     repo ||--o{ session : "launched into"
     rail_group ||--o{ session : "groups"
+    session ||--o| notify_session : "remembers last notifying event"
 
     kv {
         TEXT key PK
@@ -169,5 +172,11 @@ erDiagram
         REAL pct "NOT NULL"
         TEXT resets_at "NOT NULL"
         TEXT source "NOT NULL, subscription-api"
+    }
+
+    notify_session {
+        INTEGER session_id PK "0022, FK session(id) ON DELETE CASCADE"
+        TEXT event "NOT NULL, last notifying event recorded"
+        TEXT at "NOT NULL, when it was recorded"
     }
 ```

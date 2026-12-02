@@ -127,6 +127,7 @@ type Server struct {
 	reader        *readerFeature
 	repoRefresh   *repoRefreshFeature
 	restart       *restartFeature
+	notify        *notifyFeature
 }
 
 // New builds a Server and wires its routes. Nothing here starts a goroutine; call Start
@@ -191,8 +192,16 @@ func New(cfg Config) *Server {
 		TmuxSessions:     tmuxClient,
 		Watcher:          terminals,
 		InterruptChecker: cfg.InterruptChecker,
-		OnUpsert:         func(sess *session.Session) { s.hub.broadcast(sessionUpsertWire(sess)) },
-		OnRemoved:        func(id int64) { s.hub.broadcast(sessionRemovedWire(id)) },
+		// notify is assigned below, before Start can run any worker that calls these; it
+		// observes after the broadcast so a notify lands behind the upsert it follows.
+		OnUpsert: func(sess *session.Session) {
+			s.hub.broadcast(sessionUpsertWire(sess))
+			s.notify.observe(sess)
+		},
+		OnRemoved: func(id int64) {
+			s.hub.broadcast(sessionRemovedWire(id))
+			s.notify.removed(id)
+		},
 		OnGroups: func(groups []session.Group, ungrouped session.UngroupedLayout) {
 			s.hub.broadcast(groupsWire(groups, ungrouped))
 		},
@@ -232,7 +241,9 @@ func New(cfg Config) *Server {
 	register(s, newBrowseFeature(cfg.Launch.BrowseRoot, cfg.Logger))
 	register(s, newReposFeature(cfg.Store, cfg.Logger))
 	register(s, newPastSessionsFeature(cfg.Launch.ProjectsDir, s.manager, cfg.Logger))
+	s.notify = register(s, newNotifyFeature(cfg.Store, s.hub, s.manager, cfg.Logger))
 	claudeVersion := newClaudeVersionFeature(cfg.ClaudeVersion, defaultClaudeBin(cfg.Launch.ClaudeBin), s.hub, s.restart.installedKnown, cfg.Logger)
+	claudeVersion.onChanged = s.notify.onClaudeCode
 	s.claudeVersion = claudeVersion
 	s.issue = register(s, newIssueFeature(cfg.Issue, httpClient, s.manager, cfg.Store, cfg.DaemonVersion, claudeVersion.Current, cfg.Logger))
 
@@ -247,6 +258,7 @@ func New(cfg Config) *Server {
 	// are registered in the fixed order (ingest, then usage) regardless — see features'
 	// doc comment above.
 	usageFeat := newUsageFeature(cfg.Usage, httpClient, cfg.Store, s.hub, cfg.Logger)
+	usageFeat.onSnapshot = s.notify.onUsage
 	s.ingest = register(s, newIngestFeature(cfg.Store, cfg.IngestQueueSize, cfg.IngestToken, s.manager, s.reader, usageFeat.aggregator, cfg.Logger))
 	s.usage = register(s, usageFeat)
 	s.theme = register(s, newThemeFeature(cfg.Theme, s.hub, cfg.Logger))
@@ -330,6 +342,7 @@ func (s *Server) ShellCount(ctx context.Context) (int, error) {
 // still need; Shutdown stops the poll again itself (idempotent) for callers, such as the
 // auto-update restart path, that go straight to it without this earlier call.
 func (s *Server) StopLivenessPoll(ctx context.Context) {
+	s.notify.quiesce()
 	s.manager.Stop(ctx)
 	s.repoRefresh.Stop(ctx)
 }
@@ -338,6 +351,7 @@ func (s *Server) StopLivenessPoll(ctx context.Context) {
 // http.Server.Shutdown cannot reach) and terminal socket, stops the liveness poll, then
 // stops every lifecycle feature in Start's registration order.
 func (s *Server) Shutdown(ctx context.Context) {
+	s.notify.quiesce()
 	s.hub.closeAll()
 	s.terminal.closeAll()
 	s.manager.Stop(ctx)

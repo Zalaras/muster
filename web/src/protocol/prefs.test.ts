@@ -17,6 +17,7 @@ describe("parsePrefs — railSort (plan order-sidebar REQ-5 / kb:anchor/prefs.pu
         updateCheck: true,
         railDensity: "comfortable",
         railActivity: "turn",
+        notifications: validSnapshot.prefs.notifications,
       },
     });
   });
@@ -111,6 +112,7 @@ describe("parseMessage — prefs (the PUT /api/prefs echo broadcast)", () => {
       updateCheck: true,
       railDensity: "comfortable",
       railActivity: "turn",
+      notifications: validSnapshot.prefs.notifications,
     },
   };
 
@@ -143,6 +145,7 @@ describe("parseMessage — prefs (the PUT /api/prefs echo broadcast)", () => {
         updateCheck: true,
         railDensity: "comfortable",
         railActivity: "turn",
+        notifications: validSnapshot.prefs.notifications,
       },
     });
   });
@@ -161,6 +164,7 @@ describe("parsePrefs — theme (plan new-ui-design-colors REQ-19, W7)", () => {
         updateCheck: true,
         railDensity: "comfortable",
         railActivity: "turn",
+        notifications: validSnapshot.prefs.notifications,
       },
     });
   });

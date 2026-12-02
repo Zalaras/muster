@@ -2,9 +2,9 @@
 id: context
 type: diagram
 status: active
-date: 2026-09-15
+date: 2026-12-01
 kind: context
-summary: Muster in one box beside its user and every outside system it touches, from Claude Code and tmux to GitHub, the Keychain and three local command lines.
+summary: Muster in one box beside its user and every outside system it touches, from Claude Code and tmux to GitHub, the Keychain and four local command lines.
 features: []
 tags: []
 files: []
@@ -22,9 +22,10 @@ terminal to learn state. Sessions live in tmux, which keeps them alive when the 
 or the daemon is gone. Muster launches into the user's repositories and writes its hook
 settings there. GitHub receives the issues filed from the dashboard and serves the
 releases Muster updates itself from. The Anthropic usage API answers the usage call
-for the five-hour, seven-day and per-model bars, with the Claude Code token Muster reads from the Keychain and never keeps. Three
+for the five-hour, seven-day and per-model bars, with the Claude Code token Muster reads from the Keychain and never keeps. Four
 local command lines do small jobs: git reads repo state and lists a checkout's files, gh
-supplies the GitHub token, and Spotlight finds a dropped file.
+supplies the GitHub token, Spotlight finds a dropped file, and lsof with ps names the browser a
+dashboard tab runs in, for the Notifications settings.
 
 Assumption: the outside systems match the containers diagram one for one, except that
 Claude Code's own files, a separate box there, are part of the Claude Code system here.
@@ -45,6 +46,7 @@ C4Context
         System_Ext(git, "git", "Version control command line")
         System_Ext(gh, "gh", "GitHub command line")
         System_Ext(spotlight, "Spotlight", "macOS file search")
+        System_Ext(lsofps, "lsof and ps", "macOS process lookups")
         System_Ext(keychain, "macOS Keychain", "Holds Claude Code's sign-in token")
     }
 
@@ -58,6 +60,7 @@ C4Context
     Rel(muster, git, "Repo state, file lists")
     Rel(muster, gh, "Gets GitHub token")
     Rel(muster, spotlight, "Finds dropped files")
+    Rel(muster, lsofps, "Names the browser")
 
     UpdateRelStyle(muster, github, $offsetX="-105", $offsetY="-70")
     UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")

@@ -10,12 +10,21 @@ import { isThemeChoice, type ThemeChoice } from "../theme";
 import { isRailActivity, type RailActivity } from "../protocol/prefs";
 import { checkRadioValue } from "../dom";
 
+export const SETTINGS_TABS = ["general", "notifications"] as const;
+export type SettingsTab = (typeof SETTINGS_TABS)[number];
+
+export function isSettingsTab(value: unknown): value is SettingsTab {
+  return (SETTINGS_TABS as readonly unknown[]).includes(value);
+}
+
 export interface SettingsDialogElements {
   dialog: HTMLDialogElement;
   themeRadios: HTMLInputElement[];
   closeBtn: HTMLButtonElement;
   // The "Rail card shows" fieldset's four radios (kb:spec/rail).
   railActivityRadios: HTMLInputElement[];
+  tabs: HTMLButtonElement[];
+  panels: Record<SettingsTab, HTMLElement>;
 }
 
 export interface SettingsDialogHandlers {
@@ -26,11 +35,13 @@ export interface SettingsDialogHandlers {
   /** Fires immediately on change, same
    * fire-and-forget/no-optimistic-update shape as `onChooseTheme`. */
   onChooseRailActivity: (mode: RailActivity) => void;
+  onChooseTab: (tab: SettingsTab) => void;
 }
 
 export interface SettingsDialogController {
   open: () => void;
   close: () => void;
+  selectTab: (tab: SettingsTab) => void;
   /** The checked radio always reflects the daemon's last `prefs` broadcast
    * (kb:adr/theme-pref-follows-claude-until-picked). `theme` is the raw pref string — a
    * name none of the four radios carry (a renamed
@@ -44,6 +55,34 @@ export function initSettingsDialog(
   elements: SettingsDialogElements,
   handlers: SettingsDialogHandlers,
 ): SettingsDialogController {
+  function selectTab(tab: SettingsTab): void {
+    for (const button of elements.tabs) {
+      const selected = button.dataset["tab"] === tab;
+      button.setAttribute("aria-selected", String(selected));
+      button.tabIndex = selected ? 0 : -1;
+    }
+    for (const name of SETTINGS_TABS) elements.panels[name].hidden = name !== tab;
+  }
+
+  function chooseTab(button: HTMLButtonElement): void {
+    const tab = button.dataset["tab"];
+    if (!isSettingsTab(tab)) return;
+    selectTab(tab);
+    button.focus();
+    handlers.onChooseTab(tab);
+  }
+
+  elements.tabs.forEach((button, index) => {
+    button.addEventListener("click", () => chooseTab(button));
+    button.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+      event.preventDefault();
+      const step = event.key === "ArrowRight" ? 1 : -1;
+      const next = elements.tabs[(index + step + elements.tabs.length) % elements.tabs.length];
+      if (next) chooseTab(next);
+    });
+  });
+
   elements.closeBtn.addEventListener("click", () => elements.dialog.close());
 
   for (const radio of elements.themeRadios) {
@@ -67,6 +106,7 @@ export function initSettingsDialog(
     close() {
       if (elements.dialog.open) elements.dialog.close();
     },
+    selectTab,
     setChecked(theme, railActivity) {
       checkRadioValue(elements.themeRadios, theme);
       checkRadioValue(elements.railActivityRadios, railActivity);

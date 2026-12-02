@@ -88,14 +88,18 @@ function clockText(at: Date): string {
 }
 
 export function formatResets(resetsAtIso: string, now: Date): string {
+  return `(${formatResetsBare(resetsAtIso, now)})`;
+}
+
+export function formatResetsBare(resetsAtIso: string, now: Date): string {
   const resetsAt = new Date(resetsAtIso);
   const sameDay =
     resetsAt.getFullYear() === now.getFullYear() &&
     resetsAt.getMonth() === now.getMonth() &&
     resetsAt.getDate() === now.getDate();
-  if (sameDay) return `(${clockText(resetsAt)})`;
+  if (sameDay) return clockText(resetsAt);
   const weekday = resetsAt.toLocaleDateString(undefined, { weekday: "short" });
-  return `(${clockText(resetsAt)} ${weekday})`;
+  return `${clockText(resetsAt)} ${weekday}`;
 }
 
 export function formatResetsTitle(resetsAtIso: string): string {

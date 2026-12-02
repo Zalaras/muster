@@ -76,6 +76,21 @@ func (h *wsHub) remove(c *websocket.Conn) {
 	delete(h.clients, c)
 }
 
+func (h *wsHub) sendTo(c *websocket.Conn, msg any) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	ch, ok := h.clients[c]
+	if !ok {
+		return false
+	}
+	select {
+	case ch <- msg:
+		return true
+	default:
+		return false
+	}
+}
+
 // closeAll closes every connected client's socket (daemon shutdown). The map is copied
 // out and cleared under the lock, then closed outside it (matching
 // terminalRegistry.closeAll's pattern): Close waits out each peer's close handshake, and
@@ -189,6 +204,11 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 
 	outbox := s.hub.add(c)
 	defer s.hub.remove(c)
+
+	if tab := r.URL.Query().Get("tab"); notifyTabPattern.MatchString(tab) {
+		s.notify.attach(tab, c)
+		defer s.notify.detach(tab, c)
+	}
 
 	// The client never sends application messages on this socket (kb:anchor/ws); CloseRead
 	// discards whatever control frames arrive and cancels its context on close.

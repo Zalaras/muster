@@ -6,19 +6,21 @@ date: 2026-09-12
 summary: Settings dialog and the prefs it edits.
 features: [settings]
 tags: [ux]
-go: [internal/server/prefs*.go]
-web: [web/src/features/settings.ts, web/src/render/settings*.ts]
+go: [internal/server/prefs*.go, internal/server/*prefs*_test.go]
+web: [web/src/features/settings.ts, web/src/features/settingstab*.ts, web/src/render/settings*.ts]
 e2e: []
 protocol: [prefs.put]
-refs: [kb:adr/theme-pref-follows-claude-until-picked, kb:adr/theme-pref-enum-follow-not-nullable, kb:adr/update-check-pref-governs-automatic-checking-only, kb:adr/rail-user-owned-manual-order-default, kb:adr/usage-masthead-one-selectable-model-window, kb:adr/rail-activity-line-turn-aware-default-with-pref, kb:adr/rail-card-title-leads-and-density-ramp-corrected]
+refs: [kb:adr/theme-pref-follows-claude-until-picked, kb:adr/theme-pref-enum-follow-not-nullable, kb:adr/update-check-pref-governs-automatic-checking-only, kb:adr/rail-user-owned-manual-order-default, kb:adr/usage-masthead-one-selectable-model-window, kb:adr/rail-activity-line-turn-aware-default-with-pref, kb:adr/rail-card-title-leads-and-density-ramp-corrected, kb:adr/settings-dialog-general-and-notifications-tabs]
 ---
 Preferences are one JSON object in the daemon's kv table, edited through
 `kb:anchor/prefs.put` and echoed to every window as a full `prefs` message; the broadcast
 is the only thing that moves a control, never its own click. The fields are view, density,
-usage model, rail sort, rail density, rail activity, theme and update check, each with a
-daemon default.
+usage model, rail sort, rail density, rail activity, theme, update check and notifications,
+each with a daemon default.
 
-The Settings dialog, opened from the masthead, holds three sections. Theme offers Follow
+The Settings dialog, opened from the masthead, has two tabs, General and Notifications, and
+reopens on the tab last used in that browser
+(kb:adr/settings-dialog-general-and-notifications-tabs). General holds three sections. Theme offers Follow
 Claude Code, Instrument, Dark and Light as radios; until the user picks, the dashboard
 follows Claude Code's family (kb:adr/theme-pref-follows-claude-until-picked,
 kb:adr/theme-pref-enum-follow-not-nullable, kb:spec/theme). Its Rail card shows fieldset
@@ -28,7 +30,8 @@ rail or Tiles-strip card's activity line renders
 running and available versions, a Check now button beside a "Check for updates daily"
 toggle that governs automatic checking only, and Update and Update-and-restart buttons
 (kb:adr/update-check-pref-governs-automatic-checking-only, kb:spec/update). Changes apply
-immediately; there is no Save.
+immediately; there is no Save. Notifications holds the notification preferences
+(kb:spec/notifications); it lays out two columns when the dialog is at least 800px wide.
 
 The other preferences are edited where they are used: the rail sort toggle and the rail
 density control in the rail head (kb:adr/rail-user-owned-manual-order-default,

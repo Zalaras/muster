@@ -20,6 +20,23 @@
     "groups": [],
     "prefs": {
       "density": "2x2",
+      "notifications": {
+        "channel": "auto",
+        "enabled": true,
+        "events": {
+          "claudeUpdated": true,
+          "fiveHour": true,
+          "limitReset": false,
+          "permission": true,
+          "sessionEnded": true,
+          "sevenDay": true,
+          "turnFailed": true,
+          "turnFinished": false
+        },
+        "fiveHourAt": 80,
+        "sevenDayAt": 90,
+        "sound": true
+      },
       "railActivity": "turn",
       "railDensity": "compact",
       "railSort": "manual",

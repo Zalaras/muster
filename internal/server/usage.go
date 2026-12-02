@@ -37,6 +37,7 @@ type usageFeature struct {
 	aggregator  *usage.Aggregator
 	modelScoped *usage.ModelScoped
 	poller      *usagePoller // nil when UsageConfig.Poll <= 0
+	onSnapshot  func(usage.Snapshot)
 }
 
 func newUsageFeature(cfg UsageConfig, httpClient *http.Client, st *store.Store, hub *wsHub, log zerolog.Logger) *usageFeature {
@@ -48,6 +49,9 @@ func newUsageFeature(cfg UsageConfig, httpClient *http.Client, st *store.Store, 
 		OnChange: func(snap usage.Snapshot) {
 			hub.broadcast(usageMessage{Type: "usage", Usage: toWireUsage(snap, f.modelScoped.Current())})
 			f.notifyPoller()
+			if f.onSnapshot != nil {
+				f.onSnapshot(snap)
+			}
 		},
 	})
 

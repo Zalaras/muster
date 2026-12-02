@@ -1,0 +1,1256 @@
+{
+  "plan": "notifications",
+  "cycles": [
+    {
+      "cycle": 1,
+      "at": "2026-12-01T15:22:45Z",
+      "by": "judge",
+      "counts": {
+        "candidates": 92,
+        "keep": 4,
+        "drop": 88
+      },
+      "keeps": [
+        {
+          "key": "internal/server/notifyhttp.go:51a58bcc4e9cb227",
+          "path": "internal/server/notifyhttp.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func (f *notifyFeature) handlePresence(w http.ResponseWriter, r *http.Request) {",
+            "line": 54
+          },
+          "lines": [
+            "// handlePresence is PUT /api/notify/presence (kb:anchor/notify.presence): a tab reports",
+            "// whether it is visible and focused and what its browser allows."
+          ],
+          "reason": "internal/server/CLAUDE.md requires a route comment to cite its anchor as kb:anchor/\u003carea\u003e.\u003cname\u003e; this is the route's citation (orchestrator override)."
+        },
+        {
+          "key": "internal/server/notifyhttp.go:0834a05ec0029710",
+          "path": "internal/server/notifyhttp.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func (f *notifyFeature) handleTest(w http.ResponseWriter, r *http.Request) {",
+            "line": 72
+          },
+          "lines": [
+            "// handleTest is POST /api/notify/test (kb:anchor/notify.test)."
+          ],
+          "reason": "internal/server/CLAUDE.md requires a route comment to cite its anchor as kb:anchor/\u003carea\u003e.\u003cname\u003e; this is the route's citation (orchestrator override)."
+        },
+        {
+          "key": "internal/server/server.go:b9bb0ad955177e8b",
+          "path": "internal/server/server.go",
+          "anchor": {
+            "kind": "above",
+            "text": "OnUpsert: func(sess *session.Session) {",
+            "line": 194
+          },
+          "lines": [
+            "// notify is assigned below, before Start can run any worker that calls these; it",
+            "// observes after the broadcast so a notify lands behind the upsert it follows."
+          ],
+          "reason": "Without it a reader would move s.notify.observe(sess) above the s.hub.broadcast(sessionUpsertWire(sess)) call; that lets a notify reach the dashboard before the session upsert it follows, so the client cannot find the session for its title at `s.notify.observe(sess)`."
+        },
+        {
+          "key": "internal/store/notify.go:b8688364c8498d2e",
+          "path": "internal/store/notify.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func (s *Store) SetNotifySession(ctx context.Context, sessionID int64, event string, at time.Time) error {",
+            "line": 43
+          },
+          "lines": [
+            "// SetNotifySession records event as the session's last notifying event, replacing any",
+            "// earlier row. A session that no longer exists is ignored: only a removal racing the",
+            "// write causes that, and the foreign key would refuse the insert."
+          ],
+          "reason": "Without it a reader would simplify the `INSERT ... SELECT id, ?, ? FROM session WHERE id = ?` into a plain INSERT ... VALUES; that makes the foreign key refuse the write and error when a removal races it at `SELECT id, ?, ? FROM session WHERE id = ?`."
+        }
+      ],
+      "drops": [
+        {
+          "key": "internal/server/claudeversion.go:a35118a50b97f3ea",
+          "path": "internal/server/claudeversion.go",
+          "anchor": {
+            "kind": "above",
+            "text": "onChanged func(ClaudeCodeInfo)",
+            "line": 66
+          },
+          "lines": [
+            "// onChanged is set by the composition root before Start; nil in tests."
+          ]
+        },
+        {
+          "key": "internal/server/notify.go:416d5465bec062a1",
+          "path": "internal/server/notify.go",
+          "anchor": {
+            "kind": "above",
+            "text": "notifyHoldWindow = 10 * time.Second",
+            "line": 22
+          },
+          "lines": [
+            "// notifyHoldWindow is how long an event with no tab to take it waits for one (a reload,",
+            "// a daemon restart's reconnect) before it is dropped."
+          ]
+        },
+        {
+          "key": "internal/server/notify.go:b72446db7e20d3a1",
+          "path": "internal/server/notify.go",
+          "anchor": {
+            "kind": "above",
+            "text": "type notifyMessage struct {",
+            "line": 37
+          },
+          "lines": [
+            "// notifyMessage is the WS `notify` (kb:anchor/ws.notify), sent to exactly one socket."
+          ]
+        },
+        {
+          "key": "internal/server/notify.go:f61c33ef70a891fd",
+          "path": "internal/server/notify.go",
+          "anchor": {
+            "kind": "above",
+            "text": "type notifyEvent struct {",
+            "line": 49
+          },
+          "lines": [
+            "// notifyEvent is a decided notification before a tab and channel are chosen for it."
+          ]
+        },
+        {
+          "key": "internal/server/notify.go:eb0f66d81f0d0e60",
+          "path": "internal/server/notify.go",
+          "anchor": {
+            "kind": "above",
+            "text": "type notifyTab struct {",
+            "line": 62
+          },
+          "lines": [
+            "// notifyTab is one open /ws socket that named itself with `?tab=`."
+          ]
+        },
+        {
+          "key": "internal/server/notify.go:c4d18e2e3230eae0",
+          "path": "internal/server/notify.go",
+          "anchor": {
+            "kind": "above",
+            "text": "type notifyFeature struct {",
+            "line": 74
+          },
+          "lines": [
+            "// notifyFeature decides every notification from session transitions, liveness, adopted",
+            "// usage and the Claude Code check, and hands each to exactly one tab",
+            "// (kb:adr/notifications-daemon-decides-one-tab-delivers). mu guards everything below it;",
+            "// writers are the manager's OnUpsert/OnRemoved callbacks (ingest worker, liveness poll),",
+            "// the usage and claude-version callbacks, and the presence/test handlers and /ws attach."
+          ]
+        },
+        {
+          "key": "internal/server/notify.go:95631963c9b5a428",
+          "path": "internal/server/notify.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func (f *notifyFeature) loadMemory(ctx context.Context) {",
+            "line": 112
+          },
+          "lines": [
+            "// loadMemory reads what earlier runs remembered; a read that fails leaves that memory empty,",
+            "// so the affected sessions are re-recorded silently rather than re-announced."
+          ]
+        },
+        {
+          "key": "internal/server/notify.go:5fe9f22740460226",
+          "path": "internal/server/notify.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func (f *notifyFeature) Start() {",
+            "line": 131
+          },
+          "lines": [
+            "// Start runs the restart scan: a session whose current event differs from its remembered",
+            "// one is announced (a pane that died while the daemon was down); one with no memory is",
+            "// recorded silently. From here on OnUpsert transitions are judged against what was seen."
+          ]
+        },
+        {
+          "key": "internal/server/notify.go:e62db0d212bb681c",
+          "path": "internal/server/notify.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func (f *notifyFeature) quiesce() {",
+            "line": 154
+          },
+          "lines": [
+            "// quiesce stops every further decision: shutdown never notifies."
+          ]
+        },
+        {
+          "key": "internal/server/notify.go:9656aa5870030464",
+          "path": "internal/server/notify.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func (f *notifyFeature) recordLocked(id int64, event string) (store.NotifySession, bool) {",
+            "line": 186
+          },
+          "lines": [
+            "// recordLocked remembers event as the session's last notifying one, sent or not",
+            "// (kb:adr/notifications-memory-recorded-per-transition), and returns the row it replaced."
+          ]
+        },
+        {
+          "key": "internal/server/notify.go:10dbed3297eea354",
+          "path": "internal/server/notify.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func (f *notifyFeature) onUsage(snap usage.Snapshot) {",
+            "line": 210
+          },
+          "lines": [
+            "// onUsage judges an adopted usage snapshot against what is remembered per window."
+          ]
+        },
+        {
+          "key": "internal/server/notify.go:34b3a0856453f536",
+          "path": "internal/server/notify.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func (f *notifyFeature) onClaudeCode(info ClaudeCodeInfo) {",
+            "line": 251
+          },
+          "lines": [
+            "// onClaudeCode announces an installed-version change between two known versions; the",
+            "// first known version is recorded without a notification."
+          ]
+        },
+        {
+          "key": "internal/server/notify.go:6c83da0fb48cc73e",
+          "path": "internal/server/notify.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func (f *notifyFeature) dispatchLocked(ev notifyEvent, prefs NotificationPrefs) {",
+            "line": 288
+          },
+          "lines": [
+            "// dispatchLocked applies the preferences and the quiet rule to a decided event, then sends",
+            "// it to one tab, or holds it for ten seconds when no tab can take it."
+          ]
+        },
+        {
+          "key": "internal/server/notify.go:2af60e1176ea6e98",
+          "path": "internal/server/notify.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func (f *notifyFeature) flushHeldLocked(ctx context.Context) {",
+            "line": 317
+          },
+          "lines": [
+            "// flushHeldLocked retries every held event now that a tab may be able to take it."
+          ]
+        },
+        {
+          "key": "internal/server/notify.go:503239ef148114e2",
+          "path": "internal/server/notify.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func (f *notifyFeature) attach(id string, conn *websocket.Conn) {",
+            "line": 340
+          },
+          "lines": [
+            "// attach names an open socket's tab; a later socket with the same id replaces the earlier."
+          ]
+        },
+        {
+          "key": "internal/server/notify.go:ecb2a896fbc2ffd1",
+          "path": "internal/server/notify.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func (f *notifyFeature) detach(id string, conn *websocket.Conn) {",
+            "line": 346
+          },
+          "lines": [
+            "// detach forgets a tab with its socket, unless a later socket already replaced it."
+          ]
+        },
+        {
+          "key": "internal/server/notify.go:4c47f54826cc3b47",
+          "path": "internal/server/notify.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func (f *notifyFeature) setPresence(ctx context.Context, id string, p tabPresence) bool {",
+            "line": 354
+          },
+          "lines": [
+            "// setPresence stores a tab's report; false means no open socket carries the id. A new",
+            "// presence may be what a held event was waiting for."
+          ]
+        },
+        {
+          "key": "internal/server/notify.go:1eb6f383ecff36e5",
+          "path": "internal/server/notify.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func (f *notifyFeature) test(ctx context.Context, id string) (channel, reason *string, found bool) {",
+            "line": 386
+          },
+          "lines": [
+            "// test resolves Send test notification: where a test goes for the asking tab, or",
+            "// why nothing is sent. found is false for an unknown tab or one that has not reported."
+          ]
+        },
+        {
+          "key": "internal/server/notifybrowser.go:04503a53a23b4be9",
+          "path": "internal/server/notifybrowser.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func identifyBrowser(ctx context.Context, remoteAddr string) *string {",
+            "line": 19
+          },
+          "lines": [
+            "// identifyBrowser names the macOS application on the other end of a loopback connection",
+            "// (Waterfox, Google Chrome, …): the process holding the connection's client port, walked",
+            "// up to the outermost .app. Nil when it cannot be told. It runs only to label the",
+            "// Permission row, so a slow or failing lookup costs a name, never the request."
+          ]
+        },
+        {
+          "key": "internal/server/notifybrowser.go:d9c8dfc211c5dac6",
+          "path": "internal/server/notifybrowser.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func appNameOf(ctx context.Context, pid string) string {",
+            "line": 46
+          },
+          "lines": [
+            "// appNameOf walks from pid up its parents until a command path lies inside a .app bundle",
+            "// and returns that bundle's name without the suffix."
+          ]
+        },
+        {
+          "key": "internal/server/notifydecide.go:31e6354c2e2bf8e8",
+          "path": "internal/server/notifydecide.go",
+          "anchor": {
+            "kind": "above",
+            "text": "const (",
+            "line": 9
+          },
+          "lines": [
+            "// The notifying events, named as kb:anchor/ws.notify carries them."
+          ]
+        },
+        {
+          "key": "internal/server/notifydecide.go:8cc065cdc458f0a6",
+          "path": "internal/server/notifydecide.go",
+          "anchor": {
+            "kind": "above",
+            "text": "const notifyFlapWindow = 5 * time.Second",
+            "line": 21
+          },
+          "lines": [
+            "// notifyFlapWindow is how soon the same event for the same session is taken as one",
+            "// (kb:anchor/ws.notify's flap rule): a re-entry sooner than this is recorded, not sent."
+          ]
+        },
+        {
+          "key": "internal/server/notifydecide.go:8e58c239bac60493",
+          "path": "internal/server/notifydecide.go",
+          "anchor": {
+            "kind": "above",
+            "text": "type sessionSeen struct {",
+            "line": 23
+          },
+          "lines": [
+            "// sessionSeen is the part of a session the notify decision reads: its displayed state and",
+            "// whether its pane is alive. Decisions are made from lifecycle state and liveness only."
+          ]
+        },
+        {
+          "key": "internal/server/notifydecide.go:36616287371274db",
+          "path": "internal/server/notifydecide.go",
+          "anchor": {
+            "kind": "above",
+            "text": "var enteredEvent = map[session.State]string{",
+            "line": 32
+          },
+          "lines": [
+            "// enteredEvent is the event entering a state is, whatever state it came from."
+          ]
+        },
+        {
+          "key": "internal/server/notifydecide.go:cf6c271bcb33585a",
+          "path": "internal/server/notifydecide.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func turnOpen(state session.State) bool {",
+            "line": 37
+          },
+          "lines": [
+            "// turnOpen reports whether a turn is in flight in state — what an idle can close."
+          ]
+        },
+        {
+          "key": "internal/server/notifydecide.go:f17cf757d8a1b905",
+          "path": "internal/server/notifydecide.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func eventBetween(prev, cur sessionSeen) string {",
+            "line": 41
+          },
+          "lines": [
+            "// eventBetween names the notifying event the move from prev to cur is, or \"\". A move that",
+            "// involves a dead session other than its dying (a resume, a bind) is never an event."
+          ]
+        },
+        {
+          "key": "internal/server/notifydecide.go:837566d481683cff",
+          "path": "internal/server/notifydecide.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func eventOf(cur sessionSeen) string {",
+            "line": 57
+          },
+          "lines": [
+            "// eventOf names the notifying event a session's current state stands for, or \"\" — what",
+            "// the restart scan compares against the remembered one."
+          ]
+        },
+        {
+          "key": "internal/server/notifydecide.go:4f942d14ab2083de",
+          "path": "internal/server/notifydecide.go",
+          "anchor": {
+            "kind": "above",
+            "text": "type windowMemory struct {",
+            "line": 78
+          },
+          "lines": [
+            "// windowMemory is what is remembered of one usage window (kv notify.usage): the reset it",
+            "// was last judged in, the highest threshold announced in it and whether it reached 100 %."
+          ]
+        },
+        {
+          "key": "internal/server/notifydecide.go:b0bc8378c56fa326",
+          "path": "internal/server/notifydecide.go",
+          "anchor": {
+            "kind": "above",
+            "text": "type windowFire struct {",
+            "line": 89
+          },
+          "lines": [
+            "// windowFire is one usage notification a snapshot of a window yields: a threshold passed,",
+            "// or (limitReset) the window having reset after reaching 100 %."
+          ]
+        },
+        {
+          "key": "internal/server/notifydecide.go:d6022c4c05fb5d6c",
+          "path": "internal/server/notifydecide.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func judgeWindow(mem windowMemory, pct float64, resetsAt time.Time, at int) (windowMemory, []windowFire) {",
+            "line": 94
+          },
+          "lines": [
+            "// judgeWindow folds one reading of a usage window into its memory and returns the",
+            "// notifications it yields. It compares resetsAt values, never wall time, so a start-up",
+            "// fetch after a restart re-fires nothing already remembered; an older resetsAt than the",
+            "// remembered one is a stale reading, ignored."
+          ]
+        },
+        {
+          "key": "internal/server/notifyhttp.go:367dafbf14f766f4",
+          "path": "internal/server/notifyhttp.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func decodePresence(r *http.Request) (id string, p tabPresence, msg string) {",
+            "line": 32
+          },
+          "lines": [
+            "// decodePresence reads the request body, naming the first field that is missing, of the",
+            "// wrong type or outside its enum."
+          ]
+        },
+        {
+          "key": "internal/server/notifyprefs.go:032954974018685e",
+          "path": "internal/server/notifyprefs.go",
+          "anchor": {
+            "kind": "above",
+            "text": "type NotificationEvents struct {",
+            "line": 11
+          },
+          "lines": [
+            "// NotificationEvents is prefs.notifications.events (kb:anchor/prefs.put): one switch per",
+            "// notifying event, keyed by the event names kb:anchor/ws.notify carries."
+          ]
+        },
+        {
+          "key": "internal/server/notifyprefs.go:75d1f4b87b60bd66",
+          "path": "internal/server/notifyprefs.go",
+          "anchor": {
+            "kind": "above",
+            "text": "type NotificationPrefs struct {",
+            "line": 22
+          },
+          "lines": [
+            "// NotificationPrefs is prefs.notifications (kb:anchor/prefs.put), always sent whole."
+          ]
+        },
+        {
+          "key": "internal/server/notifyprefs.go:ce12c2ffec78af84",
+          "path": "internal/server/notifyprefs.go",
+          "anchor": {
+            "kind": "above",
+            "text": "type notifyPrefField struct {",
+            "line": 75
+          },
+          "lines": [
+            "// notifyPrefField is one settable key of prefs.notifications: its dotted path under",
+            "// `notifications`, the message a bad value earns, and decode, which parses the raw JSON",
+            "// into the candidate and reports whether the value was acceptable."
+          ]
+        },
+        {
+          "key": "internal/server/notifyprefs.go:42bd39e458c2ffca",
+          "path": "internal/server/notifyprefs.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func rawAt(top map[string]json.RawMessage, path string) (raw json.RawMessage, ok, bad bool) {",
+            "line": 144
+          },
+          "lines": [
+            "// rawAt finds the value at a dotted path inside a decoded notifications object; ok is",
+            "// false when a key on the path is absent, bad is true when `events` is not an object."
+          ]
+        },
+        {
+          "key": "internal/server/notifyprefs.go:9d5eed399a6f437a",
+          "path": "internal/server/notifyprefs.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func mergeNotificationPrefs(base NotificationPrefs, raw json.RawMessage, strict bool) (NotificationPrefs, string) {",
+            "line": 161
+          },
+          "lines": [
+            "// mergeNotificationPrefs merges raw (a JSON object, key by key and events key by key) into",
+            "// base. Strict (a PUT) refuses the first bad value with a message naming its dotted field",
+            "// and changes nothing; lenient (loading a persisted blob) skips each bad value so it keeps",
+            "// base's, leaving every other key as stored."
+          ]
+        },
+        {
+          "key": "internal/server/notifytarget.go:ef9f737e9b9a20a5",
+          "path": "internal/server/notifytarget.go",
+          "anchor": {
+            "kind": "above",
+            "text": "var notifyTabPattern = regexp.MustCompile(`^[A-Za-z0-9-]{8,64}$`)",
+            "line": 8
+          },
+          "lines": [
+            "// notifyTabPattern is the `tab` id /ws accepts (kb:anchor/transport): 8–64 of A-Za-z0-9-."
+          ]
+        },
+        {
+          "key": "internal/server/notifytarget.go:42f983ca0cf56d50",
+          "path": "internal/server/notifytarget.go",
+          "anchor": {
+            "kind": "above",
+            "text": "type tabPresence struct {",
+            "line": 25
+          },
+          "lines": [
+            "// tabPresence is what a tab last reported (kb:anchor/notify.presence)."
+          ]
+        },
+        {
+          "key": "internal/server/notifytarget.go:6dc08bb99f4d7419",
+          "path": "internal/server/notifytarget.go",
+          "anchor": {
+            "kind": "above",
+            "text": "type tabCandidate struct {",
+            "line": 31
+          },
+          "lines": [
+            "// tabCandidate is a tab that can take a notification: its socket is open and it has",
+            "// reported presence. focusedAt is when it last reported focused; connectedAt when its",
+            "// socket opened."
+          ]
+        },
+        {
+          "key": "internal/server/notifytarget.go:a69edf6aede3ac75",
+          "path": "internal/server/notifytarget.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func (a tabCandidate) moreRecent(b tabCandidate) bool {",
+            "line": 38
+          },
+          "lines": [
+            "// moreRecent reports whether a should be preferred to b: the one that most recently",
+            "// reported focused, else the most recently connected."
+          ]
+        },
+        {
+          "key": "internal/server/notifytarget.go:9870871c3554ab91",
+          "path": "internal/server/notifytarget.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func channelFor(choice, permission string) string {",
+            "line": 56
+          },
+          "lines": [
+            "// channelFor resolves a delivery choice for one tab's permission: Auto goes through the",
+            "// browser when it is allowed, else in page; the others are themselves."
+          ]
+        },
+        {
+          "key": "internal/server/notifytarget.go:ad9d15584206159d",
+          "path": "internal/server/notifytarget.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func chooseTab(cands []tabCandidate, choice string) (tab tabCandidate, channel string, ok, noCandidate bool) {",
+            "line": 66
+          },
+          "lines": [
+            "// chooseTab picks the one tab a notification goes to and the channel it goes through",
+            "// (kb:anchor/ws.notify, Target choice). ok is false when nothing can take it: no",
+            "// candidate at all (noCandidate true, the event may wait) or Browser with no tab that has",
+            "// allowed notifications (the event is dropped)."
+          ]
+        },
+        {
+          "key": "internal/server/notifytarget.go:441652102c0f3e7f",
+          "path": "internal/server/notifytarget.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func anyLooking(cands []tabCandidate) bool {",
+            "line": 89
+          },
+          "lines": [
+            "// anyLooking reports whether some tab is visible and focused — the developer is in the",
+            "// dashboard, so session events stay quiet."
+          ]
+        },
+        {
+          "key": "internal/server/prefs.go:0961b6d88edf07a6",
+          "path": "internal/server/prefs.go",
+          "anchor": {
+            "kind": "above",
+            "text": "Notifications json.RawMessage `json:\"notifications\"`",
+            "line": 61
+          },
+          "lines": [
+            "// Notifications is merged field by field (kb:anchor/prefs.put); validated and applied",
+            "// by mergeNotificationPrefs, so it stays raw here."
+          ]
+        },
+        {
+          "key": "internal/server/prefs.go:e894966cca121477",
+          "path": "internal/server/prefs.go",
+          "anchor": {
+            "kind": "above",
+            "text": "Notifications NotificationPrefs `json:\"notifications\"`",
+            "line": 103
+          },
+          "lines": [
+            "// Notifications is prefs.notifications, always the full object (kb:anchor/prefs.put)."
+          ]
+        },
+        {
+          "key": "internal/server/prefs.go:ac590ef2ba23174d",
+          "path": "internal/server/prefs.go",
+          "anchor": {
+            "kind": "above",
+            "text": "Notifications json.RawMessage `json:\"notifications\"`",
+            "line": 131
+          },
+          "lines": [
+            "// Notifications stays raw so one bad key loads its default without disturbing the rest."
+          ]
+        },
+        {
+          "key": "internal/server/renderfix_scenarios_notify.go:cdc29c942bec8931",
+          "path": "internal/server/renderfix_scenarios_notify.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func init() {",
+            "line": 11
+          },
+          "lines": [
+            "// The notifications feature's scenarios (web/render/notifications.spec.ts): one idle session",
+            "// titled `fix-tests` under usage at 81 % for the 5-hour window and 40 % for the weekly one,",
+            "// with the default preferences, with the preferences changed through the real PUT, and under",
+            "// the light theme."
+          ]
+        },
+        {
+          "key": "internal/server/usage.go:d34d3401099b44ea",
+          "path": "internal/server/usage.go",
+          "anchor": {
+            "kind": "above",
+            "text": "onSnapshot func(usage.Snapshot)",
+            "line": 40
+          },
+          "lines": [
+            "// onSnapshot is set by the composition root before Start; nil in tests."
+          ]
+        },
+        {
+          "key": "internal/server/ws.go:bb13327e33269ffd",
+          "path": "internal/server/ws.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func (h *wsHub) sendTo(c *websocket.Conn, msg any) bool {",
+            "line": 79
+          },
+          "lines": [
+            "// sendTo enqueues msg for one client, non-blocking like broadcast; false when that client",
+            "// is gone or its outbox is full."
+          ]
+        },
+        {
+          "key": "internal/store/notify.go:6a9ceb49621eeb88",
+          "path": "internal/store/notify.go",
+          "anchor": {
+            "kind": "above",
+            "text": "type NotifySession struct {",
+            "line": 9
+          },
+          "lines": [
+            "// NotifySession is one notify_session row: the last notifying event recorded for a",
+            "// session and when, kept so a restart re-sends nothing already decided."
+          ]
+        },
+        {
+          "key": "internal/store/notify.go:ba200ae87d1f89fd",
+          "path": "internal/store/notify.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func (s *Store) NotifySessions(ctx context.Context) (map[int64]NotifySession, error) {",
+            "line": 14
+          },
+          "lines": [
+            "// NotifySessions loads every notify_session row, keyed by session id."
+          ]
+        },
+        {
+          "key": "web/src/api/notify.ts:35e7d957eca322bd",
+          "path": "web/src/api/notify.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "import {",
+            "line": 1
+          },
+          "lines": [
+            "// Notification presence and the test notification (kb:anchor/notify.presence,",
+            "// kb:anchor/notify.test). Delivery itself arrives on the socket as `notify`."
+          ]
+        },
+        {
+          "key": "web/src/api/notify.ts:56f9f8d49eb66b91",
+          "path": "web/src/api/notify.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export async function putPresence(report: PresenceReport): Promise\u003cApiResult\u003cPresenceResponse\u003e\u003e {",
+            "line": 17
+          },
+          "lines": [
+            "/** `PUT /api/notify/presence`. `404 unknown_tab` when the socket carrying `tab` is not open",
+            "* yet; the caller re-sends after its next `hello`. */"
+          ]
+        },
+        {
+          "key": "web/src/api/notify.ts:53658ed8e4507c85",
+          "path": "web/src/api/notify.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export async function postNotifyTest(tab: string): Promise\u003cApiResult\u003cNotifyTestResponse\u003e\u003e {",
+            "line": 21
+          },
+          "lines": [
+            "/** `POST /api/notify/test`: the channel the test went through, or why nothing was sent. */"
+          ]
+        },
+        {
+          "key": "web/src/app.ts:9792bf9b9f1fb0dc",
+          "path": "web/src/app.ts",
+          "anchor": {
+            "kind": "on",
+            "text": "notify: (notify: NotifyMessage) =\u003e void;",
+            "line": 88
+          },
+          "lines": [
+            "// WS notify, the one tab the daemon chose"
+          ]
+        },
+        {
+          "key": "web/src/features/notify.ts:cce9bb0fd80a2afc",
+          "path": "web/src/features/notify.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "import type { App, RenderFrame } from \"../app\";",
+            "line": 1
+          },
+          "lines": [
+            "// Notification delivery for this tab (kb:spec/notifications). The daemon decides every",
+            "// notification and sends it to exactly one tab; this controller tells the daemon what the tab",
+            "// looks like (visible, focused, browser permission), then shows a `notify` it receives as a",
+            "// browser notification or an in-page card. The Settings controls are `notifysettings.ts`'s."
+          ]
+        },
+        {
+          "key": "web/src/features/notify.ts:7d9b7369448462fe",
+          "path": "web/src/features/notify.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "readonly tabId: string;",
+            "line": 18
+          },
+          "lines": [
+            "/** Names this page's `/ws?tab=` socket to the daemon. */"
+          ]
+        },
+        {
+          "key": "web/src/features/notify.ts:d0943278f427b536",
+          "path": "web/src/features/notify.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "browserName(): string | null;",
+            "line": 20
+          },
+          "lines": [
+            "/** The browser's application name once the daemon has said it, else null. */"
+          ]
+        },
+        {
+          "key": "web/src/features/notify.ts:786027d783e6e81d",
+          "path": "web/src/features/notify.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "}",
+            "line": 107
+          },
+          "lines": [
+            "// the browser refused to construct one; the daemon cannot know"
+          ]
+        },
+        {
+          "key": "web/src/features/notify.ts:bc8cf0feaafa34f7",
+          "path": "web/src/features/notify.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "}",
+            "line": 0
+          },
+          "lines": [
+            "// a dismissed or refused prompt leaves the permission as it was"
+          ]
+        },
+        {
+          "key": "web/src/features/notifycards.ts:ab620f4dab17a8f0",
+          "path": "web/src/features/notifycards.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "import type { NotifyEvent } from \"../protocol/notify\";",
+            "line": 1
+          },
+          "lines": [
+            "// The in-page notification stack's model: which cards exist, which have been seen, and when a",
+            "// seen card expires. Pure — the clock and the tab's visibility come in as arguments.",
+            "// A card waits while the tab is hidden and clears CARD_VISIBLE_MS after the tab shows it."
+          ]
+        },
+        {
+          "key": "web/src/features/notifycards.ts:c18b1ed9a244314a",
+          "path": "web/src/features/notifycards.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "chime: boolean;",
+            "line": 18
+          },
+          "lines": [
+            "/** A card became visible this tick and its notification asked for a sound. */"
+          ]
+        },
+        {
+          "key": "web/src/features/notifycards.ts:8b01c6a85b8f60fb",
+          "path": "web/src/features/notifycards.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "changed: boolean;",
+            "line": 19
+          },
+          "lines": [
+            "/** The set of cards changed (one expired). */"
+          ]
+        },
+        {
+          "key": "web/src/features/notifycards.ts:f696b487e8e6edc7",
+          "path": "web/src/features/notifycards.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "cards(): readonly NoticeCard[];",
+            "line": 23
+          },
+          "lines": [
+            "/** Newest first. */"
+          ]
+        },
+        {
+          "key": "web/src/features/notifycards.ts:9400337d80460d59",
+          "path": "web/src/features/notifycards.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "tick(visible: boolean, nowMs: number): CardTick;",
+            "line": 26
+          },
+          "lines": [
+            "/** Stamps newly visible cards when `visible`, expires old ones. */"
+          ]
+        },
+        {
+          "key": "web/src/features/notifycards.ts:4a6e7160c4e4f9d8",
+          "path": "web/src/features/notifycards.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function titleWithCount(current: string, waiting: number, hidden: boolean): string {",
+            "line": 71
+          },
+          "lines": [
+            "/** The document title with `(\u003cn\u003e) ` in front while `waiting` cards wait in a hidden tab. */"
+          ]
+        },
+        {
+          "key": "web/src/features/notifycopy.ts:235ce9614d5059a2",
+          "path": "web/src/features/notifycopy.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "import type { NotifyMessage, NotifyTestResponse, PermissionReport } from \"../protocol/notify\";",
+            "line": 1
+          },
+          "lines": [
+            "// The title and body a `notify` shows, composed on the client from the event's facts",
+            "// (kb:spec/notifications). Pure: the session's name and the clock come in as arguments."
+          ]
+        },
+        {
+          "key": "web/src/features/notifycopy.ts:0d8b366dba8e7944",
+          "path": "web/src/features/notifycopy.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function composeNotice(",
+            "line": 40
+          },
+          "lines": [
+            "/** `sessionName` is the name the session's rail card shows, or null when the session is no",
+            "* longer in the client's state. Null return: a `notify` whose facts do not match its event. */"
+          ]
+        },
+        {
+          "key": "web/src/features/notifycopy.ts:9905be2c7d12e475",
+          "path": "web/src/features/notifycopy.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function stripeToken(event: NotifyMessage[\"event\"]): string {",
+            "line": 64
+          },
+          "lines": [
+            "/** The state hue a card's left stripe takes, as a CSS custom property name's suffix. */"
+          ]
+        },
+        {
+          "key": "web/src/features/notifycopy.ts:2a0c1fcebdb0f35a",
+          "path": "web/src/features/notifycopy.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function permissionView(",
+            "line": 89
+          },
+          "lines": [
+            "/** The Settings Permission section for the browser's permission and the name the daemon gave",
+            "* the browser (`Browser` until it has). */"
+          ]
+        },
+        {
+          "key": "web/src/features/notifycopy.ts:4a44ba6b0faa89d0",
+          "path": "web/src/features/notifycopy.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function testResultText(result: NotifyTestResponse | null): string {",
+            "line": 106
+          },
+          "lines": [
+            "/** The Send test notification status line; empty when the request itself failed. */"
+          ]
+        },
+        {
+          "key": "web/src/features/notifypresence.ts:fda1fd20fb7d037b",
+          "path": "web/src/features/notifypresence.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "import type { PermissionReport } from \"../protocol/notify\";",
+            "line": 1
+          },
+          "lines": [
+            "// What this tab tells the daemon about itself (kb:anchor/notify.presence): visible, focused",
+            "// and the browser's permission. Pure: reads come in as values, the send goes out as a callback."
+          ]
+        },
+        {
+          "key": "web/src/features/notifypresence.ts:8dbb7f1d69dbe74e",
+          "path": "web/src/features/notifypresence.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "check(values: PresenceValues, force?: boolean): void;",
+            "line": 10
+          },
+          "lines": [
+            "/** Sends when `force` (a `hello`) or any value differs from the last one sent. */"
+          ]
+        },
+        {
+          "key": "web/src/features/notifypresence.ts:e8a0505302afab90",
+          "path": "web/src/features/notifypresence.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function newTabId(): string {",
+            "line": 31
+          },
+          "lines": [
+            "/** A fresh id per page load, 8–64 characters of `[A-Za-z0-9-]`. */"
+          ]
+        },
+        {
+          "key": "web/src/features/notifysettings.ts:570526f7ce952ee4",
+          "path": "web/src/features/notifysettings.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "import type { App } from \"../app\";",
+            "line": 1
+          },
+          "lines": [
+            "// The Settings dialog's Notifications panel controller (kb:spec/notifications): wires every",
+            "// control to a one-field `PUT /api/prefs`, moves the controls only from the `prefs` echo, and",
+            "// repaints the Permission row on the render tick. The tab row and the dialog itself are",
+            "// `settings.ts`'s."
+          ]
+        },
+        {
+          "key": "web/src/features/settingstab.ts:657e535f9055d6d9",
+          "path": "web/src/features/settingstab.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "import { readJson, type StorageLike, writeJson } from \"../storage\";",
+            "line": 1
+          },
+          "lines": [
+            "// The Settings dialog's last-used tab, kept per browser (a per-viewer convenience: the",
+            "// dialog still works with storage blocked, opening on General)."
+          ]
+        },
+        {
+          "key": "web/src/protocol/notify.ts:022f06c73d93f764",
+          "path": "web/src/protocol/notify.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "import { asNumber, isNullableString, isRecord, isString, parseNullable } from \"./decode\";",
+            "line": 1
+          },
+          "lines": [
+            "// Wire types and parsers for the daemon→UI `notify` message (kb:anchor/ws.notify) and the",
+            "// presence and test responses (kb:anchor/notify.presence, kb:anchor/notify.test) — one of",
+            "// the protocol/ concept modules; `decode.ts` holds the primitives. A `notify` carries the",
+            "// event and the facts its copy needs, never text from a prompt or a reply."
+          ]
+        },
+        {
+          "key": "web/src/protocol/notifyprefs.ts:796cddad515cc642",
+          "path": "web/src/protocol/notifyprefs.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "import { isBoolean, isRecord } from \"./decode\";",
+            "line": 1
+          },
+          "lines": [
+            "// Wire type and parser for the `notifications` object inside `Prefs` (kb:anchor/prefs.put).",
+            "// Split from prefs.ts so the eight-event table and its guards sit in one place; prefs.ts",
+            "// only embeds the result."
+          ]
+        },
+        {
+          "key": "web/src/protocol/notifyprefs.ts:020737bccad9f41e",
+          "path": "web/src/protocol/notifyprefs.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function parseNotificationPrefs(raw: unknown): NotificationPrefs | null {",
+            "line": 78
+          },
+          "lines": [
+            "/** A missing `notifications` key, or a missing key inside it, takes its default; a present",
+            "* value of the wrong shape rejects the whole prefs object, as every other pref does. */"
+          ]
+        },
+        {
+          "key": "web/src/protocol/prefs.ts:c9c7ec39c05f5935",
+          "path": "web/src/protocol/prefs.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "notifications: NotificationPrefs;",
+            "line": 58
+          },
+          "lines": [
+            "// kb:anchor/prefs.put: always whole on the wire; a missing key takes the daemon defaults."
+          ]
+        },
+        {
+          "key": "web/src/render/notifycards.ts:814a1ce71686ae76",
+          "path": "web/src/render/notifycards.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "import type { NoticeCard } from \"../features/notifycards\";",
+            "line": 1
+          },
+          "lines": [
+            "// One in-page notification card's DOM. A card never changes after it is built, so the caller",
+            "// (features/notify.ts) builds it once per id and only positions or removes it afterwards."
+          ]
+        },
+        {
+          "key": "web/src/render/notifycards.ts:df11b727b2b19d83",
+          "path": "web/src/render/notifycards.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function playChime(): void {",
+            "line": 38
+          },
+          "lines": [
+            "/** A short two-tone chime, best-effort: a browser that blocks audio before a gesture, or has no",
+            "* Web Audio, plays nothing. */"
+          ]
+        },
+        {
+          "key": "web/src/render/notifycards.ts:e4910664d6c80443",
+          "path": "web/src/render/notifycards.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "}",
+            "line": 55
+          },
+          "lines": [
+            "// no audio available"
+          ]
+        },
+        {
+          "key": "web/src/render/notifysettings.ts:b7b927af3e3aa22c",
+          "path": "web/src/render/notifysettings.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "import { checkRadioValue, setText } from \"../dom\";",
+            "line": 1
+          },
+          "lines": [
+            "// The Settings dialog's Notifications panel: elements in, handlers in, controller out (the",
+            "// shape of render/settings.ts). Every control is static markup, so a render tick only ever",
+            "// writes a value that differs — a focused switch or an open select keeps its node and state.",
+            "// Switches and selects move only from `setPrefs` (the prefs echo), never from the click."
+          ]
+        },
+        {
+          "key": "web/src/render/settings.ts:c9ba1fedd7ec000c",
+          "path": "web/src/render/settings.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "tabs: HTMLButtonElement[];",
+            "line": 20
+          },
+          "lines": [
+            "// The tab row's buttons (`data-tab`) and the panel each one shows."
+          ]
+        },
+        {
+          "key": "web/src/render/settings.ts:a7194719cb6580f7",
+          "path": "web/src/render/settings.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "onChooseTab: (tab: SettingsTab) =\u003e void;",
+            "line": 32
+          },
+          "lines": [
+            "/** A tab the user picked (click or arrow key) — not a programmatic `selectTab`. */"
+          ]
+        },
+        {
+          "key": "web/src/render/settings.ts:98eb2b3b6cfa91a3",
+          "path": "web/src/render/settings.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "selectTab: (tab: SettingsTab) =\u003e void;",
+            "line": 38
+          },
+          "lines": [
+            "/** Shows `tab`'s panel and hides the other; both tabs' controls stay mounted. */"
+          ]
+        },
+        {
+          "key": "web/src/sessions/format.ts:12d86fcaddf02065",
+          "path": "web/src/sessions/format.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function formatResetsBare(resetsAtIso: string, now: Date): string {",
+            "line": 94
+          },
+          "lines": [
+            "/** The masthead's reset text without its brackets: `HH:MM` today, `HH:MM Ddd` otherwise. */"
+          ]
+        }
+      ]
+    },
+    {
+      "cycle": 2,
+      "at": "2026-12-01T18:17:03Z",
+      "by": "judge",
+      "counts": {
+        "candidates": 2,
+        "keep": 2,
+        "drop": 0
+      },
+      "keeps": [
+        {
+          "key": "web/src/protocol/prefs.ts:0e1796a763a141fd",
+          "path": "web/src/protocol/prefs.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export const PREF_DEFAULTS: Prefs = {",
+            "line": 61
+          },
+          "lines": [
+            "// One-owner defaults for every pref — `parseDefaulted`'s",
+            "// fallback for a missing wire key below, and `app.ts`'s initial `AppState` before the",
+            "// first snapshot ever arrives. `view`/`density` have no *wire* default (every daemon",
+            "// always sends both, so `parsePrefs` rejects a payload missing either rather than",
+            "// defaulting it) — they're here only because the client still needs something to paint",
+            "// before it has heard from the daemon at all, and kb:anchor/ws.prefs documents the",
+            "// daemon's own default snapshot as exactly this object."
+          ],
+          "reason": "Edited on `main`; still true: `export const PREF_DEFAULTS: Prefs = {` is the one-owner defaults object that `parseDefaulted` falls back to."
+        },
+        {
+          "key": "web/src/protocol/prefs.ts:69baccc4ec1a485e",
+          "path": "web/src/protocol/prefs.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "const railDensity = parseDefaulted(",
+            "line": 127
+          },
+          "lines": [
+            "// Missing key (a daemon predating this field) defaults to",
+            "// PREF_DEFAULTS.railDensity (kb:anchor/prefs.put's documented default). A *stored*",
+            "// value outside the enum is the daemon's problem, not the wire's — it falls back to",
+            "// \"comfortable\" server-side before it is ever sent. If an",
+            "// out-of-enum railDensity somehow reaches the client anyway, parseDefaulted's guard",
+            "// fails and parsePrefs rejects the whole prefs object (protocol/prefs.test.ts's \"rejects a",
+            "// railDensity value outside the compact|comfortable|expanded enum\")."
+          ],
+          "reason": "Edited on `main`; still true: `const railDensity = parseDefaulted(` with `isRailDensity` rejects the whole prefs object on an out-of-enum value."
+        }
+      ],
+      "drops": null
+    }
+  ]
+}

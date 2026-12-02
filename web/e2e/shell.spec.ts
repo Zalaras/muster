@@ -59,6 +59,23 @@ test("GET /api/state returns exactly the empty-daemon snapshot object once authe
       updateCheck: true,
       railDensity: "comfortable",
       railActivity: "turn",
+      notifications: {
+        enabled: true,
+        channel: "auto",
+        sound: true,
+        fiveHourAt: 80,
+        sevenDayAt: 90,
+        events: {
+          permission: true,
+          turnFinished: false,
+          turnFailed: true,
+          sessionEnded: true,
+          fiveHour: true,
+          sevenDay: true,
+          limitReset: false,
+          claudeUpdated: true,
+        },
+      },
     },
     claudeTheme: { family: "unknown" },
     update: {
