@@ -74,6 +74,8 @@ function writeEffort(modelEl: HTMLElement, effort: MainheadMeta["effort"]): void
   if (eff.textContent !== effort.brackets) eff.textContent = effort.brackets;
 }
 
+const CAP_HEADROOM = 0.75;
+
 export function fitMainheadMeta(metaEl: HTMLElement, root: HTMLElement): void {
   metaEl.style.removeProperty("--loc-cap");
   if (metaEl.offsetParent === null) return;
@@ -86,10 +88,8 @@ export function fitMainheadMeta(metaEl: HTMLElement, root: HTMLElement): void {
   const repo = requireElement<HTMLElement>(".repo", loc);
   const repoBox = repo.getBoundingClientRect();
   const room = Number.parseFloat(getComputedStyle(repo).marginRight) || 0;
-  metaEl.style.setProperty(
-    "--loc-cap",
-    `${repoBox.right + room - loc.getBoundingClientRect().left}px`,
-  );
+  const natural = repoBox.right + room - loc.getBoundingClientRect().left;
+  metaEl.style.setProperty("--loc-cap", `${natural + CAP_HEADROOM}px`);
   stackMeta(metaEl, root);
 }
 

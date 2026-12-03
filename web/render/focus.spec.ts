@@ -932,3 +932,94 @@ test(".card.current renders on --bg-hover with an --edge ring without hovering, 
   await expect(card.locator(".acts-row")).toHaveCount(0);
   await expect(card.getByRole("button", { name: /^(Stop|End|Resume|Remove)/ })).toHaveCount(0);
 });
+
+// =======================================================================================
+// plan directory-squash-1 (e1): a short folder and branch are never ellipsized for a
+// sub-pixel shortfall in the cap `fitMainheadMeta` writes on `.loc`. The room is read from
+// the live layout: the cap (`.loc`'s resolved `max-width`) against the widest of `.rf`/`.rb`
+// as a text Range plus the repo block's `margin-right` (the `·` room).
+// =======================================================================================
+
+const CAP_SCENARIOS = [
+  { fixture: "focus-header-tiny", repoName: "api" },
+  { fixture: "groups-focus-header", repoName: "muster" },
+] as const;
+
+for (const { fixture, repoName } of CAP_SCENARIOS) {
+  for (const width of [1512, 1100]) {
+    for (const scale of [1, 1.5, 2, 2.2]) {
+      test.describe(`${fixture} at ${width}px, device scale ${scale}`, () => {
+        test.use({ deviceScaleFactor: scale });
+
+        test(`a short folder and branch show in full with sub-pixel room to spare (e1, REQ-1, REQ-2, REQ-3) [${fixture} ${width} @${scale}]`, async ({
+          page,
+          dashboard,
+        }) => {
+          const opened = await dashboard.open(fixture);
+          await page.setViewportSize({ width, height: 800 });
+          const session = opened.snapshot.sessions.find((s) => s.repo?.name === repoName);
+          if (!session) throw new Error(`fixture ${fixture} holds no session in ${repoName}`);
+          await cardOf(page, session).click();
+          await expect(mainheadRenameButton(page)).toBeVisible();
+          await settleLayout(page);
+
+          const read = async () =>
+            await page.evaluate(() => {
+              const loc = document.querySelector<HTMLElement>("#mainhead .meta .loc");
+              const repo = loc?.querySelector<HTMLElement>(":scope > .repo");
+              const claudeAt = loc?.querySelector<HTMLElement>(":scope > .claude-at");
+              if (!loc || !repo) return null;
+              const textWidth = (el: Element) => {
+                const range = document.createRange();
+                range.selectNodeContents(el);
+                return range.getBoundingClientRect().width;
+              };
+              const lines = [".rf", ".rb"].map((sel) => {
+                const el = repo.querySelector<HTMLElement>(sel);
+                return {
+                  sel,
+                  text: el ? textWidth(el) : 0,
+                  box: el ? el.getBoundingClientRect().width : 0,
+                };
+              });
+              return {
+                movedShown: !!claudeAt && claudeAt.getClientRects().length > 0,
+                cap: Number.parseFloat(getComputedStyle(loc).maxWidth),
+                text: Math.max(...lines.map((l) => l.text)),
+                margin: Number.parseFloat(getComputedStyle(repo).marginRight) || 0,
+                lines,
+              };
+            });
+
+          await expect
+            .poll(
+              async () => {
+                const r = await read();
+                return !!r && !r.movedShown && Number.isFinite(r.cap);
+              },
+              {
+                message: "the readout carries a pixel cap with the ↳ block hidden",
+              },
+            )
+            .toBe(true);
+          const r = await read();
+          if (!r) throw new Error("unreachable: the poll just saw the readout");
+
+          // Assertion 1 (red until the cap is rounded up): at least 0.5 px of slack.
+          const slack = r.cap - (r.text + r.margin);
+          expect(
+            slack,
+            `cap ${r.cap}px over text ${r.text}px + margin ${r.margin}px`,
+          ).toBeGreaterThanOrEqual(0.5);
+          // Pins (green today and after): the cap stays tight, and no line overflows its box.
+          expect(slack, "the cap stays within 2px of what it holds").toBeLessThanOrEqual(2);
+          for (const line of r.lines) {
+            expect(line.text, `${line.sel} text width against its box`).toBeLessThanOrEqual(
+              line.box,
+            );
+          }
+        });
+      });
+    }
+  }
+}

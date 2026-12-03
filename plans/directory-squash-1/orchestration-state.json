@@ -1,0 +1,72 @@
+{
+  "plan_name": "directory-squash-1",
+  "status": "completed",
+  "current_step": "completed",
+  "retry_counts": {
+    "e2e-specs": 0,
+    "daemon-impl": 0,
+    "web-impl": 0,
+    "daemon-tests": 0,
+    "web-tests": 0,
+    "render-tests": 0,
+    "e2e-validate": 0,
+    "review": 0,
+    "doc-reconcile": 0
+  },
+  "completed_steps": [
+    "render-tests",
+    "web-impl",
+    "review"
+  ],
+  "step_started_at": {
+    "render-tests": "2026-12-03T11:07:37Z",
+    "web-impl": "2026-12-03T11:15:38Z",
+    "review": "2026-12-03T11:37:41Z"
+  },
+  "step_finished_at": {
+    "render-tests": "2026-12-03T11:15:38Z",
+    "web-impl": "2026-12-03T11:30:57Z",
+    "review": "2026-12-03T11:51:42Z"
+  },
+  "step_attempts": {
+    "render-tests": [
+      {
+        "start": "2026-12-03T11:07:37Z",
+        "finish": "2026-12-03T11:15:38Z",
+        "usage_start": 26.0,
+        "usage_finish": 27.0
+      }
+    ],
+    "web-impl": [
+      {
+        "start": "2026-12-03T11:15:38Z",
+        "finish": "2026-12-03T11:30:57Z",
+        "usage_start": 27.0,
+        "usage_finish": 27.0
+      }
+    ],
+    "review": [
+      {
+        "start": "2026-12-03T11:37:41Z",
+        "finish": "2026-12-03T11:46:20Z",
+        "usage_start": 28.0,
+        "usage_finish": 28.0
+      }
+    ]
+  },
+  "started_at": "2026-12-03T11:07:32Z",
+  "updated_at": "2026-12-03T11:51:42Z",
+  "review_parts": {
+    "1": [
+      "code",
+      "browser"
+    ]
+  },
+  "review_verdicts": {
+    "1": "approved"
+  },
+  "review_commits": {
+    "1": "6db7c309e99d1009815c0c6877ed0d8180aa9245"
+  },
+  "closes_issues": []
+}
