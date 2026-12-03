@@ -162,6 +162,12 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   Filed 2026-11-25 from musterd 0.32.3 / Claude Code 2.1.332, focus view, session idle; 1 image attached.
   Labels: bug, focus.
 
+- [ ] **The focus header squashes a short directory and branch name** — in the focus view header,
+  a short directory name (`muster`, `ple…`) and branch name (`main`, `set…`) are cut off with an
+  ellipsis even though the header has plenty of empty space to the right. Expected: the directory
+  and branch names show in full whenever the header has room for them, and are cut only when space
+  truly runs out.
+
 ## Tweaks
 
 - [ ] **Native notifications through a Muster app** — notifications arrive under Muster's own name even with no dashboard tab open, and clicking one with no tab open opens the dashboard at that session.
