@@ -32,6 +32,7 @@ import {
   getScratchListing,
   getScratchpadDir,
   launchWithScratchpad,
+  makeNewShapeScratchpad,
   makeScratchpad,
   noPlanChip,
   planChip,
@@ -992,5 +993,122 @@ test("the pop-out of an open scratch file shows the claude section with its row 
   } finally {
     await scratch.cleanup();
     await cleanup();
+  }
+});
+
+// Plan new-scratch-location-support: from Claude Code 2.1.335 the folder is
+// `<tmp>/claude-<uid>/s/<12 digits>/scratchpad`, with no session id in the path; the daemon
+// accepts it by shape, alongside the old shape, on every version.
+
+test("a SessionStart naming a new-shape scratchpad folder shows 1 tmp, and a /clear to a second new-shape folder drops the chip while a straggler from the old id naming the first never moves it back (E1, REQ-1, REQ-6, edge cases 3-5)", async ({
+  page,
+  daemon,
+}) => {
+  const { path: dir, cleanup } = await scratchDirectory();
+  const oldId = "claude-scratch-ns-old";
+  const newId = "claude-scratch-ns-new";
+  const first = await makeNewShapeScratchpad("261203000001");
+  const second = await makeNewShapeScratchpad("261203000002");
+  try {
+    const oldFile = await first.write("findings.md", "# Findings\n\nNew-shape marker.\n");
+    await page.goto(daemon.dashboardUrl);
+    const session = await launchWithScratchpad(page, daemon, {
+      directory: dir,
+      title: "scratch-ns",
+      claudeSessionId: oldId,
+      scratch: first,
+    });
+    await expect.poll(() => getScratchpadDir(page, daemon, session.id)).toBe(first.dir);
+
+    await mainheadSurfaceButton(page, "docs").click();
+    const region = readerRegion(page, "scratch-ns");
+    await expect(tmpChip(region)).toHaveText("1 tmp");
+    expect((await getScratchListing(page, daemon, session.id))?.files.map((f) => f.path)).toEqual([
+      "findings.md",
+    ]);
+    await unfoldClaudeSection(region);
+    await scratchRow(region, "findings.md").click();
+    await expect(renderedBody(region)).toContainText("New-shape marker");
+
+    await postHook(page, daemon, withScratchpad(rawSessionEnd(oldId, "clear"), first.dir));
+    await postHook(
+      page,
+      daemon,
+      withScratchpad(
+        envelopedSessionStart(newId, {
+          ...(await envelopeOpts(session, daemon)),
+          source: "clear",
+        }),
+        second.dir,
+      ),
+    );
+    await expect.poll(() => getScratchpadDir(page, daemon, session.id)).toBe(second.dir);
+    await expect(tmpChip(region)).toHaveCount(0);
+    await expect(scratchRows(region, first.dir)).toHaveCount(0);
+    expect((await getScratchListing(page, daemon, session.id))?.files).toEqual([]);
+
+    const straggler = await envelopeHook(
+      session,
+      daemon,
+      withScratchpad(
+        rawPostToolUse(oldId, { toolName: "Write", filePath: oldFile, promptId: "p-old-ns" }),
+        first.dir,
+      ),
+    );
+    await postHook(page, daemon, straggler);
+    await awaitHooksApplied(page, daemon, session, newId);
+    expect(await getScratchpadDir(page, daemon, session.id)).toBe(second.dir);
+    await expect(tmpChip(region)).toHaveCount(0);
+  } finally {
+    await first.cleanup();
+    await second.cleanup();
+    await cleanup();
+  }
+});
+
+test("one daemon holds an old-shape session and a new-shape session at once, each showing 1 tmp for its own folder (REQ-1, REQ-2, REQ-3, edge cases 1-2)", async ({
+  page,
+  daemon,
+}) => {
+  const { path: dirOld, cleanup: cleanupOld } = await scratchDirectory();
+  const { path: dirNew, cleanup: cleanupNew } = await scratchDirectory();
+  const oldScratch = await makeScratchpad("claude-scratch-mixed-old");
+  const newScratch = await makeNewShapeScratchpad("261203000003");
+  try {
+    await oldScratch.write("old.md", "# Old\n\nOld-shape marker.\n");
+    await newScratch.write("new.md", "# New\n\nNew-shape marker.\n");
+    await page.goto(daemon.dashboardUrl);
+    const oldSession = await launchWithScratchpad(page, daemon, {
+      directory: dirOld,
+      title: "scratch-mixed-old",
+      claudeSessionId: "claude-scratch-mixed-old",
+      scratch: oldScratch,
+    });
+    const newSession = await launchWithScratchpad(page, daemon, {
+      directory: dirNew,
+      title: "scratch-mixed-new",
+      claudeSessionId: "claude-scratch-mixed-new",
+      scratch: newScratch,
+    });
+    await expect.poll(() => getScratchpadDir(page, daemon, oldSession.id)).toBe(oldScratch.dir);
+    await expect.poll(() => getScratchpadDir(page, daemon, newSession.id)).toBe(newScratch.dir);
+    expect(
+      (await getScratchListing(page, daemon, oldSession.id))?.files.map((f) => f.path),
+    ).toEqual(["old.md"]);
+    expect(
+      (await getScratchListing(page, daemon, newSession.id))?.files.map((f) => f.path),
+    ).toEqual(["new.md"]);
+
+    await sessionCard(page, "scratch-mixed-new").click();
+    await mainheadSurfaceButton(page, "docs").click();
+    await expect(tmpChip(readerRegion(page, "scratch-mixed-new"))).toHaveText("1 tmp");
+    await sessionCard(page, "scratch-mixed-old").click();
+    await mainheadSurfaceButton(page, "docs").click();
+    await expect(tmpChip(readerRegion(page, "scratch-mixed-old"))).toHaveText("1 tmp");
+  } finally {
+    await oldScratch.cleanup();
+    await newScratch.cleanup();
+    await cleanupOld();
+    await cleanupNew();
   }
 });

@@ -10,6 +10,7 @@ import (
 
 func TestInterpretFiles_ScratchpadDirOnlyWhenWellFormedForItsOwnSession(t *testing.T) {
 	const good = "/private/tmp/claude-501/-proj/claude-1/scratchpad"
+	const goodNew = "/private/tmp/claude-501/s/123456789012/scratchpad"
 
 	tests := []struct {
 		name string
@@ -25,6 +26,18 @@ func TestInterpretFiles_ScratchpadDirOnlyWhenWellFormedForItsOwnSession(t *testi
 		{"parent names another session", "/private/tmp/claude-501/-proj/claude-2/scratchpad", ""},
 		{"last element is not scratchpad", "/private/tmp/claude-501/-proj/claude-1/tasks", ""},
 		{"a nested folder under the scratchpad", good + "/sub", ""},
+		{"new shape", goodNew, goodNew},
+		{"new shape, trailing slash", goodNew + "/", ""},
+		{"new shape, dot-dot segment", "/private/tmp/claude-501/x/../s/123456789012/scratchpad", ""},
+		{"new shape, relative", "s/123456789012/scratchpad", ""},
+		{"new shape, nested under the scratchpad", goodNew + "/sub", ""},
+		{"new shape, last element is not scratchpad", "/private/tmp/claude-501/s/123456789012/tasks", ""},
+		{"new shape, 11 digits", "/private/tmp/claude-501/s/12345678901/scratchpad", ""},
+		{"new shape, 13 digits", "/private/tmp/claude-501/s/1234567890123/scratchpad", ""},
+		{"new shape, non-digit in the 12", "/private/tmp/claude-501/s/12345678901a/scratchpad", ""},
+		{"new shape, unicode digits", "/private/tmp/claude-501/s/١٢٣٤٥٦٧٨٩٠١٢/scratchpad", ""},
+		{"new shape, grandparent is not s", "/private/tmp/claude-501/t/123456789012/scratchpad", ""},
+		{"new shape, no grandparent folder", "/123456789012/scratchpad", ""},
 	}
 	events := []struct {
 		name    string
@@ -58,5 +71,18 @@ func TestInterpretFiles_ScratchpadDirOnlyWhenWellFormedForItsOwnSession(t *testi
 	})
 	t.Run("malformed JSON yields none", func(t *testing.T) {
 		assert.Empty(t, InterpretFiles("Stop", []byte(`{`)).ScratchpadDir)
+	})
+	t.Run("the new shape names no session, so any session id accepts it", func(t *testing.T) {
+		for _, id := range []string{"claude-1", "claude-2", ""} {
+			body := []byte(`{"session_id":"` + id + `","scratchpad_dir":"` + goodNew + `"}`)
+			assert.Equal(t, goodNew, InterpretFiles("PostToolUse", body).ScratchpadDir, "session_id %q", id)
+		}
+	})
+	t.Run("both shapes coexist per payload with no shared state", func(t *testing.T) {
+		oldBody := []byte(`{"session_id":"claude-1","scratchpad_dir":"` + good + `"}`)
+		newBody := []byte(`{"session_id":"claude-9","scratchpad_dir":"` + goodNew + `"}`)
+		assert.Equal(t, good, InterpretFiles("PostToolUse", oldBody).ScratchpadDir)
+		assert.Equal(t, goodNew, InterpretFiles("PostToolUse", newBody).ScratchpadDir)
+		assert.Equal(t, good, InterpretFiles("PostToolUse", oldBody).ScratchpadDir)
 	})
 }

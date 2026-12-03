@@ -32,8 +32,9 @@ session has already left never moves the transcript or the plan.
 Claude names its per-session scratchpad folder on its hooks. The daemon keeps the one the
 session's current Claude session id named, persisted, and a straggler from a session id the
 session has left never moves it (kb:fact/scratchpad-dir-per-session-id,
-kb:adr/reader-scratchpad-dir-from-hooks-persisted). The listing carries the folder's `.md`
-files and the file route serves them (kb:adr/reader-served-paths-include-scratchpad).
+kb:fact/scratchpad-dir-under-s-folder, kb:adr/reader-scratchpad-dir-from-hooks-persisted).
+The listing carries the folder's `.md` files and the file route serves them
+(kb:adr/reader-scratchpad-accepted-by-shape-not-version).
 
 ## Change signal
 

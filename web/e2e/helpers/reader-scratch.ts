@@ -7,6 +7,10 @@
 // builders below put that key on the payloads `helpers/payloads.ts` already synthesizes — those
 // carry no key, or the malformed `/tmp/scratchpad` shape older captures held, which the daemon
 // must ignore — and lay the folder out on disk in the measured shape.
+//
+// From Claude Code 2.1.335 the folder is `<tmp>/claude-<uid>/s/<12 digits>/scratchpad` — no
+// session id in the path (plan new-scratch-location-support); the daemon accepts both shapes by
+// path shape on every version. `makeScratchpad` builds the old one, `makeNewShapeScratchpad` the new.
 import { mkdir, mkdtemp, realpath, rm, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -53,6 +57,38 @@ export async function makeScratchpad(claudeSessionId: string): Promise<Scratchpa
     sessionFolder,
     write: (rel, body, mtime) => put(dir, rel, body, mtime),
     writeBeside: (rel, body) => put(sessionFolder, rel, body),
+    cleanup: async () => {
+      await rm(root, { recursive: true, force: true });
+    },
+  };
+}
+
+export interface NewShapeScratchpadFixture {
+  /** The 12 ASCII digits naming the `s/<digits>` folder. */
+  digits: string;
+  /** `<root>/claude-501/s/<digits>/scratchpad`, created empty. */
+  dir: string;
+  /** Writes `rel` under the scratchpad (parents created) and returns its absolute path. */
+  write: (rel: string, body: string, mtime?: Date) => Promise<string>;
+  cleanup: () => Promise<void>;
+}
+
+/** The 2.1.335 shape, rooted in the resolved system temp dir like `makeScratchpad`. */
+export async function makeNewShapeScratchpad(digits: string): Promise<NewShapeScratchpadFixture> {
+  if (!/^\d{12}$/.test(digits)) throw new Error(`new-shape folder needs 12 digits, got ${digits}`);
+  const root = await mkdtemp(join(await realpath(tmpdir()), "muster-e2e-tmp-"));
+  const dir = join(root, "claude-501", "s", digits, "scratchpad");
+  await mkdir(dir, { recursive: true });
+  return {
+    digits,
+    dir,
+    write: async (rel, body, mtime) => {
+      const path = join(dir, ...rel.split("/"));
+      await mkdir(dirname(path), { recursive: true });
+      await writeFile(path, body);
+      if (mtime) await utimes(path, mtime, mtime);
+      return path;
+    },
     cleanup: async () => {
       await rm(root, { recursive: true, force: true });
     },
@@ -107,7 +143,7 @@ export async function launchWithScratchpad(
     directory: string;
     title: string;
     claudeSessionId: string;
-    scratch: ScratchpadFixture | null;
+    scratch: Pick<ScratchpadFixture, "dir"> | null;
     transcriptPath?: string;
   },
 ): Promise<SessionObject> {

@@ -194,12 +194,14 @@ func TestCmdBump_AboveAppendsAndRegenerates(t *testing.T) {
 	var gitCalls []string
 	runCmd := func(_ context.Context, dir, name string, args ...string) ([]byte, error) {
 		gitCalls = append(gitCalls, name+" "+strings.Join(args, " "))
-		assert.Equal(t, root, dir, "git must run with the record's repo root as its working directory")
+		assert.Equal(t, root, dir, "git and kb must run with the record's repo root as their working directory")
 		switch {
 		case len(args) > 0 && args[0] == "status":
 			return []byte(""), nil // clean
 		case len(args) > 0 && args[0] == "diff":
 			return []byte(" README.md | 2 +-\n"), nil
+		case name == "go":
+			return []byte(""), nil
 		}
 		return nil, fmt.Errorf("unexpected git args %v", args)
 	}
@@ -208,7 +210,11 @@ func TestCmdBump_AboveAppendsAndRegenerates(t *testing.T) {
 	err := cmdBump(context.Background(), root, &buf, runCmd, claudeBin, claudeBin)
 	require.NoError(t, err)
 
-	require.Equal(t, []string{"git status --porcelain -- " + recordPath, "git diff --stat"}, gitCalls)
+	require.Equal(t, []string{
+		"git status --porcelain -- " + recordPath,
+		"go tool kb gen",
+		"git diff --stat",
+	}, gitCalls, "kb gen runs before the diff, so the printed commit carries the regenerated kb files")
 
 	after := mustReadFile(t, filepath.Join(root, recordPath))
 	wantLine := fmt.Sprintf("2.1.270 %s make canary", time.Now().Format("2006-01-02"))
@@ -269,11 +275,13 @@ func TestCmdBump_BelowAppendsAndRegenerates(t *testing.T) {
 	claudeBin := writeClaudeVersionStub(t, "2.0.0 (Claude Code)")
 	root := newFixtureRoot(t, defaultRecord)
 
-	runCmd := func(_ context.Context, _, _ string, args ...string) ([]byte, error) {
+	runCmd := func(_ context.Context, _, name string, args ...string) ([]byte, error) {
 		switch {
 		case len(args) > 0 && args[0] == "status":
 			return []byte(""), nil
 		case len(args) > 0 && args[0] == "diff":
+			return []byte(""), nil
+		case name == "go":
 			return []byte(""), nil
 		}
 		return nil, fmt.Errorf("unexpected git args %v", args)
@@ -340,8 +348,8 @@ func TestCmdBump_RefusesWhenGitDiffFails(t *testing.T) {
 	claudeBin := writeClaudeVersionStub(t, "2.1.270 (Claude Code)")
 	root := newFixtureRoot(t, defaultRecord)
 
-	runCmd := func(_ context.Context, _ string, _ string, args ...string) ([]byte, error) {
-		if len(args) > 0 && args[0] == "status" {
+	runCmd := func(_ context.Context, _ string, name string, args ...string) ([]byte, error) {
+		if name == "go" || (len(args) > 0 && args[0] == "status") {
 			return []byte(""), nil
 		}
 		return []byte("fatal: not a git repository"), errors.New("exit status 128")
@@ -350,6 +358,26 @@ func TestCmdBump_RefusesWhenGitDiffFails(t *testing.T) {
 	err := cmdBump(context.Background(), root, io.Discard, runCmd, claudeBin, claudeBin)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "git diff")
+}
+
+// TestCmdBump_RefusesWhenKbGenFails: a failed kb regeneration surfaces as an error naming
+// it, and bump never prints a commit command the pre-commit guard would refuse.
+func TestCmdBump_RefusesWhenKbGenFails(t *testing.T) {
+	claudeBin := writeClaudeVersionStub(t, "2.1.270 (Claude Code)")
+	root := newFixtureRoot(t, defaultRecord)
+
+	runCmd := func(_ context.Context, _ string, name string, _ ...string) ([]byte, error) {
+		if name == "go" {
+			return []byte("kb: bad record"), errors.New("exit status 1")
+		}
+		return []byte(""), nil
+	}
+
+	var buf bytes.Buffer
+	err := cmdBump(context.Background(), root, &buf, runCmd, claudeBin, claudeBin)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "kb gen")
+	assert.NotContains(t, buf.String(), "commit with")
 }
 
 // ---------------------------------------------------------------------------------------

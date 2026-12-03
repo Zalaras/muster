@@ -193,8 +193,13 @@ func TestRunningSessionReportsItsVersion(t *testing.T) {
 	})
 }
 
-// TestScratchpadDirPerSessionID guards kb:fact/scratchpad-dir-per-session-id: an interactive
-// session's scratchpad_dir is <...>/<encoded resolved cwd>/<session_id>/scratchpad and exists
+// scratchpadUnderSFolderFrom is the first Claude Code version whose scratchpad_dir is
+// <tmp>/claude-<uid>/s/<12 digits>/scratchpad rather than <encoded cwd>/<session_id>/scratchpad.
+const scratchpadUnderSFolderFrom = "2.1.335"
+
+// TestScratchpadDirPerSessionID guards the scratchpad_dir fact records (the per-session-id
+// shape through 2.1.334, the s/<12 digits> shape from 2.1.335): an interactive
+// session's scratchpad_dir has the installed version's shape and exists
 // from startup; /clear moves to the new session id's folder and keeps the old one; --resume
 // returns to the original folder; a -p session sends no path at all.
 func TestScratchpadDirPerSessionID(t *testing.T) {
@@ -208,12 +213,21 @@ func TestScratchpadDirPerSessionID(t *testing.T) {
 		dir, _ := c.payload["scratchpad_dir"].(string)
 		return dir
 	}
+	newShape := !claudecode.OlderVersion(f.installed, scratchpadUnderSFolderFrom)
+	twelveDigits := regexp.MustCompile(`^[0-9]{12}$`)
 	assertShape := func(dir, sessionID, what string) {
 		t.Helper()
 		assert.Truef(t, filepath.IsAbs(dir), "%s scratchpad_dir %q must be absolute", what, dir)
-		assert.Equalf(t, filepath.Join(encoded, sessionID, "scratchpad"),
-			filepath.Join(filepath.Base(filepath.Dir(filepath.Dir(dir))), filepath.Base(filepath.Dir(dir)), filepath.Base(dir)),
-			"%s scratchpad_dir must end in <encoded cwd>/<session_id>/scratchpad", what)
+		assert.Equalf(t, "scratchpad", filepath.Base(dir), "%s scratchpad_dir must end in scratchpad", what)
+		parent := filepath.Dir(dir)
+		if newShape {
+			assert.Regexpf(t, twelveDigits, filepath.Base(parent), "%s scratchpad_dir must sit under a 12-digit folder", what)
+			assert.Equalf(t, "s", filepath.Base(filepath.Dir(parent)), "%s scratchpad_dir must sit under an s folder", what)
+		} else {
+			assert.Equalf(t, filepath.Join(encoded, sessionID, "scratchpad"),
+				filepath.Join(filepath.Base(filepath.Dir(parent)), filepath.Base(parent), filepath.Base(dir)),
+				"%s scratchpad_dir must end in <encoded cwd>/<session_id>/scratchpad", what)
+		}
 		info, err := os.Stat(dir)
 		if assert.NoErrorf(t, err, "%s scratchpad folder must exist", what) {
 			assert.True(t, info.IsDir())

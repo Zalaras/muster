@@ -24,11 +24,27 @@ type FileSignal struct {
 	ScratchpadDir  string
 }
 
+const scratchpadSessionDigits = 12
+
 func wellFormedScratchpad(dir, sessionID string) bool {
-	if sessionID == "" || !filepath.IsAbs(dir) || filepath.Clean(dir) != dir {
+	if !filepath.IsAbs(dir) || filepath.Clean(dir) != dir || filepath.Base(dir) != "scratchpad" {
 		return false
 	}
-	return filepath.Base(dir) == "scratchpad" && filepath.Base(filepath.Dir(dir)) == sessionID
+	parent := filepath.Dir(dir)
+	return (sessionID != "" && filepath.Base(parent) == sessionID) || underSessionsFolder(parent)
+}
+
+func underSessionsFolder(dir string) bool {
+	name := filepath.Base(dir)
+	if len(name) != scratchpadSessionDigits {
+		return false
+	}
+	for _, r := range name {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return filepath.Base(filepath.Dir(dir)) == "s"
 }
 
 // InterpretFiles derives FileSignal for one persisted event. eventType is the event

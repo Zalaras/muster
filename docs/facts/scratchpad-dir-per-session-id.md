@@ -1,16 +1,16 @@
 ---
 id: scratchpad-dir-per-session-id
 type: fact
-status: active
-date: 2026-11-12
-summary: scratchpad_dir names <tmp>/claude-<uid>/<cwd>/<session_id>/scratchpad; /clear moves to a new one, --resume returns, -p sends null.
+status: retired
+date: 2026-12-03
+summary: Retired: through 2.1.334, scratchpad_dir names <tmp>/claude-<uid>/<cwd>/<session_id>/scratchpad; /clear moves to a new one, --resume returns, -p sends null.
 features: [reader, ingest]
 tags: [claude-code-format]
 files: []
 tests: [TestScratchpadDirPerSessionID]
 refs: [kb:fact/status-line-keys, kb:fact/hook-payload-fields, kb:fact/transcript-dir-encoding, kb:fact/resume-keeps-session-identity]
-verified: 2.1.322..canary
-guard: TestScratchpadDirPerSessionID
+verified: 2.1.322..2.1.334
+guard: none
 ---
 The temporary directory Claude Code tells the model to write scratch files into (#121) is
 named, as an absolute path, by `scratchpad_dir` on every hook and every status-line post of

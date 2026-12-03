@@ -35,6 +35,6 @@ refits — noted by the research as a minor side issue, not this entry.
 
 ## Decisions (the developer, 2026-12-03)
 
-1. Confirm the focus header's folder and branch show in full in the developer's own Chrome — deferred (no answer given; it is the developer's eye check after the release, never a backlog entry).
+1. Confirm the focus header's folder and branch show in full in the developer's own Chrome — already done: the developer checked it in their own Chrome after the release, 2026-12-03 ("all ok"). Not filed.
 2. The focus header's cap is stale for up to a second after a font-size change — not doing ("it's fine to have the delay").
 3. An 8-character folder at the readout's floor is 1/64 px wider than its box — not doing ("it's fine drop this one too").

@@ -342,6 +342,24 @@ $status	$cmd"
     echo "----- last 25 lines of $log -----"
     tail -25 "$log"
     echo "----- end -----"
+    load_note "$id"
+  fi
+}
+
+# A red under an overloaded machine reads exactly like a regression: three Final Validation
+# sweeps went red on unrelated specs at a 15-minute load of 18-21 on 12 threads and were green
+# alone (new-scratch-location-support, 2026-12-03), and nobody saw what was running because
+# the processes were looked at only after the sweep. So a red records the load and the busiest
+# processes at the moment it ends.
+load_note() {                  # $1 = label/ID of the suite that just went red
+  local la cores five
+  la="$(sysctl -n vm.loadavg 2>/dev/null | tr -d '{}' | xargs)" || return 0
+  cores="$(sysctl -n hw.ncpu 2>/dev/null)" || return 0
+  five="$(awk '{print $2}' <<<"$la")"
+  [[ -n "$five" && -n "$cores" ]] || return 0
+  if awk -v l="$five" -v c="$cores" 'BEGIN {exit !(l > c)}'; then
+    echo "NOTE  load $la on $cores cores as $1 went red — re-run it alone before routing it as a bug; busiest processes now:"
+    ps -Ao pcpu,etime,command -r 2>/dev/null | sed -n '2,6p' | cut -c1-140 | sed 's/^/        /'
   fi
 }
 

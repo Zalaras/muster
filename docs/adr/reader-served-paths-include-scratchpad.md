@@ -1,7 +1,7 @@
 ---
 id: reader-served-paths-include-scratchpad
 type: decision
-status: accepted
+status: superseded
 date: 2026-11-12
 summary: The file route also serves a resolved .md under the session's resolved scratchpad folder; the folder is accepted only in the measured per-session shape.
 features: [reader]

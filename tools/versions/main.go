@@ -358,6 +358,11 @@ func cmdBump(ctx context.Context, root string, stdout io.Writer, runCmd runFunc,
 	if genErr := cmdGen(root, stdout); genErr != nil {
 		return genErr
 	}
+	// A new ceiling changes every "..canary" range the kb indexes print, and the
+	// pre-commit guard refuses a commit while any of them is stale.
+	if kbOut, kbErr := runCmd(ctx, root, "go", "tool", "kb", "gen"); kbErr != nil {
+		return fmt.Errorf("go tool kb gen: %w: %s", kbErr, kbOut)
+	}
 
 	diff, err := runCmd(ctx, root, "git", "diff", "--stat")
 	if err != nil {
