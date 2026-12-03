@@ -121,6 +121,13 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   Filed 2026-12-02 from musterd 0.35.2 / Claude Code 2.1.322, tiles view, session working.
   Labels: enhancement, tiles, rail, ux.
 
+- [ ] **Run the daemon as a background service** — filed by the developer 2026-12-03. Starting
+  `musterd` ties it to the terminal it was typed in. Expected: a command registers the daemon as a
+  macOS login service (launchd) that runs with no terminal and restarts itself if it crashes, with
+  commands to start, stop and check it that return at once, and a choice of whether it starts at
+  login. The Wails app (kb:adr/stack-wails-desktop-shell-deferred) would later sit on top of this,
+  not replace it.
+
 ## Bugs
 
 - [ ] **Review how menus behave while the daemon is down** — an open card right-click menu
