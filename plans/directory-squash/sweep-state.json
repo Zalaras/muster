@@ -1,0 +1,28 @@
+{
+  "sweep": "directory-squash",
+  "parallel": 1,
+  "started_at": "2026-12-03T11:05:36Z",
+  "updated_at": "2026-12-03T11:53:17Z",
+  "batches": [
+    {
+      "n": 1,
+      "name": "directory-squash-1",
+      "entries": [
+        "e1"
+      ],
+      "work_type": "web",
+      "status": "landed",
+      "worktree": "/Users/damian/Documents/code/Projects/muster-directory-squash-1",
+      "branch": "plan/directory-squash-1",
+      "pid": 37397,
+      "log": "plans/directory-squash/batch-1.log",
+      "started_at": "2026-12-03T11:05:58Z",
+      "finished_at": "2026-12-03T11:52:58Z",
+      "subject": "fix(focus): show short folder and branch names in full in the Focus header",
+      "closes": [],
+      "landed_sha": "2337c53c",
+      "error": null,
+      "question": null
+    }
+  ]
+}
