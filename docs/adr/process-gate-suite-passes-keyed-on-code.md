@@ -1,7 +1,7 @@
 ---
 id: process-gate-suite-passes-keyed-on-code
 type: decision
-status: accepted
+status: superseded
 date: 2026-12-01
 summary: The gate ledger keys a suite's PASS on the code alone, so a docs-only commit re-runs the docs checks and reuses every suite, the full E2E sweep included.
 features: []

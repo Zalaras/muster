@@ -119,6 +119,25 @@ class GatesTest(unittest.TestCase):
             for cmd in GO_SUITES + WEB_SUITES:
                 self.assertIn(cmd, ran, rel)
 
+    def test_developer_tooling_commit_reuses_suites(self):
+        self.gates("--full-e2e")
+        for rel in (".claude/skills/x/run.sh", "scripts/x.py", "tools/versions/main.go", "spikes/s.html"):
+            self.write(rel, "changed\n")
+        self.commit()
+        code, out, ran = self.gates("--full-e2e")
+        self.assertEqual(code, 0, out)
+        for cmd in GO_SUITES + WEB_SUITES:
+            self.assertNotIn(cmd, ran, out)
+
+    def test_a_renderfix_change_reruns_every_suite(self):
+        self.gates("--full-e2e")
+        self.write("tools/renderfix/gen.go", "changed\n")
+        self.commit()
+        code, out, ran = self.gates("--full-e2e")
+        self.assertEqual(code, 0, out)
+        for cmd in GO_SUITES + WEB_SUITES:
+            self.assertIn(cmd, ran)
+
     def test_a_red_fast_check_stops_before_the_suites(self):
         code, out, ran = self.gates("--full-e2e", fail="check-kb")
         self.assertEqual(code, 1, out)

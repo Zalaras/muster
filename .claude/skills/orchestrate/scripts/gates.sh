@@ -212,7 +212,7 @@ PATH="$(go env GOPATH 2>/dev/null || echo "$HOME/go")/bin:$PATH"   # goreleaser 
 # SEEN dedupes within one invocation; the ledger extends that across invocations, keyed on a
 # fingerprint of what the command reads: the whole working tree for a docs check, the code alone
 # for a suite (below), so a docs commit re-runs the docs checks and reuses every suite PASS
-# (kb:adr/process-gate-suite-passes-keyed-on-code). The pipeline proved the same tree green up to four times per
+# (kb:adr/process-gate-suite-passes-keyed-on-shipped-code). The pipeline proved the same tree green up to four times per
 # review cycle (the wave-3 gate, Final Validation, the reviewer's own run) because "nothing has
 # changed since, that run counts" was a judgement call spanning separate processes that nothing
 # could enforce. Only a PASS is ever reused — a FAIL always re-runs, so the ledger can never
@@ -233,11 +233,15 @@ tree_fingerprint() {
   } 2>/dev/null | shasum -a 256 | cut -d' ' -f1
 }
 
-# The code a suite can read: the tree without plans/, docs/, .claude's prose, the root-level
-# documents and every nested CLAUDE.md. Markdown under a code directory (testdata) stays in. The
-# go family adds the documents a Go test reads; `suite_docs_guard` fails when a test reads one
-# that is not listed, since an unlisted read would let a stale PASS stand.
-SUITE_EXCLUDE=(':!plans' ':!docs' ':!.claude/*.md' ':(exclude,glob)*.md' ':!*/CLAUDE.md')
+# The code a suite can read about the shipped product: the tree without plans/, docs/, spikes/,
+# the root-level documents, every nested CLAUDE.md, and the developer tooling — .claude/,
+# scripts/ and every tools/ program but renderfix, which writes the render fixtures
+# (kb:adr/process-gate-suite-passes-keyed-on-shipped-code). Markdown under a code directory
+# (testdata) stays in. The go family adds the documents a Go test reads; `suite_docs_guard` fails
+# when a test reads one that is not listed, since an unlisted read would let a stale PASS stand.
+SUITE_EXCLUDE=(':!plans' ':!docs' ':!spikes' ':!.claude' ':!scripts'
+  ':!tools/commentpass' ':!tools/gatelock' ':!tools/runs' ':!tools/triage' ':!tools/versions'
+  ':(exclude,glob)*.md' ':!*/CLAUDE.md')
 SUITE_GO_DOCS="README.md docs/conventions.md"
 suite_fingerprint() {          # $1 = go|web
   {

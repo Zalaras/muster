@@ -261,7 +261,7 @@ result.
    (kb:adr/process-e2e-full-sweep-once-after-approval).
    Note the summary's `<F> failed` count; the ledger makes a re-run on an identical tree a reuse —
    nobody runs it twice (kb:adr/process-gates-run-once-by-orchestrator-before-review) — and a suite
-   PASS survives a docs-only commit (kb:adr/process-gate-suite-passes-keyed-on-code). The fast
+   PASS survives a docs- or tooling-only commit (kb:adr/process-gate-suite-passes-keyed-on-shipped-code). The fast
    checks run first; `NOTE  slow suites not run` means one was red and no suite started
    (kb:adr/process-gates-fast-checks-before-suites). A red that is yours (a glob, an inventory, a
    record) you fix and rerun; one that is an agent's you rerun with `--all`, so the reviewers
