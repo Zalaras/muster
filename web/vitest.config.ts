@@ -6,5 +6,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     include: ["src/**/*.test.ts"],
+    // The default, stated: left implicit, Vitest ends every run with a hint to turn it off.
+    isolate: true,
   },
 });

@@ -48,11 +48,11 @@ web: ## Frontend dev server
 
 .PHONY: web-build
 web-build: ## Build the frontend into internal/webui/assets (embedded into the binary)
-	cd web && npm run build
+	cd web && npm run -s build
 
 .PHONY: web-test
 web-test: ## Frontend unit tests (Vitest)
-	cd web && npm test
+	cd web && npm -s test
 
 .PHONY: web-lint
 web-lint: ## Biome lint + format check over web/src, web/e2e and web/scripts, then shape-lint (no test spells out a whole shared wire shape)
@@ -64,7 +64,7 @@ web-fmt: ## Apply Biome's formatting and safe fixes to web/ (the write half of w
 
 .PHONY: contrast
 contrast: ## Contrast/hue/literal gate over web/src/style.css (REQ-4, plan new-ui-design-colors)
-	cd web && npm run contrast
+	cd web && npm run -s contrast
 
 .PHONY: e2e-lint
 e2e-lint: ## Mechanical checks on web/e2e (fixtures only from helpers/fixtures.ts, no fixed sleeps)
@@ -89,7 +89,7 @@ e2e: $(GATELOCK) ## Playwright E2E suite under the exclusive gate lock (builds f
 
 .PHONY: e2e-run
 e2e-run: ## The Playwright sweep alone, no build (make e2e runs this under the lock; globalSetup no-ops the nested lock; honours SPECS)
-	cd web && npm run e2e -- $(SPECS)
+	cd web && npm run -s e2e -- $(SPECS)
 
 # Proof for a flake fix, not a retry: every repetition must be green (retries stay 0 in
 # playwright.config.ts). --repeat-each makes each repetition its own test entry, so copies
@@ -103,7 +103,7 @@ e2e-soak: $(GATELOCK) ## Repeat one spec file N times in parallel to prove a fla
 
 .PHONY: e2e-soak-run
 e2e-soak-run: ## The soak alone, no build (make e2e-soak runs this under the lock)
-	cd web && npm run e2e -- $(SPEC) --repeat-each=$(N) $(if $(GREP),-g '$(GREP)')
+	cd web && npm run -s e2e -- $(SPEC) --repeat-each=$(N) $(if $(GREP),-g '$(GREP)')
 
 .PHONY: e2e-fixture-leak-check
 e2e-fixture-leak-check: ## Self-test: a failed ScratchDaemon.start() leaves no process, tmux server or tmpdir behind (REQ-4/W1/W3, plan post-worktree-spike-issues)
@@ -166,7 +166,7 @@ render-test: $(GATELOCK) ## Render tests under the exclusive gate lock (builds t
 
 .PHONY: render-test-run
 render-test-run: ## The render tests alone, no build (make render-test runs this under the lock)
-	cd web && npm run render-test
+	cd web && npm run -s render-test
 
 .PHONY: check
 check: lint test web-lint web-test contrast e2e-lint render-lint check-versions check-render-fixtures check-kb hooks-test ## Lint + test + web-lint + web-test + contrast + e2e-lint + render-lint + check-versions + check-render-fixtures + check-kb (which covers refs) + hooks-test

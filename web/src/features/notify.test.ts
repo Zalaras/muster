@@ -84,6 +84,7 @@ beforeEach(() => {
   vi.setSystemTime(nowMs);
   anchorEls.clear();
   stackStyle.setProperty.mockClear();
+  // biome-ignore lint/complexity/useArrowFunction: notify.ts calls this with `new`, and an arrow function is not constructible
   AudioCtx = vi.fn(function () {
     throw new Error("no audio");
   });

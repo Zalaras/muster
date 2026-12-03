@@ -37,6 +37,10 @@ export default defineConfig({
     // path — `make web-build`, `make e2e` — keeps maps so a failing spec still yields an
     // original-source stack trace.
     sourcemap: process.env.MUSTER_RELEASE !== "1",
+    // Mermaid's lazily loaded layout engine (elk) is ~1,500 kB and served from localhost, so
+    // the default 500 kB warning fired on every build. This limit sits just above it: the
+    // warning now means a chunk outgrew the largest one we already accept.
+    chunkSizeWarningLimit: 1600,
     // Plan markdown-viewing (kb:adr/reader-popout-is-a-second-page): `doc.html` is a
     // second, independent entry — its own composition root (`src/doc.ts`), not a route
     // inside `index.html`'s bundle.

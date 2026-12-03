@@ -25,7 +25,9 @@ export default defineConfig({
   workers: 4,
   timeout: 60_000,
   expect: { timeout: 15_000 },
-  reporter: process.env.CI ? "github" : "list",
+  // `dot`, not `list`: a line per passing test puts a sweep past what an agent's shell shows,
+  // with the failures at the far end. Each failure still prints in full, then the summary.
+  reporter: process.env.CI ? "github" : "dot",
 
   use: {
     trace: "on-first-retry",

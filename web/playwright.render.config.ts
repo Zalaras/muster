@@ -19,7 +19,8 @@ export default defineConfig({
   workers: 4,
   timeout: 60_000,
   expect: { timeout: 15_000 },
-  reporter: process.env.CI ? "github" : "list",
+  // `dot` for the reason playwright.config.ts gives: failures print in full, passes as a dot.
+  reporter: process.env.CI ? "github" : "dot",
 
   use: {
     trace: "on-first-retry",
