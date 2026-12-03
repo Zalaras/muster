@@ -2785,6 +2785,12 @@ that the dashboard shows.
   Filed 2026-11-11 from musterd 0.29.1 / Claude Code 2.1.293, focus view, session started.
   Labels: bug, rail, ux.
 
+- [x] **The focus header squashes a short directory and branch name** ✅ done 2026-12-03 (plan `directory-squash-1`, via `/fix`) — in the focus view header,
+  a short directory name (`muster`, `ple…`) and branch name (`main`, `set…`) are cut off with an
+  ellipsis even though the header has plenty of empty space to the right. Expected: the directory
+  and branch names show in full whenever the header has room for them, and are cut only when space
+  truly runs out.
+
 ## Tweaks
 
 - [x] **Add mark unread right click option** ([#103](https://github.com/Zalaras/muster/issues/103)) ✅ done 2026-10-26 (plan `remove-unread-right-click-1`, via `/fix`) — There
