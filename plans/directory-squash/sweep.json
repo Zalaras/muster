@@ -1,0 +1,21 @@
+{
+  "sweep": "directory-squash",
+  "created_at": "2026-12-03T13:05:33+02:00",
+  "selector": "The focus header squashes a short directory and branch name",
+  "parallel": 1,
+  "entries": [
+    {
+      "id": "e1",
+      "title": "The focus header squashes a short directory and branch name",
+      "issue": null,
+      "section": "Bugs",
+      "work_type": "web",
+      "features": ["focus"],
+      "files": ["web/src/render/mainhead.ts", "web/render/focus.spec.ts", "web/render/helpers/card-location.ts"],
+      "route": "fix",
+      "research": "plans/directory-squash/research/e1.md",
+      "batch": 1
+    }
+  ],
+  "batches": [{"n": 1, "entries": ["e1"], "work_type": "web"}]
+}
