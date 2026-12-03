@@ -182,6 +182,8 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   on sleep.
   Filed 2026-12-03 from musterd 0.35.2 / Claude Code 2.1.335, focus view, session idle.
   Labels: bug, process, sessions.
+  On hold 2026-12-03: not reproduced; the developer is waiting to see whether it recurs before
+  going further. Research and open questions: `plans/global-terminal-loss/research/e1.md`.
 
 ## Tweaks
 
