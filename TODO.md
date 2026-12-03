@@ -114,6 +114,13 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   cost *tracking*, but spending is a new class of behaviour either way), and where a summary
   is cached and invalidated so it isn't recomputed every render. Wants a `/spec` pass.
 
+- [ ] **Option to hide ended session in tile view** ([#134](https://github.com/Zalaras/muster/issues/134)) — Ended
+  sessions stay visible in the tile view and in the rail cards, adding clutter with no easy way to
+  hide them. Expected: There should be an easy toggle to hide ended sessions in tile view, a similar
+  filter for rail cards, and possibly a global setting for the default on launch.
+  Filed 2026-12-02 from musterd 0.35.2 / Claude Code 2.1.322, tiles view, session working.
+  Labels: enhancement, tiles, rail, ux.
+
 ## Bugs
 
 - [ ] **Review how menus behave while the daemon is down** — an open card right-click menu
@@ -167,6 +174,13 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   ellipsis even though the header has plenty of empty space to the right. Expected: the directory
   and branch names show in full whenever the header has room for them, and are cut only when space
   truly runs out.
+
+- [ ] **Global terminal restart on computer sleep** ([#135](https://github.com/Zalaras/muster/issues/135)) — The
+  global terminal is silently reset when the computer goes to sleep, instead of persisting.
+  Expected: The terminal should persist until muster or its tmux is quit, and not be silently reset
+  on sleep.
+  Filed 2026-12-03 from musterd 0.35.2 / Claude Code 2.1.335, focus view, session idle.
+  Labels: bug, process, sessions.
 
 ## Tweaks
 
