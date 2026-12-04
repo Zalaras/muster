@@ -27,6 +27,7 @@
     ],
     "prefs": {
       "density": "2x2",
+      "hideEnded": false,
       "notifications": {
         "channel": "auto",
         "enabled": true,

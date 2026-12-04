@@ -22,6 +22,7 @@ import {
   type AddedDirWire,
   addedCountSuffix,
   expectLocationPanel,
+  expectTileLocationPanel,
   folderLineEndingInPlus,
   headerFolderLine,
   hoverReadout,
@@ -40,7 +41,6 @@ import {
   addSubdirectory,
   cardFolder,
   git,
-  hoverLines,
   railCardByTitle,
   type ScratchRepo,
   scratchPlainDir,
@@ -147,7 +147,7 @@ async function withDirs<T>(dirs: ScratchRepo[], body: () => Promise<T>): Promise
 
 // --- the suffix, and the surfaces that must not change ---
 
-test("a status post with two added git directories shows +2 on the Focus header's folder line in --fg-muted, with the wire's repos read from disk, and the rail card and tile header show no suffix and keep their hover text (E1, REQ-1, REQ-5, REQ-6, REQ-8, INV-3)", async ({
+test("a status post with two added git directories shows +2 on the Focus header's folder line in --fg-muted, with the wire's repos read from disk, and the rail card shows no suffix and keep their hover text, and the tile header reads folder+2 and opens the location panel (E1, REQ-1, REQ-5, REQ-6, REQ-8, INV-3; grouped-tile-view REQ-15, REQ-24)", async ({
   page,
   request,
   daemon,
@@ -184,11 +184,16 @@ test("a status post with two added git directories shows +2 on the Focus header'
     await expect(card.locator(".r2")).toHaveAttribute("title", `${repo.name} / ${branch}`);
     await page.getByRole("button", { name: "Tiles", exact: true }).click();
     const tile = liveTile(page, "ad-e1");
-    await expect(tileWhere(tile)).toHaveText(`${repo.name} / ${branch}`);
-    await expect(tileWhere(tile)).toHaveAttribute(
-      "title",
-      hoverLines({ repo: repo.name, branch, directory: s.session.directory }),
-    );
+    await expect(tileWhere(tile).locator(".rf")).toHaveText(`${repo.name}+2`);
+    await expect(tileWhere(tile).locator(".rb")).toHaveText(branch);
+    // The tile's hover is the location panel the Focus header opens, not a `title`.
+    await expectTileLocationPanel(page, tile, {
+      launch: { folder: repo.name, branch, path: s.session.directory },
+      added: [
+        { folder: first.name, branch: firstBranch, path: first.path },
+        { folder: second.name, branch: secondBranch, path: second.path },
+      ],
+    });
   });
 });
 

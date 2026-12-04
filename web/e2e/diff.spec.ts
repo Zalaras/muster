@@ -30,6 +30,8 @@ import {
   commentField,
   commentOnRow,
   commentRepo,
+  countsText,
+  escapeRe,
   commentsTab,
   COMMITTED_PATH,
   diffButton,
@@ -89,7 +91,7 @@ import {
   shellTmuxTarget,
   type SurfaceKind,
 } from "./helpers/shell";
-import { liveTile, TerminalSocketTracker, terminalRegion } from "./helpers/terminal";
+import { liveTile, terminalRegion } from "./helpers/terminal";
 import { parseSizenote } from "./helpers/terminal";
 
 const cleanups: Array<() => Promise<void>> = [];
@@ -615,25 +617,32 @@ for (const surface of ["claude", "shell"] as const) {
   });
 }
 
-test("a session left on the viewer shows its live terminal in its tile with no diff button anywhere, and the viewer again back in Focus (E17, REQ-23)", async ({
+test("a session left on the viewer shows its diff chip with the same counts in its tile, and the viewer again back in Focus (E17, REQ-23, REQ-26)", async ({
   page,
   request,
   daemon,
 }) => {
   const repo = track(await standardRepo());
-  const tracker = new TerminalSocketTracker(page);
   await page.goto(daemon.dashboardUrl);
   await launchBoundDiff(page, request, daemon, repo, "diff-e17");
   await expect(diffButton(page, buttonText({ counts: STANDARD.uncommitted }))).toBeVisible();
   await openDiff(page);
 
-  await page.getByRole("button", { name: "Tiles" }).click();
-  await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Tiles", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  // The tile carries the chip with the counts Focus's button showed (the grouped Tiles plan:
+  // the tile's footer ends in the diff chip, kb:adr/diff-chip-in-tile-footer-polled-per-visible-tile).
+  // Which of the chip's two states (View diff or Close diff) a session left on the viewer shows
+  // is the plan's per-session viewer state, so the counts are what is asserted here.
   await expect(liveTile(page, "diff-e17")).toBeVisible();
-  await expect(terminalRegion(page, "diff-e17")).toContainText("MUSTER-STUB-READY");
-  await expect.poll(() => tracker.liveCount).toBe(1);
-  await expect(anyDiffButton(page)).toHaveCount(0);
-  await expect(viewer(page)).toHaveCount(0);
+  await expect(
+    liveTile(page, "diff-e17").getByRole("button", {
+      name: new RegExp(escapeRe(countsText(STANDARD.uncommitted))),
+    }),
+  ).toBeVisible();
 
   await page.getByRole("button", { name: "Focus" }).click();
   await expect(viewer(page)).toBeVisible();
@@ -643,7 +652,7 @@ test("a session left on the viewer shows its live terminal in its tile with no d
   await expectNoSegmentSelected(page);
 });
 
-test("the dashboard asks for counts only for the focused session and only in Focus, and switching sessions shows only the focused one's diff (REQ-27, INV-5)", async ({
+test("in Focus the dashboard asks for counts only for the focused session and in Tiles for every tile on screen, and switching sessions shows only the focused one's diff (REQ-27, REQ-26, INV-5)", async ({
   page,
   request,
   daemon,
@@ -680,15 +689,25 @@ test("the dashboard asks for counts only for the focused session and only in Foc
   await expect(fileFold(page, APP_PATH)).toBeVisible();
   await expect(fileFold(page, FRESH_PATH)).toHaveCount(0);
 
-  // Tiles asks about nobody.
-  await page.getByRole("button", { name: "Tiles" }).click();
-  await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute("aria-pressed", "true");
-  const asked = polls.totalRequested();
-  await settleFor(page, 6_500);
-  expect(polls.totalRequested()).toBe(asked);
+  // Tiles asks about every tile on screen, both sessions here (REQ-26).
+  await page.getByRole("button", { name: "Tiles", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(liveTile(page, "diff-poll-a")).toBeVisible();
+  await expect(liveTile(page, "diff-poll-b")).toBeVisible();
+  const askedA = polls.requested(a.id);
+  const askedB = polls.requested(b.id);
+  await expect.poll(() => polls.requested(a.id)).toBeGreaterThanOrEqual(askedA + 2);
+  await expect.poll(() => polls.requested(b.id)).toBeGreaterThanOrEqual(askedB + 2);
 
   // Back in Focus, the focused session's viewer is still the one it was left on.
   await page.getByRole("button", { name: "Focus" }).click();
+  // The switch lands a frame after the click, when both hosts can still be on screen: wait for
+  // Tiles to be gone, then the one viewer left is the focused session's.
+  await expect(liveTile(page, "diff-poll-a")).toBeHidden();
+  await expect(liveTile(page, "diff-poll-b")).toBeHidden();
   await expect(viewer(page)).toBeVisible();
 });
 

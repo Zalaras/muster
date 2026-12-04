@@ -33,7 +33,7 @@ PART = """# Correctness review: x
 
 class Filter(unittest.TestCase):
     def test_strikes_and_thresholds(self):
-        body, struck, below = orch.filter_part(PART, {"web/src/x.ts:setText:duplicate helper"})
+        body, struck, below, docs = orch.filter_part(PART, {"web/src/x.ts:setText:duplicate helper"})
         self.assertEqual([s for s, _ in struck], ["Major"])
         self.assertEqual(sorted(s for s, _ in below), ["Major", "Minor"])        # 55 < 80, 30 < 60
         self.assertIn("gate red", body)                                           # Critical has no threshold
@@ -43,9 +43,28 @@ class Filter(unittest.TestCase):
         self.assertNotIn("possible race", body)
         self.assertTrue(orch.has_blocking_issue(body))                            # the Critical still blocks
     def test_no_strikes_keeps_high_confidence(self):
-        body, struck, below = orch.filter_part(PART, set())
+        body, struck, below, docs = orch.filter_part(PART, set())
         self.assertEqual(struck, [])
         self.assertIn("second copy of setText", body)
+    def test_doc_issues_never_block(self):
+        part = """# Correctness review: x
+
+**Verdict**: needs-changes
+
+## Issues
+
+### Major
+1. **[web-impl]** diagram count stale
+   id: docs/diagrams/web-components.md:render-count:stale | confidence: 90
+2. **[e2e-specs]** hand-written line false
+   id: web/e2e/CLAUDE.md:22:strip-card | confidence: 85
+"""
+        body, struck, below, docs = orch.filter_part(part, set())
+        self.assertEqual([s for s, _ in docs], ["Major", "Major"])
+        self.assertFalse(orch.has_blocking_issue(body))
+        self.assertTrue(orch.is_doc_issue("README.md:intro:stale"))
+        self.assertFalse(orch.is_doc_issue("plans/x/plan.md:header:missing"))   # plan defects stay
+        self.assertFalse(orch.is_doc_issue("web/src/x.ts:setText:duplicate helper"))
     def test_critic_table_parse(self):
         with tempfile.TemporaryDirectory() as d:
             p = pathlib.Path(d); (p / "review.critic.md").write_text(

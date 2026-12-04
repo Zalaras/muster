@@ -8,21 +8,17 @@
 //
 // Every test takes the per-test `daemon` fixture (helpers/fixtures.ts; mirrors
 // rail-order.spec.ts's rationale): marker assertions read the exact set/position of
-// `aria-current` in `#sessions`/`#tiles-strip` — "exactly one current card", the
+// `aria-current` in `#sessions`/`#view-tiles` — "exactly one current card", the
 // positional Opt+Cmd+2 — so a session launched by a concurrently-running test in a
 // shared daemon would corrupt those counts. `fullyParallel: true` is safe only because
 // each test's daemon, port, and tmux socket are entirely its own.
 import { expect, test } from "./helpers/fixtures";
 import { removeFromCardMenu } from "./helpers/rail-menu";
+import { enterTiles } from "./helpers/tiles-tabs";
 import { railCard } from "./helpers/railorder";
-import {
-  currentRailCard,
-  currentStripCard,
-  launchSession,
-  scratchDirectory,
-} from "./helpers/session";
+import { currentRailCard, launchSession, scratchDirectory } from "./helpers/session";
 
-test("Tiles never shows a current strip card; switching back to Focus restores exactly one (E3)", async ({
+test("Tiles marks nothing as the current card (tabs mark theirs with aria-selected); switching back to Focus restores exactly one (E3)", async ({
   page,
   daemon,
 }) => {
@@ -34,17 +30,14 @@ test("Tiles never shows a current strip card; switching back to Focus restores e
 
     await expect(currentRailCard(page)).toHaveCount(1);
 
-    await page.getByRole("button", { name: "Tiles" }).click();
-    await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    await enterTiles(page);
 
-    // Both sessions fit the default 2x2 grid as live tiles, so #tiles-strip is empty —
-    // but the assertion is on the STRIP's own current-marker locator regardless
-    // ("the Tiles strip passes null, so a strip card is never current"), matching
-    // the "never one" clause independent of how many sessions are stripped.
-    await expect(currentStripCard(page)).toHaveCount(0);
+    // No session card in the Tiles view carries the rail's current marker: the chosen tab says
+    // so with aria-selected, and a tile or an off-screen chip is never "the card shown in the
+    // Focus pane" (the strip that once held cards is gone, so this holds by what Tiles renders).
+    await expect(
+      page.locator('#view-tiles [data-testid="session-card"][aria-current="true"]'),
+    ).toHaveCount(0);
 
     await page.getByRole("button", { name: "Focus" }).click();
     await expect(page.getByRole("button", { name: "Focus" })).toHaveAttribute(

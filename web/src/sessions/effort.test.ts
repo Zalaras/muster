@@ -91,12 +91,19 @@ describe("effort — effortReadout", () => {
     expect(readout.reservesBrackets).toBe(false);
     expect(readout.warn).toBe(true);
     expect(readout.strip).toEqual(effortStripParts(warning));
+    expect(readout.hover).toBe(
+      effortStripParts(warning)
+        .map((p) => p.text)
+        .join(""),
+    );
+    expect(readout.hover).not.toBe("");
   });
 
   it("has no warn and no strip without a warning", () => {
     const readout = effortReadout({ effort: { level: "low" }, effortWarning: null, alive: true });
     expect(readout.warn).toBe(false);
     expect(readout.strip).toBeNull();
+    expect(readout.hover).toBe("");
   });
 
   // Stop/Resume never moves the Focus header, so the dead-and-never-reported case reads no

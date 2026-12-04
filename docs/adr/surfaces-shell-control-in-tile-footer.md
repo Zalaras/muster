@@ -1,7 +1,7 @@
 ---
 id: surfaces-shell-control-in-tile-footer
 type: decision
-status: accepted
+status: superseded
 date: 2026-09-05
 summary: The tile's surface control lives in the footer action row, not the specced header, because a header control truncated every title at the dense grid.
 features: [surfaces, tiles]

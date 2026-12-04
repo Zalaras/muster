@@ -1,0 +1,7 @@
+# Decision: tiles-emptied-grid-refill
+
+**Outcome**: B — Fill only on a tab's first visit and on a raised limit; an emptied grid stays empty with its chips until the developer brings one on.
+**Reached by**: consensus (advocate-a-refill conceded in turn 2)
+**Decisive argument**: advocate-b, turn 1, point 1: "`tiles.ts:509` hands `current.displayed` to the surface manager as `liveIds`, so every refilled id opens a terminal socket. The daemon enforces one live client per attach target … (`docs/features/surfaces/spec.md:38-40`). … Under A window 1 refills, S's socket opens there, and window 2's pane — the one being typed in — goes to the superseded overlay … caused by no action in window 1. Under B only a click in window 1 opens that socket." advocate-a verified both lines and conceded: the refill takes a terminal from under the developer in another window, the harm REQ-2 and kb:adr/tiles-sticky-live-membership protect.
+**Dissent to honour**: An emptied grid over live chips is a blank grid area no document designed (advocate-a turn 1 point 3, conceded only as "decision 2's question"). It is covered by decision `tiles-all-ended-tab-message`, whose outcome governs what an empty grid over chips shows. The web log's line "a newly arrived session is never a new tile" becomes true under B and stays.
+**Landed in**: plans/grouped-tile-view/plan.md (REQ-2 *Amended* note), docs/adr/tiles-emptied-grid-stays-empty.md

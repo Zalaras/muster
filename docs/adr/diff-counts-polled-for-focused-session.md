@@ -1,7 +1,7 @@
 ---
 id: diff-counts-polled-for-focused-session
 type: decision
-status: accepted
+status: superseded
 date: 2026-11-20
 summary: The dashboard polls a diff-counts endpoint for the focused session every 5 s while visible and in Focus; nothing is pushed.
 features: [diff]

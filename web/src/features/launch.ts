@@ -833,10 +833,6 @@ export function initLaunch(app: App, deps: LaunchDeps): LaunchHandle {
     // launch is a harmless duplicate upsert once the WS delivers it.
     onLaunched: (session) => {
       app.store.upsert(session);
-      // Focuses in Focus, promotes in Tiles (the grid may be full — `promote`
-      // demotes exactly the lowest-priority live tile). `focus.bringForward` is the one
-      // owner of this decision, shared with the number chords — reached structurally,
-      // never by importing `./focus`.
       deps.focus.bringForward(session);
       // Keyboard focus follows in both views. `dialog.close()` (called by
       // `submit()` before this handler runs) restores focus to the opener synchronously,

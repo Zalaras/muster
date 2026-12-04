@@ -26,11 +26,17 @@ test("the masthead switcher persists the chosen view across a reload (E5)", asyn
   await page.goto(daemon.dashboardUrl);
   await expect(page.getByRole("button", { name: "Focus" })).toHaveAttribute("aria-pressed", "true");
 
-  await page.getByRole("button", { name: "Tiles" }).click();
-  await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Tiles", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 
   await page.reload();
-  await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await expect(page.getByRole("button", { name: "Focus" })).toHaveAttribute(
     "aria-pressed",
     "false",
@@ -39,15 +45,21 @@ test("the masthead switcher persists the chosen view across a reload (E5)", asyn
 
 test("the chosen view survives a daemon restart (E6)", async ({ page, daemon }) => {
   await page.goto(daemon.dashboardUrl);
-  await page.getByRole("button", { name: "Tiles" }).click();
-  await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Tiles", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 
   await daemon.restart();
 
   // Reload to prove the HTTP snapshot path persisted it too, not merely a live socket
   // that never dropped.
   await page.reload();
-  await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 });
 
 test("Cmd+\\ toggles the view and Opt+Cmd+1 focuses the top-priority session regardless of launch order (E7)", async ({
@@ -86,7 +98,7 @@ test("Cmd+\\ toggles the view and Opt+Cmd+1 focuses the top-priority session reg
       "true",
     );
     await page.keyboard.press("Meta+Backslash");
-    await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute(
+    await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -145,15 +157,15 @@ test("every accepted PUT /api/prefs re-broadcasts the full object to every other
       "true",
     );
 
-    await page.getByRole("button", { name: "Tiles" }).click();
-    await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute(
+    await page.getByRole("button", { name: "Tiles", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
 
     // Window B never clicked anything — its switcher must flip purely from the `prefs`
     // WS broadcast, not from any action of its own.
-    await expect(pageB.getByRole("button", { name: "Tiles" })).toHaveAttribute(
+    await expect(pageB.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -184,6 +196,7 @@ test("GET /api/state's prefs snapshot carries the full prefs object before and a
       updateCheck: boolean;
       railDensity: string;
       railActivity: string;
+      hideEnded: boolean;
     };
   };
   expect(before.prefs).toEqual({
@@ -195,6 +208,7 @@ test("GET /api/state's prefs snapshot carries the full prefs object before and a
     updateCheck: true,
     railDensity: "comfortable",
     railActivity: "turn",
+    hideEnded: false,
     notifications: {
       enabled: true,
       channel: "auto",
@@ -230,6 +244,7 @@ test("GET /api/state's prefs snapshot carries the full prefs object before and a
       updateCheck: boolean;
       railDensity: string;
       railActivity: string;
+      hideEnded: boolean;
     };
   };
   expect(after.prefs).toEqual({
@@ -241,6 +256,7 @@ test("GET /api/state's prefs snapshot carries the full prefs object before and a
     updateCheck: true,
     railDensity: "comfortable",
     railActivity: "turn",
+    hideEnded: false,
     notifications: {
       enabled: true,
       channel: "auto",

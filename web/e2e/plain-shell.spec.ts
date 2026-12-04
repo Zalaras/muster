@@ -452,12 +452,17 @@ test("switching to shell on a DEAD tile with its directory removed shows the dae
       title: "plain-shell-tile-live",
     });
 
-    const endRes = await page.request.post(`${daemon.baseURL}/api/sessions/${deadSession.id}/end`);
-    expect(endRes.status()).toBe(200);
-
+    // Both sessions are live when Tiles opens, so both fill the grid; the one that ends
+    // afterwards keeps its slot as the dead surface (a session already ended on entry would be
+    // an off-screen chip, not a tile).
     await page.keyboard.press("Meta+Backslash");
     const deadTile = liveTileById(page, deadSession.id);
     const liveTile = liveTileById(page, liveSession.id);
+    await expect(deadTile).toBeVisible();
+    await expect(liveTile).toBeVisible();
+
+    const endRes = await page.request.post(`${daemon.baseURL}/api/sessions/${deadSession.id}/end`);
+    expect(endRes.status()).toBe(200);
     const deadTileSurface = deadTile.locator(".dead-surface");
     await expect(deadTileSurface).toBeVisible({ timeout: 15_000 });
 

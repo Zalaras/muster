@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseMessage } from "./messages";
-import { validSnapshot, validUpdateInfo } from "./wirefixtures";
+import { validSnapshot } from "./wirefixtures";
+import { validUpdateInfo } from "./wirefixtures";
 
 describe("parseSnapshot — update (plan auto-update kb:anchor/ws.snapshot / kb:anchor/ws.update, W6, edge case 32)", () => {
   it("defaults a missing update key to null (pre-plan daemon payload — no throw, no synthesized object)", () => {

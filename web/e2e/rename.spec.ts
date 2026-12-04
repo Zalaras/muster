@@ -27,13 +27,8 @@ import {
   tileRenameField,
   tileRenameFieldById,
 } from "./helpers/session";
-import {
-  dragTileOnto,
-  liveTile,
-  stripCard,
-  tileDragHandleById,
-  tilesGridOrder,
-} from "./helpers/terminal";
+import { dragTileOnto, liveTile, tileDragHandleById, tilesGridOrder } from "./helpers/terminal";
+import { offScreenChip } from "./helpers/tiles-tabs";
 
 test("clicking the mainhead title opens a prefilled, selected field; Enter commits the new title everywhere (E4)", async ({
   page,
@@ -171,7 +166,7 @@ test("clearing the field reverts the title to Claude's last-known name (E6)", as
   }
 });
 
-test("an override survives a daemon restart, on the mainhead/rail card, and in Tiles on both the strip card and the promoted tile's header (E8, E9)", async ({
+test("an override survives a daemon restart, on the mainhead/rail card, and in Tiles on both the off-screen chip and the tile it is brought on screen into (E8, E9)", async ({
   page,
   daemon,
 }) => {
@@ -199,11 +194,11 @@ test("an override survives a daemon restart, on the mainhead/rail card, and in T
     await cardOverridden.click();
     await expect(page.locator("#mainhead .name")).toHaveText("restarted override");
 
-    // Tiles — with 5 sessions and the default 2x2 grid (capacity 4), exactly one
-    // is stripped by manual (creation) order; that must be the 5th/overridden one, so
-    // its strip card is the first place the override title has to render correctly.
-    await page.getByRole("button", { name: "Tiles" }).click();
-    await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute(
+    // Tiles — with 5 sessions and the default 2x2 limit (capacity 4), exactly one
+    // is off screen by manual (creation) order; that must be the 5th/overridden one, so
+    // its off-screen chip is the first place the override title has to render correctly.
+    await page.getByRole("button", { name: "Tiles", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -218,12 +213,12 @@ test("an override survives a daemon restart, on the mainhead/rail card, and in T
     expect(live).toHaveLength(4);
     expect(stripped).toEqual(["restarted override"]);
 
-    const strip = stripCard(page, "restarted override");
-    await expect(strip).toBeVisible();
+    const chip = offScreenChip(page, "restarted override");
+    await expect(chip).toBeVisible();
 
-    // Promote it — the resulting live tile's header must show the SAME override title.
-    await strip.click();
-    await expect(stripCard(page, "restarted override")).toHaveCount(0);
+    // Bring it on screen — the resulting live tile's header must show the SAME override title.
+    await chip.click();
+    await expect(offScreenChip(page, "restarted override")).toHaveCount(0);
     await expect(liveTile(page, "restarted override")).toBeVisible({ timeout: 15_000 });
   } finally {
     await Promise.all(dirs.map((d) => d.cleanup()));
@@ -246,8 +241,8 @@ test("renaming a live tile's header updates that tile, leaves a neighbour tile u
     // focusedId, so Focus's mainhead already tracks A once we switch back.
     await expect(page.locator("#mainhead .name")).toHaveText("rename-tile-a");
 
-    await page.getByRole("button", { name: "Tiles" }).click();
-    await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute(
+    await page.getByRole("button", { name: "Tiles", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -308,8 +303,8 @@ test("a header drag still reorders the Tiles grid and opens no rename textbox (E
     await launchSession(page, daemon, { directory: dirA.path, title: "drag-tile-a" });
     await launchSession(page, daemon, { directory: dirB.path, title: "drag-tile-b" });
 
-    await page.getByRole("button", { name: "Tiles" }).click();
-    await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute(
+    await page.getByRole("button", { name: "Tiles", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -392,8 +387,8 @@ test("switching to Focus via cmd-backslash while a tile rename is open sends no 
       title: "viewswitch-cmdbs",
     });
 
-    await page.getByRole("button", { name: "Tiles" }).click();
-    await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute(
+    await page.getByRole("button", { name: "Tiles", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -440,8 +435,8 @@ test("clicking the masthead Focus button while a tile rename is open sends no PU
       title: "viewswitch-click",
     });
 
-    await page.getByRole("button", { name: "Tiles" }).click();
-    await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute(
+    await page.getByRole("button", { name: "Tiles", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -499,9 +494,9 @@ test("switching to Tiles while the mainhead rename is open sends no PUT and leav
 
     // Either path reaches the same `cancelOpenRenames()` call; the click path is the
     // one the review named explicitly ("the masthead in the mirror direction").
-    await page.getByRole("button", { name: "Tiles" }).click();
+    await page.getByRole("button", { name: "Tiles", exact: true }).click();
 
-    await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute(
+    await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -595,8 +590,8 @@ test("clicking the pressed view segment while its own rename editor is open comm
     // for this click). This IS a real view change, so it legitimately sends one
     // `PUT /api/prefs` — the assertion below isolates the active-segment click that
     // follows, not this genuine switch.
-    await page.getByRole("button", { name: "Tiles" }).click();
-    await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute(
+    await page.getByRole("button", { name: "Tiles", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -607,11 +602,11 @@ test("clicking the pressed view segment while its own rename editor is open comm
     const tileField = tileRenameFieldById(page, sessionB.id);
     await expect(tileField).toBeFocused();
     await tileField.fill("active segment commit tile");
-    await page.getByRole("button", { name: "Tiles" }).click(); // the already-active segment
+    await page.getByRole("button", { name: "Tiles", exact: true }).click(); // the already-active segment
 
     await expect(tileRenameFieldById(page, sessionB.id)).toHaveCount(0);
     await expect(tileRenameButton(page, "active segment commit tile")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute(
+    await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -653,7 +648,7 @@ test("a right-click on the inactive Tiles segment while a mainhead rename is ope
     // e.button === 0 — and no `click` event follows a non-primary button, so
     // `requestView` never runs either. The native mousedown-default blur still
     // reaches the field's own `onBlur`, which commits per ordinary semantics.
-    await page.getByRole("button", { name: "Tiles" }).click({ button: "right" });
+    await page.getByRole("button", { name: "Tiles", exact: true }).click({ button: "right" });
 
     await expect(mainheadRenameField(page)).toHaveCount(0);
     await expect(mainheadRenameButton(page)).toHaveText("right click should commit");

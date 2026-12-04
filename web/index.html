@@ -87,6 +87,7 @@
             </div>
           </div>
           <div id="sessions" class="cards"></div>
+          <div id="rail-reveal" class="reveal railreveal" hidden><span class="rv-text"></span><button type="button" class="linkbtn">Show</button></div>
           <div id="select-bar" class="selbar" hidden>
             <span class="cnt" aria-live="polite">Select sessions</span>
             <button type="button" class="btn" data-bar="move" aria-haspopup="menu" aria-expanded="false">Move to<span aria-hidden="true"> ▾</span></button>
@@ -151,16 +152,17 @@
       </div>
 
       <div id="view-tiles" class="tiles-view" hidden>
-        <div id="density-toolbar" class="tools" hidden>
-          <span>tiles</span>
-          <div class="seg" role="group" aria-label="Density">
-            <button type="button" id="density-2x2-btn" class="seg-btn" aria-pressed="true">2×2</button>
-            <button type="button" id="density-3x2-btn" class="seg-btn" aria-pressed="false">3×2</button>
-          </div>
+        <div id="tile-bar" class="tilebar">
+          <div id="tile-tabs" class="tiletabs" role="tablist" aria-label="Tile tabs"></div>
+          <button type="button" id="tile-new-group" class="tab-add" aria-label="New group" title="New group">+</button>
+          <span class="spacer"></span>
+          <button type="button" id="tile-inbox" class="inbox" aria-haspopup="menu" aria-expanded="false">nothing waiting elsewhere</button>
+          <button type="button" id="tile-actions" class="btn icon" aria-label="Tiles actions" aria-haspopup="menu" aria-expanded="false" title="Tiles actions">⋯</button>
         </div>
         <div id="tiles-empty" class="placeholder">No sessions yet — New session or ⌥⌘N to launch</div>
+        <div id="tiles-tab-empty" class="placeholder" hidden></div>
         <div id="tiles-grid" class="grid" hidden></div>
-        <div id="tiles-strip" class="strip" hidden></div>
+        <div id="tiles-row" class="offrow" hidden></div>
       </div>
 
       <section id="view-terminal" class="terminal-view" aria-label="Global terminal" hidden>
@@ -427,7 +429,17 @@
           </div>
           <p class="hint">
             Turn-aware shows your prompt while a turn is open and Claude's reply once it is idle. Applies to every
-            rail and strip card, in every window.
+            rail card, in every window.
+          </p>
+        </fieldset>
+        <fieldset class="seg">
+          <legend>Tiles</legend>
+          <div class="seg-track">
+            <label><input type="radio" name="density" value="2x2" />2×2</label>
+            <label><input type="radio" name="density" value="3x2" />3×2</label>
+          </div>
+          <p class="hint">
+            The most tiles one Tiles tab shows at a time; the rest wait in the off-screen row. Applies in every window.
           </p>
         </fieldset>
         <fieldset id="settings-update">
@@ -565,20 +577,31 @@
     <template id="tile-template">
       <article class="tile">
         <div class="thead" draggable="true">
-          <span class="sdot"></span>
-          <span class="nm"></span>
-          <span class="chip-danger" hidden>bypass</span>
-          <span class="wh"></span>
-          <span class="wh-claude" hidden><span aria-hidden="true">↳</span><span class="sr-only"></span></span>
-          <span class="mk" hidden><svg aria-hidden="true" focusable="false"><use href="#note-glyph"/></svg><span class="sr-only"></span></span>
-          <span class="ctxinfo"></span>
-          <span class="tm"></span>
+          <div class="tl1">
+            <span class="sdot"></span>
+            <button type="button" class="ng" aria-label="Note" aria-haspopup="dialog" aria-expanded="false"><svg aria-hidden="true" focusable="false"><use href="#note-glyph"/></svg></button>
+            <span class="nm"></span>
+            <span class="chip-danger" hidden>bypass</span>
+            <span class="wh repo"><span class="rf"></span></span>
+            <span class="wh-claude" hidden><span aria-hidden="true">↳</span><span class="sr-only"></span></span>
+            <span class="ctxinfo"></span>
+            <span class="tm"></span>
+            <span class="tcluster">
+              <button type="button" class="btn icon max" aria-label="Maximise">⤢</button>
+              <button type="button" class="btn icon more" aria-label="Session actions" aria-haspopup="menu" aria-expanded="false" title="Session actions">⋯</button>
+            </span>
+          </div>
+          <div class="tl2">
+            <button type="button" class="model"></button>
+            <button type="button" class="ingroup" title="Group — click to move" aria-haspopup="menu" aria-expanded="false"><span class="ig-name"></span><span> ▾</span></button>
+            <span class="tstate"></span>
+          </div>
         </div>
         <div class="tbody-slot"></div>
         <div class="tfoot">
           <span class="geo"></span>
           <span class="marker"></span>
-          <span class="acts"></span>
+          <button type="button" class="diffbtn" aria-pressed="false" hidden></button>
         </div>
       </article>
     </template>

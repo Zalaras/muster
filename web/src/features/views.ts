@@ -1,8 +1,7 @@
 import type { App, RenderFrame } from "../app";
 import { sendPrefsPatch } from "../api/prefs";
 import { requireElement } from "../dom";
-import { renderDensityControl, renderViewSwitcher } from "../render/masthead";
-import type { Density } from "../protocol/prefs";
+import { renderViewSwitcher } from "../render/masthead";
 import { chooseTerminal, chooseView, shownView, toggleView, type ViewChange } from "./viewstate";
 
 export interface ViewsHandle {
@@ -25,9 +24,6 @@ export function initViews(app: App, deps: ViewsDeps): ViewsHandle {
   const viewFocusBtn = requireElement<HTMLButtonElement>("#view-focus-btn");
   const viewTilesBtn = requireElement<HTMLButtonElement>("#view-tiles-btn");
   const viewTerminalBtn = requireElement<HTMLButtonElement>("#view-terminal-btn");
-  const density2x2Btn = requireElement<HTMLButtonElement>("#density-2x2-btn");
-  const density3x2Btn = requireElement<HTMLButtonElement>("#density-3x2-btn");
-  const densityToolbarEl = requireElement<HTMLElement>("#density-toolbar");
   const viewFocusEl = requireElement<HTMLElement>("#view-focus");
   const viewTilesEl = requireElement<HTMLElement>("#view-tiles");
   const viewTerminalEl = requireElement<HTMLElement>("#view-terminal");
@@ -38,10 +34,6 @@ export function initViews(app: App, deps: ViewsDeps): ViewsHandle {
     app.state.terminalShown = change.terminal;
     if (change.patch !== null) sendPrefsPatch({ view: change.patch });
     app.render();
-  }
-
-  function requestDensity(newDensity: Density): void {
-    sendPrefsPatch({ density: newDensity });
   }
 
   app.on("prefs", (prefs) => {
@@ -77,11 +69,8 @@ export function initViews(app: App, deps: ViewsDeps): ViewsHandle {
       apply(choice === "terminal" ? chooseTerminal() : chooseView(app.state.view, choice));
     });
   }
-  density2x2Btn.addEventListener("click", () => requestDensity("2x2"));
-  density3x2Btn.addEventListener("click", () => requestDensity("3x2"));
-
-  // Render phase 10 (main.ts's numbered render-phase order): the switcher/density
-  // control and the two view containers' `hidden`, then — inherently split across two
+  // Render phase 10 (main.ts's numbered render-phase order): the switcher
+  // and the two view containers' `hidden`, then — inherently split across two
   // other controllers by shared state, so registered here rather than inside either
   // one's own init — Focus's or Tiles' own content render for whichever view is current.
   app.onRender((frame) => {
@@ -89,15 +78,6 @@ export function initViews(app: App, deps: ViewsDeps): ViewsHandle {
     renderViewSwitcher(
       { focusButton: viewFocusBtn, tilesButton: viewTilesBtn, terminalButton: viewTerminalBtn },
       shown,
-    );
-    renderDensityControl(
-      {
-        container: densityToolbarEl,
-        twoByTwoButton: density2x2Btn,
-        threeByTwoButton: density3x2Btn,
-      },
-      shown,
-      app.state.density,
     );
     viewFocusEl.hidden = shown !== "focus";
     viewTilesEl.hidden = shown !== "tiles";

@@ -60,8 +60,8 @@ test("a launch dialog opened from Tiles defaults the Group row to the focused se
     await railCard(page, "e17t-a1").click();
     await expect(page.locator("#mainhead .name")).toHaveText("e17t-a1");
 
-    await page.getByRole("button", { name: "Tiles" }).click();
-    await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute(
+    await page.getByRole("button", { name: "Tiles", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
       "aria-pressed",
       "true",
     );

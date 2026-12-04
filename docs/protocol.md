@@ -78,7 +78,7 @@ sits on the line before each `##`/`###` heading, and code and docs cite a sectio
 | `GET /api/repos` | Directory picker list |
 | `GET /api/browse` | Folder-browser directory listing (`kb:anchor/browse.get`) |
 | `GET /api/past-sessions` | A directory's Claude Code sessions, from its transcripts (`kb:anchor/pastsessions.list`) |
-| `PUT /api/prefs` | Persist UI preferences (view + density + usageModel) |
+| `PUT /api/prefs` | Persist UI preferences (view, tile limit, rail, theme, hide ended, notifications…) |
 | `POST /api/usage/refresh` | Force an immediate usage fetch |
 | `PUT /api/sessions/{id}/pin` | Pin or unpin a session, renumbering `railPos` (`kb:anchor/sessions.pin`) |
 | `PUT /api/sessions/{id}/unread` | Mark a session read or unread (`kb:anchor/sessions.unread`) |
@@ -296,13 +296,14 @@ dashboard browses via the daemon instead.
 
 ```jsonc
 { "view": "tiles",       // optional: "focus" | "tiles"
-  "density": "3x2",      // optional: "2x2" | "3x2" — the Tiles grid density
+  "density": "3x2",      // optional: "2x2" | "3x2" — the Tiles tile limit per tab: 2x2 = 4 tiles, 3x2 = 6; set from Settings
   "usageModel": "Fable",  // optional: 1–32 chars after trim — which per-model weekly window the masthead shows
   "railSort": "manual",   // optional: "manual" | "attention" — the rail's sort mode
   "theme": "dark",        // optional: ^[a-z][a-z0-9-]{0,31}$ — the dashboard theme; "follow" = no override
   "updateCheck": true,    // optional: boolean — whether the daemon checks GitHub Releases for a newer musterd
-  "railDensity": "comfortable",   // optional: "compact" | "comfortable" | "expanded" — card density in the rail and the Tiles strip
+  "railDensity": "comfortable",   // optional: "compact" | "comfortable" | "expanded" — card density in the rail
   "railActivity": "turn",         // optional: "turn" | "prompt" | "reply" | "both" — which text a card's activity line shows
+  "hideEnded": false,             // optional: boolean — hide ended sessions from the rail and from Tiles
   "notifications": {               // optional: merged field by field (events key by key) into the stored object; unknown keys ignored
     "enabled": true,               //   boolean — Notify me
     "channel": "auto",             //   "auto" | "browser" | "inpage"
@@ -316,11 +317,11 @@ dashboard browses via the daemon instead.
 → `204`, no body. Persisted in kv under one JSON key (survives daemon restarts —
 ux-flows §3.8) and re-broadcast to all UI sockets as a `prefs` message carrying the
 **full** prefs object, which is how a second window stays in sync. Defaults before any
-PUT: `{"view":"focus","density":"2x2","usageModel":"Fable","railSort":"manual","theme":"follow","updateCheck":true,"railDensity":"comfortable","railActivity":"turn","notifications":{"enabled":true,"channel":"auto","sound":true,"fiveHourAt":80,"sevenDayAt":90,"events":{"permission":true,"turnFinished":false,"turnFailed":true,"sessionEnded":true,"fiveHour":true,"sevenDay":true,"limitReset":false,"claudeUpdated":true}}}`.
+PUT: `{"view":"focus","density":"2x2","usageModel":"Fable","railSort":"manual","theme":"follow","updateCheck":true,"railDensity":"comfortable","railActivity":"turn","hideEnded":false,"notifications":{"enabled":true,"channel":"auto","sound":true,"fiveHourAt":80,"sevenDayAt":90,"events":{"permission":true,"turnFinished":false,"turnFailed":true,"sessionEnded":true,"fiveHour":true,"sevenDay":true,"limitReset":false,"claudeUpdated":true}}}`.
 **Errors:** 400 `invalid_request` — body not JSON, no known field present, a field
 value outside its enum (the message names the field, e.g. `railDensity must be one of compact,
 comfortable, expanded`), `usageModel` empty / longer than 32 chars, `theme` not
-matching its pattern, `updateCheck` not a JSON boolean, or a `notifications` value outside its enum
+matching its pattern, `updateCheck` or `hideEnded` not a JSON boolean (`{"error": {"code": "invalid_request", "message": "hideEnded must be a boolean"}}`), or a `notifications` value outside its enum
 or of the wrong type (the message names the dotted field, e.g. `{"error": {"code": "invalid_request",
 "message": "notifications.fiveHourAt must be one of 50, 75, 80, 90, 95, 100"}}`).
 
@@ -341,12 +342,22 @@ knows resolves the same way as `"follow"`. A persisted value failing the pattern
 (`pinned` block first, then `railPos` — `kb:anchor/ws.session`); `attention` keeps the pinned block first
 and sorts the unpinned group by the `kb:anchor/ws.snapshot` attention order. Client-side sort in both cases.
 
-`railDensity`: the card density in the rail and the Tiles strip — `comfortable` is the reference
+`railDensity`: the card density in the rail — `comfortable` is the reference
 render and clamps the activity line to three lines, `compact` clamps the title to one line and
 drops the activity line, `expanded` lets the activity line run to however many lines it needs,
 and the gauge track renders in all three (kb:adr/rail-card-title-leads-and-density-ramp-corrected).
 Chosen from the rail head; the client applies it only from the echo. A persisted value outside
 the enum loads as `comfortable`.
+
+`hideEnded`: whether ended sessions are hidden from the rail's cards and section summaries and
+from the Tiles tab dots, counts and off-screen row (kb:spec/rail, kb:spec/tiles). Chosen from the
+rail's ⋯ menu, the Tiles ⋯ menu or a `N ended hidden · Show` line; the client applies it only from
+the echo. A persisted blob with no `hideEnded` key, or a non-boolean one, loads `false` without
+disturbing any other pref.
+
+`density`: the Tiles tile limit, per tab — `2x2` holds four tiles, `3x2` six (kb:spec/tiles).
+Chosen in Settings › General; the client applies it only from the echo. A persisted value
+outside the enum loads as `2x2`.
 
 `railActivity`: which text a card's activity line shows — `turn` (the user's prompt while a turn
 is open, Claude's reply once it closes), `prompt`, `reply` or `both`
@@ -1686,7 +1697,7 @@ across a `musterd` upgrade.
 { "type": "snapshot",
   "sessions": [ /* Session objects, kb:anchor/ws.session — order unspecified; the client sorts */ ],
   "usage": { /* Usage object, kb:anchor/ws.usage */ },
-  "prefs": { "view": "focus", "density": "2x2", "usageModel": "Fable", "railSort": "manual", "theme": "follow", "updateCheck": true, "railDensity": "comfortable", "railActivity": "turn" },
+  "prefs": { "view": "focus", "density": "2x2", "usageModel": "Fable", "railSort": "manual", "theme": "follow", "updateCheck": true, "railDensity": "comfortable", "railActivity": "turn", "hideEnded": false },
   "claudeTheme": { "family": "dark" },   // "light" | "dark" | "unknown" — always present
   "terminals": { "7": [ { "n": 1, "name": "shell 1", "busy": false } ] },  // each session's running terminals (kb:anchor/ws.shell-activity), keyed by session id; only sessions with one or more; {} when none, always present
   "terminalsRev": 41,                     // integer ≥ 0 — the daemon-wide terminals revision these lists reflect (kb:anchor/ws.shell-activity); 0 before any broadcast; always present
@@ -1989,7 +2000,7 @@ full object built at send time. Neither half hydrates across a daemon restart. T
 ### `prefs`
 
 ```jsonc
-{ "type": "prefs", "prefs": { "view": "tiles", "density": "3x2", "usageModel": "Fable", "railSort": "manual", "theme": "dark", "updateCheck": true, "railDensity": "comfortable", "railActivity": "turn", "notifications": { /* kb:anchor/prefs.put */ } } }  // full-object echo of PUT /api/prefs
+{ "type": "prefs", "prefs": { "view": "tiles", "density": "3x2", "usageModel": "Fable", "railSort": "manual", "theme": "dark", "updateCheck": true, "railDensity": "comfortable", "railActivity": "turn", "hideEnded": false, "notifications": { /* kb:anchor/prefs.put */ } } }  // full-object echo of PUT /api/prefs
 ```
 
 <!-- kb:anchor ws.session-removed -->

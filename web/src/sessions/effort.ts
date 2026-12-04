@@ -46,15 +46,18 @@ export interface EffortReadout {
   reservesBrackets: boolean;
   warn: boolean;
   strip: EffortStripPart[] | null;
+  hover: string;
 }
 
 export function effortReadout(
   session: Pick<Session, "effort" | "effortWarning" | "alive">,
 ): EffortReadout {
+  const strip = session.effortWarning ? effortStripParts(session.effortWarning) : null;
   return {
     brackets: effortBrackets(session),
     reservesBrackets: session.effort === null && !session.alive,
     warn: session.effortWarning !== null,
-    strip: session.effortWarning ? effortStripParts(session.effortWarning) : null,
+    strip,
+    hover: strip ? strip.map((part) => part.text).join("") : "",
   };
 }

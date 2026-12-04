@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseDocChanged, parseMessage } from "./messages";
-import { freshLaunchSession, validSession, validSnapshot, validUpdateInfo } from "./wirefixtures";
+import { validSnapshot } from "./wirefixtures";
+import { freshLaunchSession, validSession, validUpdateInfo } from "./wirefixtures";
 
 describe("parseMessage — snapshot", () => {
   it("parses the empty-sessions, null-usage snapshot", () => {
@@ -92,6 +93,7 @@ describe("parseMessage — snapshot", () => {
         updateCheck: true,
         railDensity: "comfortable",
         railActivity: "turn",
+        hideEnded: false,
         notifications: validSnapshot.prefs.notifications,
       },
     };
@@ -110,6 +112,7 @@ describe("parseMessage — snapshot", () => {
         updateCheck: true,
         railDensity: "comfortable",
         railActivity: "turn",
+        hideEnded: false,
         notifications: validSnapshot.prefs.notifications,
       },
     });
@@ -138,6 +141,7 @@ describe("parseMessage — snapshot", () => {
         updateCheck: true,
         railDensity: "comfortable",
         railActivity: "turn",
+        hideEnded: false,
         notifications: validSnapshot.prefs.notifications,
       },
     });
@@ -262,6 +266,7 @@ describe("parseMessage — snapshot with sessions", () => {
         updateCheck: true,
         railDensity: "comfortable",
         railActivity: "turn",
+        hideEnded: false,
         notifications: validSnapshot.prefs.notifications,
       },
       claudeTheme: { family: "unknown" },

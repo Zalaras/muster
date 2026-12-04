@@ -26,6 +26,7 @@ import {
   UNGROUPED,
 } from "./helpers/groups";
 import { railCard, railOrderIds } from "./helpers/railorder";
+import { gridSessionIds, gridTiles, offScreenChip } from "./helpers/tiles-tabs";
 
 // Groups — the bulk actions: Move to, bulk Stop and Remove (#27), the partial-batch
 // report, leaving the mode with Tiles and the daemon-down behaviour. The display
@@ -396,7 +397,7 @@ test("Select → All → Remove… with no groups removes every session too (REQ
   }
 });
 
-test("switching to Tiles leaves select mode, the Tiles strip shows no header, section or checkbox, and coming back shows no checkbox (REQ-12, I7, E16)", async ({
+test("switching to Tiles leaves select mode, Tiles shows no rail section or checkbox beside its tabs, tiles and off-screen chip, and coming back shows no checkbox (REQ-12, I7, E16)", async ({
   page,
   daemon,
 }) => {
@@ -423,11 +424,14 @@ test("switching to Tiles leaves select mode, the Tiles strip shows no header, se
       "aria-pressed",
       "true",
     );
-    // Five sessions: four live tiles and one strip card.
-    await expect(page.locator("#tiles-strip [data-testid='session-card']")).toHaveCount(1);
-    await expect(page.locator("#tiles-strip .ghead")).toHaveCount(0);
-    await expect(page.locator("#tiles-strip .gbody")).toHaveCount(0);
-    await expect(page.locator("#tiles-strip").getByRole("checkbox")).toHaveCount(0);
+    // Five sessions: four live tiles and one off-screen chip.
+    await expect(gridTiles(page)).toHaveCount(4);
+    const onScreen = await gridSessionIds(page);
+    const offScreen = sessions.find((s) => !onScreen.includes(s.id));
+    if (!offScreen) throw new Error("expected one session off screen");
+    await expect(offScreenChip(page, offScreen.title ?? "")).toBeVisible();
+    await expect(page.locator("#view-tiles .gbody")).toHaveCount(0);
+    await expect(page.locator("#view-tiles").getByRole("checkbox")).toHaveCount(0);
     await expect(page.locator("#view-tiles .ghead")).toHaveCount(0);
     await expect(selectBar(page)).toBeHidden();
 

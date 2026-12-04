@@ -10,6 +10,8 @@
 // `shellActivityIndicator`, not this file, which owns only the pre-existing pip locator's
 // removal per that plan's Affected Files).
 import type { Locator, Page, WebSocket } from "@playwright/test";
+import type { SurfaceKind } from "../../render/helpers/surfaces";
+import { liveTileById } from "./terminal";
 
 // The segmented control in both hosts and the shell surface's container are pure DOM and
 // live in the render tier's helper (web/render/helpers/surfaces.ts, where the shell
@@ -20,9 +22,23 @@ export {
   mainheadSurfaceGroup,
   shellSurfaceRegion,
   type SurfaceKind,
-  tileSurfaceButton,
-  tileSurfaceGroup,
 } from "../../render/helpers/surfaces";
+
+/**
+ * A tile's `claude | shell | ▾ | docs` group, found by its role and name inside the tile
+ * (`role="group"`, `aria-label="Surface"`, the same component as the mainhead's) so it holds
+ * wherever the tile puts it: the grouped Tiles plan moved it from the footer to the header
+ * (kb:adr/surfaces-switch-in-tile-header). Defined here rather than re-exported from the render
+ * tier's helper, which still scopes it to the footer until render-tests updates it.
+ */
+export function tileSurfaceGroup(page: Page, sessionId: number): Locator {
+  return liveTileById(page, sessionId).getByRole("group", { name: "Surface", exact: true });
+}
+
+/** One of a tile's segment buttons, by exact accessible name. */
+export function tileSurfaceButton(page: Page, sessionId: number, kind: SurfaceKind): Locator {
+  return tileSurfaceGroup(page, sessionId).getByRole("button", { name: kind, exact: true });
+}
 
 /**
  * Review Major 1: a dead surface's own `role="status"` notice (`.terminal-notice`,

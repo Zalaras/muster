@@ -12,7 +12,6 @@ export {
   railCard,
   railOrderIds,
   railSortSelect,
-  stripOrderIds,
 } from "../../render/helpers/rail";
 
 /**

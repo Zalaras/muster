@@ -7,7 +7,7 @@
 // toggle/apply/restart/check buttons are no longer wired here — `features/update.ts` wires
 // its own elements, so `settings` carries no `update` dependency at all.
 import { isThemeChoice, type ThemeChoice } from "../theme";
-import { isRailActivity, type RailActivity } from "../protocol/prefs";
+import { type Density, isDensity, isRailActivity, type RailActivity } from "../protocol/prefs";
 import { checkRadioValue } from "../dom";
 
 export const SETTINGS_TABS = ["general", "notifications"] as const;
@@ -23,6 +23,7 @@ export interface SettingsDialogElements {
   closeBtn: HTMLButtonElement;
   // The "Rail card shows" fieldset's four radios (kb:spec/rail).
   railActivityRadios: HTMLInputElement[];
+  densityRadios: HTMLInputElement[];
   tabs: HTMLButtonElement[];
   panels: Record<SettingsTab, HTMLElement>;
 }
@@ -35,6 +36,7 @@ export interface SettingsDialogHandlers {
   /** Fires immediately on change, same
    * fire-and-forget/no-optimistic-update shape as `onChooseTheme`. */
   onChooseRailActivity: (mode: RailActivity) => void;
+  onChooseDensity: (density: Density) => void;
   onChooseTab: (tab: SettingsTab) => void;
 }
 
@@ -48,7 +50,7 @@ export interface SettingsDialogController {
    * theme, or no snapshot yet) leaves every radio unchecked — honest, and the next pick
    * fixes it. `railActivity` follows the same
    * discipline — the checked radio follows the broadcast, never the click. */
-  setChecked: (theme: string, railActivity: RailActivity) => void;
+  setChecked: (theme: string, railActivity: RailActivity, density: Density) => void;
 }
 
 export function initSettingsDialog(
@@ -99,6 +101,13 @@ export function initSettingsDialog(
     });
   }
 
+  for (const radio of elements.densityRadios) {
+    radio.addEventListener("change", () => {
+      if (!radio.checked) return;
+      if (isDensity(radio.value)) handlers.onChooseDensity(radio.value);
+    });
+  }
+
   return {
     open() {
       if (!elements.dialog.open) elements.dialog.showModal();
@@ -107,9 +116,10 @@ export function initSettingsDialog(
       if (elements.dialog.open) elements.dialog.close();
     },
     selectTab,
-    setChecked(theme, railActivity) {
+    setChecked(theme, railActivity, density) {
       checkRadioValue(elements.themeRadios, theme);
       checkRadioValue(elements.railActivityRadios, railActivity);
+      checkRadioValue(elements.densityRadios, density);
     },
   };
 }

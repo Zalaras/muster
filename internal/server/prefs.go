@@ -58,6 +58,7 @@ type prefsRequest struct {
 	UpdateCheck   *bool           `json:"updateCheck"`
 	RailDensity   *string         `json:"railDensity"`
 	RailActivity  *string         `json:"railActivity"`
+	HideEnded     json.RawMessage `json:"hideEnded"`
 	Notifications json.RawMessage `json:"notifications"`
 }
 
@@ -88,9 +89,10 @@ func validUsageModel(v string) bool {
 // default "Fable". RailSort is the rail's sort mode, "manual" | "attention", default
 // "manual". Theme is opaque to the daemon beyond its pattern (kb:anchor/prefs.put),
 // default "follow". UpdateCheck is whether the daemon checks GitHub Releases for a newer
-// musterd, default true. RailDensity and RailActivity are the rail/Tiles-strip card
+// musterd, default true. RailDensity and RailActivity are the rail card
 // density ("compact" | "comfortable" | "expanded", default "comfortable") and which text
 // a card's activity line shows ("turn" | "prompt" | "reply" | "both", default "turn").
+// HideEnded hides ended sessions from the rail and from Tiles, default false.
 type PrefsInfo struct {
 	View          string            `json:"view"`
 	Density       string            `json:"density"`
@@ -100,6 +102,7 @@ type PrefsInfo struct {
 	UpdateCheck   bool              `json:"updateCheck"`
 	RailDensity   string            `json:"railDensity"`
 	RailActivity  string            `json:"railActivity"`
+	HideEnded     bool              `json:"hideEnded"`
 	Notifications NotificationPrefs `json:"notifications"`
 }
 
@@ -128,6 +131,7 @@ type storedPrefs struct {
 	UpdateCheck   *bool           `json:"updateCheck"`
 	RailDensity   string          `json:"railDensity"`
 	RailActivity  string          `json:"railActivity"`
+	HideEnded     json.RawMessage `json:"hideEnded"`
 	Notifications json.RawMessage `json:"notifications"`
 }
 
@@ -167,6 +171,9 @@ func loadPrefs(ctx context.Context, st *store.Store) PrefsInfo {
 	if stored.UpdateCheck != nil {
 		p.UpdateCheck = *stored.UpdateCheck
 	}
+	if hide, ok := parseJSONBool(stored.HideEnded); ok {
+		p.HideEnded = hide
+	}
 	if !validView(p.View) {
 		p.View = "focus"
 	}
@@ -189,6 +196,20 @@ func loadPrefs(ctx context.Context, st *store.Store) PrefsInfo {
 		p.RailActivity = defaultRailActivity
 	}
 	return p
+}
+
+func isJSONNull(raw json.RawMessage) bool {
+	return bytes.Equal(raw, []byte("null"))
+}
+
+func parseJSONBool(raw json.RawMessage) (value, ok bool) {
+	if isJSONNull(raw) {
+		return false, false
+	}
+	if err := json.Unmarshal(raw, &value); err != nil {
+		return false, false
+	}
+	return value, true
 }
 
 // checkEnabledSetter is prefsFeature's narrow view of the update feature: prefs notifies
@@ -242,7 +263,7 @@ type prefsField struct {
 // prefsFields is handlePutPrefs's validate-then-apply table. Slice order is load-bearing:
 // it decides which single error a request that is invalid in several fields at once
 // reports, so entries must stay in the order view, density, usageModel, railSort, theme,
-// railDensity, railActivity. UpdateCheck is deliberately absent — it is a bool with a
+// railDensity, railActivity, hideEnded. UpdateCheck is deliberately absent — it is a bool with a
 // changed-tracking side effect, handled on its own in handlePutPrefs.
 func prefsFields(req *prefsRequest) []prefsField {
 	return []prefsField{
@@ -288,6 +309,12 @@ func prefsFields(req *prefsRequest) []prefsField {
 			msg:     "railActivity must be one of turn, prompt, reply, both",
 			apply:   func(p *PrefsInfo) { p.RailActivity = *req.RailActivity },
 		},
+		{
+			present: len(req.HideEnded) > 0 && !isJSONNull(req.HideEnded),
+			valid:   func() bool { _, ok := parseJSONBool(req.HideEnded); return ok },
+			msg:     "hideEnded must be a boolean",
+			apply:   func(p *PrefsInfo) { p.HideEnded, _ = parseJSONBool(req.HideEnded) },
+		},
 	}
 }
 
@@ -306,7 +333,7 @@ func (f *prefsFeature) handlePutPrefs(w http.ResponseWriter, r *http.Request) {
 	fields := prefsFields(&req)
 	supplied := req.UpdateCheck != nil
 	notifications := req.Notifications
-	if bytes.Equal(notifications, []byte("null")) {
+	if isJSONNull(notifications) {
 		notifications = nil
 	}
 	if notifications != nil {
@@ -327,7 +354,7 @@ func (f *prefsFeature) handlePutPrefs(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if !supplied {
-		writeJSONError(w, http.StatusBadRequest, "invalid_request", "at least one of view, density, usageModel, railSort, theme, railDensity, railActivity, updateCheck or notifications is required")
+		writeJSONError(w, http.StatusBadRequest, "invalid_request", "at least one of view, density, usageModel, railSort, theme, railDensity, railActivity, updateCheck, hideEnded or notifications is required")
 		return
 	}
 

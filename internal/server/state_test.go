@@ -30,7 +30,7 @@ func TestBuildSnapshot_M0Shape(t *testing.T) {
 			"fiveHour": null, "sevenDay": null, "sampledAt": null, "source": "subscription",
 			"modelScoped": null, "modelScopedAt": null, "modelScopedError": null, "modelScopedSource": "subscription-api"
 		},
-		"prefs": {"view": "focus", "density": "2x2", "usageModel": "Fable", "railSort": "manual", "theme": "follow", "updateCheck": true, "railDensity": "comfortable", "railActivity": "turn", "notifications": {"enabled": true, "channel": "auto", "sound": true, "fiveHourAt": 80, "sevenDayAt": 90, "events": {"permission": true, "turnFinished": false, "turnFailed": true, "sessionEnded": true, "fiveHour": true, "sevenDay": true, "limitReset": false, "claudeUpdated": true}}},
+		"prefs": {"view": "focus", "density": "2x2", "usageModel": "Fable", "railSort": "manual", "theme": "follow", "updateCheck": true, "railDensity": "comfortable", "railActivity": "turn", "hideEnded": false, "notifications": {"enabled": true, "channel": "auto", "sound": true, "fiveHourAt": 80, "sevenDayAt": 90, "events": {"permission": true, "turnFinished": false, "turnFailed": true, "sessionEnded": true, "fiveHour": true, "sevenDay": true, "limitReset": false, "claudeUpdated": true}}},
 		"claudeTheme": {"family": "unknown"},
 		"update": {
 			"running": "", "install": "", "remedy": null, "canCheck": false, "available": null, "checkedAt": null, "installed": null,

@@ -42,10 +42,15 @@ function viewportSize(): Size {
 
 export interface NotesDeps {
   surfaces: { focusSelected(id: number): void };
+  tiles: { activeId(): number | null; noteGlyph(id: number): HTMLElement | null };
 }
 
-export function initNotes(app: App, deps: NotesDeps): void {
-  const glyph = requireElement<HTMLButtonElement>("#mainhead .ng");
+export interface NotesHandle {
+  toggleFromTile(id: number): void;
+}
+
+export function initNotes(app: App, deps: NotesDeps): NotesHandle {
+  const mainGlyph = requireElement<HTMLButtonElement>("#mainhead .ng");
   const mainEl = requireElement<HTMLElement>(".main");
   const mainheadEl = requireElement<HTMLElement>("#mainhead");
   const effortStripEl = requireElement<HTMLElement>("#effort-strip");
@@ -61,6 +66,16 @@ export function initNotes(app: App, deps: NotesDeps): void {
   function sessionOf(id: number | null): Session | undefined {
     return id === null ? undefined : app.store.get(id);
   }
+
+  function currentId(): number | null {
+    return app.state.view === "focus" ? app.state.focusedId : deps.tiles.activeId();
+  }
+
+  function anchorFor(id: number): HTMLElement | null {
+    return app.state.view === "focus" ? mainGlyph : deps.tiles.noteGlyph(id);
+  }
+
+  let expandedGlyph: HTMLElement | null = null;
 
   function setForm(next: Form): void {
     form = next;
@@ -123,7 +138,9 @@ export function initNotes(app: App, deps: NotesDeps): void {
   function layoutAnchored(): void {
     refs.root.style.width = "";
     refs.root.style.height = "";
-    placeAnchored(refs.root, glyph);
+    const id = editor.shownId();
+    const anchor = id === null ? null : anchorFor(id);
+    if (anchor) placeAnchored(refs.root, anchor);
   }
 
   function applyView(): void {
@@ -141,20 +158,33 @@ export function initNotes(app: App, deps: NotesDeps): void {
     else layoutAnchored();
   }
 
+  function setExpanded(el: HTMLElement, expanded: boolean): void {
+    const value = String(expanded);
+    if (el.getAttribute("aria-expanded") !== value) el.setAttribute("aria-expanded", value);
+  }
+
+  function syncExpanded(): void {
+    const id = editor.shownId();
+    const anchor = form === "anchored" && id !== null ? anchorFor(id) : null;
+    if (expandedGlyph && expandedGlyph !== anchor) setExpanded(expandedGlyph, false);
+    if (anchor) setExpanded(anchor, true);
+    expandedGlyph = anchor;
+    if (mainGlyph !== anchor) setExpanded(mainGlyph, false);
+  }
+
   function syncGlyph(): void {
-    const expanded = String(form === "anchored");
-    if (glyph.getAttribute("aria-expanded") !== expanded)
-      glyph.setAttribute("aria-expanded", expanded);
+    syncExpanded();
     const session = sessionOf(app.state.focusedId);
     if (session === undefined) return;
     const className = session.note === null ? "ng" : "ng has";
-    if (glyph.className !== className) glyph.className = className;
+    if (mainGlyph.className !== className) mainGlyph.className = className;
   }
 
   function onOutsidePointerDown(event: PointerEvent): void {
     const target = event.target;
     if (!(target instanceof Node)) return;
-    if (refs.root.contains(target) || glyph.contains(target)) return;
+    if (refs.root.contains(target)) return;
+    if (target instanceof Element && target.closest(".ng")) return;
     close(false);
   }
 
@@ -168,9 +198,10 @@ export function initNotes(app: App, deps: NotesDeps): void {
     if (focus) refs.view.focus({ preventScroll: true });
   }
 
-  function close(returnFocus: boolean): void {
+  function close(returnFocus: boolean, refocusGlyph = true): void {
     if (form === "closed") return;
     const closedId = editor.shownId();
+    const closedAnchor = closedId === null ? null : anchorFor(closedId);
     const hadFocus = refs.root.contains(document.activeElement);
     editor.release();
     document.removeEventListener("pointerdown", onOutsidePointerDown, true);
@@ -179,7 +210,8 @@ export function initNotes(app: App, deps: NotesDeps): void {
     syncGlyph();
     if (returnFocus && closedId !== null) deps.surfaces.focusSelected(closedId);
     const unfocused = document.activeElement === null || document.activeElement === document.body;
-    if (returnFocus ? unfocused : hadFocus) glyph.focus({ preventScroll: true });
+    if (refocusGlyph && (returnFocus ? unfocused : hadFocus))
+      closedAnchor?.focus({ preventScroll: true });
   }
 
   function closeByUser(): void {
@@ -246,17 +278,25 @@ export function initNotes(app: App, deps: NotesDeps): void {
     return gesture;
   }
 
-  glyph.addEventListener("click", () => {
-    const id = app.state.focusedId;
-    if (sessionOf(id) === undefined || id === null) return;
-    if (form === "popped") {
+  function pressGlyph(id: number): void {
+    if (sessionOf(id) === undefined) return;
+    const same = form !== "closed" && editor.shownId() === id;
+    if (same && form === "popped") {
       if (editor.editing()) refs.editor.focus({ preventScroll: true });
       else refs.view.focus({ preventScroll: true });
-    } else if (form === "anchored") closeByUser();
-    else open("anchored", id, true);
+    } else if (same) closeByUser();
+    else {
+      close(false);
+      open("anchored", id, true);
+    }
+  }
+
+  mainGlyph.addEventListener("click", () => {
+    if (app.state.focusedId !== null) pressGlyph(app.state.focusedId);
   });
 
   app.on("focusChanged", (id) => {
+    if (app.state.view !== "focus") return;
     if (form !== "closed" && id !== editor.shownId()) close(false);
   });
 
@@ -277,19 +317,19 @@ export function initNotes(app: App, deps: NotesDeps): void {
     if (form !== "closed") rerenderNoteDiagrams(refs.view);
   });
 
-  function showsFor(session: Session | undefined): session is Session {
-    return session !== undefined && app.state.view === "focus";
+  function stillWanted(): boolean {
+    const id = editor.shownId();
+    if (id === null || sessionOf(id) === undefined) return false;
+    if (form === "anchored") {
+      return app.state.view === "focus" ? id === app.state.focusedId : anchorFor(id) !== null;
+    }
+    return id === currentId() && isPopped(places, id);
   }
 
-  function stillWanted(session: Session | undefined): boolean {
-    if (!showsFor(session) || session.id !== editor.shownId()) return false;
-    return form === "anchored" || isPopped(places, session.id);
-  }
-
-  function renderPhase(frame: RenderFrame): void {
-    const session = frame.sessions.find((s) => s.id === app.state.focusedId);
-    if (form !== "closed" && !stillWanted(session)) close(false);
-    if (form === "closed" && showsFor(session) && isPopped(places, session.id))
+  function renderPhase(_frame: RenderFrame): void {
+    if (form !== "closed" && !stillWanted()) close(false, app.state.view === "focus");
+    const session = sessionOf(currentId());
+    if (form === "closed" && session !== undefined && isPopped(places, session.id))
       open("popped", session.id, false);
     else if (form !== "closed") applyView();
     syncGlyph();
@@ -305,4 +345,6 @@ export function initNotes(app: App, deps: NotesDeps): void {
   const slotWatch = new ResizeObserver(relayoutPopped);
   for (const el of [mainEl, mainheadEl, effortStripEl, sizenoteEl]) slotWatch.observe(el);
   window.addEventListener("resize", relayoutPopped);
+
+  return { toggleFromTile: pressGlyph };
 }

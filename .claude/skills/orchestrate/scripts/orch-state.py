@@ -42,7 +42,10 @@ and the next `finish`/`done` closes it, so a re-spawned step keeps every attempt
 import argparse, datetime, json, os, pathlib, re, subprocess, sys
 
 STEPS = ["e2e-specs", "daemon-impl", "web-impl", "daemon-tests", "web-tests", "render-tests",
-         "e2e-validate", "review", "doc-reconcile"]
+         "e2e-validate", "review", "doc-reconcile", "decide"]
+# "decide" is stamped with start/finish around each debate (decide skill Step 2): debaters are
+# teammate-style agents whose notifications carry no usage, so this wall-clock and Δweekly% are the
+# debate's only cost figure (grouped-tile-view retro, 2026-12-04).
 
 def now():
     return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -181,6 +184,14 @@ def has_blocking_issue(text):
 ID_LINE = re.compile(r"^\s{2,}id:\s*(?P<id>[^|]+?)\s*\|\s*confidence:\s*(?P<conf>\d{1,3})\s*$")
 THRESHOLD = {"Major": 80, "Minor": 60}   # review-scale.md § Identity and confidence; a Critical has none
 
+def is_doc_issue(fid):
+    """An issue anchored on a doc — under docs/, or any .md outside plans/ (a CLAUDE.md, README,
+    diagram record). Docs are doc-reconcile's and the orchestrator's to keep true after approval, so
+    such an issue never routes to a fix wave or counts toward the verdict (grouped-tile-view retro,
+    2026-12-04: a stale diagram count was cycle 3's only Major and exhausted the review budget)."""
+    path = fid.split(":", 1)[0].strip()
+    return path.startswith("docs/") or (path.endswith(".md") and not path.startswith("plans/"))
+
 def critic_strikes(plan_dir):
     """Ids the critic struck (review.critic.md, the `## Struck` table's first column), or empty."""
     f = plan_dir / "review.critic.md"
@@ -198,11 +209,11 @@ def critic_strikes(plan_dir):
 
 def filter_part(text, strikes):
     """Apply the critic's strikes and the confidence thresholds to one part. Returns the rewritten
-    body and two lists of (severity, first line): struck and below-threshold. An issue is a
+    body and three lists of (severity, first line): struck, below-threshold and doc issues. An issue is a
     numbered line under a Critical/Major/Minor heading plus its indented continuation lines;
     the id line is read from them. An issue without an id line is kept as written (an old-format
     part costs nothing); one without a confidence is kept too."""
-    out, struck, below = [], [], []
+    out, struck, below, docs = [], [], [], []
     sev = None; block = []
     def flush():
         nonlocal block
@@ -213,6 +224,8 @@ def filter_part(text, strikes):
         conf = int(m.group("conf")) if m else None
         if fid and fid in strikes:
             struck.append((sev, first.strip()))
+        elif fid and is_doc_issue(fid) and AGENT_TAG.match(first):
+            docs.append((sev, first.strip()))
         elif sev in THRESHOLD and conf is not None and conf < THRESHOLD[sev] and AGENT_TAG.match(first):
             below.append((sev, first.strip()))
         else:
@@ -231,7 +244,7 @@ def filter_part(text, strikes):
             flush()
         out.append(line)
     flush()
-    return "\n".join(out), struck, below
+    return "\n".join(out), struck, below, docs
 
 def scope_warnings(plan_dir, parts):
     """WARN lines for agent-tagged issues naming a source path owned by a feature outside the plan's
@@ -300,14 +313,17 @@ def merge_review(plan_dir, plan, cycle, gates_failed):
     if not any(k == "code" for k, _, _ in parts):
         sys.exit("merge-review needs plans/<plan>/review.code.md — the correctness reviewer's part is never optional")
     strikes = critic_strikes(plan_dir)
-    verdicts, blocking, bodies, struck_all, below_all = [], False, [], [], []
+    verdicts, blocking, bodies, struck_all, below_all, docs_all = [], False, [], [], [], []
     for key, heading, f in parts:
         text = f.read_text()
         v = part_verdict(text)
+        text, struck, below, docs = filter_part(text, strikes)
+        if v == "needs-changes" and docs and not has_blocking_issue(text):
+            v = "approved"   # its only blockers were doc issues, which never count
         verdicts.append((key, v))
-        text, struck, below = filter_part(text, strikes)
         struck_all += [(key, sv, ln) for sv, ln in struck]
         below_all += [(key, sv, ln) for sv, ln in below]
+        docs_all += [(key, sv, ln) for sv, ln in docs]
         blocking = blocking or has_blocking_issue(text)
         bodies.append(f"\n## {heading}\n\n" + VERDICT_LINE.sub(lambda m: f"**Part verdict**: {m.group(1)}", text.strip()) + "\n")
     if struck_all:
@@ -315,6 +331,9 @@ def merge_review(plan_dir, plan, cycle, gates_failed):
     if below_all:
         bodies.append("\n## Below threshold\n\n_Confidence under review-scale.md's bar; not routed. The orchestrator carries each to proposed-backlog.md._\n\n"
                       + "".join(f"- {k} {sv}: {ln}\n" for k, sv, ln in below_all))
+    if docs_all:
+        bodies.append("\n## For doc-reconcile\n\n_Doc issues never route to a fix wave or count toward the verdict; the orchestrator folds each into doc-delta.md or fixes it at Completion._\n\n"
+                      + "".join(f"- {k} {sv}: {ln}\n" for k, sv, ln in docs_all))
     if any(v in ("blocked", "unusable") for _, v in verdicts):
         verdict = "blocked"
     elif gates_failed > 0 or blocking or any(v == "needs-changes" for _, v in verdicts):

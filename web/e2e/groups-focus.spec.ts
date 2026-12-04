@@ -19,8 +19,9 @@ import {
   memberIdsOracle,
   trackMutations,
 } from "./helpers/groups";
-import { expectedManualOrder, railCard, railSortSelect, stripOrderIds } from "./helpers/railorder";
-import { liveTile, tilesGridOrder } from "./helpers/terminal";
+import { railCard, railSortSelect } from "./helpers/railorder";
+import { liveTile } from "./helpers/terminal";
+import { chipOrder, enterTiles, gridTiles, tabLabels, tileTab } from "./helpers/tiles-tabs";
 
 // Groups — the Focus header's group control's moves, the chords and view switches that
 // reach the daemon, and Tiles ignoring groups.
@@ -198,8 +199,8 @@ test("⌥⌘G is inert in Tiles: no name field appears, nothing is created, and 
   const { cleanup } = await launchTitled(page, daemon, ["g2-one", "g2-two"]);
   try {
     await expect(railCard(page, "g2-one")).toBeVisible();
-    await page.getByRole("button", { name: "Tiles" }).click();
-    await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute(
+    await page.getByRole("button", { name: "Tiles", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -222,7 +223,7 @@ test("⌥⌘G is inert in Tiles: no name field appears, nothing is created, and 
 });
 
 for (const sort of ["manual", "attention"] as const) {
-  test(`Tiles renders the grid and the strip in the flat ${sort} order with no header, section or checkbox, with groups present, one collapsed and the filter set (REQ-21, I7, E23)`, async ({
+  test(`Tiles fills the All grid and its off-screen chips in attention order with a tab per group and no rail section, header or checkbox, with groups present, one collapsed, the filter set and the rail sorted ${sort} (REQ-1, REQ-2, REQ-27, I7, E23)`, async ({
     page,
     request,
     daemon,
@@ -249,7 +250,7 @@ for (const sort of ["manual", "attention"] as const) {
       await driveToState(request, daemon, work, `claude-t23-work-${sort}`, "working");
       await endSessionViaApi(page, daemon, dead.id);
 
-      // Sections that disagree with the flat order: the strip's sessions sit in two groups whose
+      // Sections that disagree with the flat order: the off-screen sessions sit in two groups whose
       // section order is the reverse of their positions.
       const groupA = await createGroupViaApi(page, daemon, "T23 A", [dead.id, start.id]);
       const groupB = await createGroupViaApi(page, daemon, "T23 B", [work.id]);
@@ -261,32 +262,28 @@ for (const sort of ["manual", "attention"] as const) {
       await filterButton(page, "Groups").click();
       await expect(filterButton(page, "Groups")).toHaveAttribute("aria-pressed", "true");
 
-      await page.getByRole("button", { name: "Tiles" }).click();
-      await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute(
-        "aria-pressed",
-        "true",
-      );
-      await expect(page.locator("#tiles-grid article.tile")).toHaveCount(4);
-      // The grid holds the four sessions that outrank everything else; a filter or a collapsed
-      // section never takes a tile away.
-      expect((await tilesGridOrder(page)).slice().sort()).toEqual(
-        [n1, n2, f1, f2].map((s) => titles[sessions.indexOf(s)] ?? "").sort(),
-      );
-      for (const s of [n1, n2, f1, f2])
-        await expect(liveTile(page, titles[sessions.indexOf(s)] ?? "")).toBeVisible();
+      await enterTiles(page);
+      await expect(gridTiles(page)).toHaveCount(4);
+      // The All grid holds the four live sessions that outrank everything else; a filter or a
+      // collapsed section in the rail never takes a tile away, and the ended one never enters.
+      const shown = [n1, n2, f1, f2].map((s) => titles[sessions.indexOf(s)] ?? "");
+      for (const title of shown) await expect(liveTile(page, title)).toBeVisible();
 
-      // The strip: every remaining session, in the rail's flat order. Manual: pinned then position,
-      // from the daemon's own fields. Attention: started, then working, then the ended one last.
-      // Neither is the sections' order (Busy first, then First), which is what a wrongly sectioned
-      // strip would show.
-      const state = await getGroupsState(page, daemon);
-      const stripIds = new Set([work.id, start.id, dead.id]);
-      const expected =
-        sort === "manual"
-          ? expectedManualOrder(state.sessions).filter((id) => stripIds.has(id))
-          : [start.id, work.id, dead.id];
-      if (sort === "manual") expect(expected).toEqual([dead.id, start.id, work.id]);
-      await expect.poll(() => stripOrderIds(page)).toEqual(expected);
+      // The off-screen row: live chips first in attention order (started, then working), then
+      // the ended one. Neither rail sort nor the rail's sections change it.
+      const titleOf = (s: (typeof sessions)[number]) => titles[sessions.indexOf(s)] ?? "";
+      await expect
+        .poll(() => chipOrder(page, [work, start, dead].map(titleOf)))
+        .toEqual([start, work, dead].map(titleOf));
+
+      // Groups are tabs: All, the groups in the rail's group order (Busy before First here),
+      // then Ungrouped while a session has none.
+      await expect
+        .poll(async () =>
+          (await tabLabels(page)).map((l) => /^(All|T23 A|T23 B|Ungrouped)/.exec(l)?.[1]),
+        )
+        .toEqual(["All", "T23 B", "T23 A", "Ungrouped"]);
+      await expect(tileTab(page, "All")).toHaveAttribute("aria-selected", "true");
 
       // No section furniture anywhere in Tiles.
       for (const selector of [".ghead", ".gbody", ".gsum", "#select-bar"]) {

@@ -1,5 +1,5 @@
 import { requireElement } from "../dom";
-import type { Density, View } from "../protocol/prefs";
+import type { View } from "../protocol/prefs";
 import type { ModelWindow, Usage, UsageBucket } from "../protocol/usage";
 import { buildUsageBucketViewModel } from "../sessions/usage";
 
@@ -111,23 +111,6 @@ export function renderViewSwitcher(elements: ViewSwitcherElements, shown: ShownV
   elements.focusButton.setAttribute("aria-pressed", String(shown === "focus"));
   elements.tilesButton.setAttribute("aria-pressed", String(shown === "tiles"));
   elements.terminalButton.setAttribute("aria-pressed", String(shown === "terminal"));
-}
-
-export interface DensityControlElements {
-  container: HTMLElement;
-  twoByTwoButton: HTMLButtonElement;
-  threeByTwoButton: HTMLButtonElement;
-}
-
-/** The density control renders only in Tiles (design-system §4). */
-export function renderDensityControl(
-  elements: DensityControlElements,
-  shown: ShownView,
-  density: Density,
-): void {
-  elements.container.hidden = shown !== "tiles";
-  elements.twoByTwoButton.setAttribute("aria-pressed", String(density === "2x2"));
-  elements.threeByTwoButton.setAttribute("aria-pressed", String(density === "3x2"));
 }
 
 /** `#usage-model-week`'s own persistent refs — the caller (`features/usage.ts`) builds

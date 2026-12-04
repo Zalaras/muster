@@ -317,6 +317,7 @@ result.
    header and act by the table. Issue numbering restarts in each part; when you quote an issue
    anywhere, name its part and its id ("browser Major 1, `web/src/render/x.ts:place:clamps nothing`").
    `## Below threshold` items are yours: each goes to `proposed-backlog.md` verbatim, never to a wave;
+   `## For doc-reconcile` items go into `doc-delta.md`, or you fix them at Completion;
    `## Struck by critic` items are listed in the completion summary and nothing else.
 
 **Approved with open decision items is conditional.** `[orchestrator:decision]` and

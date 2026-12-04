@@ -3,6 +3,7 @@ import type { App, RenderFrame } from "../app";
 import { requireElement } from "../dom";
 import { setText } from "../dom";
 import type { DiffView } from "../render/diffbody";
+import { visibleIds } from "../sessions/live";
 import { readJson, safeLocalStorage, writeJson } from "../storage";
 import { diffButtonText, diffButtonTitle } from "./diffbutton";
 import { createViewer, type Viewer } from "./diffviewer";
@@ -12,9 +13,18 @@ const VIEW_KEY = "muster.diffView";
 
 export interface DiffDeps {
   surfaces: { focusSelected(id: number): void };
+  onScreen(): readonly number[];
+}
+
+export interface DiffChip {
+  text: string;
+  title: string;
+  open: boolean;
 }
 
 export interface DiffHandle {
+  chipFor(id: number): DiffChip | null;
+  toggle(id: number): void;
   viewerRoot(id: number): HTMLElement | null;
   mounted(id: number): void;
   close(id: number): void;
@@ -57,12 +67,13 @@ export function initDiff(app: App, deps: DiffDeps): DiffHandle {
     return viewer;
   }
 
-  function polling(): boolean {
-    return app.state.view === "focus" && app.state.focusedId !== null && !document.hidden;
+  function polledIds(): readonly number[] {
+    if (document.hidden) return [];
+    return visibleIds(app.state.view, app.state.focusedId, deps.onScreen());
   }
 
   function poll(id: number): void {
-    if (!polling() || app.state.focusedId !== id || inFlight.has(id)) return;
+    if (!polledIds().includes(id) || inFlight.has(id)) return;
     inFlight.add(id);
     void fetchDiffSummary(id).then((result) => {
       inFlight.delete(id);
@@ -73,18 +84,37 @@ export function initDiff(app: App, deps: DiffDeps): DiffHandle {
     });
   }
 
-  function pollFocused(): void {
-    if (app.state.focusedId !== null) poll(app.state.focusedId);
+  function pollShown(): void {
+    for (const id of polledIds()) poll(id);
   }
 
-  function close(id: number): void {
+  function openViewerId(): number | null {
+    if (app.state.view === "focus") {
+      const id = app.state.focusedId;
+      return id !== null && viewers.get(id)?.isOpen() ? id : null;
+    }
+    const open = deps.onScreen().filter((id) => viewers.get(id)?.isOpen());
+    const active = document.activeElement;
+    const holding = open.find((id) => viewers.get(id)?.root.contains(active));
+    return holding ?? open[0] ?? null;
+  }
+
+  function isChip(el: Element | null): boolean {
+    return el instanceof HTMLElement && el.classList.contains("diffbtn");
+  }
+
+  function close(id: number, restoreFocus = true): void {
     const viewer = viewers.get(id);
     if (!viewer?.isOpen()) return;
     const active = document.activeElement;
-    const keepFocus = active === document.body || viewer.root.contains(active) || active === button;
+    const keepFocus =
+      active === document.body ||
+      viewer.root.contains(active) ||
+      active === button ||
+      isChip(active);
     viewer.hide();
     app.render();
-    if (keepFocus) deps.surfaces.focusSelected(id);
+    if (keepFocus && restoreFocus) deps.surfaces.focusSelected(id);
   }
 
   function open(id: number): void {
@@ -114,10 +144,10 @@ export function initDiff(app: App, deps: DiffDeps): DiffHandle {
   }
 
   app.onRender((frame) => {
-    const key = `${app.state.view}:${app.state.focusedId}`;
+    const key = `${app.state.view}:${app.state.focusedId}:${deps.onScreen().join(",")}`;
     if (key !== lastKey) {
       lastKey = key;
-      pollFocused();
+      pollShown();
     }
     renderButton(frame);
   });
@@ -130,20 +160,20 @@ export function initDiff(app: App, deps: DiffDeps): DiffHandle {
   });
 
   document.addEventListener("keydown", (event) => {
-    const id = app.state.focusedId;
+    if (event.key !== "Escape" || event.defaultPrevented) return;
+    const id = openViewerId();
     const viewer = id === null ? undefined : viewers.get(id);
-    if (event.key !== "Escape" || event.defaultPrevented || !viewer?.isOpen() || id === null)
-      return;
-    if (app.state.view !== "focus" || document.querySelector("dialog[open]")) return;
+    if (!viewer?.isOpen() || id === null) return;
+    if (document.querySelector("dialog[open]")) return;
     event.preventDefault();
     if (dismissOpenPopover()) return;
     if (!viewer.escape()) close(id);
   });
 
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) pollFocused();
+    if (!document.hidden) pollShown();
   });
-  setInterval(pollFocused, POLL_MS);
+  setInterval(pollShown, POLL_MS);
 
   app.on("sessionRemoved", (id) => {
     viewers.delete(id);
@@ -151,6 +181,17 @@ export function initDiff(app: App, deps: DiffDeps): DiffHandle {
   });
 
   return {
+    chipFor(id) {
+      const summary = summaries.get(id);
+      if (!summary) return null;
+      const open = viewers.get(id)?.isOpen() ?? false;
+      const text = diffButtonText(summary, open);
+      return text === null ? null : { text, title: diffButtonTitle(summary), open };
+    },
+    toggle(id) {
+      if (viewers.get(id)?.isOpen()) close(id, false);
+      else open(id);
+    },
     viewerRoot(id) {
       const viewer = viewers.get(id);
       return viewer?.isOpen() ? viewer.root : null;

@@ -157,7 +157,7 @@ async function openTileReader(
     density: density === "2×2" ? "2x2" : "3x2",
   });
   await expect(page.locator("#view-tiles")).toBeVisible();
-  await expect(page.getByRole("button", { name: density })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("tablist", { name: "Tile tabs", exact: true })).toBeVisible();
   const id = sessionIdTitled(fixture, title);
   await tileSurfaceButton(page, id, "docs").click();
   const region = readerRegionInTile(page, id);

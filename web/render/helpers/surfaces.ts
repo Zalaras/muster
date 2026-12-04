@@ -46,7 +46,7 @@ export async function activeElementInsideAnyTerminal(page: Page): Promise<boolea
 
 // --- the segmented surface control (the `docs` kind
 // included), one component rendered in two places: the Focus
-// mainhead (`.mainhead .surfseg`) and every tile's footer (`.tfoot .acts .surfseg`, scoped
+// mainhead (`.mainhead .surfseg`) and every tile's footer (`.thead .surfseg`, scoped
 // through `article.tile[data-session-id]` since six tiles carry identically-named buttons,
 // exactly as they already do for End — Testable UI Elements). ---
 
@@ -67,7 +67,7 @@ export function mainheadSurfaceButton(page: Page, kind: SurfaceKind): Locator {
  * title text — the same disambiguation `tileRenameButton` and `tileDragHandleById` already
  * need, since every tile's footer carries identically-named `claude`/`shell` buttons. */
 export function tileSurfaceGroup(page: Page, sessionId: number): Locator {
-  return liveTileById(page, sessionId).locator(".tfoot .acts .surfseg");
+  return liveTileById(page, sessionId).locator(".thead .surfseg");
 }
 
 /** One of a tile's segment buttons, by exact accessible name. */

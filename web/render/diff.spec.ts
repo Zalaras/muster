@@ -1205,12 +1205,15 @@ test.describe("controls", () => {
 });
 
 test.describe("hosts", () => {
-  test("no tile shows a diff button (R27, REQ-23)", async ({ page, dashboard }) => {
+  test("a tile shows its own diff chip in its footer, and the Focus diff button stays hidden in Tiles (R27, REQ-26)", async ({
+    page,
+    dashboard,
+  }) => {
     await openDiff(dashboard, page, "diff-tiles");
     await expect(liveTileById(page, 1)).toBeVisible();
     await expect(page.locator("#diff-button")).toBeHidden();
-    await expect(page.getByRole("button", { name: BUTTON })).toHaveCount(0);
-    await expect(page.locator("article.tile .diffbtn")).toHaveCount(0);
+    await expect(liveTileById(page, 1).locator(".tfoot .diffbtn")).toBeVisible();
+    await expect(liveTileById(page, 1).getByRole("button", { name: BUTTON })).toHaveCount(1);
   });
 
   test("focusing the second session shows its own counts, comment and viewer (R28, REQ-27)", async ({

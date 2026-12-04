@@ -39,7 +39,7 @@ test("the Focus switch reads claude, shell, ▾, docs and the shell button holds
   await expect(mainheadTerminalsOpener(page)).toHaveAttribute("aria-haspopup", "dialog");
 });
 
-test("every tile footer's switch and actions fit without horizontal overflow at 3x2, across the width range (R2, REQ-16)", async ({
+test("every tile header's switch and actions fit without horizontal overflow at 3x2, across the width range (R2, REQ-16)", async ({
   page,
   dashboard,
 }) => {
@@ -47,14 +47,14 @@ test("every tile footer's switch and actions fit without horizontal overflow at 
   const ids = fixture.snapshot.sessions.map((s) => s.id);
   expect(ids).toHaveLength(6);
   for (const id of ids) await expect(liveTileById(page, id)).toBeVisible();
-  // the two-terminal session shows its count in the tile footer
+  // the two-terminal session shows its count in the tile header
   await expect(shellCount(tileSurfaceButton(page, 1, "shell"))).toHaveText("2");
 
   for (const width of [1600, 1440, 1280, 1100, 960]) {
     await page.setViewportSize({ width, height: 900 });
     for (const id of ids) {
       const tile = liveTileById(page, id);
-      for (const sel of [".tfoot", ".tfoot .acts", ".tfoot .acts .surfseg"]) {
+      for (const sel of [".thead", ".thead .tl1", ".thead .tcluster", ".thead .surfseg"]) {
         const fits = await tile.locator(sel).evaluate((el) => el.scrollWidth <= el.clientWidth);
         expect(fits, `${sel} of session ${id} at ${width}px`).toBe(true);
       }

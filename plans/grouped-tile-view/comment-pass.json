@@ -1,0 +1,1319 @@
+{
+  "plan": "grouped-tile-view",
+  "cycles": [
+    {
+      "cycle": 1,
+      "at": "2026-12-04T00:30:59Z",
+      "by": "judge",
+      "counts": {
+        "candidates": 93,
+        "keep": 10,
+        "drop": 83
+      },
+      "keeps": [
+        {
+          "key": "internal/server/prefs.go:38255d4eef486ca6",
+          "path": "internal/server/prefs.go",
+          "anchor": {
+            "kind": "above",
+            "text": "type PrefsInfo struct {",
+            "line": 86
+          },
+          "lines": [
+            "// PrefsInfo is the `prefs` object inside a snapshot (kb:anchor/prefs.put /",
+            "// kb:anchor/ws.snapshot), persisted in kv and broadcast on change. Density is the Tiles",
+            "// grid density. UsageModel is which modelScoped entry the masthead's third readout shows,",
+            "// default \"Fable\". RailSort is the rail's sort mode, \"manual\" | \"attention\", default",
+            "// \"manual\". Theme is opaque to the daemon beyond its pattern (kb:anchor/prefs.put),",
+            "// default \"follow\". UpdateCheck is whether the daemon checks GitHub Releases for a newer",
+            "// musterd, default true. RailDensity and RailActivity are the rail/Tiles-strip card",
+            "// density (\"compact\" | \"comfortable\" | \"expanded\", default \"comfortable\") and which text",
+            "// a card's activity line shows (\"turn\" | \"prompt\" | \"reply\" | \"both\", default \"turn\").",
+            "// HideEnded hides ended sessions from the rail and from Tiles, default false."
+          ],
+          "reason": "Edited on `main`; still true: `PrefsInfo` carries View, Density, UsageModel, RailSort, Theme, UpdateCheck, RailDensity, RailActivity and HideEnded as the comment says."
+        },
+        {
+          "key": "internal/server/renderfix.go:c3999ed2284b86d2",
+          "path": "internal/server/renderfix.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func (r *renderRig) repoTickOnly(ctx context.Context, only int64) error {",
+            "line": 407
+          },
+          "lines": [
+            "// repoTickOnly is repoTick for one session, or for every one when only is 0. A scenario",
+            "// whose other sessions posted no cwd would otherwise read them as Claude working in the",
+            "// hook's default directory."
+          ],
+          "reason": "Without it a reader would replace `repoTickOnly(ctx, charlie[1].id)`-style calls with `repoTick`; that makes sessions that posted no cwd read as Claude working in the hook's default directory and breaks the fixture at `if !t.Alive || !isDir(t.Directory) || (only != 0 \u0026\u0026 t.ID != only)`."
+        },
+        {
+          "key": "web/src/features/tiles.ts:3814ebeef021fc85",
+          "path": "web/src/features/tiles.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "import type { App, RenderFrame } from \"../app\";",
+            "line": 1
+          },
+          "lines": [
+            "// The Tiles view: a tab per group over a capped grid of that tab's live sessions, an off-screen",
+            "// row for the rest, an inbox and a Tiles ⋯ menu (kb:adr/tiles-group-tabs-capped-grid-off-screen-row).",
+            "// Owns the per-window, client-only state — each tab's grid, the chosen tab, the active and",
+            "// maximised tiles (kb:adr/tiles-order-ephemeral-per-window); never synced, never a prefs field.",
+            "// What a pass shows is `sessions/tilesview.ts`'s pure derivation, computed in render phase 5 so",
+            "// `liveIds` is current when `surfaces` diffs its sockets in phase 7; `renderView` (phase 10) only",
+            "// draws it.",
+            "//",
+            "// `deps.getSurfaces`, `getDiff`, `getNotes` and `getReader` are thunks: those controllers are",
+            "// constructed after `tiles` (main.ts's init order) and only called from a click or `renderView`.",
+            "// `deps` is typed structurally, never by importing a sibling controller."
+          ],
+          "reason": "Without it a reader would move `derive` from the phase-5 `app.onRender` into `renderView` (phase 10) or persist the per-window state in prefs; that leaves `liveIds` stale when `surfaces` diffs sockets in phase 7 at `if (app.state.view === \"tiles\") derive(frame.sessions);`."
+        },
+        {
+          "key": "web/src/features/views.ts:134d5412a286ebc9",
+          "path": "web/src/features/views.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "app.onRender((frame) =\u003e {",
+            "line": 72
+          },
+          "lines": [
+            "// Render phase 10 (main.ts's numbered render-phase order): the switcher",
+            "// and the two view containers' `hidden`, then — inherently split across two",
+            "// other controllers by shared state, so registered here rather than inside either",
+            "// one's own init — Focus's or Tiles' own content render for whichever view is current."
+          ],
+          "reason": "Edited on `main`; still true: `app.onRender` renders the switcher and view containers' `hidden`, then dispatches `deps.focus.renderView` or `deps.tiles.renderView`."
+        },
+        {
+          "key": "web/src/render/sessions.ts:a26ac5066d42665c",
+          "path": "web/src/render/sessions.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "if (isCurrent) card.setAttribute(\"aria-current\", \"true\");",
+            "line": 235
+          },
+          "lines": [
+            "// The marker means \"the session the Focus pane is showing\" (kb:adr/rail-current-marker-means-shown-in-focus);",
+            "// the attribute is removed, never set to \"false\", when it does not match."
+          ],
+          "reason": "Edited on `main`; still true: `if (isCurrent) card.setAttribute(\"aria-current\", \"true\"); else card.removeAttribute(\"aria-current\");` removes the attribute rather than setting false."
+        },
+        {
+          "key": "web/src/render/tiles.ts:e60a9ead516a3e96",
+          "path": "web/src/render/tiles.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "rename: RenameEditorController;",
+            "line": 34
+          },
+          "lines": [
+            "/** This tile's rename editor (kb:adr/rename-muster-owned-title-override-wins), attached",
+            "* to `.thead .nm`, built once in `buildTile` below. */"
+          ],
+          "reason": "Edited on `main`; still true: `rename: RenameEditorController` is attached to `.nm` in `buildTile` via `attachRenameEditor`."
+        },
+        {
+          "key": "web/src/render/tiles.ts:9fdc933758429c1d",
+          "path": "web/src/render/tiles.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "function updateTileChrome(",
+            "line": 108
+          },
+          "lines": [
+            "/** Updates one tile's chrome in place from the shared view-model, without touching `bodySlot`'s",
+            "* mounted surface — rebuilding a live tile's chrome re-parents its surface root and blurs xterm's",
+            "* textarea, so updates mutate the existing nodes (and write a node only when its content",
+            "* changes, so a focused control keeps its focus across the 1s tick). */"
+          ],
+          "reason": "Without it a reader would rebuild a tile's chrome each pass or write every node unconditionally; that re-parents the surface root and blurs xterm's textarea and a focused control loses focus at `if (root.className !== className) root.className = className;`."
+        },
+        {
+          "key": "web/src/render/tiles.ts:3b8e0a8478b1a8a5",
+          "path": "web/src/render/tiles.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function updateTile(refs: TileRefs, session: Session, ctx: TileChromeContext): void {",
+            "line": 229
+          },
+          "lines": [
+            "/** Refreshes an existing tile's chrome for the current render pass — never rebuilds or",
+            "* re-parents anything (see `updateTileChrome`). */"
+          ],
+          "reason": "Edited on `main`; still true: `updateTile` calls `updateTileChrome` with `refs.rename.isEditing()` and never rebuilds."
+        },
+        {
+          "key": "web/src/render/tiles.ts:c747ccf2073f6370",
+          "path": "web/src/render/tiles.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function renderTileGeometry(",
+            "line": 248
+          },
+          "lines": [
+            "/** Tile footer geometry + live/stopped marker (\"tile footers show their real geometry\";",
+            "* design-system §5: the marker reads `live` or `stopped`). Driven by the session's own `alive`",
+            "* flag, not by geometry nullability — a surface that ever attached keeps a non-null `geometry`",
+            "* forever. */"
+          ],
+          "reason": "Without it a reader would derive the marker from geometry nullability; a surface that ever attached keeps non-null geometry, so a stopped tile would read live at `setText(refs.markerEl, alive ? \"live\" : \"stopped\");`."
+        },
+        {
+          "key": "web/src/sessions/liveview.ts:057fdacb8fea0fea",
+          "path": "web/src/sessions/liveview.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "snapshotSeen: boolean;",
+            "line": 19
+          },
+          "lines": [
+            "/** False until the first snapshot: the groups are not known yet, so a stored group tab is kept. */"
+          ],
+          "reason": "Without it a reader would drop `snapshotSeen` as redundant; that resets a stored group tab to All before groups arrive at `return { key: ALL_TAB, reset: input.snapshotSeen };`."
+        }
+      ],
+      "drops": [
+        {
+          "key": "internal/server/prefs.go:0bbd4797127f49b1",
+          "path": "internal/server/prefs.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func parseJSONBool(raw json.RawMessage) (value, ok bool) {",
+            "line": 191
+          },
+          "lines": [
+            "// parseJSONBool reads raw as a JSON boolean; ok is false for an absent key, null or any",
+            "// other JSON type, so a bad stored hideEnded falls back to its default without failing",
+            "// the whole blob the way storedPrefs.UpdateCheck's *bool does."
+          ]
+        },
+        {
+          "key": "internal/server/renderfix_scenarios_tilegroups.go:3bf9cac2f0aaa96a",
+          "path": "internal/server/renderfix_scenarios_tilegroups.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func init() {",
+            "line": 13
+          },
+          "lines": [
+            "// The grouped Tiles view's scenarios (web/render/tiles-groups.spec.ts): a tab per group over a",
+            "// capped grid, the off-screen row past the tile limit, and the hideEnded preference."
+          ]
+        },
+        {
+          "key": "internal/server/renderfix_scenarios_tilegroups.go:8504b736a6645bdc",
+          "path": "internal/server/renderfix_scenarios_tilegroups.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func driveTilesGroups(ctx context.Context, r *renderRig) error {",
+            "line": 27
+          },
+          "lines": [
+            "// driveTilesGroups builds Alpha, Bravo and Charlie plus Ungrouped. Needs input and failed sit",
+            "// outside Alpha; Charlie holds a noted session, one with two added directories and Claude",
+            "// elsewhere, an effort mismatch and a bypass session; each group but Charlie has an ended member."
+          ]
+        },
+        {
+          "key": "internal/server/renderfix_scenarios_tilegroups.go:4157bdcae045e25d",
+          "path": "internal/server/renderfix_scenarios_tilegroups.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func (r *renderRig) groupMembers(ctx context.Context, live, ended []string) ([]renderSession, error) {",
+            "line": 54
+          },
+          "lines": [
+            "// groupMembers drives each live title to idle except a title ending in \"work\", which is left",
+            "// working, and ends each ended title."
+          ]
+        },
+        {
+          "key": "internal/server/renderfix_scenarios_tilegroups.go:5041dfd6b67a570f",
+          "path": "internal/server/renderfix_scenarios_tilegroups.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func (r *renderRig) addedDirsMoved(ctx context.Context) (renderSession, error) {",
+            "line": 129
+          },
+          "lines": [
+            "// addedDirsMoved binds a session with two added checkouts and reports Claude working in the",
+            "// first, as driveAddedDirsTwo does for its moved variant."
+          ]
+        },
+        {
+          "key": "internal/server/renderfix_scenarios_tilegroups.go:aa682f9ce3633e51",
+          "path": "internal/server/renderfix_scenarios_tilegroups.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func driveTilesOverLimit(ctx context.Context, r *renderRig) error {",
+            "line": 158
+          },
+          "lines": [
+            "// driveTilesOverLimit puts seven idle and two ended sessions in one group, so both limits",
+            "// leave live sessions past the grid."
+          ]
+        },
+        {
+          "key": "internal/server/renderfix_scenarios_tilegroups.go:7b7fc443cacf9495",
+          "path": "internal/server/renderfix_scenarios_tilegroups.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func driveAllEndedGroup(ctx context.Context, r *renderRig) error {",
+            "line": 178
+          },
+          "lines": [
+            "// driveAllEndedGroup is one group whose members have all ended."
+          ]
+        },
+        {
+          "key": "internal/server/renderfix_scenarios_tilegroups.go:151c1bf1178298b9",
+          "path": "internal/server/renderfix_scenarios_tilegroups.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func driveEmptyGroup(ctx context.Context, r *renderRig) error {",
+            "line": 191
+          },
+          "lines": [
+            "// driveEmptyGroup is one live session in Ungrouped and a group with no members, whose tab",
+            "// shows the empty-group message."
+          ]
+        },
+        {
+          "key": "web/src/app.ts:a0e5d8505811eda4",
+          "path": "web/src/app.ts",
+          "anchor": {
+            "kind": "on",
+            "text": "hideEnded: boolean;",
+            "line": 43
+          },
+          "lines": [
+            "// written only by features/rail.ts (from prefs)"
+          ]
+        },
+        {
+          "key": "web/src/features/diff.ts:885e11d046e0746a",
+          "path": "web/src/features/diff.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "onScreen(): readonly number[];",
+            "line": 15
+          },
+          "lines": [
+            "/** The session ids Tiles shows tiles for right now, in grid order. */"
+          ]
+        },
+        {
+          "key": "web/src/features/diff.ts:6be4e3c2233e054e",
+          "path": "web/src/features/diff.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "chipFor(id: number): DiffChip | null;",
+            "line": 25
+          },
+          "lines": [
+            "/** A tile footer's chip: the Focus button's text and hover, or `null` while there is none. */"
+          ]
+        },
+        {
+          "key": "web/src/features/focus.ts:4bcdfc47d5801b3c",
+          "path": "web/src/features/focus.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "bringOnScreen(id: number): void;",
+            "line": 64
+          },
+          "lines": [
+            "/** Tiles' bring-on-screen — Focus's own shortcut-driven `nth`/`neediest` bring the session on",
+            "* screen instead of focusing when the current view is Tiles (`bringForward`'s shared tail).",
+            "* Tiles is constructed before focus (main.ts's init order), so this is a real value. */"
+          ]
+        },
+        {
+          "key": "web/src/features/groups.ts:32d4839f0460ce4e",
+          "path": "web/src/features/groups.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "promptNewGroup(): void;",
+            "line": 77
+          },
+          "lines": [
+            "/** Tiles' `+`: the dialog that names an empty new group. */"
+          ]
+        },
+        {
+          "key": "web/src/features/groupscopy.ts:f20e2e6e9a597405",
+          "path": "web/src/features/groupscopy.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export const NEW_GROUP_DIALOG_TITLE = \"New group\";",
+            "line": 105
+          },
+          "lines": [
+            "/** The New group dialog's title when it makes an empty group (Tiles' `+`). */"
+          ]
+        },
+        {
+          "key": "web/src/features/groupsdialogs.ts:7a1b5eaa60e0b5a8",
+          "path": "web/src/features/groupsdialogs.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "promptNewGroup(): void;",
+            "line": 47
+          },
+          "lines": [
+            "/** Opens the same dialog titled `New group` for an empty group — Tiles' `+` tab. */"
+          ]
+        },
+        {
+          "key": "web/src/features/groupsselect.ts:da24011dc68ff27b",
+          "path": "web/src/features/groupsselect.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "hidden(id: number): boolean;",
+            "line": 36
+          },
+          "lines": [
+            "/** Whether the hidden-ended preference hides `id`: hiding drops it from the selection. */"
+          ]
+        },
+        {
+          "key": "web/src/features/launch.ts:f294a58ed68ff82c",
+          "path": "web/src/features/launch.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "deps.focus.bringForward(session);",
+            "line": 836
+          },
+          "lines": [
+            "// Focuses in Focus, promotes in Tiles (the grid may be full — `promote`",
+            "// demotes exactly the lowest-priority live tile). `focus.bringForward` is the one",
+            "// owner of this decision, shared with the number chords — reached structurally,",
+            "// never by importing `./focus`."
+          ]
+        },
+        {
+          "key": "web/src/features/notes.ts:b1e4369ecc6cb752",
+          "path": "web/src/features/notes.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "tiles: { activeId(): number | null; noteGlyph(id: number): HTMLElement | null };",
+            "line": 45
+          },
+          "lines": [
+            "/** Tiles' on-screen tiles: the active one plays the focused session's part, and each tile's glyph",
+            "* is where its panel anchors (kb:adr/notes-panel-opens-from-tile-glyph). */"
+          ]
+        },
+        {
+          "key": "web/src/features/notes.ts:ef3a5d93ca803f39",
+          "path": "web/src/features/notes.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "toggleFromTile(id: number): void;",
+            "line": 49
+          },
+          "lines": [
+            "/** A tile's glyph was pressed: opens that session's panel under it, or closes it again. */"
+          ]
+        },
+        {
+          "key": "web/src/features/tiles.ts:e21d44f50d76d88d",
+          "path": "web/src/features/tiles.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "bringOnScreen(id: number): void;",
+            "line": 91
+          },
+          "lines": [
+            "/** A chip, the inbox, ⌥⌘1–9 / ⌥⌘0 or a launch: brings `id` on screen in a tab holding it. */"
+          ]
+        },
+        {
+          "key": "web/src/features/tiles.ts:cd8b2b9a3d77e300",
+          "path": "web/src/features/tiles.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "liveIds(): readonly number[];",
+            "line": 92
+          },
+          "lines": [
+            "/** The session ids with a tile drawn right now — what `surfaces` and `diff` key on. */"
+          ]
+        },
+        {
+          "key": "web/src/features/tiles.ts:5bdee9ad4d749bb6",
+          "path": "web/src/features/tiles.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "activeId(): number | null;",
+            "line": 93
+          },
+          "lines": [
+            "/** The active tile's session, which plays the focused session's part for the note panel. */"
+          ]
+        },
+        {
+          "key": "web/src/features/tiles.ts:e8b36f40e09ffb1b",
+          "path": "web/src/features/tiles.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "noteGlyph(id: number): HTMLElement | null;",
+            "line": 94
+          },
+          "lines": [
+            "/** The note glyph of `id`'s tile, or `null` while it has none on screen. */"
+          ]
+        },
+        {
+          "key": "web/src/features/tiles.ts:a732d44340199fc4",
+          "path": "web/src/features/tiles.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "deadSurfaceRefsFor(id: number): DeadSurfaceRefs | null;",
+            "line": 95
+          },
+          "lines": [
+            "/** `null` unless `id` currently has a dead tile mounted (`features/actions.ts`'s header states",
+            "* why this lives here). */"
+          ]
+        },
+        {
+          "key": "web/src/features/tiles.ts:13e724404eb695e5",
+          "path": "web/src/features/tiles.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "function derive(sessions: readonly Session[]): void {",
+            "line": 149
+          },
+          "lines": [
+            "// ── the derived view ───────────────────────────────────────────────────────────────────────"
+          ]
+        },
+        {
+          "key": "web/src/features/tiles.ts:fc3fd96565f44a25",
+          "path": "web/src/features/tiles.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "function bringOnScreen(id: number): void {",
+            "line": 213
+          },
+          "lines": [
+            "// ── bringing a session on screen ───────────────────────────────────────────────────────────"
+          ]
+        },
+        {
+          "key": "web/src/features/tiles.ts:29dbe1ed3daec90c",
+          "path": "web/src/features/tiles.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "const bar: TileBar = createTileBar(",
+            "line": 277
+          },
+          "lines": [
+            "// ── the bar ────────────────────────────────────────────────────────────────────────────────"
+          ]
+        },
+        {
+          "key": "web/src/features/tiles.ts:6e0729c0174f7c4b",
+          "path": "web/src/features/tiles.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "function teardownTile(id: number): void {",
+            "line": 322
+          },
+          "lines": [
+            "// ── tiles ──────────────────────────────────────────────────────────────────────────────────"
+          ]
+        },
+        {
+          "key": "web/src/features/tiles.ts:131320603594cbb3",
+          "path": "web/src/features/tiles.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "function renderBody(",
+            "line": 409
+          },
+          "lines": [
+            "/** The one \"what does this tile's body show?\" decision, shared with features/focus.ts's main",
+            "* slot (`surfaceBodyKind`), the diff viewer taking precedence as it does there. */"
+          ]
+        },
+        {
+          "key": "web/src/features/tileshideended.ts:3d27c31786404216",
+          "path": "web/src/features/tileshideended.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "import { sendPrefsPatch } from \"../api/prefs\";",
+            "line": 1
+          },
+          "lines": [
+            "// The one menu item that switches the hidden-ended preference, shared by the rail's ⋯ menu",
+            "// (features/groups.ts) and the Tiles ⋯ menu (features/tiles.ts) so both words and both effects",
+            "// stay one thing (kb:adr/rail-hide-ended-saved-pref-both-views). The view follows only from the",
+            "// prefs echo, never from the click."
+          ]
+        },
+        {
+          "key": "web/src/features/tileshideended.ts:3f1e8aa4b2092cca",
+          "path": "web/src/features/tileshideended.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function hideEndedEntry(hidden: boolean, count: number, connected: boolean): MenuEntry {",
+            "line": 7
+          },
+          "lines": [
+            "/** `hidden` is the pref's current value, `count` how many sessions it hides right now. */"
+          ]
+        },
+        {
+          "key": "web/src/features/tileshideended.ts:2a637cc1b41cde62",
+          "path": "web/src/features/tileshideended.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function revealEnded(): void {",
+            "line": 17
+          },
+          "lines": [
+            "/** The reveal line's Show: the same prefs change as `Show ended sessions`. */"
+          ]
+        },
+        {
+          "key": "web/src/protocol/prefs.ts:374bc75454a1eda8",
+          "path": "web/src/protocol/prefs.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "hideEnded: boolean;",
+            "line": 58
+          },
+          "lines": [
+            "// kb:anchor/prefs.put: hide ended sessions from the rail and from Tiles. Missing key (a daemon",
+            "// predating this field) defaults to false."
+          ]
+        },
+        {
+          "key": "web/src/protocol/testfixtures.ts:5f4eda61a6073018",
+          "path": "web/src/protocol/testfixtures.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export const validSnapshot = {",
+            "line": 13
+          },
+          "lines": [
+            "/** `wirefixtures.ts`'s current-daemon snapshot with the prefs the daemon now always sends",
+            "* (`hideEnded`), so a whole-object `toEqual` on a decoded snapshot has nothing to default. */"
+          ]
+        },
+        {
+          "key": "web/src/render/sessions.ts:56b1c9986a8c6f22",
+          "path": "web/src/render/sessions.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function renderRailDensityControl(",
+            "line": 408
+          },
+          "lines": [
+            "/** The rail's compact/comfortable/expanded density segmented control — the same",
+            "* `aria-pressed`-per-button shape `render/masthead.ts`'s `renderViewSwitcher`/",
+            "* `renderDensityControl` render for the Focus/Tiles and 2×2/3×2 controls, kept here",
+            "* instead since this one lives in the rail, not the masthead. */"
+          ]
+        },
+        {
+          "key": "web/src/render/tiles.ts:2332a6d525440542",
+          "path": "web/src/render/tiles.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "import { requireElement, setText } from \"../dom\";",
+            "line": 1
+          },
+          "lines": [
+            "// Tile rendering (design-system §4/§5; plan grouped-tile-view): a tile's two-line header, its body",
+            "// slot and its footer. DOM only — every displayed string comes from ../sessions/card.ts's pure",
+            "// view-model, shared with the rail and the Focus header. The tab bar and the off-screen row are",
+            "// `render/tilestabs.ts`."
+          ]
+        },
+        {
+          "key": "web/src/render/tiles.ts:131af294aa23ba41",
+          "path": "web/src/render/tiles.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "bodySlot: HTMLElement;",
+            "line": 24
+          },
+          "lines": [
+            "/** Where the caller (features/tiles.ts, via features/surfaces.ts's surface manager)",
+            "* moves a live TerminalSurface's root, a dead tile's dead-surface or the diff viewer —",
+            "* this module never touches a socket or an xterm instance itself. */"
+          ]
+        },
+        {
+          "key": "web/src/render/tiles.ts:10513865b3338eef",
+          "path": "web/src/render/tiles.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "surfaceSegment: SurfaceSegmentRefs;",
+            "line": 35
+          },
+          "lines": [
+            "/** This tile's `claude | shell | ▾ | docs` segment (kb:adr/surfaces-switch-in-tile-header),",
+            "* built once in `buildTile`; `features/tiles.ts` calls `updateSurfaceSegment` on it every",
+            "* render pass. */"
+          ]
+        },
+        {
+          "key": "web/src/render/tiles.ts:b038e123292856bf",
+          "path": "web/src/render/tiles.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export interface TileRenameHandlers {",
+            "line": 38
+          },
+          "lines": [
+            "/** `features/rename.ts` supplies one pair of callbacks, shared by every tile. */"
+          ]
+        },
+        {
+          "key": "web/src/render/tiles.ts:523c12f8c1921d34",
+          "path": "web/src/render/tiles.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export interface TileHandlers {",
+            "line": 43
+          },
+          "lines": [
+            "/** What a tile's controls call back into — wired once, in `buildTile`, closing over the tile's",
+            "* session id. */"
+          ]
+        },
+        {
+          "key": "web/src/render/tiles.ts:5920e78bf4196e99",
+          "path": "web/src/render/tiles.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export interface TileChromeContext {",
+            "line": 55
+          },
+          "lines": [
+            "/** What a tile's chrome needs beyond the session — the same for every tile in a pass. */"
+          ]
+        },
+        {
+          "key": "web/src/render/tiles.ts:19831ff7308098ba",
+          "path": "web/src/render/tiles.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "groupLabel: string;",
+            "line": 58
+          },
+          "lines": [
+            "/** The group control's label, without its caret. */"
+          ]
+        },
+        {
+          "key": "web/src/render/tiles.ts:f4fb6b444114a567",
+          "path": "web/src/render/tiles.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function buildTile(",
+            "line": 159
+          },
+          "lines": [
+            "/** Builds one tile's chrome (header + empty body slot + footer) from the shared view-model. The",
+            "* template's root is a bare `\u003carticle\u003e` — the one plain element carrying an implicit ARIA role",
+            "* (`article`) without any attribute — and its header (`.nm`) carries the session title text.",
+            "* `template` is looked up once by the caller and passed in, like every `render/` builder's. */"
+          ]
+        },
+        {
+          "key": "web/src/render/tiles.ts:2ba30dda5ae4d880",
+          "path": "web/src/render/tiles.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function renderTileDiff(",
+            "line": 233
+          },
+          "lines": [
+            "/** The footer's diff chip: the Focus button's text and hover, or hidden while there is none. */"
+          ]
+        },
+        {
+          "key": "web/src/render/tiles.ts:a9d6135c7f04e899",
+          "path": "web/src/render/tiles.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export interface MountTileDeadSurfaceOptions {",
+            "line": 259
+          },
+          "lines": [
+            "/** `mountTileDeadSurface`'s own options. */"
+          ]
+        },
+        {
+          "key": "web/src/render/tiles.ts:c56f51f988a281e1",
+          "path": "web/src/render/tiles.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function mountTileDeadSurface(",
+            "line": 264
+          },
+          "lines": [
+            "/** Mounts (once) or refreshes a dead tile's dead-surface inside its `.tbody-slot`, cloning from",
+            "* `#dead-surface-template` the first time this tile goes dead and requerying the existing",
+            "* instance on every later pass. The cap's Resume button's click listener is attached exactly",
+            "* once, only in the fresh-clone branch. */"
+          ]
+        },
+        {
+          "key": "web/src/render/tilestabs.ts:c93c2d215fd69903",
+          "path": "web/src/render/tilestabs.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "import { setText } from \"../dom\";",
+            "line": 1
+          },
+          "lines": [
+            "// The Tiles tab bar, its inbox and the off-screen row (kb:adr/tiles-group-tabs-capped-grid-off-screen-row).",
+            "// DOM only: every string and every decision comes from `sessions/tiletabs.ts` and",
+            "// `features/tiles.ts`. Tabs and chips are reconciled by key — a node is written only when its",
+            "// content changes and never rebuilt for a tick, so a focused tab or chip keeps its focus",
+            "// (`render/keyedreorder.ts` positions them, as it does the rail's cards)."
+          ]
+        },
+        {
+          "key": "web/src/sessions/live.ts:b42f5bce3b58c529",
+          "path": "web/src/sessions/live.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "import type { Density, View } from \"../protocol/prefs\";",
+            "line": 1
+          },
+          "lines": [
+            "// Grid membership for one Tiles tab (kb:adr/tiles-group-tabs-capped-grid-off-screen-row): pure, no",
+            "// DOM and no socket (docs/conventions.md: state-derivation logic stays out of DOM code).",
+            "// `features/tiles.ts` keeps one id array per tab and runs these over it; the members passed in",
+            "// are the sessions the tab shows (`sessions/tiletabs.ts`'s `tabMembers`).",
+            "//",
+            "// A grid is filled in attention order only on a tab's first visit and when the limit is raised",
+            "// (kb:adr/tiles-sticky-live-membership); afterwards it changes only by a developer action —",
+            "// `bringIn`, `moveTile`, `resizeGrid` — never by a state change, so no function here re-sorts an",
+            "// existing array (kb:adr/tiles-slot-stable-grid-never-self-sorts)."
+          ]
+        },
+        {
+          "key": "web/src/sessions/live.ts:e334041fc41e06cc",
+          "path": "web/src/sessions/live.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function visibleIds(",
+            "line": 10
+          },
+          "lines": [
+            "/** The session ids the current view can show a surface for at all — every tile on screen in",
+            "* Tiles, or just the focused id (if any) in Focus. Both `features/surfaces.ts`'s terminal",
+            "* visibility and `features/reader.ts`'s docs visibility are this same rule, so both controllers",
+            "* call this rather than each re-deriving it. */"
+          ]
+        },
+        {
+          "key": "web/src/sessions/live.ts:d64701d45b203a72",
+          "path": "web/src/sessions/live.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function fillGrid(members: readonly Session[], limit: number): number[] {",
+            "line": 19
+          },
+          "lines": [
+            "/** The live members in attention order, up to `limit` — a tab's first fill. An ended session",
+            "* never enters a grid. */"
+          ]
+        },
+        {
+          "key": "web/src/sessions/live.ts:a2faef7b5d64431e",
+          "path": "web/src/sessions/live.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function pruneGrid(grid: readonly number[], members: readonly Session[]): number[] {",
+            "line": 25
+          },
+          "lines": [
+            "/** `grid` without the ids no longer among `members` (the session was removed or left the tab). */"
+          ]
+        },
+        {
+          "key": "web/src/sessions/live.ts:a1d607464d40b46e",
+          "path": "web/src/sessions/live.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function dropEndedFromGrid(grid: readonly number[], members: readonly Session[]): number[] {",
+            "line": 30
+          },
+          "lines": [
+            "/** `grid` without its ended members — what a tab change or leaving Tiles ends: a tile whose",
+            "* session ended stays only while it stays on screen (kb:adr/tiles-ended-tile-stays-until-swapped). */"
+          ]
+        },
+        {
+          "key": "web/src/sessions/live.ts:ea7d6dee61064ce3",
+          "path": "web/src/sessions/live.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function resizeGrid(",
+            "line": 35
+          },
+          "lines": [
+            "/** A lowered limit moves the last tiles in grid order to the row and keeps the rest in place;",
+            "* a raised one fills the new slots from the live members off screen in attention order. */"
+          ]
+        },
+        {
+          "key": "web/src/sessions/live.ts:4530a65a31d53eb9",
+          "path": "web/src/sessions/live.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "replaced: number | null;",
+            "line": 50
+          },
+          "lines": [
+            "/** The session that gave up its slot, or `null` when a free slot took the newcomer. */"
+          ]
+        },
+        {
+          "key": "web/src/sessions/live.ts:269a9dead46a225e",
+          "path": "web/src/sessions/live.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function bringIn(",
+            "line": 53
+          },
+          "lines": [
+            "/** Brings `id` on screen: nothing moves when it already shows, a free slot takes it when the grid",
+            "* is under `limit`, else it takes the active tile's slot (the first when none is active) and the",
+            "* session it replaced becomes a chip (kb:adr/tiles-bring-on-screen-free-slot-else-active-tile). */"
+          ]
+        },
+        {
+          "key": "web/src/sessions/live.ts:6143d1c7c06d1f5e",
+          "path": "web/src/sessions/live.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function resolveActive(grid: readonly number[], active: number | null): number | null {",
+            "line": 69
+          },
+          "lines": [
+            "/** The active tile: the one held while it still shows, else the grid's first (`null` for an empty",
+            "* grid). */"
+          ]
+        },
+        {
+          "key": "web/src/sessions/livehidden.ts:a40e04d797c72994",
+          "path": "web/src/sessions/livehidden.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "import type { Session } from \"../protocol/session\";",
+            "line": 1
+          },
+          "lines": [
+            "// The hidden-ended filter (kb:adr/rail-hide-ended-saved-pref-both-views): one rule for the rail,",
+            "// its section summaries and count, the Tiles tabs, the off-screen row and every chord. Pure.",
+            "// What stays on screen under the pref is the caller's `keepId` (the focused session's rail card,",
+            "// kb:adr/tiles-ended-tile-stays-until-swapped) — a tile already in a grid is the Tiles",
+            "// controller's own exception, not a session filter."
+          ]
+        },
+        {
+          "key": "web/src/sessions/livehidden.ts:466659c4e2ad1bfe",
+          "path": "web/src/sessions/livehidden.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function isHiddenEnded(",
+            "line": 3
+          },
+          "lines": [
+            "/** Whether `session` is hidden: ended, the pref on, and not the one the caller keeps. */"
+          ]
+        },
+        {
+          "key": "web/src/sessions/livehidden.ts:3b7c0a9426169185",
+          "path": "web/src/sessions/livehidden.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function withoutHiddenEnded(",
+            "line": 11
+          },
+          "lines": [
+            "/** `sessions` without the hidden ended ones, order kept. */"
+          ]
+        },
+        {
+          "key": "web/src/sessions/livehidden.ts:e9ef6f2e5759ee35",
+          "path": "web/src/sessions/livehidden.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function hiddenEndedCount(",
+            "line": 19
+          },
+          "lines": [
+            "/** How many of `sessions` the pref hides — the `N` of `N ended hidden · Show` and `N hidden`. */"
+          ]
+        },
+        {
+          "key": "web/src/sessions/livehidden.ts:91be8af8170beac4",
+          "path": "web/src/sessions/livehidden.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function hiddenEndedText(n: number): string {",
+            "line": 27
+          },
+          "lines": [
+            "/** The foot line's lead text: `3 ended hidden`. */"
+          ]
+        },
+        {
+          "key": "web/src/sessions/livetabs.ts:4b982f2b681613f7",
+          "path": "web/src/sessions/livetabs.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "import type { Group } from \"../protocol/groups\";",
+            "line": 1
+          },
+          "lines": [
+            "// The Tiles tab bar's pure decisions (kb:adr/tiles-group-tabs-capped-grid-off-screen-row): which",
+            "// tabs exist, who each holds, what its dots and count read, the inbox set and the stored choice.",
+            "// No DOM, no storage — `features/tiles.ts` reads and writes the choice, `render/tilestabs.ts`",
+            "// draws the result. Ungrouped is a tab only while a shown session has no group."
+          ]
+        },
+        {
+          "key": "web/src/sessions/livetabs.ts:e47794b391cb2a9b",
+          "path": "web/src/sessions/livetabs.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "key: string;",
+            "line": 16
+          },
+          "lines": [
+            "/** `all`, `ungrouped` or the group id as text. */"
+          ]
+        },
+        {
+          "key": "web/src/sessions/livetabs.ts:28d5de04e378a2e9",
+          "path": "web/src/sessions/livetabs.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "dots: SummaryState[];",
+            "line": 19
+          },
+          "lines": [
+            "/** One state per member in attention order, ended last. */"
+          ]
+        },
+        {
+          "key": "web/src/sessions/livetabs.ts:80321fb1012491e6",
+          "path": "web/src/sessions/livetabs.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function tabKeyOf(session: Session, groups: readonly Group[]): string {",
+            "line": 22
+          },
+          "lines": [
+            "/** The tab a session belongs to: its group's, else Ungrouped (an unknown `groupId` reads as none). */"
+          ]
+        },
+        {
+          "key": "web/src/sessions/livetabs.ts:20a0a6035fb2c939",
+          "path": "web/src/sessions/livetabs.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function tabHolds(key: string, session: Session, groups: readonly Group[]): boolean {",
+            "line": 27
+          },
+          "lines": [
+            "/** Whether tab `key` holds `session`. */"
+          ]
+        },
+        {
+          "key": "web/src/sessions/livetabs.ts:f21c1d5dc729e323",
+          "path": "web/src/sessions/livetabs.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function buildTabs(sessions: readonly Session[], groups: readonly Group[]): TileTab[] {",
+            "line": 43
+          },
+          "lines": [
+            "/** All, each group in the rail's group order, then Ungrouped while any of `sessions` has no group. */"
+          ]
+        },
+        {
+          "key": "web/src/sessions/livetabs.ts:a2883b4b671ccf63",
+          "path": "web/src/sessions/livetabs.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function tabForBringing(chosen: string, session: Session, groups: readonly Group[]): string {",
+            "line": 53
+          },
+          "lines": [
+            "/** The tab a brought-on-screen session lands in: the chosen one when it holds the session, else",
+            "* the session's own group tab or Ungrouped. */"
+          ]
+        },
+        {
+          "key": "web/src/sessions/livetabs.ts:705cabafdcd873d4",
+          "path": "web/src/sessions/livetabs.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function inboxSessions(sessions: readonly Session[], gridIds: readonly number[]): Session[] {",
+            "line": 57
+          },
+          "lines": [
+            "/** The inbox: live sessions waiting on the developer (needs input or failed) that are not in the",
+            "* grid, in attention order. Unread idle sessions stay out (kb:adr/tiles-inbox-counts-needs-input-and-failed). */"
+          ]
+        },
+        {
+          "key": "web/src/sessions/livetabs.ts:745b9c1d4cae521e",
+          "path": "web/src/sessions/livetabs.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function inboxLabel(count: number): string {",
+            "line": 66
+          },
+          "lines": [
+            "/** The inbox button's text. */"
+          ]
+        },
+        {
+          "key": "web/src/sessions/livetabs.ts:5f2f8216bff48713",
+          "path": "web/src/sessions/livetabs.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function resolveChosenTab(stored: string | null, tabs: readonly TileTab[]): string {",
+            "line": 70
+          },
+          "lines": [
+            "/** The chosen tab to hold: `stored` while that tab exists, else All. */"
+          ]
+        },
+        {
+          "key": "web/src/sessions/livetabs.ts:495c804974b87cec",
+          "path": "web/src/sessions/livetabs.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function emptyTabText(name: string): string {",
+            "line": 74
+          },
+          "lines": [
+            "/** The empty tab's message. */"
+          ]
+        },
+        {
+          "key": "web/src/sessions/livetabs.ts:de6aa07839d713eb",
+          "path": "web/src/sessions/livetabs.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export const EMPTY_TAB_HINT = \" — drag a tile's header onto its tab, or use a tile's group control\";",
+            "line": 78
+          },
+          "lines": [
+            "/** How to put a session into an empty tab. */"
+          ]
+        },
+        {
+          "key": "web/src/sessions/livetabs.ts:348a02b2ca135e69",
+          "path": "web/src/sessions/livetabs.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function tabCountText(tab: TileTab): string {",
+            "line": 80
+          },
+          "lines": [
+            "/** What a tab's count reads next to its dots. */"
+          ]
+        },
+        {
+          "key": "web/src/sessions/liveview.ts:9472c1f1d62089f3",
+          "path": "web/src/sessions/liveview.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "import type { Group } from \"../protocol/groups\";",
+            "line": 1
+          },
+          "lines": [
+            "// What the Tiles view shows for one pass (kb:adr/tiles-group-tabs-capped-grid-off-screen-row),",
+            "// derived purely from the sessions, the groups, the prefs and the per-window choices the",
+            "// controller holds. No DOM, no storage: `features/tiles.ts` stores the result's grid and draws the",
+            "// rest. The grid changes here only by what `sessions/live.ts` allows — a prune of sessions that",
+            "// left the tab, a first or empty fill, a limit change — never by a state change",
+            "// (kb:adr/tiles-sticky-live-membership)."
+          ]
+        },
+        {
+          "key": "web/src/sessions/liveview.ts:40a59d48ade569c0",
+          "path": "web/src/sessions/liveview.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "limit: number;",
+            "line": 10
+          },
+          "lines": [
+            "/** The limit this grid was last sized to. */"
+          ]
+        },
+        {
+          "key": "web/src/sessions/liveview.ts:e64c1dad38a58832",
+          "path": "web/src/sessions/liveview.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "chosen: string;",
+            "line": 27
+          },
+          "lines": [
+            "/** The tab shown: the stored one while it exists, else All. */"
+          ]
+        },
+        {
+          "key": "web/src/sessions/liveview.ts:3ee820dffb378cb0",
+          "path": "web/src/sessions/liveview.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "chosenReset: boolean;",
+            "line": 28
+          },
+          "lines": [
+            "/** The stored choice no longer names a tab and must be replaced by `chosen`. */"
+          ]
+        },
+        {
+          "key": "web/src/sessions/liveview.ts:ff27e538b9abcd10",
+          "path": "web/src/sessions/liveview.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "displayed: number[];",
+            "line": 30
+          },
+          "lines": [
+            "/** The tiles drawn: the grid, or the one maximised tile. */"
+          ]
+        },
+        {
+          "key": "web/src/sessions/liveview.ts:b0599d0809c7e05b",
+          "path": "web/src/sessions/liveview.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "chips: Session[];",
+            "line": 33
+          },
+          "lines": [
+            "/** Off-screen chips: live first, then ended, each in attention order. */"
+          ]
+        },
+        {
+          "key": "web/src/sessions/liveview.ts:ce9cee5fbcd20ead",
+          "path": "web/src/sessions/liveview.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "hidden: number;",
+            "line": 34
+          },
+          "lines": [
+            "/** Ended sessions of the tab the preference hides from the row. */"
+          ]
+        },
+        {
+          "key": "web/src/sessions/liveview.ts:dd359538fb189419",
+          "path": "web/src/sessions/liveview.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "tabEmpty: boolean;",
+            "line": 36
+          },
+          "lines": [
+            "/** The tab shows nothing at all: no tile and no chip. */"
+          ]
+        },
+        {
+          "key": "web/src/sessions/liveview.ts:376b4a93ed6510be",
+          "path": "web/src/sessions/liveview.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "function settleGrid(input: TilesInput, key: string, visible: readonly Session[]): TabGrid {",
+            "line": 44
+          },
+          "lines": [
+            "/** The grid for `key` after this pass: pruned to sessions still in the tab (an ended tile stays),",
+            "* filled when it holds nothing, sized to a changed limit. */"
+          ]
+        }
+      ]
+    },
+    {
+      "cycle": 2,
+      "at": "2026-12-04T02:52:52Z",
+      "by": "judge",
+      "counts": {
+        "candidates": 3,
+        "keep": 3,
+        "drop": 0
+      },
+      "keeps": [
+        {
+          "key": "internal/server/prefs.go:6afac19ac97150f6",
+          "path": "internal/server/prefs.go",
+          "anchor": {
+            "kind": "above",
+            "text": "type PrefsInfo struct {",
+            "line": 86
+          },
+          "lines": [
+            "// PrefsInfo is the `prefs` object inside a snapshot (kb:anchor/prefs.put /",
+            "// kb:anchor/ws.snapshot), persisted in kv and broadcast on change. Density is the Tiles",
+            "// grid density. UsageModel is which modelScoped entry the masthead's third readout shows,",
+            "// default \"Fable\". RailSort is the rail's sort mode, \"manual\" | \"attention\", default",
+            "// \"manual\". Theme is opaque to the daemon beyond its pattern (kb:anchor/prefs.put),",
+            "// default \"follow\". UpdateCheck is whether the daemon checks GitHub Releases for a newer",
+            "// musterd, default true. RailDensity and RailActivity are the rail card",
+            "// density (\"compact\" | \"comfortable\" | \"expanded\", default \"comfortable\") and which text",
+            "// a card's activity line shows (\"turn\" | \"prompt\" | \"reply\" | \"both\", default \"turn\").",
+            "// HideEnded hides ended sessions from the rail and from Tiles, default false."
+          ],
+          "reason": "Edited on `main`; still true: `HideEnded    bool              `json:\"hideEnded\"`` and defaultPrefs leaving it false match the doc."
+        },
+        {
+          "key": "internal/server/prefs.go:c76d61d027cd99fe",
+          "path": "internal/server/prefs.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func prefsFields(req *prefsRequest) []prefsField {",
+            "line": 253
+          },
+          "lines": [
+            "// prefsFields is handlePutPrefs's validate-then-apply table. Slice order is load-bearing:",
+            "// it decides which single error a request that is invalid in several fields at once",
+            "// reports, so entries must stay in the order view, density, usageModel, railSort, theme,",
+            "// railDensity, railActivity, hideEnded. UpdateCheck is deliberately absent — it is a bool with a",
+            "// changed-tracking side effect, handled on its own in handlePutPrefs."
+          ],
+          "reason": "Edited on `main`; still true: the `prefsFields` slice order is view, density, usageModel, railSort, theme, railDensity, railActivity, hideEnded, as the comment says."
+        },
+        {
+          "key": "web/src/features/focus.ts:9c2fe740a3214879",
+          "path": "web/src/features/focus.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "function displayedOrder(sessions: readonly Session[]): Session[] {",
+            "line": 219
+          },
+          "lines": [
+            "/** The cards as displayed, which is what the chords count: the rail's visible cards in either",
+            "* view (a collapsed, filtered-out or hidden-ended card is skipped). */"
+          ],
+          "reason": "Rewrite of a doc that exists on main (displayedOrder: 'The cards as displayed, which is what the chords count'); kept per kb:lesson/comment-pass-reads-rewritten-main-comment-as-added; now true for both views (browser Major 2, review cycle 1)."
+        }
+      ],
+      "drops": null
+    }
+  ]
+}

@@ -24,7 +24,7 @@ Option-Command family (kb:adr/shortcuts-option-command-family-off-reserved-chord
   and is otherwise left to the browser (kb:spec/reader-find).
 - Option-Command-G opens a new group in the rail (kb:spec/groups) and is inert in Tiles and in the Terminal view.
 - Option-Command-1 to 9 select the nth card as displayed, manual or attention, skipping a
-  collapsed or filtered-out card; in Tiles this promotes the session into the grid
+  collapsed or filtered-out card; in Tiles they bring the session on screen in a tab holding it, skipping hidden ended sessions
   (kb:adr/shortcuts-cmd-n-follows-rail-order).
 - Option-Command-0 selects the neediest live session by attention priority, ignoring the
   rail's sort mode and pinned block, expanding the section it lands in and resetting a filter that

@@ -99,7 +99,7 @@ test("the shell busy/done indicator computes a square while busy and a tick wide
   expect(doneBox.width).toBeGreaterThan(doneBox.height);
 });
 
-test("the shell busy/done indicator computes the same shapes in a tile footer (E7, E8, INV-3)", async ({
+test("the shell busy/done indicator computes the same shapes in a tile header (E7, E8, INV-3)", async ({
   page,
   dashboard,
 }) => {
@@ -108,7 +108,7 @@ test("the shell busy/done indicator computes the same shapes in a tile footer (E
 
   const indicator = shellActivityIndicator(tileSurfaceButton(page, id, "shell"));
   await expect(indicator).toHaveAttribute("data-act", "busy", { timeout: 15_000 });
-  // `.tfoot .surfseg .shellact` carries its own size override, so the busy
+  // `.thead .surfseg .shellact` carries its own size override, so the busy
   // circle must stay equal-sided there too, independently of the mainhead assertion.
   const busyBox = await computedBox(indicator);
   expect(busyBox.width).toBeCloseTo(busyBox.height, 1);
@@ -141,7 +141,7 @@ async function switchToTiles(dashboard: Dashboard): Promise<void> {
   dashboard.send({ type: "prefs", prefs: tiles });
 }
 
-test("under reduced motion the busy spinner does not spin, on the mainhead and in a tile footer (REQ-2)", async ({
+test("under reduced motion the busy spinner does not spin, on the mainhead and in a tile header (REQ-2)", async ({
   page,
   dashboard,
 }) => {
@@ -165,7 +165,7 @@ test("under reduced motion the busy spinner does not spin, on the mainhead and i
   await expect(tileIndicator).toBeVisible();
 });
 
-test("without a reduced-motion preference the busy spinner still spins, on the mainhead and in a tile footer (REQ-2, edge case 1)", async ({
+test("without a reduced-motion preference the busy spinner still spins, on the mainhead and in a tile header (REQ-2, edge case 1)", async ({
   page,
   dashboard,
 }) => {
@@ -302,7 +302,7 @@ test("the busy spinner's ring stays centred on its box at every angle, on the Fo
   await expectRingStable(page, mainhead);
 });
 
-test("the busy spinner's ring stays centred on its box at every angle, in a tile footer (#126, REQ-1)", async ({
+test("the busy spinner's ring stays centred on its box at every angle, in a tile header (#126, REQ-1)", async ({
   page,
   dashboard,
 }) => {

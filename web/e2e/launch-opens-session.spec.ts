@@ -14,6 +14,7 @@ import {
   waitForNextClockSecond,
 } from "./helpers/session";
 import { activeElementInsideTerminal, liveTile, terminalRegion } from "./helpers/terminal";
+import { gridTiles } from "./helpers/tiles-tabs";
 
 // New-session improvement (#41): launching opens the launched session.
 //
@@ -149,7 +150,7 @@ test("launching from Tiles with a full grid promotes the new session with keyboa
     // "opens-tiles-seed-1"'s rename button, whose accessible name contains "tiles"
     // (gauges.spec.ts/rail-layout.spec.ts/theme.spec.ts's own pattern for this collision).
     await page.getByRole("button", { name: "Tiles", exact: true }).click();
-    await expect(page.locator("#tiles-grid article.tile")).toHaveCount(4);
+    await expect(gridTiles(page)).toHaveCount(4);
 
     await newSessionButton(page).click();
     const dialog = launchDialog(page);
@@ -163,8 +164,8 @@ test("launching from Tiles with a full grid promotes the new session with keyboa
     await expect(dialog).toBeHidden();
 
     await expect(liveTile(page, "opens-tiles-b")).toBeVisible();
-    // The grid stays full — one seed was demoted to the strip, not squeezed in.
-    await expect(page.locator("#tiles-grid article.tile")).toHaveCount(4);
+    // The grid stays full — the active tile's seed became an off-screen chip, none was squeezed in.
+    await expect(gridTiles(page)).toHaveCount(4);
 
     const region = terminalRegion(page, "opens-tiles-b");
     await expect(region).toContainText("MUSTER-STUB-READY", { timeout: 15_000 });
@@ -189,7 +190,7 @@ test("launching from Tiles with a free slot lands the new tile with keyboard foc
   const target = await browseScratchDirectory(daemon, "muster-e2e-opens-tiles-free-");
   try {
     await page.goto(daemon.dashboardUrl);
-    await page.getByRole("button", { name: "Tiles" }).click();
+    await page.getByRole("button", { name: "Tiles", exact: true }).click();
     await expect(page.locator("#tiles-empty")).toBeVisible();
 
     await newSessionButton(page).click();

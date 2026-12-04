@@ -1,7 +1,7 @@
 ---
 id: tiles-launched-session-promoted-into-grid
 type: decision
-status: accepted
+status: superseded
 date: 2026-08-30
 summary: A session launched from Tiles is promoted into the live grid, demoting the lowest-priority tile when full, rather than admitted only if a slot is free.
 features: [tiles, launch]

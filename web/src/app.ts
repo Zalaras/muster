@@ -40,6 +40,7 @@ export interface AppState {
   // even though `railActivity`'s control lives in the Settings dialog.
   railDensity: RailDensity; // written only by features/rail.ts (from prefs)
   railActivity: RailActivity; // written only by features/rail.ts (from prefs)
+  hideEnded: boolean;
   // The rail's groups and the Ungrouped section's layout (kb:anchor/ws.groups), adopted only from
   // the `groups` event — never optimistically from a click (kb:adr/rail-groups-daemon-rows-whole-list-broadcast).
   groups: readonly Group[]; // written only by features/groups.ts
@@ -115,6 +116,7 @@ export function createApp(): App {
     railSort: PREF_DEFAULTS.railSort,
     railDensity: PREF_DEFAULTS.railDensity,
     railActivity: PREF_DEFAULTS.railActivity,
+    hideEnded: PREF_DEFAULTS.hideEnded,
     ...emptyGroupsFields(),
     focusedId: null,
     connection: "connecting",

@@ -15,7 +15,14 @@ import {
   type SessionObject,
   stateBadge,
 } from "./helpers/session";
-import { liveTile, stripCard } from "./helpers/terminal";
+import {
+  enterTiles,
+  gridSessionIds,
+  gridTiles,
+  liveTileById,
+  openMenu,
+  tileSessionActions,
+} from "./helpers/tiles-tabs";
 import {
   expectedManualOrder,
   hasClass,
@@ -487,48 +494,38 @@ test("a Pin click while the daemon is down leaves the card unpinned and the orde
   }
 });
 
-test("pinning from the Tiles strip pins the session the same as the rail (REQ-13)", async ({
+test("pinning from a tile's menu pins the session the same as the rail (REQ-13)", async ({
   page,
   daemon,
 }) => {
   await page.goto(daemon.dashboardUrl);
-  const titles = Array.from({ length: 5 }, (_, i) => `order-strip-pin-${i}`);
+  const titles = Array.from({ length: 5 }, (_, i) => `order-tile-pin-${i}`);
   const { sessions, cleanup } = await launchTitled(page, daemon, titles);
   try {
-    await page.getByRole("button", { name: "Tiles" }).click();
-    await expect(page.getByRole("button", { name: "2×2" })).toHaveAttribute("aria-pressed", "true");
+    await enterTiles(page);
+    await expect(gridTiles(page)).toHaveCount(4);
 
-    let strippedTitle: string | undefined;
-    let strippedId: number | undefined;
-    for (const [i, s] of sessions.entries()) {
-      const title = titles[i] ?? "";
-      if ((await liveTile(page, title).count()) === 0) {
-        strippedTitle = title;
-        strippedId = s.id;
-      }
-    }
-    if (!strippedTitle || strippedId === undefined)
-      throw new Error("expected exactly one stripped title");
+    const pinnedId = (await gridSessionIds(page))[0];
+    const pinned = sessions.find((s) => s.id === pinnedId);
+    if (!pinned) throw new Error("expected the first tile's session");
 
-    const strip = stripCard(page, strippedTitle);
-    await pinButton(strip).click();
-    await expect(strip.getByRole("button", { name: "Unpin" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    await expect.poll(() => hasClass(strip, "pinned")).toBe(true);
+    // The tile's menu is the card menu a rail card opens: its Pin is the same action.
+    await tileSessionActions(liveTileById(page, pinned.id)).click();
+    await expect(openMenu(page)).toBeVisible();
+    await openMenu(page).getByRole("menuitem", { name: "Pin", exact: true }).click();
+    await expect
+      .poll(
+        async () => (await getState(page, daemon)).sessions.find((s) => s.id === pinned.id)?.pinned,
+      )
+      .toBe(true);
 
     // The rail (still mounted, just hidden behind Tiles) reflects the same pin.
     await page.getByRole("button", { name: "Focus" }).click();
-    const rail = railCard(page, strippedTitle);
+    const rail = railCard(page, pinned.title ?? "");
     await expect(rail.getByRole("button", { name: "Unpin" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
-
-    const state = await getState(page, daemon);
-    const pinned = state.sessions.find((s) => s.id === strippedId);
-    expect(pinned?.pinned).toBe(true);
   } finally {
     await cleanup();
   }

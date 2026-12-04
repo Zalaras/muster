@@ -141,7 +141,7 @@ persisted, and not a peer view of sessions.
 | | View | Answers | Reference |
 |---|---|---|---|
 | **Focus** | rail of attention-sorted cards + one live pane | *who needs me, and let me deal with them* | `mockups/a-instrument.html` |
-| **Tiles** | grid of live tiles + snapshot strip | *show me several at once* | `mockups/d-tiled.html` |
+| **Tiles** | a tab per group over a grid of live tiles + off-screen row | *show me several at once* | `mockups/d-tiled.html` |
 
 What is identical across both, and must stay identical: the **masthead** (brand, switcher,
 5-hour bar, 7-day bar, model-week (selectable), refresh, daemon health), the **state colours and badges**, the
@@ -151,10 +151,10 @@ anything when switching.
 What differs is only how sessions are laid out:
 
 - **Focus** — the rail is vertical, one session is live, the rest are snapshots.
-- **Tiles** — the top N by attention are live tiles (filled by attention at entry and
-  growth, then slot-stable and user-ordered by dragging — ux-flows §3.7); the rest become
-  the horizontal **snapshot strip** along the bottom. The strip *is* the rail, laid on its side; it is not
-  a lesser surface, and clicking a card there promotes that session.
+- **Tiles** — a tab bar of the groups; the chosen tab's live sessions, up to the tile limit,
+  are live tiles (filled by attention on a tab's first visit, then slot-stable and
+  user-ordered by dragging — ux-flows §3.7); every other session is a title chip in the
+  one-line **off-screen row** along the bottom, and clicking a live chip brings that session on screen.
 
 ### 4.1 Switching
 
@@ -227,8 +227,7 @@ activity line run to as many lines as it needs. The gauge track renders in all t
 (kb:adr/rail-card-title-leads-and-density-ramp-corrected).
 The card whose session the Focus pane is currently showing carries **`current`**
 (plan `ui-text-and-focus`, REQ-1/REQ-2) — `--bg-hover` ground and a 1px inset `--edge` ring — a neutral treatment,
-no state colour, since state colours are already spoken for (§3). The strip (Tiles' snapshot
-copy of the rail card) never carries it — nothing in Tiles is "the session the Focus pane
+no state colour, since state colours are already spoken for (§3). Nothing in Tiles is "the session the Focus pane
 shows". The rail card's title is plain text, not a rename trigger — renaming happens from
 the Focus mainhead's heading or a tile's header in Tiles (REQ-13), one shared editor for
 both. In **select mode** (plan `groups`) every card gains a leading checkbox in the stripe
@@ -237,8 +236,7 @@ dragging it carries the whole selection (kb:adr/rail-cards-drag-in-both-sort-mod
 carries `.selected` — a neutral `--fg` stripe on `--bg-hover` ground, never a state colour (§3).
 While the session has a note (plan `session-notes`) the repo line ends in a small notebook
 **marker** (`.mk`, `--fg-muted`, never a state colour; its accessible name `Has a note`); hovering
-it opens the shared hover tip with the note rendered read-only and cut off under a fade. The Tiles
-strip card is the same component and carries it too.
+it opens the shared hover tip with the note rendered read-only and cut off under a fade. A tile's header leads with a note glyph instead.
 
 **Section header** (`.ghead`, plan `groups`; reference `mockups/groups/a-sections-select-mode.html`) —
 sticky over its section's cards: caret button (20×20, a CSS-drawn triangle about 9×6 px pointing
@@ -256,10 +254,12 @@ same shape and no Rename, Ungroup or Delete.
 and Done as **Buttons** at `--fs-2xs` (one step under the ordinary button size, so the six fit the
 rail's width); actions without a valid target are disabled, never hidden.
 
-**Tile** (tiled view) — header (state dot, title, where, context, timer; *where* stays one
-line `repo / branch` with the full location as its hover `title`, followed by a bare `--fg-muted`
-`↳` glyph while Claude works in another checkout), terminal body on
-`--term`, footer stating `live` or `stopped` plus the tile's geometry. Blocked and failed
+**Tile** (tiled view) — a two-line header: the state dot, note glyph, title, bypass chip, where
+(the folder with `+N` while directories are added, then the branch; hovering it opens the location
+panel), a bare `--fg-muted` `↳` glyph while Claude works in another checkout, context, timer, the
+surface switch, ⤢ and ⋯; then the model with its effort in brackets, the group control and the state
+word. Terminal body on `--term`, footer stating `live` or `stopped`, the tile's geometry and the diff
+chip. The clicked tile is the **active** one (1px `--edge` outline, neutral). Blocked and failed
 tiles take a coloured border (`--amber-line` / `--rose-line`); nothing else does. The header
 is the tile's **drag handle** (`cursor: grab`; the terminal body never starts a drag); while
 dragging, the source tile dims (`.dragging`) and the tile under the pointer takes a 1px inset
@@ -389,7 +389,7 @@ border (≥ 3:1 on the surface they sit on — nothing else marks a field's exte
 
 **Switch** (plan `notifications`) — a native checkbox with `role="switch"`, drawn as a 30×16 track and a knob: off is a `--well` track with a `--edge` border, on a `--fg-muted` track, never `--amber` (the Needs-Input hue and the one filled primary). Focus-visible as the Segmented control; disabled takes the `.btn:disabled` family.
 
-**In-page notification** (plan `notifications`) — a stack fixed top right below the view's own header, never over its controls (Focus: below the mainhead and the effort strip when shown; Tiles: below the density toolbar), with open menus, popovers and the daemon-down banner above it and modal dialogs above it too — a card's 8 s does not run while a modal is open (kb:adr/notifications-card-stack-below-the-view-header, kb:adr/notifications-card-clock-held-while-a-modal-is-open); newest on top, 320px cards on `--bg-raised` with a 1px `--line-control` border and a 3px left stripe in the event's state token (permission `--amber`, turn failed `--rose`, turn finished and session ended `--idle`, usage, limit reset, Claude Code and test `--fg-muted`); a title line, a body line and a dismiss `×`. No icon.
+**In-page notification** (plan `notifications`) — a stack fixed top right below the view's own header, never over its controls (Focus: below the mainhead and the effort strip when shown; Tiles: below the tab bar), with open menus, popovers and the daemon-down banner above it and modal dialogs above it too — a card's 8 s does not run while a modal is open (kb:adr/notifications-card-stack-below-the-view-header, kb:adr/notifications-card-clock-held-while-a-modal-is-open); newest on top, 320px cards on `--bg-raised` with a 1px `--line-control` border and a 3px left stripe in the event's state token (permission `--amber`, turn failed `--rose`, turn finished and session ended `--idle`, usage, limit reset, Claude Code and test `--fg-muted`); a title line, a body line and a dismiss `×`. No icon.
 
 **Segmented control** — mono, `--fs-xs` (11.25px), 1px `--edge` track border; native radio inputs
 visually hidden inside their labels, the checked segment taking `--bg-hover` ground and
@@ -444,7 +444,7 @@ makes the UI assert something Muster does not know.
 ## 7. Terminal rules — these are correctness too
 
 1. **One live client per session.** A session may be live in the focused pane *or* in a
-   tile, never both. Rail cards and snapshot strips render static snapshots.
+   tile, never both. Rail cards and off-screen chips render static state.
 2. **The live surface owns the geometry.** Focusing moves ownership; it never duplicates it.
    Debounce resizes ~100 ms.
 3. **Drive both `pty.Setsize` and `tmux resize-window`, in that order.** `resize-pane` exits

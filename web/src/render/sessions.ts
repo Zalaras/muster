@@ -233,9 +233,7 @@ function updateSessionCardContent(
   // Explicit "false" (not just an absent attribute) so a locator can assert either state.
   card.setAttribute("draggable", options.draggable(session.id) ? "true" : "false");
   // The marker means "the session the Focus pane is showing" (kb:adr/rail-current-marker-means-shown-in-focus);
-  // a strip card's
-  // `currentId` is always null (renderStrip below), so it never matches and the attribute
-  // is removed, never set to "false".
+  // the attribute is removed, never set to "false", when it does not match.
   if (isCurrent) card.setAttribute("aria-current", "true");
   else card.removeAttribute("aria-current");
 
@@ -409,10 +407,6 @@ export function reconcileCards(
   reconcileKeyedOrder(container, entries, focused);
 }
 
-/** The rail's compact/comfortable/expanded density segmented control — the same
- * `aria-pressed`-per-button shape `render/masthead.ts`'s `renderViewSwitcher`/
- * `renderDensityControl` render for the Focus/Tiles and 2×2/3×2 controls, kept here
- * instead since this one lives in the rail, not the masthead. */
 export function renderRailDensityControl(
   buttons: readonly HTMLButtonElement[],
   density: RailDensity,

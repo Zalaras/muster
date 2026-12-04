@@ -11,8 +11,20 @@
 import { mkdir, mkdtemp, realpath, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type APIRequestContext, expect, type Page, type ScratchDaemon } from "./fixtures";
+import {
+  type APIRequestContext,
+  expect,
+  type Locator,
+  type Page,
+  type ScratchDaemon,
+} from "./fixtures";
 import { envelopedStatusLineFull } from "./payloads";
+import {
+  leaveReadout,
+  locationPanel,
+  panelPattern,
+  type PanelExpectation,
+} from "../../render/helpers/added-dirs";
 import { envelopeOpts, getState, type SessionObject } from "./session";
 
 /** One entry of the wire's `addedDirs` (kb:anchor/ws.session, plan see-added-dirs). */
@@ -134,3 +146,23 @@ export {
   type PanelRow,
   suffixProblems,
 } from "../../render/helpers/added-dirs";
+
+/**
+ * `expectLocationPanel` for a tile: hovers the tile's repo readout with the mouse (grouped-tile-view
+ * REQ-15), retrying the whole hover so a panel opened before the data arrived is closed and
+ * opened again rather than read stale, and leaves the mouse off the readout.
+ */
+export async function expectTileLocationPanel(
+  page: Page,
+  tile: Locator,
+  expected: PanelExpectation,
+): Promise<void> {
+  await expect(async () => {
+    await page.mouse.move(0, 0);
+    await tile.locator(".thead .repo").hover();
+    // Shortened from the 15 s default on purpose, as `expectLocationPanel` does.
+    await expect(locationPanel(page)).toHaveText(panelPattern(expected), { timeout: 2_000 });
+  }).toPass({ timeout: 15_000 });
+  await leaveReadout(page);
+  await expect(locationPanel(page)).toHaveCount(0);
+}

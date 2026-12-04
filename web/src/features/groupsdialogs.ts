@@ -22,6 +22,7 @@ import {
   DELETE_CONFIRM_LABEL,
   deleteGroupBody,
   deleteGroupTitle,
+  NEW_GROUP_DIALOG_TITLE,
   newGroupFromTitle,
 } from "./groupscopy";
 
@@ -43,6 +44,7 @@ export interface GroupsDialogsHandle {
   /** Opens the dialog that names a group made from `ids` — the one place a group is named in a
    * dialog, because the sessions already exist. */
   promptNewGroupFrom(ids: readonly number[]): void;
+  promptNewGroup(): void;
 }
 
 export function initGroupsDialogs(
@@ -74,6 +76,18 @@ export function initGroupsDialogs(
     newGroupDialog.close();
   });
 
+  function openNaming(title: string, ids: readonly number[] | undefined): void {
+    newGroupDialog.open({
+      title,
+      submit: async (name) => {
+        const result = await createGroup(name, ids);
+        if (!result.ok) return result.error.message;
+        deps.showError(null);
+        return null;
+      },
+    });
+  }
+
   return {
     openDelete(section) {
       if (section.id === null) return;
@@ -91,15 +105,10 @@ export function initGroupsDialogs(
       });
     },
     promptNewGroupFrom(ids) {
-      newGroupDialog.open({
-        title: newGroupFromTitle(ids.length),
-        submit: async (name) => {
-          const result = await createGroup(name, ids);
-          if (!result.ok) return result.error.message;
-          deps.showError(null);
-          return null;
-        },
-      });
+      openNaming(newGroupFromTitle(ids.length), ids);
+    },
+    promptNewGroup() {
+      openNaming(NEW_GROUP_DIALOG_TITLE, undefined);
     },
   };
 }

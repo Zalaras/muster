@@ -22,7 +22,6 @@ export {
   dragTileOnto,
   liveTile,
   liveTileById,
-  stripCard,
   tileDragHandle,
   tileDragHandleById,
   tilesGridOrder,

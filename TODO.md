@@ -91,8 +91,6 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   picker should search the directory you are in, so a deep checkout is reached by name rather than
   by clicking down through each level.
 
-- [ ] **Tiles per group** — a Tiles view scoped to one group (the grid holds that group's live sessions, the strip the rest of it), reached from the group's ⋯ menu. The grid and strip ignore groups today. The tile footer's live (Stop) versus ended (age, Resume, Remove) row shapes, and the layout shift between them, are reworked here too, matching the Focus header's single Stop/Resume button (plan `title-crop-stop-resume-button` left the footer alone, 2026-10-13).
-
 - [ ] **Resizable side panels** ([#37](https://github.com/Zalaras/muster/issues/37)) — the
   developer can drag to resize both the session rail on the left and the docs reader's file
   nav / outline panel on the right, and minimise the rail the way the docs nav already
@@ -113,13 +111,6 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   can be planned: whether Muster may spend tokens summarizing (`kb:adr/nongoal-cost-tracking` rejects
   cost *tracking*, but spending is a new class of behaviour either way), and where a summary
   is cached and invalidated so it isn't recomputed every render. Wants a `/spec` pass.
-
-- [ ] **Option to hide ended session in tile view** ([#134](https://github.com/Zalaras/muster/issues/134)) — Ended
-  sessions stay visible in the tile view and in the rail cards, adding clutter with no easy way to
-  hide them. Expected: There should be an easy toggle to hide ended sessions in tile view, a similar
-  filter for rail cards, and possibly a global setting for the default on launch.
-  Filed 2026-12-02 from musterd 0.35.2 / Claude Code 2.1.322, tiles view, session working.
-  Labels: enhancement, tiles, rail, ux.
 
 - [ ] **Run the daemon as a background service** — filed by the developer 2026-12-03. Starting
   `musterd` ties it to the terminal it was typed in. Expected: a command registers the daemon as a

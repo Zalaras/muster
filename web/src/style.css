@@ -1192,8 +1192,7 @@ body {
 }
 
 /* ── plan plain-terminal-session: the `claude | shell` segmented surface switch (REQ-4) ──
- * One component, two placements — `.mainhead .acts .surfseg` and `.tfoot .acts .surfseg`, each
- * built as `.acts`'s first child — decided design (mockup.css
+ * One component, two placements — `.mainhead .acts .surfseg` and `.tcluster .surfseg` in a tile header — decided design (mockup.css
  * "DECIDED (2026-09-05)"), transcribed here onto this stylesheet's own tokens. */
 .surfseg {
   display: inline-flex;
@@ -1290,7 +1289,7 @@ body {
  * Padding trimmed one notch further by plan markdown-viewing's third `docs` button,
  * which widens the segment by roughly a third (reviewer: check visually at 3×2 density —
  * no automated width oracle exists for this). */
-.tfoot .surfseg button {
+.tcluster .surfseg button {
   font-size: 9px;
   padding: 1px 6px;
   gap: 4px;
@@ -1302,12 +1301,12 @@ body {
  * carried through with its own re-measured optical nudge (same centroid method as the
  * mainhead's `-1.5px`, scaled down: this box's rotated ink centroid sits 1.02px below its
  * own center). */
-.tfoot .surfseg .shellact[data-act="busy"] {
+.tcluster .surfseg .shellact[data-act="busy"] {
   width: 7px;
   height: 7px;
 }
 
-.tfoot .surfseg .shellact[data-act="done"] {
+.tcluster .surfseg .shellact[data-act="done"] {
   width: 7px;
   height: 4px;
   margin-top: -1px;
@@ -2098,7 +2097,7 @@ body {
 /* ── action rows ────────────────────────────────────────────────────────────────────── */
 
 /* The dead surface's cap (`.endcap .pill .acts-row`, `#dead-surface` and the cloned tile
- * `.dead-surface`) is the one place an `.acts-row` remains: a rail or strip card carries no
+ * `.dead-surface`) is the one place an `.acts-row` remains: a rail card carries no
  * action row, its actions are the right-click menu's (kb:adr/rail-card-right-click-menu-holds-session-actions).
  * Nothing here is a hover affordance — the cap's Resume is the one recovery action on a dead
  * surface and stays visible unconditionally
@@ -2111,17 +2110,6 @@ body {
 
 .acts-row[hidden] {
   display: none;
-}
-
-.tfoot .acts {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.tfoot .tage {
-  color: var(--fg-dim);
 }
 
 .terminal-slot {
@@ -2391,33 +2379,6 @@ body {
   display: none;
 }
 
-.tools {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 7px 18px;
-  flex: none;
-  border-bottom: 1px solid var(--line);
-  background: var(--bg-raised);
-  font-family: var(--mono);
-  font-size: var(--fs-xs);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--fg-dim);
-}
-
-.tools[hidden] {
-  display: none;
-}
-
-/* Tiles' own New session entry point (the Focus rail's is hidden with the rail). Reset the
- * toolbar's uppercase/letter-spacing so it reads like every other .btn. */
-.tools .btn {
-  margin-left: auto;
-  text-transform: none;
-  letter-spacing: normal;
-}
-
 .seg {
   display: flex;
 }
@@ -2433,16 +2394,6 @@ body {
 
 .grid[hidden] {
   display: none;
-}
-
-.grid[data-density="2x2"] {
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-}
-
-.grid[data-density="3x2"] {
-  grid-template-columns: 1fr 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
 }
 
 .tile {
@@ -2479,13 +2430,97 @@ body {
 .thead {
   flex: none;
   display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 7px 11px;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px 11px 5px;
   background: var(--bg-raised);
   border-bottom: 1px solid var(--line);
   min-width: 0;
   cursor: grab;
+  container-type: inline-size;
+}
+
+@container (max-width: 540px) {
+  .thead .tl1 {
+    flex-wrap: wrap;
+    row-gap: 3px;
+  }
+
+  .thead .tl1 .tcluster {
+    margin-left: auto;
+  }
+}
+
+.thead .tl1,
+.thead .tl2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.thead .wh .rb {
+  margin-left: 0.5ch;
+}
+
+.thead .tcluster {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+}
+
+.thead .tcluster .btn.icon {
+  padding: 1px 6px;
+  line-height: 1.2;
+}
+
+.thead .ng {
+  opacity: 0.55;
+}
+
+.thead .ng.has {
+  opacity: 1;
+}
+
+.thead .tl2 .model,
+.thead .tl2 .ingroup {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: var(--mono);
+  font-size: var(--fs-2xs);
+  color: var(--fg-dim);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.thead .tl2 .model:hover,
+.thead .tl2 .ingroup:hover:not(:disabled) {
+  color: var(--fg);
+}
+
+.thead .tl2 .model .eff.warn {
+  color: var(--warn);
+}
+
+.thead .tl2 .ingroup {
+  max-width: 18ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.thead .tl2 .ingroup:disabled {
+  color: var(--disabled-fg);
+  cursor: default;
+}
+
+.thead .tstate {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: var(--fs-2xs);
+  color: var(--fg-dim);
 }
 
 .tile.dragging .thead {
@@ -2529,11 +2564,10 @@ body {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  /* A long repo line must not squeeze the title to `r…`: the title's heavy shrink weight
-   * takes the squeeze only down to its 5rem floor, after which `.wh` ellipsizes. Same shape
-   * as the masthead's `.name`, and as c-long-names.html's tile header. */
-  flex: 0 1000 auto;
-  min-width: 5rem;
+  /* The readout gives way first: `.wh` carries the heavy shrink weight down to its 8ch floor,
+   * and only then does the title shorten, never below its 6rem floor. */
+  flex: 0 1 auto;
+  min-width: 6rem;
 }
 
 .thead .wh {
@@ -2543,7 +2577,8 @@ body {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  min-width: 0;
+  flex: 0 1000 auto;
+  min-width: 8ch;
 }
 
 /* The `↳` glyph for a move: neutral `--fg-muted`, with its accessible name carried by the
@@ -2568,6 +2603,8 @@ body {
 }
 
 .thead .ctxinfo {
+  min-width: 0;
+  overflow: hidden;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -2621,55 +2658,6 @@ body {
   color: var(--teal);
 }
 
-/* ── snapshot strip: the rail card component, laid on its side ──────────────────────── */
-
-.strip {
-  flex: none;
-  display: flex;
-  gap: 1px;
-  background: var(--line);
-  border-top: 1px solid var(--line);
-}
-
-.strip[hidden] {
-  display: none;
-}
-
-.strip .card {
-  flex: 1;
-  min-width: 0;
-  border-bottom: 0;
-  border-left: 3px solid var(--idle);
-  cursor: pointer;
-}
-
-.strip .card .stripe {
-  display: none;
-}
-
-.strip .card:hover {
-  background: var(--bg-hover);
-}
-
-.strip .card.s-blocked {
-  border-left-color: var(--amber);
-}
-.strip .card.s-failed {
-  border-left-color: var(--rose);
-}
-.strip .card.s-plan {
-  border-left-color: var(--violet);
-}
-.strip .card.s-work {
-  border-left-color: var(--teal);
-}
-.strip .card.s-start {
-  border-left-color: var(--fg-muted);
-}
-.strip .card.s-idle {
-  border-left-color: var(--idle);
-}
-
 /* ── rail cards ───────────────────────────────────────────────────────── */
 
 .card {
@@ -2685,9 +2673,8 @@ body {
 
 /* REQ-2 (plan ui-text-and-focus, 2026-09-03): "the session the Focus pane is showing" —
  * neutral treatment, no state colour (design-system §3: state colours are spoken for).
- * Sits after `.card:hover` so both resolve to the same --bg-hover ground; the strip never
- * passes a currentId (render/tiles.ts's `renderStrip`), so `.strip .card` never carries
- * this class and needs no override here. */
+ * Sits after `.card:hover` so both resolve to the same --bg-hover ground; no other
+ * surface carries it. */
 .card.current {
   background: var(--bg-hover);
   outline: 1px solid var(--edge);
@@ -3065,8 +3052,7 @@ body {
  * Keyed on `body[data-rail-density]`, written only from the `prefs` broadcast
  * (features/rail.ts, INV-4) — never from the click. Comfortable is the reference render
  * (the base card rules above, now including the three-line activity clamp); compact and
- * expanded are the two deltas. Applies to the Tiles strip too, since `.strip .card` is
- * the same shared card markup (E7/E16). */
+ * expanded are the two deltas. */
 body[data-rail-density="compact"] .card-in {
   padding: 6px 11px 7px;
 }
@@ -3196,13 +3182,6 @@ body[data-rail-density="expanded"] .activity[hidden] {
  * between two ordinary cards. */
 .card.pinned-last {
   border-bottom: 1px solid var(--edge);
-}
-
-/* The strip lays cards side by side (`.strip .card` above sets `border-bottom: 0`) — the
- * pinned-block boundary reads as a vertical rule there instead. */
-.strip .card.pinned-last {
-  border-bottom: 0;
-  border-right: 1px solid var(--edge);
 }
 
 /* ── drag-to-reorder feedback (plan order-sidebar REQ-10, generalising plan move-tiles'
@@ -4495,38 +4474,49 @@ fieldset.seg legend {
 }
 
 .gsum .st[data-state="needs_input"] .dot,
-.pop .pr[data-state="needs_input"] .dot {
+.pop .pr[data-state="needs_input"] .dot,
+.tdot[data-state="needs_input"] {
   background: var(--amber);
 }
 
 .gsum .st[data-state="failed"] .dot,
-.pop .pr[data-state="failed"] .dot {
+.pop .pr[data-state="failed"] .dot,
+.tdot[data-state="failed"] {
   background: var(--rose);
 }
 
 .gsum .st[data-state="started"] .dot,
-.pop .pr[data-state="started"] .dot {
+.pop .pr[data-state="started"] .dot,
+.tdot[data-state="started"] {
   background: var(--fg-muted);
 }
 
 .gsum .st[data-state="planning"] .dot,
-.pop .pr[data-state="planning"] .dot {
+.pop .pr[data-state="planning"] .dot,
+.tdot[data-state="planning"] {
   background: var(--violet);
 }
 
 .gsum .st[data-state="working"] .dot,
-.pop .pr[data-state="working"] .dot {
+.pop .pr[data-state="working"] .dot,
+.tdot[data-state="working"] {
   background: var(--teal);
 }
 
 .gsum .st[data-state="idle"] .dot,
-.pop .pr[data-state="idle"] .dot {
+.pop .pr[data-state="idle"] .dot,
+.tdot[data-state="idle"] {
   background: var(--idle);
 }
 
 .gsum .st[data-state="ended"] .dot,
 .pop .pr[data-state="ended"] .dot {
   background: var(--line-control);
+}
+
+.tdot[data-state="ended"] {
+  background: transparent;
+  border: 1px solid var(--fg-muted);
 }
 
 .ghead .kebab {
@@ -5113,14 +5103,6 @@ body[data-rail-density="compact"] .r2 .mk {
   order: 2;
   margin-left: auto;
   padding-left: 8px;
-}
-
-.thead .mk {
-  margin-left: auto;
-}
-
-.thead .mk:not([hidden]) + .ctxinfo {
-  margin-left: 0;
 }
 
 .npanel {
@@ -6000,7 +5982,7 @@ body[data-rail-density="compact"] .r2 .mk {
   padding-inline: 6px;
 }
 
-.tfoot .surfseg button.termsopen {
+.tcluster .surfseg button.termsopen {
   padding-inline: 4px;
 }
 
@@ -6016,7 +5998,7 @@ body[data-rail-density="compact"] .r2 .mk {
   color: var(--fg-muted);
 }
 
-.tfoot .surfseg .shellcount {
+.tcluster .surfseg .shellcount {
   padding: 0 3px;
 }
 
@@ -6424,7 +6406,7 @@ body[data-rail-density="compact"] .r2 .mk {
 
 /* In-page notification stack: fixed top-right, newest on top. features/notify.ts sets
  * --notify-top to the lowest bottom edge among the banner, the mainhead, the effort strip and
- * the density toolbar, so it covers none of them. Layer: below the banner (46), menus (50) and
+ * the Tiles tab bar, so it covers none of them. Layer: below the banner (46), menus (50) and
  * popovers (55); modal dialogs sit in the top layer above it. */
 .notify-stack {
   position: fixed;
@@ -6485,4 +6467,232 @@ body[data-rail-density="compact"] .r2 .mk {
   border: 0;
   color: var(--fg-dim);
   cursor: pointer;
+}
+
+/* ── Tiles tabs: the tab bar, inbox, off-screen row and reveal line (plan grouped-tile-view) ──
+ * Neutral tokens; state colour only on the dots, where it means the session's state. */
+
+.tilebar {
+  flex: none;
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-raised);
+}
+
+.tilebar .spacer {
+  flex: 1;
+}
+
+.tiletabs {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.tt,
+.tab-add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--fg-dim);
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tt:hover,
+.tab-add:hover:not(:disabled) {
+  color: var(--fg);
+}
+
+.tt[aria-selected="true"] {
+  color: var(--fg);
+  border-bottom-color: var(--fg);
+}
+
+.tt.drop-target {
+  outline: 1px solid var(--line-control);
+  outline-offset: -3px;
+  color: var(--fg);
+}
+
+.tab-add:disabled {
+  color: var(--disabled-fg);
+  cursor: default;
+}
+
+.tdots {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+}
+
+.tdot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--idle);
+}
+
+.tn {
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.tilebar .inbox {
+  align-self: center;
+  padding: 3px 8px;
+  border: 1px solid var(--line-control);
+  background: transparent;
+  color: var(--fg-dim);
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+
+.tilebar .inbox:disabled {
+  border-color: transparent;
+  cursor: default;
+}
+
+.tilebar > .btn.icon {
+  align-self: center;
+}
+
+.tile.active {
+  outline: 1px solid var(--edge);
+  outline-offset: -1px;
+}
+
+.grid[data-count="1"] {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+}
+
+.grid[data-count="2"] {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr;
+}
+
+.grid[data-count="3"],
+.grid[data-count="4"] {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+
+.grid[data-count="5"],
+.grid[data-count="6"] {
+  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+
+.offrow {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--bg-raised);
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  color: var(--fg-dim);
+}
+
+.offrow[hidden],
+.rowlabel[hidden],
+.reveal[hidden] {
+  display: none;
+}
+
+.rowlabel {
+  flex: none;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+
+.chips {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 22ch;
+  padding: 2px 8px;
+  border: 1px solid var(--line-control);
+  background: transparent;
+  color: var(--fg);
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+
+.chip .ctitle {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chip:hover {
+  background: var(--bg-hover);
+}
+
+.chip.ended {
+  border-style: dashed;
+  color: var(--fg-dim);
+}
+
+.reveal {
+  flex: none;
+  margin-left: auto;
+  color: var(--fg-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.railreveal {
+  padding: 6px 14px;
+  border-top: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  margin-left: 0;
+}
+
+.linkbtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--fg);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.linkbtn:disabled {
+  color: var(--disabled-fg);
+  cursor: default;
+}
+
+#tiles-tab-empty .hint {
+  margin-left: 0.5ch;
+  color: var(--fg-muted);
 }

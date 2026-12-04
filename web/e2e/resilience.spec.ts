@@ -3,6 +3,7 @@ import { expect, settleFor, test } from "./helpers/fixtures";
 import { readerStatusLine } from "./helpers/reader";
 import { launchSession, scratchDirectory, sessionCard } from "./helpers/session";
 import { liveTile } from "./helpers/terminal";
+import { tileGroupControl } from "./helpers/tiles-tabs";
 
 // Daemon-down banner + reconnect, restart
 // behaviour (token/migration persistence). Every test kills or restarts its daemon, so
@@ -147,7 +148,7 @@ test("focus stays on the header's Session actions ⋯ by node identity through a
   }
 });
 
-test("focus returns to a tile's End button by node identity after a daemon drop and reconnect (E2, REQ-7, INV-FOCUS)", async ({
+test("focus returns to a tile's group control by node identity after a daemon drop and reconnect (E2, REQ-7, INV-FOCUS)", async ({
   page,
   daemon,
 }) => {
@@ -155,15 +156,17 @@ test("focus returns to a tile's End button by node identity after a daemon drop 
   try {
     await page.goto(daemon.dashboardUrl);
     await launchSession(page, daemon, { directory: dir, title: "focus-restore-e2" });
-    await page.getByRole("button", { name: "Tiles" }).click();
+    await page.getByRole("button", { name: "Tiles", exact: true }).click();
 
     const tile = liveTile(page, "focus-restore-e2");
     await expect(tile).toBeVisible();
-    const endBtn = tile.locator(".tfoot").getByRole("button", { name: "Stop" });
+    // The tile's group control: the footer's End button is gone (Stop lives in the tile's ⋯),
+    // and the group control is one the daemon being down disables, as End's was (REQ-31).
+    const endBtn = tileGroupControl(tile);
     await endBtn.focus();
     await expect(endBtn).toBeFocused();
     const endHandle = await endBtn.elementHandle();
-    if (!endHandle) throw new Error("tile End button not found");
+    if (!endHandle) throw new Error("tile group control not found");
 
     await daemon.kill();
     const banner = page.getByRole("alert");

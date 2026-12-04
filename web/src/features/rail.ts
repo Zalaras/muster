@@ -29,6 +29,8 @@ import { isRailDensity, type RailDensity, type RailSort } from "../protocol/pref
 import type { Session } from "../protocol/session";
 import type { SessionAction } from "../sessions/card";
 import { railCountText } from "./groupscopy";
+import { revealEnded } from "./hideended";
+import { hiddenEndedCount, hiddenEndedText, keepIdFor } from "../sessions/hiddenended";
 
 // Structural deps, not `import type { ActionsHandle }`/`{ SurfacesHandle }`/`{ GroupsHandle }`
 // from `./actions`/`./surfaces`/`./groups`.
@@ -68,6 +70,11 @@ export function initRail(app: App, deps: RailDeps): void {
     popover,
   );
 
+  const revealEl = requireElement<HTMLElement>("#rail-reveal");
+  const revealText = requireElement<HTMLElement>(".rv-text", revealEl);
+  const revealButton = requireElement<HTMLButtonElement>("button", revealEl);
+  revealButton.addEventListener("click", revealEnded);
+
   let pendingRailFocus: FocusedControl | null = null;
 
   function requestRailSort(newSort: RailSort): void {
@@ -88,6 +95,7 @@ export function initRail(app: App, deps: RailDeps): void {
     app.state.railSort = prefs.railSort;
     app.state.railDensity = prefs.railDensity;
     app.state.railActivity = prefs.railActivity;
+    app.state.hideEnded = prefs.hideEnded;
     document.body.dataset["railDensity"] = prefs.railDensity;
   });
 
@@ -206,11 +214,16 @@ export function initRail(app: App, deps: RailDeps): void {
     cardTip.refresh();
     noteHover.refresh();
     pendingRailFocus = null;
+    const hiddenEnded = hiddenEndedCount(frame.sessions, app.state.hideEnded, keepIdFor(app.state));
     railCountEl.textContent = railCountText(
       shownCount(sections, filter),
       frame.sessions.length,
-      filterHides(sections, filter),
+      filterHides(sections, filter) || hiddenEnded > 0,
     );
+    const showReveal = hiddenEnded > 0 && app.state.view === "focus";
+    revealEl.hidden = !showReveal;
+    revealText.textContent = showReveal ? `${hiddenEndedText(hiddenEnded)} · ` : "";
+    revealButton.disabled = !frame.connected;
     railSortSelect.value = app.state.railSort;
     // The pressed button always reflects `app.state.railDensity` (itself
     // only ever adopted from `prefs` above), never the click that requested it.

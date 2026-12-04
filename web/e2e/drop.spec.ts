@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { expect, test } from "./helpers/fixtures";
 import { expectedEscapedPath, uniqueContent, writeFixtureFile } from "./helpers/dropfiles";
 import { launchSession, scratchDirectory } from "./helpers/session";
+import { tileTabs } from "./helpers/tiles-tabs";
 import {
   activeElementInsideTerminal,
   dropFiles,
@@ -253,10 +254,10 @@ test("in Tiles, a drop on one live tile pastes only into that tile, leaving the 
     await launchSession(page, daemon, { directory: dirA.path, title: "drop-e8-a" });
     await launchSession(page, daemon, { directory: dirB.path, title: "drop-e8-b" });
 
-    await page.getByRole("button", { name: "Tiles" }).click();
-    // Default density is 2×2 (views.spec.ts) — two launched sessions are both live
-    // tiles with no further setup.
-    await expect(page.getByRole("button", { name: "2×2" })).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Tiles", exact: true }).click();
+    // The default tile limit is 2×2 — two launched sessions are both live tiles on the All tab
+    // with no further setup.
+    await expect(tileTabs(page)).toBeVisible();
 
     const regionA = terminalRegion(page, "drop-e8-a");
     const regionB = terminalRegion(page, "drop-e8-b");

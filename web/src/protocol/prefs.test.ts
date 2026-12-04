@@ -17,6 +17,7 @@ describe("parsePrefs — railSort (plan order-sidebar REQ-5 / kb:anchor/prefs.pu
         updateCheck: true,
         railDensity: "comfortable",
         railActivity: "turn",
+        hideEnded: false,
         notifications: validSnapshot.prefs.notifications,
       },
     });
@@ -112,6 +113,7 @@ describe("parseMessage — prefs (the PUT /api/prefs echo broadcast)", () => {
       updateCheck: true,
       railDensity: "comfortable",
       railActivity: "turn",
+      hideEnded: false,
       notifications: validSnapshot.prefs.notifications,
     },
   };
@@ -145,6 +147,7 @@ describe("parseMessage — prefs (the PUT /api/prefs echo broadcast)", () => {
         updateCheck: true,
         railDensity: "comfortable",
         railActivity: "turn",
+        hideEnded: false,
         notifications: validSnapshot.prefs.notifications,
       },
     });
@@ -164,6 +167,7 @@ describe("parsePrefs — theme (plan new-ui-design-colors REQ-19, W7)", () => {
         updateCheck: true,
         railDensity: "comfortable",
         railActivity: "turn",
+        hideEnded: false,
         notifications: validSnapshot.prefs.notifications,
       },
     });
@@ -212,6 +216,29 @@ describe("parsePrefs — updateCheck (plan auto-update REQ-1 / kb:anchor/prefs.p
 
   it("rejects a null updateCheck (the field is required and boolean when present, never nullable)", () => {
     const snapshot = { ...validSnapshot, prefs: { ...validSnapshot.prefs, updateCheck: null } };
+    expect(parseMessage(snapshot)).toBeNull();
+  });
+});
+
+// hideEnded (kb:anchor/prefs.put): default false for an older daemon, boolean when present.
+describe("parsePrefs — hideEnded (plan grouped-tile-view REQ-21)", () => {
+  it("defaults a missing hideEnded to false (pre-plan daemon payload)", () => {
+    const { hideEnded, ...restPrefs } = validSnapshot.prefs;
+    void hideEnded;
+    expect(parseMessage({ ...validSnapshot, prefs: restPrefs })).toEqual(validSnapshot);
+  });
+
+  it.each([true, false])("parses an explicit hideEnded of %s", (hideEnded) => {
+    const snapshot = { ...validSnapshot, prefs: { ...validSnapshot.prefs, hideEnded } };
+    expect(parseMessage(snapshot)).toEqual(snapshot);
+  });
+
+  it.each([
+    ["string", "true"],
+    ["null", null],
+    ["number", 1],
+  ])("rejects a %s hideEnded", (_name, hideEnded) => {
+    const snapshot = { ...validSnapshot, prefs: { ...validSnapshot.prefs, hideEnded } };
     expect(parseMessage(snapshot)).toBeNull();
   });
 });

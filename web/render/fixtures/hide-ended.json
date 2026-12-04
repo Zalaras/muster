@@ -1,0 +1,1080 @@
+{
+  "scenario": "hide-ended",
+  "hello": {
+    "claudeCode": {
+      "floor": "2.1.246",
+      "installed": "2.1.300",
+      "status": "verified",
+      "verified": "2.1.300"
+    },
+    "daemon": {
+      "version": "0.0.0-renderfix"
+    },
+    "protocolVersion": 2,
+    "type": "hello"
+  },
+  "snapshot": {
+    "claudeTheme": {
+      "family": "unknown"
+    },
+    "groups": [
+      {
+        "collapsed": false,
+        "id": 1,
+        "name": "Alpha",
+        "pos": 0
+      },
+      {
+        "collapsed": false,
+        "id": 2,
+        "name": "Bravo",
+        "pos": 1
+      },
+      {
+        "collapsed": false,
+        "id": 3,
+        "name": "Charlie",
+        "pos": 2
+      }
+    ],
+    "prefs": {
+      "density": "2x2",
+      "hideEnded": true,
+      "notifications": {
+        "channel": "auto",
+        "enabled": true,
+        "events": {
+          "claudeUpdated": true,
+          "fiveHour": true,
+          "limitReset": false,
+          "permission": true,
+          "sessionEnded": true,
+          "sevenDay": true,
+          "turnFailed": true,
+          "turnFinished": false
+        },
+        "fiveHourAt": 80,
+        "sevenDayAt": 90,
+        "sound": true
+      },
+      "railActivity": "turn",
+      "railDensity": "comfortable",
+      "railSort": "manual",
+      "theme": "follow",
+      "updateCheck": true,
+      "usageModel": "Fable",
+      "view": "tiles"
+    },
+    "sessions": [
+      {
+        "addedDirs": [],
+        "alive": true,
+        "attention": null,
+        "backgroundTasks": 0,
+        "cache": null,
+        "claudeLocation": null,
+        "claudeSessionId": "cs-alpha-idle",
+        "claudeVersion": null,
+        "context": {
+          "compactions": 0,
+          "totalInputTokens": null,
+          "usedPct": null,
+          "windowSize": null
+        },
+        "createdAt": "2026-01-01T00:00:00Z",
+        "directory": "/home/bob/projects/alpha-idle",
+        "effort": null,
+        "effortWarning": null,
+        "endedAt": null,
+        "failure": null,
+        "firstLaunchHere": true,
+        "groupId": 1,
+        "id": 1,
+        "lastActivity": "hi",
+        "lastPrompt": null,
+        "model": {
+          "displayName": "claude-sonnet-4-5-20250929",
+          "id": "claude-sonnet-4-5-20250929"
+        },
+        "note": null,
+        "permissionMode": {
+          "source": "hook",
+          "value": "default"
+        },
+        "pinned": false,
+        "plan": null,
+        "railPos": 10,
+        "repo": {
+          "branch": "main",
+          "isWorktree": false,
+          "name": "alpha-idle"
+        },
+        "restartPending": false,
+        "scratchpadDir": null,
+        "state": "idle",
+        "stateSince": "2026-01-01T00:01:00Z",
+        "title": "alpha-idle",
+        "titleOverride": null,
+        "tmuxTarget": "muster-1:@1",
+        "unread": true
+      },
+      {
+        "addedDirs": [],
+        "alive": true,
+        "attention": null,
+        "backgroundTasks": 0,
+        "cache": null,
+        "claudeLocation": null,
+        "claudeSessionId": "cs-alpha-work",
+        "claudeVersion": null,
+        "context": {
+          "compactions": 0,
+          "totalInputTokens": null,
+          "usedPct": null,
+          "windowSize": null
+        },
+        "createdAt": "2026-01-01T00:02:00Z",
+        "directory": "/home/bob/projects/alpha-work",
+        "effort": null,
+        "effortWarning": null,
+        "endedAt": null,
+        "failure": null,
+        "firstLaunchHere": true,
+        "groupId": 1,
+        "id": 2,
+        "lastActivity": null,
+        "lastPrompt": null,
+        "model": {
+          "displayName": "claude-sonnet-4-5-20250929",
+          "id": "claude-sonnet-4-5-20250929"
+        },
+        "note": null,
+        "permissionMode": {
+          "source": "seed",
+          "value": "default"
+        },
+        "pinned": false,
+        "plan": null,
+        "railPos": 11,
+        "repo": {
+          "branch": "main",
+          "isWorktree": false,
+          "name": "alpha-work"
+        },
+        "restartPending": false,
+        "scratchpadDir": null,
+        "state": "working",
+        "stateSince": "2026-01-01T00:03:00Z",
+        "title": "alpha-work",
+        "titleOverride": null,
+        "tmuxTarget": "muster-2:@2",
+        "unread": false
+      },
+      {
+        "addedDirs": [],
+        "alive": false,
+        "attention": null,
+        "backgroundTasks": 0,
+        "cache": null,
+        "claudeLocation": null,
+        "claudeSessionId": "cs-alpha-ended",
+        "claudeVersion": null,
+        "context": {
+          "compactions": 0,
+          "totalInputTokens": null,
+          "usedPct": null,
+          "windowSize": null
+        },
+        "createdAt": "2026-01-01T00:04:00Z",
+        "directory": "/home/bob/projects/alpha-ended",
+        "effort": null,
+        "effortWarning": null,
+        "endedAt": "2026-01-01T00:05:00Z",
+        "failure": null,
+        "firstLaunchHere": true,
+        "groupId": 1,
+        "id": 3,
+        "lastActivity": null,
+        "lastPrompt": null,
+        "model": {
+          "displayName": "claude-sonnet-4-5-20250929",
+          "id": "claude-sonnet-4-5-20250929"
+        },
+        "note": null,
+        "permissionMode": {
+          "source": "seed",
+          "value": "default"
+        },
+        "pinned": false,
+        "plan": null,
+        "railPos": 12,
+        "repo": {
+          "branch": "main",
+          "isWorktree": false,
+          "name": "alpha-ended"
+        },
+        "restartPending": false,
+        "scratchpadDir": null,
+        "state": "started",
+        "stateSince": "2026-01-01T00:04:00Z",
+        "title": "alpha-ended",
+        "titleOverride": null,
+        "tmuxTarget": "muster-3:@3",
+        "unread": false
+      },
+      {
+        "addedDirs": [],
+        "alive": true,
+        "attention": {
+          "reason": "permission",
+          "since": "2026-01-01T00:06:00Z"
+        },
+        "backgroundTasks": 0,
+        "cache": null,
+        "claudeLocation": null,
+        "claudeSessionId": "cs-bravo-need",
+        "claudeVersion": null,
+        "context": {
+          "compactions": 0,
+          "totalInputTokens": null,
+          "usedPct": null,
+          "windowSize": null
+        },
+        "createdAt": "2026-01-01T00:07:00Z",
+        "directory": "/home/bob/projects/bravo-need",
+        "effort": null,
+        "effortWarning": null,
+        "endedAt": null,
+        "failure": null,
+        "firstLaunchHere": true,
+        "groupId": 2,
+        "id": 4,
+        "lastActivity": null,
+        "lastPrompt": null,
+        "model": {
+          "displayName": "claude-sonnet-4-5-20250929",
+          "id": "claude-sonnet-4-5-20250929"
+        },
+        "note": null,
+        "permissionMode": {
+          "source": "seed",
+          "value": "default"
+        },
+        "pinned": false,
+        "plan": null,
+        "railPos": 13,
+        "repo": {
+          "branch": "main",
+          "isWorktree": false,
+          "name": "bravo-need"
+        },
+        "restartPending": false,
+        "scratchpadDir": null,
+        "state": "needs_input",
+        "stateSince": "2026-01-01T00:06:00Z",
+        "title": "bravo-need",
+        "titleOverride": null,
+        "tmuxTarget": "muster-4:@4",
+        "unread": false
+      },
+      {
+        "addedDirs": [],
+        "alive": true,
+        "attention": null,
+        "backgroundTasks": 0,
+        "cache": null,
+        "claudeLocation": null,
+        "claudeSessionId": "cs-bravo-fail",
+        "claudeVersion": null,
+        "context": {
+          "compactions": 0,
+          "totalInputTokens": null,
+          "usedPct": null,
+          "windowSize": null
+        },
+        "createdAt": "2026-01-01T00:08:00Z",
+        "directory": "/home/bob/projects/bravo-fail",
+        "effort": null,
+        "effortWarning": null,
+        "endedAt": null,
+        "failure": {
+          "error": "server_error",
+          "message": "API error ended the turn"
+        },
+        "firstLaunchHere": true,
+        "groupId": 2,
+        "id": 5,
+        "lastActivity": null,
+        "lastPrompt": null,
+        "model": {
+          "displayName": "claude-sonnet-4-5-20250929",
+          "id": "claude-sonnet-4-5-20250929"
+        },
+        "note": null,
+        "permissionMode": {
+          "source": "seed",
+          "value": "default"
+        },
+        "pinned": false,
+        "plan": null,
+        "railPos": 14,
+        "repo": {
+          "branch": "main",
+          "isWorktree": false,
+          "name": "bravo-fail"
+        },
+        "restartPending": false,
+        "scratchpadDir": null,
+        "state": "failed",
+        "stateSince": "2026-01-01T00:09:00Z",
+        "title": "bravo-fail",
+        "titleOverride": null,
+        "tmuxTarget": "muster-5:@5",
+        "unread": false
+      },
+      {
+        "addedDirs": [],
+        "alive": false,
+        "attention": null,
+        "backgroundTasks": 0,
+        "cache": null,
+        "claudeLocation": null,
+        "claudeSessionId": "cs-bravo-ended",
+        "claudeVersion": null,
+        "context": {
+          "compactions": 0,
+          "totalInputTokens": null,
+          "usedPct": null,
+          "windowSize": null
+        },
+        "createdAt": "2026-01-01T00:10:00Z",
+        "directory": "/home/bob/projects/bravo-ended",
+        "effort": null,
+        "effortWarning": null,
+        "endedAt": "2026-01-01T00:11:00Z",
+        "failure": null,
+        "firstLaunchHere": true,
+        "groupId": 2,
+        "id": 6,
+        "lastActivity": null,
+        "lastPrompt": null,
+        "model": {
+          "displayName": "claude-sonnet-4-5-20250929",
+          "id": "claude-sonnet-4-5-20250929"
+        },
+        "note": null,
+        "permissionMode": {
+          "source": "seed",
+          "value": "default"
+        },
+        "pinned": false,
+        "plan": null,
+        "railPos": 15,
+        "repo": {
+          "branch": "main",
+          "isWorktree": false,
+          "name": "bravo-ended"
+        },
+        "restartPending": false,
+        "scratchpadDir": null,
+        "state": "started",
+        "stateSince": "2026-01-01T00:10:00Z",
+        "title": "bravo-ended",
+        "titleOverride": null,
+        "tmuxTarget": "muster-6:@6",
+        "unread": false
+      },
+      {
+        "addedDirs": [],
+        "alive": true,
+        "attention": null,
+        "backgroundTasks": 0,
+        "cache": null,
+        "claudeLocation": null,
+        "claudeSessionId": "cs-charlie-noted",
+        "claudeVersion": null,
+        "context": {
+          "compactions": 0,
+          "totalInputTokens": null,
+          "usedPct": null,
+          "windowSize": null
+        },
+        "createdAt": "2026-01-01T00:12:00Z",
+        "directory": "/home/bob/projects/charlie-noted",
+        "effort": null,
+        "effortWarning": null,
+        "endedAt": null,
+        "failure": null,
+        "firstLaunchHere": true,
+        "groupId": 3,
+        "id": 7,
+        "lastActivity": "hi",
+        "lastPrompt": null,
+        "model": {
+          "displayName": "claude-sonnet-4-5-20250929",
+          "id": "claude-sonnet-4-5-20250929"
+        },
+        "note": "Check the migration before merging",
+        "permissionMode": {
+          "source": "hook",
+          "value": "default"
+        },
+        "pinned": false,
+        "plan": null,
+        "railPos": 16,
+        "repo": {
+          "branch": "main",
+          "isWorktree": false,
+          "name": "charlie-noted"
+        },
+        "restartPending": false,
+        "scratchpadDir": null,
+        "state": "idle",
+        "stateSince": "2026-01-01T00:13:00Z",
+        "title": "charlie-noted",
+        "titleOverride": null,
+        "tmuxTarget": "muster-7:@7",
+        "unread": true
+      },
+      {
+        "addedDirs": [
+          {
+            "directory": "/home/bob/projects/charlie-first",
+            "repo": {
+              "branch": "main",
+              "isWorktree": false,
+              "name": "charlie-first"
+            }
+          },
+          {
+            "directory": "/home/bob/projects/charlie-second",
+            "repo": {
+              "branch": "feature-x",
+              "isWorktree": false,
+              "name": "charlie-second"
+            }
+          }
+        ],
+        "alive": true,
+        "attention": null,
+        "backgroundTasks": 0,
+        "cache": null,
+        "claudeLocation": {
+          "directory": "/home/bob/projects/charlie-first",
+          "repo": {
+            "branch": "main",
+            "isWorktree": false,
+            "name": "charlie-first"
+          }
+        },
+        "claudeSessionId": "cs-charlie-added",
+        "claudeVersion": {
+          "behind": false,
+          "running": "2.1.233"
+        },
+        "context": {
+          "compactions": 0,
+          "totalInputTokens": 84000,
+          "usedPct": 42,
+          "windowSize": 200000
+        },
+        "createdAt": "2026-01-01T00:14:00Z",
+        "directory": "/home/bob/projects/charlie-added",
+        "effort": {
+          "level": null
+        },
+        "effortWarning": null,
+        "endedAt": null,
+        "failure": null,
+        "firstLaunchHere": true,
+        "groupId": 3,
+        "id": 8,
+        "lastActivity": null,
+        "lastPrompt": null,
+        "model": {
+          "displayName": "Haiku 4.5",
+          "id": "claude-haiku-4-5-20251001"
+        },
+        "note": null,
+        "permissionMode": {
+          "source": "seed",
+          "value": "default"
+        },
+        "pinned": false,
+        "plan": null,
+        "railPos": 17,
+        "repo": {
+          "branch": "main",
+          "isWorktree": false,
+          "name": "charlie-added"
+        },
+        "restartPending": false,
+        "scratchpadDir": null,
+        "state": "idle",
+        "stateSince": "2026-01-01T00:15:00Z",
+        "title": "charlie-added",
+        "titleOverride": null,
+        "tmuxTarget": "muster-8:@8",
+        "unread": true
+      },
+      {
+        "addedDirs": [],
+        "alive": true,
+        "attention": null,
+        "backgroundTasks": 0,
+        "cache": null,
+        "claudeLocation": null,
+        "claudeSessionId": "cs-charlie-effort",
+        "claudeVersion": {
+          "behind": false,
+          "running": "2.1.233"
+        },
+        "context": {
+          "compactions": 0,
+          "totalInputTokens": 84000,
+          "usedPct": 42,
+          "windowSize": 200000
+        },
+        "createdAt": "2026-01-01T00:16:00Z",
+        "directory": "/home/bob/projects/charlie-effort",
+        "effort": {
+          "level": "high"
+        },
+        "effortWarning": {
+          "actual": "high",
+          "model": "Opus 4.5",
+          "requested": "max"
+        },
+        "endedAt": null,
+        "failure": null,
+        "firstLaunchHere": true,
+        "groupId": 3,
+        "id": 9,
+        "lastActivity": null,
+        "lastPrompt": null,
+        "model": {
+          "displayName": "Opus 4.5",
+          "id": "claude-opus-4-5-20251101"
+        },
+        "note": null,
+        "permissionMode": {
+          "source": "seed",
+          "value": "default"
+        },
+        "pinned": false,
+        "plan": null,
+        "railPos": 18,
+        "repo": {
+          "branch": "main",
+          "isWorktree": false,
+          "name": "charlie-effort"
+        },
+        "restartPending": false,
+        "scratchpadDir": null,
+        "state": "started",
+        "stateSince": "2026-01-01T00:16:00Z",
+        "title": "charlie-effort",
+        "titleOverride": null,
+        "tmuxTarget": "muster-9:@9",
+        "unread": false
+      },
+      {
+        "addedDirs": [],
+        "alive": true,
+        "attention": null,
+        "backgroundTasks": 0,
+        "cache": null,
+        "claudeLocation": null,
+        "claudeSessionId": null,
+        "claudeVersion": null,
+        "context": {
+          "compactions": 0,
+          "totalInputTokens": null,
+          "usedPct": null,
+          "windowSize": null
+        },
+        "createdAt": "2026-01-01T00:17:00Z",
+        "directory": "/home/bob/projects/charlie-bypass",
+        "effort": null,
+        "effortWarning": null,
+        "endedAt": null,
+        "failure": null,
+        "firstLaunchHere": true,
+        "groupId": 3,
+        "id": 10,
+        "lastActivity": null,
+        "lastPrompt": null,
+        "model": {
+          "displayName": "sonnet",
+          "id": "sonnet"
+        },
+        "note": null,
+        "permissionMode": {
+          "source": "seed",
+          "value": "bypassPermissions"
+        },
+        "pinned": false,
+        "plan": null,
+        "railPos": 19,
+        "repo": {
+          "branch": "main",
+          "isWorktree": false,
+          "name": "charlie-bypass"
+        },
+        "restartPending": false,
+        "scratchpadDir": null,
+        "state": "started",
+        "stateSince": "2026-01-01T00:17:00Z",
+        "title": "charlie-bypass",
+        "titleOverride": null,
+        "tmuxTarget": "muster-10:@10",
+        "unread": false
+      },
+      {
+        "addedDirs": [],
+        "alive": true,
+        "attention": null,
+        "backgroundTasks": 0,
+        "cache": null,
+        "claudeLocation": null,
+        "claudeSessionId": "cs-loose-idle",
+        "claudeVersion": null,
+        "context": {
+          "compactions": 0,
+          "totalInputTokens": null,
+          "usedPct": null,
+          "windowSize": null
+        },
+        "createdAt": "2026-01-01T00:18:00Z",
+        "directory": "/home/bob/projects/loose-idle",
+        "effort": null,
+        "effortWarning": null,
+        "endedAt": null,
+        "failure": null,
+        "firstLaunchHere": true,
+        "groupId": null,
+        "id": 11,
+        "lastActivity": "hi",
+        "lastPrompt": null,
+        "model": {
+          "displayName": "claude-sonnet-4-5-20250929",
+          "id": "claude-sonnet-4-5-20250929"
+        },
+        "note": null,
+        "permissionMode": {
+          "source": "hook",
+          "value": "default"
+        },
+        "pinned": false,
+        "plan": null,
+        "railPos": 20,
+        "repo": {
+          "branch": "main",
+          "isWorktree": false,
+          "name": "loose-idle"
+        },
+        "restartPending": false,
+        "scratchpadDir": null,
+        "state": "idle",
+        "stateSince": "2026-01-01T00:19:00Z",
+        "title": "loose-idle",
+        "titleOverride": null,
+        "tmuxTarget": "muster-11:@11",
+        "unread": true
+      },
+      {
+        "addedDirs": [],
+        "alive": false,
+        "attention": null,
+        "backgroundTasks": 0,
+        "cache": null,
+        "claudeLocation": null,
+        "claudeSessionId": "cs-loose-ended",
+        "claudeVersion": null,
+        "context": {
+          "compactions": 0,
+          "totalInputTokens": null,
+          "usedPct": null,
+          "windowSize": null
+        },
+        "createdAt": "2026-01-01T00:20:00Z",
+        "directory": "/home/bob/projects/loose-ended",
+        "effort": null,
+        "effortWarning": null,
+        "endedAt": "2026-01-01T00:21:00Z",
+        "failure": null,
+        "firstLaunchHere": true,
+        "groupId": null,
+        "id": 12,
+        "lastActivity": null,
+        "lastPrompt": null,
+        "model": {
+          "displayName": "claude-sonnet-4-5-20250929",
+          "id": "claude-sonnet-4-5-20250929"
+        },
+        "note": null,
+        "permissionMode": {
+          "source": "seed",
+          "value": "default"
+        },
+        "pinned": false,
+        "plan": null,
+        "railPos": 21,
+        "repo": {
+          "branch": "main",
+          "isWorktree": false,
+          "name": "loose-ended"
+        },
+        "restartPending": false,
+        "scratchpadDir": null,
+        "state": "started",
+        "stateSince": "2026-01-01T00:20:00Z",
+        "title": "loose-ended",
+        "titleOverride": null,
+        "tmuxTarget": "muster-12:@12",
+        "unread": false
+      }
+    ],
+    "terminals": {},
+    "terminalsRev": 0,
+    "type": "snapshot",
+    "ungrouped": {
+      "collapsed": false,
+      "pos": 3
+    },
+    "update": {
+      "apply": {
+        "error": null,
+        "phase": "idle",
+        "version": null
+      },
+      "available": null,
+      "canCheck": false,
+      "checkedAt": null,
+      "install": "dev",
+      "installed": null,
+      "remedy": null,
+      "running": "renderfix"
+    },
+    "usage": {
+      "fiveHour": {
+        "resetsAt": "2026-01-01T00:22:00Z",
+        "usedPct": 61
+      },
+      "modelScoped": null,
+      "modelScopedAt": null,
+      "modelScopedError": null,
+      "modelScopedSource": "subscription-api",
+      "sampledAt": "2026-01-01T00:23:00Z",
+      "sevenDay": {
+        "resetsAt": "2026-01-01T00:22:00Z",
+        "usedPct": 23
+      },
+      "source": "subscription"
+    }
+  },
+  "repos": [
+    {
+      "branch": "main",
+      "id": 12,
+      "isGit": true,
+      "lastEffort": null,
+      "lastLaunchedAt": "2026-01-01T00:20:00Z",
+      "lastModel": "sonnet",
+      "lastPermissionMode": "default",
+      "launchCount": 1,
+      "name": "loose-ended",
+      "path": "/home/bob/projects/loose-ended",
+      "pinned": false
+    },
+    {
+      "branch": "main",
+      "id": 11,
+      "isGit": true,
+      "lastEffort": null,
+      "lastLaunchedAt": "2026-01-01T00:18:00Z",
+      "lastModel": "sonnet",
+      "lastPermissionMode": "default",
+      "launchCount": 1,
+      "name": "loose-idle",
+      "path": "/home/bob/projects/loose-idle",
+      "pinned": false
+    },
+    {
+      "branch": "main",
+      "id": 10,
+      "isGit": true,
+      "lastEffort": null,
+      "lastLaunchedAt": "2026-01-01T00:17:00Z",
+      "lastModel": "sonnet",
+      "lastPermissionMode": "bypassPermissions",
+      "launchCount": 1,
+      "name": "charlie-bypass",
+      "path": "/home/bob/projects/charlie-bypass",
+      "pinned": false
+    },
+    {
+      "branch": "main",
+      "id": 9,
+      "isGit": true,
+      "lastEffort": "max",
+      "lastLaunchedAt": "2026-01-01T00:16:00Z",
+      "lastModel": "opus",
+      "lastPermissionMode": "default",
+      "launchCount": 1,
+      "name": "charlie-effort",
+      "path": "/home/bob/projects/charlie-effort",
+      "pinned": false
+    },
+    {
+      "branch": "main",
+      "id": 8,
+      "isGit": true,
+      "lastEffort": null,
+      "lastLaunchedAt": "2026-01-01T00:14:00Z",
+      "lastModel": "sonnet",
+      "lastPermissionMode": "default",
+      "launchCount": 1,
+      "name": "charlie-added",
+      "path": "/home/bob/projects/charlie-added",
+      "pinned": false
+    },
+    {
+      "branch": "main",
+      "id": 7,
+      "isGit": true,
+      "lastEffort": null,
+      "lastLaunchedAt": "2026-01-01T00:12:00Z",
+      "lastModel": "sonnet",
+      "lastPermissionMode": "default",
+      "launchCount": 1,
+      "name": "charlie-noted",
+      "path": "/home/bob/projects/charlie-noted",
+      "pinned": false
+    },
+    {
+      "branch": "main",
+      "id": 6,
+      "isGit": true,
+      "lastEffort": null,
+      "lastLaunchedAt": "2026-01-01T00:10:00Z",
+      "lastModel": "sonnet",
+      "lastPermissionMode": "default",
+      "launchCount": 1,
+      "name": "bravo-ended",
+      "path": "/home/bob/projects/bravo-ended",
+      "pinned": false
+    },
+    {
+      "branch": "main",
+      "id": 5,
+      "isGit": true,
+      "lastEffort": null,
+      "lastLaunchedAt": "2026-01-01T00:08:00Z",
+      "lastModel": "sonnet",
+      "lastPermissionMode": "default",
+      "launchCount": 1,
+      "name": "bravo-fail",
+      "path": "/home/bob/projects/bravo-fail",
+      "pinned": false
+    },
+    {
+      "branch": "main",
+      "id": 4,
+      "isGit": true,
+      "lastEffort": null,
+      "lastLaunchedAt": "2026-01-01T00:07:00Z",
+      "lastModel": "sonnet",
+      "lastPermissionMode": "default",
+      "launchCount": 1,
+      "name": "bravo-need",
+      "path": "/home/bob/projects/bravo-need",
+      "pinned": false
+    },
+    {
+      "branch": "main",
+      "id": 3,
+      "isGit": true,
+      "lastEffort": null,
+      "lastLaunchedAt": "2026-01-01T00:04:00Z",
+      "lastModel": "sonnet",
+      "lastPermissionMode": "default",
+      "launchCount": 1,
+      "name": "alpha-ended",
+      "path": "/home/bob/projects/alpha-ended",
+      "pinned": false
+    },
+    {
+      "branch": "main",
+      "id": 2,
+      "isGit": true,
+      "lastEffort": null,
+      "lastLaunchedAt": "2026-01-01T00:02:00Z",
+      "lastModel": "sonnet",
+      "lastPermissionMode": "default",
+      "launchCount": 1,
+      "name": "alpha-work",
+      "path": "/home/bob/projects/alpha-work",
+      "pinned": false
+    },
+    {
+      "branch": "main",
+      "id": 1,
+      "isGit": true,
+      "lastEffort": null,
+      "lastLaunchedAt": "2026-01-01T00:00:00Z",
+      "lastModel": "sonnet",
+      "lastPermissionMode": "default",
+      "launchCount": 1,
+      "name": "alpha-idle",
+      "path": "/home/bob/projects/alpha-idle",
+      "pinned": false
+    }
+  ],
+  "reader": [
+    {
+      "files": [],
+      "listing": {
+        "directory": "/home/bob/projects/alpha-idle",
+        "files": [],
+        "listing": "git",
+        "plan": null,
+        "scratch": null,
+        "truncated": false
+      },
+      "sessionId": 1
+    },
+    {
+      "files": [],
+      "listing": {
+        "directory": "/home/bob/projects/alpha-work",
+        "files": [],
+        "listing": "git",
+        "plan": null,
+        "scratch": null,
+        "truncated": false
+      },
+      "sessionId": 2
+    },
+    {
+      "files": [],
+      "listing": {
+        "directory": "/home/bob/projects/alpha-ended",
+        "files": [],
+        "listing": "git",
+        "plan": null,
+        "scratch": null,
+        "truncated": false
+      },
+      "sessionId": 3
+    },
+    {
+      "files": [],
+      "listing": {
+        "directory": "/home/bob/projects/bravo-need",
+        "files": [],
+        "listing": "git",
+        "plan": null,
+        "scratch": null,
+        "truncated": false
+      },
+      "sessionId": 4
+    },
+    {
+      "files": [],
+      "listing": {
+        "directory": "/home/bob/projects/bravo-fail",
+        "files": [],
+        "listing": "git",
+        "plan": null,
+        "scratch": null,
+        "truncated": false
+      },
+      "sessionId": 5
+    },
+    {
+      "files": [],
+      "listing": {
+        "directory": "/home/bob/projects/bravo-ended",
+        "files": [],
+        "listing": "git",
+        "plan": null,
+        "scratch": null,
+        "truncated": false
+      },
+      "sessionId": 6
+    },
+    {
+      "files": [],
+      "listing": {
+        "directory": "/home/bob/projects/charlie-noted",
+        "files": [],
+        "listing": "git",
+        "plan": null,
+        "scratch": null,
+        "truncated": false
+      },
+      "sessionId": 7
+    },
+    {
+      "files": [],
+      "listing": {
+        "directory": "/home/bob/projects/charlie-added",
+        "files": [],
+        "listing": "git",
+        "plan": null,
+        "scratch": null,
+        "truncated": false
+      },
+      "sessionId": 8
+    },
+    {
+      "files": [],
+      "listing": {
+        "directory": "/home/bob/projects/charlie-effort",
+        "files": [],
+        "listing": "git",
+        "plan": null,
+        "scratch": null,
+        "truncated": false
+      },
+      "sessionId": 9
+    },
+    {
+      "files": [],
+      "listing": {
+        "directory": "/home/bob/projects/charlie-bypass",
+        "files": [],
+        "listing": "git",
+        "plan": null,
+        "scratch": null,
+        "truncated": false
+      },
+      "sessionId": 10
+    },
+    {
+      "files": [],
+      "listing": {
+        "directory": "/home/bob/projects/loose-idle",
+        "files": [],
+        "listing": "git",
+        "plan": null,
+        "scratch": null,
+        "truncated": false
+      },
+      "sessionId": 11
+    },
+    {
+      "files": [],
+      "listing": {
+        "directory": "/home/bob/projects/loose-ended",
+        "files": [],
+        "listing": "git",
+        "plan": null,
+        "scratch": null,
+        "truncated": false
+      },
+      "sessionId": 12
+    }
+  ]
+}

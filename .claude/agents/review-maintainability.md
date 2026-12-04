@@ -88,7 +88,7 @@ a `[note]` beginning "outside the delta:", never a tagged issue.
 7. **Is every new type, module or seam explained?** One with no `design:` line is a Minor
    `[daemon-impl]`/`[web-impl]`.
 8. **Would the component diagram still be drawn this way?** A new module or dependency edge the
-   diagram does not show is `review-work`'s DIAG row — one `[note]` here naming it.
+   diagram does not show is one `[note]` for doc-reconcile, never an agent-tagged finding.
 
 ## Evidence Rule
 

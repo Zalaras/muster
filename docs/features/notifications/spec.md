@@ -59,7 +59,7 @@ is announced only after a window had reached 100 %
 ## In-page cards
 
 Cards stack top right, newest on top, below the view's own header: in Focus below the mainhead
-and the effort strip when shown, in Tiles below the density toolbar, and below the daemon-down
+and the effort strip when shown, in Tiles below the tab bar, and below the daemon-down
 banner. Open menus, popovers and the banner paint above the stack; the stack is bounded by the
 viewport and scrolls (kb:adr/notifications-card-stack-below-the-view-header).
 

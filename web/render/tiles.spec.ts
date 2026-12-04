@@ -1,71 +1,36 @@
-// tiles — the display properties of the Tiles grid and strip, re-levelled from web/e2e/tiles.spec.ts on 2026-10-20
-// (plans/_audit/relevel/shortcuts-views-tiles.md): what the Tiles grid does for a given
-// snapshot when the user drags a tile, clicks a strip card or presses Enter on a footer
-// button needs no daemon to falsify — order and membership are per-window client state
-// (kb:adr/tiles-order-ephemeral-per-window) and the Stop dialog opens before any request is
-// sent. The view is a pref the dashboard adopts only from the broadcast, so every fixture
-// here is a `tiles-*` scenario recorded with `view: "tiles"`; a live tile's terminal is blank
-// (the harness answers its socket and stays silent) but present. The journeys — End and
-// Remove round-trips, density PUTs, tmux geometry, hooks changing a tile, the daemon going
-// down — stay in web/e2e/tiles.spec.ts.
-import {
-  expect,
-  type Locator,
-  type Page,
-  type RenderFixture,
-  settleFor,
-  test,
-} from "./helpers/harness";
-import { dragTileOnto, liveTile, stripCard, tileDragHandle, tilesGridOrder } from "./helpers/tiles";
+// tiles — the display properties of the Tiles grid: what the grid does for a given snapshot when the
+// user drags a tile, clicks a chip in the off-screen row or tabs through the tile controls needs no
+// daemon to falsify — order and membership are per-window client state
+// (kb:adr/tiles-order-ephemeral-per-window). The view and the tile limit are prefs the dashboard
+// adopts only from the broadcast, so every fixture here is a `tiles-*` scenario recorded with
+// `view: "tiles"`; a live tile's terminal is blank (the harness answers its socket and stays
+// silent) but present. The tab bar, the row and the header are tiles-groups.spec.ts's; the
+// journeys — End and Remove round-trips, limit PUTs, tmux geometry, hooks changing a tile, the
+// daemon going down — stay in web/e2e/.
+import { expect, type Locator, type Page, settleFor, test } from "./helpers/harness";
+import { dragTileOnto, liveTile, tileDragHandle, tilesGridOrder } from "./helpers/tiles";
+import { chip, chipTitles, offRow, tabList } from "./helpers/tiles-groups";
 
-/** The strip's cards (`#tiles-strip`) — every session without a live tile. */
-function stripCards(page: Page): Locator {
-  return page.locator("#tiles-strip").getByTestId("session-card");
-}
-
-/** Every fixture session's title — the `tiles-*` scenarios title each one. */
-function titlesOf(fixture: RenderFixture): string[] {
-  return fixture.snapshot.sessions.map((s) => {
-    if (s.title === null)
-      throw new Error(`fixture ${fixture.scenario}: session ${s.id} is untitled`);
-    return s.title;
-  });
-}
-
-/** Splits `titles` by whether each currently has a live tile in the grid, in one pass, so
- * a "how many" assertion and a "which one" lookup cannot disagree. */
-async function partitionByLiveTile(
-  page: Page,
-  titles: readonly string[],
-): Promise<{ live: string[]; stripped: string[] }> {
-  const live: string[] = [];
-  const stripped: string[] = [];
-  for (const t of titles) {
-    if ((await liveTile(page, t).count()) > 0) live.push(t);
-    else stripped.push(t);
-  }
-  return { live, stripped };
-}
-
-/** Opens a Tiles fixture and waits for its full 2×2 grid, returning the titles. */
+/** Opens a Tiles fixture and waits for its full 2×2 grid, returning the titles of its tiles. */
 async function openGrid(
   page: Page,
-  open: (name: string) => Promise<RenderFixture>,
+  open: (name: string) => Promise<unknown>,
   scenario: string,
 ): Promise<string[]> {
-  const fixture = await open(scenario);
-  await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("button", { name: "2×2" })).toHaveAttribute("aria-pressed", "true");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(scenario);
+  await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(tabList(page)).toBeVisible();
   await expect(page.locator("#tiles-grid article.tile")).toHaveCount(4);
-  return titlesOf(fixture);
+  return await tilesGridOrder(page);
 }
 
-/** The Stop button in a tile's footer, and the dialog it opens. */
-function footerStop(page: Page, tile: Locator): { button: Locator; dialog: Locator } {
-  return {
-    button: tile.locator(".tfoot").getByRole("button", { name: "Stop" }),
-    dialog: page.getByRole("dialog", { name: "Stop session?" }),
-  };
+/** The Maximise button in a tile's header. */
+function maximise(tile: Locator): Locator {
+  return tile.getByRole("button", { name: "Maximise", exact: true });
 }
 
 /** Whether `button` is the document's active element right now — node identity, not a
@@ -74,95 +39,38 @@ async function isActiveNode(button: Locator): Promise<boolean> {
   return await button.evaluate((el) => el === document.activeElement);
 }
 
-// review m4-reconcile cycle-2 Major 2, tile-footer case: same defect, different
-// surface — `renderTileFooterActions` also unconditionally rebuilt every 1s tick before
-// the Major 1 fix. A single live session, so the tile renders at 1x1 with no strip involved.
-test("a tile footer's End button survives a render tick and still opens the End dialog via a separate keyboard Enter (REQ-12, Major 1, Major 2)", async ({
+test("a focused tile header button survives a render tick and still maximises via a separate keyboard Enter (REQ-24, Major 1, Major 2)", async ({
   page,
   dashboard,
 }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
   const fixture = await dashboard.open("tiles-one");
   expect(fixture.snapshot.sessions).toHaveLength(1);
-  await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute("aria-pressed", "true");
-
   const tile = liveTile(page, "solo");
   await expect(tile).toBeVisible();
-  await expect(stripCards(page)).toHaveCount(0);
-  const { button: endBtn, dialog } = footerStop(page, tile);
-
-  await endBtn.focus();
-  await expect(endBtn).toBeFocused();
-  const before = await endBtn.elementHandle();
+  const button = maximise(tile);
+  await button.focus();
+  await expect(button).toBeFocused();
+  const before = await button.elementHandle();
 
   // Outlive a render tick (the installed clock drives `setInterval(render, 1000)`), then
   // prove focus STAYED on the very same node — a rebuilt button would be a new element.
   await settleFor(page, 1_400);
-  await expect(endBtn).toBeFocused();
-  expect(await isActiveNode(endBtn)).toBe(true);
+  await expect(button).toBeFocused();
+  expect(await isActiveNode(button)).toBe(true);
   expect(await page.evaluate((el) => el === document.activeElement, before)).toBe(true);
 
   await page.keyboard.press("Enter");
-  await expect(dialog).toBeVisible();
-  await dialog.getByRole("button", { name: "Cancel" }).click();
-  await expect(dialog).toBeHidden();
+  await expect(tile.getByRole("button", { name: "Back to the grid", exact: true })).toBeVisible();
 });
 
-// The only
-// thing that still moves a tile's DOM node is a user drag, so the focus-survives-a-reorder
-// contract (`captureFocusedControl`/`restoreFocusedControl` inside `reconcileTilesGrid`)
-// must be exercised via a drop, not a priority change.
-test("a focused tile-footer action button survives a drag-drop reorder (REQ-10, E6)", async ({
-  page,
-  dashboard,
-}) => {
-  const titles = await openGrid(page, dashboard.open, "tiles-four");
-  expect(titles).toHaveLength(4);
-  for (const t of titles) {
-    await expect(liveTile(page, t)).toBeVisible();
-  }
-
-  const orderBefore = await tilesGridOrder(page);
-  expect(orderBefore).toHaveLength(4);
-  const [slotA, slotB, slotC, slotD] = orderBefore;
-  if (!slotA || !slotB || !slotC || !slotD) throw new Error("expected 4 distinct tile titles");
-
-  const { button: endBtnB, dialog } = footerStop(page, liveTile(page, slotB));
-  await endBtnB.focus();
-  await expect(endBtnB).toBeFocused();
-
-  // Control: render ticks alone must not blur it (already covered by the tick test
-  // above, re-asserted here so the drop below is the only variable).
-  await settleFor(page, 1_400);
-  await expect(endBtnB).toBeFocused();
-
-  // Dragging A's header onto B moves A's node past B — B (and its focused button)
-  // shifts in the DOM, exercising the exact `insertBefore` path must survive.
-  await dragTileOnto(page, slotA, slotB);
-  await expect.poll(() => tilesGridOrder(page)).toEqual([slotB, slotA, slotC, slotD]);
-
-  // Focus survived the reorder on the same node, and the button is still operable from
-  // the keyboard.
-  await expect(endBtnB).toBeFocused();
-  expect(await isActiveNode(endBtnB)).toBe(true);
-  await page.keyboard.press("Enter");
-  await expect(dialog).toBeVisible();
-  await dialog.getByRole("button", { name: "Cancel" }).click();
-  await expect(dialog).toBeHidden();
-});
-
-// The Tiles grid stops re-sorting
-// itself on every render; only a drag reorders it, and the order is client-only state.
+// The Tiles grid stops re-sorting itself on every render; only a drag reorders it, and the order
+// is client-only state.
 test("dragging a tile's header onto an earlier tile reorders backward (E2)", async ({
   page,
   dashboard,
 }) => {
-  const titles = await openGrid(page, dashboard.open, "tiles-four");
-  for (const t of titles) {
-    await expect(liveTile(page, t)).toBeVisible();
-  }
-
-  const orderBefore = await tilesGridOrder(page);
-  expect(orderBefore).toHaveLength(4);
+  const orderBefore = await openGrid(page, dashboard.open, "tiles-four");
   const [slot1, slot2, slot3, slot4] = orderBefore;
   if (!slot1 || !slot2 || !slot3 || !slot4) throw new Error("expected 4 distinct tile titles");
 
@@ -170,78 +78,52 @@ test("dragging a tile's header onto an earlier tile reorders backward (E2)", asy
   await dragTileOnto(page, slot4, slot2);
 
   await expect.poll(() => tilesGridOrder(page)).toEqual([slot1, slot4, slot2, slot3]);
-  // Both drag-feedback classes are cleared once the drop completes, and the order
-  // holds across the next render tick.
   await expect(page.locator("article.tile.dragging")).toHaveCount(0);
   await expect(page.locator("article.tile.drop-target")).toHaveCount(0);
   await settleFor(page, 1_100);
   expect(await tilesGridOrder(page)).toEqual([slot1, slot4, slot2, slot3]);
 });
 
-test("clicking a strip card at capacity places the promoted tile into the demoted tile's former index (E7, REQ-1)", async ({
+test("clicking a live chip in a full grid puts its session in the active tile's slot and the replaced session becomes a chip (REQ-5, E7)", async ({
   page,
   dashboard,
 }) => {
-  const titles = await openGrid(page, dashboard.open, "tiles-five");
-  expect(titles).toHaveLength(5);
+  const orderBefore = await openGrid(page, dashboard.open, "tiles-over-limit");
+  const [, second] = orderBefore;
+  if (!second) throw new Error("expected a second tile");
+  const [firstChip] = (await chipTitles(page)).filter((t) => !t.includes("ended"));
+  if (!firstChip) throw new Error("expected a live chip");
+  const expected = orderBefore.map((t) => (t === second ? firstChip : t));
 
-  const before = await partitionByLiveTile(page, titles);
-  expect(before.live).toHaveLength(4);
-  const [strippedTitle] = before.stripped;
-  if (before.stripped.length !== 1 || !strippedTitle)
-    throw new Error("expected exactly one stripped title at 2x2 with 5 sessions");
-  await expect(stripCard(page, strippedTitle)).toBeVisible();
+  await liveTile(page, second).click();
+  await expect(liveTile(page, second)).toHaveClass(/\bactive\b/);
+  await chip(page, firstChip).click();
 
-  const orderBefore = await tilesGridOrder(page);
-  expect(orderBefore).toHaveLength(4);
-
-  await stripCard(page, strippedTitle).click();
-  await expect(liveTile(page, strippedTitle)).toBeVisible();
-  await expect(stripCard(page, strippedTitle)).toHaveCount(0);
-
-  const orderAfter = await tilesGridOrder(page);
-  expect(orderAfter).toHaveLength(4);
-
-  // The promoted id lands in the demoted (worst-ranked) member's slot, and
-  // every other index is untouched — assert both halves at once by reconstructing the
-  // expected array from `orderBefore` with only the demoted slot swapped.
-  const demotedTitle = orderBefore.find((t) => !orderAfter.includes(t));
-  if (!demotedTitle) throw new Error("expected exactly one demoted title");
-  const expectedOrder = orderBefore.map((t) => (t === demotedTitle ? strippedTitle : t));
-  expect(orderAfter).toEqual(expectedOrder);
-  // ...and the demoted session is the strip's one card now: grid size stays fixed at N.
-  await expect(stripCard(page, demotedTitle)).toBeVisible();
-  await expect(stripCards(page)).toHaveCount(1);
+  await expect(liveTile(page, firstChip)).toBeVisible();
+  await expect(liveTile(page, firstChip)).toHaveClass(/\bactive\b/);
+  await expect(page.locator("#tiles-grid article.tile")).toHaveCount(4);
+  expect(await tilesGridOrder(page)).toEqual(expected);
+  await expect(chip(page, second)).toBeVisible();
+  await expect(chip(page, firstChip)).toHaveCount(0);
   await settleFor(page, 1_100);
-  expect(await tilesGridOrder(page)).toEqual(expectedOrder);
+  expect(await tilesGridOrder(page)).toEqual(expected);
 });
 
-test("a drag released over the strip leaves the tile order unchanged (E8)", async ({
+test("a drag released over the off-screen row leaves the tile order unchanged (E8)", async ({
   page,
   dashboard,
 }) => {
-  const titles = await openGrid(page, dashboard.open, "tiles-five");
-  const { stripped } = await partitionByLiveTile(page, titles);
-  const [strippedTitle] = stripped;
-  if (stripped.length !== 1 || !strippedTitle)
-    throw new Error("expected exactly one stripped title at 2x2 with 5 sessions");
+  const orderBefore = await openGrid(page, dashboard.open, "tiles-over-limit");
+  const [dragged] = orderBefore;
+  if (!dragged) throw new Error("expected a live tile to drag");
+  const chipsBefore = await chipTitles(page);
 
-  const orderBefore = await tilesGridOrder(page);
-  expect(orderBefore).toHaveLength(4);
-  const draggedTitle = orderBefore[0];
-  if (!draggedTitle) throw new Error("expected a live tile to drag");
-
-  // Edge Case 3: `dragover` is never prevented outside `#tiles-grid`, so the browser's
-  // own `drop` never fires here — `dragTo` still completes the mouse gesture either way.
-  // The drop target is the strip card itself (outside the grid), not another tile, so
-  // this drags the raw `.thead` handle directly rather than going through
-  // `dragTileOnto` (which always targets a live tile).
-  await tileDragHandle(page, draggedTitle).dragTo(stripCard(page, strippedTitle));
+  await tileDragHandle(page, dragged).dragTo(offRow(page));
 
   await expect(page.locator("article.tile.dragging")).toHaveCount(0);
   await expect(page.locator("article.tile.drop-target")).toHaveCount(0);
   expect(await tilesGridOrder(page)).toEqual(orderBefore);
   await settleFor(page, 1_100);
   expect(await tilesGridOrder(page)).toEqual(orderBefore);
-  await expect(stripCard(page, strippedTitle)).toBeVisible();
+  expect(await chipTitles(page)).toEqual(chipsBefore);
 });

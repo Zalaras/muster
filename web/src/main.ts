@@ -56,6 +56,7 @@ initIssue(app);
 const rename = initRename(app);
 const groups = initGroups(app, { actions });
 const railMenu = initRailMenu(app, { actions, groups });
+const effort = initEffort({ actions });
 const tiles = initTiles(app, {
   actions,
   getSurfaces: () => surfaces,
@@ -63,14 +64,20 @@ const tiles = initTiles(app, {
   renameHandlers: rename.tileRenameHandlers,
   railMenu,
   getReader: () => reader,
+  groups,
+  effort,
+  getDiff: () => diff,
+  getNotes: () => notes,
 });
-const effort = initEffort({ actions });
-const diff = initDiff(app, { surfaces: { focusSelected: (id) => surfaces.focusSelected(id) } });
+const diff = initDiff(app, {
+  surfaces: { focusSelected: (id) => surfaces.focusSelected(id) },
+  onScreen: tiles.liveIds,
+});
 const focus = initFocus(app, {
   actions,
   getSurfaces: () => surfaces,
   getTerminalsPanel: () => terminalsPanel,
-  promoteTile: tiles.promote,
+  bringOnScreen: tiles.bringOnScreen,
   getReader: () => reader,
   renameHandlers: rename.mainheadRenameHandlers,
   groups,
@@ -109,7 +116,7 @@ initRail(app, { actions, surfaces, groups, railMenu });
 //     further down once `updateRestart` and `restart` exist to supply it)
 const views = initViews(app, { focus, tiles });
 initGlobalTerminal(app, { surfaces });
-initNotes(app, { surfaces });
+const notes = initNotes(app, { surfaces, tiles });
 initTheme(app);
 const launch = initLaunch(app, { focus, surfaces });
 initSettings(app);

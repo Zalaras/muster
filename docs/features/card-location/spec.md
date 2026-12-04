@@ -73,7 +73,8 @@ the held id changes nothing, so a confirmed name survives
 (kb:adr/lifecycle-bind-model-display-name-is-id, kb:fact/sessionstart-model-optional-string,
 kb:fact/status-model-is-object, kb:fact/model-switch-hooks).
 
-The rail and tiles render the other fields; the Focus header alone renders `addedDirs`
+The rail and tiles render the other fields; the Focus header and a tile render `addedDirs`: a tile
+shows `+N` after its repo readout and lists the directories in its location panel
 (kb:spec/rail, kb:spec/tiles, kb:spec/focus). Their shapes are in `kb:anchor/ws.session`.
 
 ```mermaid

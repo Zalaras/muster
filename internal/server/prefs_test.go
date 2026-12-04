@@ -133,7 +133,7 @@ func TestHandlePutPrefs_PersistsToKVUnderOneJSONKey(t *testing.T) {
 	raw, ok, err := srv.store.KVGet(context.Background(), "prefs")
 	require.NoError(t, err)
 	require.True(t, ok)
-	assert.JSONEq(t, `{"view":"tiles","density":"3x2","usageModel":"Fable","railSort":"manual","theme":"follow","updateCheck":true,"railDensity":"comfortable","railActivity":"turn","notifications":`+defaultNotificationsJSON+`}`, raw)
+	assert.JSONEq(t, `{"view":"tiles","density":"3x2","usageModel":"Fable","railSort":"manual","theme":"follow","updateCheck":true,"railDensity":"comfortable","railActivity":"turn","hideEnded":false,"notifications":`+defaultNotificationsJSON+`}`, raw)
 }
 
 func TestLoadPrefs_DefaultsBeforeAnyPUT(t *testing.T) {
@@ -447,7 +447,7 @@ func TestHandlePutPrefs_UsageModelPersistsToKVAlongsideViewAndDensity(t *testing
 	raw, ok, err := srv.store.KVGet(context.Background(), "prefs")
 	require.NoError(t, err)
 	require.True(t, ok)
-	assert.JSONEq(t, `{"view":"tiles","density":"3x2","usageModel":"Opus","railSort":"manual","theme":"follow","updateCheck":true,"railDensity":"comfortable","railActivity":"turn","notifications":`+defaultNotificationsJSON+`}`, raw)
+	assert.JSONEq(t, `{"view":"tiles","density":"3x2","usageModel":"Opus","railSort":"manual","theme":"follow","updateCheck":true,"railDensity":"comfortable","railActivity":"turn","hideEnded":false,"notifications":`+defaultNotificationsJSON+`}`, raw)
 }
 
 // TestHandlePutPrefs_BroadcastsUsageModelInPrefsMessage covers the echo clause
@@ -674,7 +674,7 @@ func TestHandlePutPrefs_ThemePersistsToKV(t *testing.T) {
 	raw, ok, err := srv.store.KVGet(context.Background(), "prefs")
 	require.NoError(t, err)
 	require.True(t, ok)
-	assert.JSONEq(t, `{"view":"focus","density":"2x2","usageModel":"Fable","railSort":"manual","theme":"dark","updateCheck":true,"railDensity":"comfortable","railActivity":"turn","notifications":`+defaultNotificationsJSON+`}`, raw)
+	assert.JSONEq(t, `{"view":"focus","density":"2x2","usageModel":"Fable","railSort":"manual","theme":"dark","updateCheck":true,"railDensity":"comfortable","railActivity":"turn","hideEnded":false,"notifications":`+defaultNotificationsJSON+`}`, raw)
 }
 
 // TestHandlePutPrefs_ThemeFollowRoundTripsAfterAnOverride checks from the "returning

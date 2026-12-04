@@ -57,14 +57,14 @@ import {
   railDensityGroup,
   railOrderIds,
   railSortSelect,
-  stripOrderIds,
   trackContextMenuEvents,
   trackMutationBodies,
 } from "./helpers/rail";
 import { mainheadName } from "./helpers/shortcuts";
 import { computedColor, tokenColor } from "./helpers/style";
 import { openSettingsDialog } from "./helpers/theme";
-import { liveTile, stripCard } from "./helpers/tiles";
+import { liveTile } from "./helpers/tiles";
+import { chip, chips, chipTitles } from "./helpers/tiles-groups";
 
 /** The fixture session with this title. */
 function titled(fixture: RenderFixture, title: string): Session {
@@ -128,30 +128,30 @@ test("rail cards are draggable in both sort modes", async ({ page, dashboard }) 
   await expect(railCard(page, "rail-b")).toHaveAttribute("draggable", "true");
 });
 
-test("the Tiles strip order matches the rail order minus live tiles (E14)", async ({
+test("the off-screen row holds exactly the sessions without a tile (E14, REQ-27)", async ({
   page,
   dashboard,
 }) => {
-  // Six sessions, the last pinned: the rail reads [6, 1, 2, 3, 4, 5], the 2×2 grid takes four,
-  // and the strip must list the two left in the rail's order, not launch order.
+  // Six sessions, the last pinned: the 2×2 grid takes four, the row the two left.
   const fixture = await dashboard.open("rail-strip-order");
   const titles = titlesOf(fixture);
   expect(titles).toHaveLength(6);
-  await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("button", { name: "2×2" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.locator("#tiles-grid article.tile")).toHaveCount(4);
   await expect(liveTile(page, titles[0] ?? "")).toBeVisible();
 
   // The rail stays mounted (hidden) behind Tiles; its DOM order is the daemon's own
   // pinned-then-railPos order (the independent oracle).
   const railBefore = await railOrderIds(page);
   expect(railBefore).toEqual(expectedManualOrder(fixture.snapshot.sessions));
-  expect(railBefore).not.toEqual(fixture.snapshot.sessions.map((s) => s.id));
 
   const stripped = await strippedTitles(page, titles);
-  expect(stripped).toHaveLength(2); // 6 sessions, 2x2 grid -> 4 live, 2 stripped
-  const strippedIds = new Set(stripped.map((t) => titled(fixture, t).id));
-  const expectedStrip = railBefore.filter((id) => strippedIds.has(id));
-  await expect.poll(() => stripOrderIds(page)).toEqual(expectedStrip);
+  expect(stripped).toHaveLength(2);
+  await expect(chips(page)).toHaveCount(2);
+  expect((await chipTitles(page)).sort()).toEqual([...stripped].sort());
 });
 
 test("the pin button is hidden until hover/focus reveals it, but always visible once pinned (REQ-8)", async ({
@@ -422,34 +422,30 @@ test("no rail card renders a Stop, Resume or Remove button, live or ended, at re
   ).toHaveCount(0);
 });
 
-test("the same menu opens on Tiles strip cards, live and ended, and no strip card renders a Stop, Resume or Remove button (REQ-1, REQ-6, INV-3, E4)", async ({
+test("the same menu opens from a tile's ⋯ and an ended chip, and no tile renders a Stop, Resume or Remove button (REQ-6, REQ-8, INV-3, E4)", async ({
   page,
   dashboard,
 }) => {
-  // Six sessions, the last ended: the 2×2 grid takes four live ones and the strip holds a
-  // live card and the ended one.
+  // Six sessions, the last ended: the 2×2 grid takes four live ones and the row holds a
+  // live chip and the ended one.
   const fixture = await dashboard.open("rail-strip-menu");
   const titles = titlesOf(fixture);
-  await expect(page.getByRole("button", { name: "2×2" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#tiles-grid article.tile")).toHaveCount(4);
   await expect(liveTile(page, titles[0] ?? "")).toBeVisible();
 
   const stripped = await strippedTitles(page, titles);
   expect(stripped).toHaveLength(2);
-  const liveStrip = stripped.find((t) => titled(fixture, t).alive);
-  const endedStrip = stripped.find((t) => !titled(fixture, t).alive);
-  if (!liveStrip || !endedStrip) throw new Error("expected a live and an ended strip card");
-  await expect(stripCard(page, endedStrip)).toHaveClass(/ended/);
+  const endedChip = stripped.find((t) => !titled(fixture, t).alive);
+  if (!endedChip) throw new Error("expected an ended chip");
+  await expect(chip(page, endedChip)).toHaveClass(/ended/);
 
-  for (const title of stripped) {
-    const strip = stripCard(page, title);
-    await expect(strip).toBeVisible();
-    await expect(strip.getByRole("button", { name: CARD_ACTION_BUTTON })).toHaveCount(0);
-    await strip.hover();
-    await expect(strip.getByRole("button", { name: CARD_ACTION_BUTTON })).toHaveCount(0);
-    await expect(strip.locator(".acts-row")).toHaveCount(0);
-  }
+  const tile = liveTile(page, titles[0] ?? "");
+  await expect(tile.getByRole("button", { name: CARD_ACTION_BUTTON })).toHaveCount(0);
+  await tile.hover();
+  await expect(tile.getByRole("button", { name: CARD_ACTION_BUTTON })).toHaveCount(0);
 
-  await openCardMenu(page, stripCard(page, liveStrip));
+  await tile.getByRole("button", { name: "Session actions", exact: true }).click();
+  await expect(cardMenu(page)).toBeVisible();
   await expect(cardMenuItem(page, "Stop…")).toBeEnabled();
   await expect(cardMenuItem(page, "Resume")).toHaveCount(0);
   await expect(cardMenuItem(page, "Remove…")).toBeEnabled();
@@ -458,7 +454,8 @@ test("the same menu opens on Tiles strip cards, live and ended, and no strip car
   await page.keyboard.press("Escape");
   await expect(cardMenu(page)).toHaveCount(0);
 
-  await openCardMenu(page, stripCard(page, endedStrip));
+  await chip(page, endedChip).click();
+  await expect(cardMenu(page)).toBeVisible();
   await expect(cardMenuItem(page, "Resume")).toBeEnabled();
   await expect(cardMenuItem(page, "Remove…")).toBeEnabled();
   await expect(cardMenuItem(page, "Stop…")).toHaveCount(0);
@@ -765,33 +762,20 @@ test("an ended card shows no background line even though its last Stop listed a 
   await expect(card.locator(".bg-tasks")).toBeHidden();
 });
 
-// A Tiles strip card is the same template, so it offers no End either.
-test("a live strip card in Tiles has no End button (E8, REQ-7, INV-D)", async ({
+// A tile offers no Stop of its own: it sits in the session's card menu.
+test("a live tile has no Stop, End, Resume or Remove button (E8, REQ-8, INV-D)", async ({
   page,
   dashboard,
 }) => {
-  // Five sessions at the default 2×2 grid leaves exactly one stripped.
   const fixture = await dashboard.open("tiles-five");
   const titles = titlesOf(fixture);
-  await expect(page.getByRole("button", { name: "2×2" })).toHaveAttribute("aria-pressed", "true");
-  await expect(liveTile(page, titles[0] ?? "")).toBeVisible();
-
-  const [strippedTitle] = await strippedTitles(page, titles);
-  if (!strippedTitle) throw new Error("expected one of the five sessions demoted to the strip");
-  const strip = stripCard(page, strippedTitle);
-  await expect(strip).toBeVisible();
-
-  await expect(strip.getByRole("button", { name: "Stop" })).toHaveCount(0);
-  await strip.hover();
-  await expect(strip.getByRole("button", { name: "Stop" })).toHaveCount(0);
-  await expect(strip.getByRole("button", { name: /^(End|Resume|Remove)$/ })).toHaveCount(0);
-  await expect(strip.locator(".acts-row button")).toHaveCount(0);
-  // The tile footer's End is unchanged: a live tile still offers it.
-  await expect(
-    liveTile(page, titles[0] ?? "")
-      .locator(".tfoot")
-      .getByRole("button", { name: "Stop" }),
-  ).toBeVisible();
+  await expect(page.locator("#tiles-grid article.tile")).toHaveCount(4);
+  const tile = liveTile(page, titles[0] ?? "");
+  await expect(tile).toBeVisible();
+  await expect(tile.getByRole("button", { name: CARD_ACTION_BUTTON })).toHaveCount(0);
+  await tile.hover();
+  await expect(tile.getByRole("button", { name: CARD_ACTION_BUTTON })).toHaveCount(0);
+  await expect(tile.locator(".acts-row button, .tfoot .acts")).toHaveCount(0);
 });
 
 // ═══ web/e2e/rail-layout.spec.ts — rail card layout ═══
@@ -1082,7 +1066,7 @@ test("a card with no activity text renders no activity line in compact or expand
   await expect(cardActivityYou(sessionCard(page, "density-e6-unknown"))).toBeHidden();
 });
 
-test("the title renders above the state row on a rail card and on a Tiles strip card (E5, INV-4)", async ({
+test("the title renders above the state row on a rail card and on a tile (E5, INV-4)", async ({
   page,
   dashboard,
 }) => {
@@ -1093,23 +1077,17 @@ test("the title renders above the state row on a rail card and on a Tiles strip 
   const railStateTop = await cardStateRow(rail).evaluate((el) => el.getBoundingClientRect().top);
   expect(railTitleTop).toBeLessThan(railStateTop);
 
-  // The Tiles strip only holds sessions demoted out of the live grid: five sessions at the
-  // default 2×2 grid leaves exactly one stripped, and the view comes from the fixture.
+  // A tile's first header line holds the title, its second the state word.
   const tiles = await dashboard.open("tiles-five");
   const titles = titlesOf(tiles);
-  await expect(page.getByRole("button", { name: "2×2" })).toHaveAttribute("aria-pressed", "true");
-  await expect(liveTile(page, titles[0] ?? "")).toBeVisible();
-  const [strippedTitle] = await strippedTitles(page, titles);
-  if (!strippedTitle) {
-    throw new Error("expected exactly one of the five sessions demoted to the strip");
-  }
-  const strip = stripCard(page, strippedTitle);
-  await expect(strip).toBeVisible();
-  // The rail card and the Tiles strip card share one template — a fix applied to
-  // only one host is a fix applied to neither.
-  const stripTitleTop = await cardTitleRow(strip).evaluate((el) => el.getBoundingClientRect().top);
-  const stripStateTop = await cardStateRow(strip).evaluate((el) => el.getBoundingClientRect().top);
-  expect(stripTitleTop).toBeLessThan(stripStateTop);
+  await expect(page.locator("#tiles-grid article.tile")).toHaveCount(4);
+  const tile = liveTile(page, titles[0] ?? "");
+  await expect(tile).toBeVisible();
+  const titleTop = await tile.locator(".tl1 .nm").evaluate((el) => el.getBoundingClientRect().top);
+  const stateTop = await tile
+    .locator(".tl2 .tstate")
+    .evaluate((el) => el.getBoundingClientRect().top);
+  expect(titleTop).toBeLessThan(stateTop);
 });
 
 // ═══ web/e2e/rail-unread.spec.ts — unread and read-idle ordering ═══

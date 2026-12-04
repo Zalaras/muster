@@ -34,7 +34,7 @@ import type { TerminalSurface } from "../terminal/pane";
 import type { ShellActivityIndicator } from "../terminal/shellactivity";
 import type { Session } from "../protocol/session";
 import { locationPanelModel } from "../sessions/locationpanel";
-import { orderRail, pickNeediest } from "../sessions/sort";
+import { pickNeediest } from "../sessions/sort";
 import {
   defaultFocusId,
   groupLabel,
@@ -60,10 +60,7 @@ export interface FocusDeps {
   getTerminalsPanel(): {
     open(id: number, opener: HTMLElement, findDeadRefs: () => DeadSurfaceRefs | null): void;
   };
-  /** Tiles' promote — Focus's own shortcut-driven `nth`/`neediest` promote instead of
-   * focusing when the current view is Tiles (`bringForward`'s shared tail). Tiles is
-   * constructed before focus (main.ts's init order), so this is a real value. */
-  promoteTile(id: number): void;
+  bringOnScreen(id: number): void;
   /** `reader` is constructed after `focus` (main.ts's init
    * order), so this is a thunk like `getSurfaces` above — invoked only from `renderView`. */
   getReader(): { rootFor(id: number): HTMLElement | null };
@@ -215,14 +212,13 @@ export function initFocus(app: App, deps: FocusDeps): FocusHandle {
       app.focus(session.id);
       app.render();
     } else {
-      deps.promoteTile(session.id);
+      deps.bringOnScreen(session.id);
     }
   }
 
-  /** The cards as displayed, which is what the chords count: in Focus the rail's visible cards
-   * (a collapsed or filtered-out card is skipped), in Tiles the flat order the strip shows. */
+  /** The cards as displayed, which is what the chords count: the rail's visible cards in either
+   * view (a collapsed, filtered-out or hidden-ended card is skipped). */
   function displayedOrder(sessions: readonly Session[]): Session[] {
-    if (app.state.view !== "focus") return orderRail(sessions, app.state.railSort);
     return visibleCards(deps.groups.sections(sessions), deps.groups.filter());
   }
 

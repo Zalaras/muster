@@ -317,7 +317,7 @@ test("a usageModel change in one window re-renders another window's readout via 
 
       // Switch window B to Tiles — the masthead (and this readout) is hosted in
       // both views — and prove the echo still reaches it there.
-      await pageB.getByRole("button", { name: "Tiles" }).click();
+      await pageB.getByRole("button", { name: "Tiles", exact: true }).click();
       await mastheadModelSelect(page).selectOption("Fable");
       await expect(mastheadModelWeekPercent(pageB)).toHaveText("61%");
       await expect(mastheadModelSelect(pageB)).toHaveValue("Fable");

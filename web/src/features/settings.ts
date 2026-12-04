@@ -28,11 +28,13 @@ export function initSettings(app: App): void {
     railActivityRadios: requireElements<HTMLInputElement>(
       '#settings-dialog input[name="railActivity"]',
     ),
+    densityRadios: requireElements<HTMLInputElement>('#settings-dialog input[name="density"]'),
   };
   const storage = safeLocalStorage();
   const controller = initSettingsDialog(elements, {
     onChooseTheme: (theme) => sendPrefsPatch({ theme }),
     onChooseRailActivity: (railActivity) => sendPrefsPatch({ railActivity }),
+    onChooseDensity: (density) => sendPrefsPatch({ density }),
     onChooseTab: (tab) => writeSettingsTab(storage, tab),
   });
 
@@ -41,7 +43,7 @@ export function initSettings(app: App): void {
     controller.open();
   });
 
-  app.on("prefs", (prefs) => controller.setChecked(prefs.theme, prefs.railActivity));
+  app.on("prefs", (prefs) => controller.setChecked(prefs.theme, prefs.railActivity, prefs.density));
   // Every open dialog closes when the daemon goes down, since a PUT (or any other request)
   // cannot land while disconnected.
   app.on("status", () => controller.close());

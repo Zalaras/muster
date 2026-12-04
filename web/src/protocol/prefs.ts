@@ -55,6 +55,7 @@ export interface Prefs {
   // kb:anchor/prefs.put: which text a card's activity line
   // shows. Missing key (a daemon predating this field) defaults to "turn", same tolerance as above.
   railActivity: RailActivity;
+  hideEnded: boolean;
   notifications: NotificationPrefs;
 }
 
@@ -74,6 +75,7 @@ export const PREF_DEFAULTS: Prefs = {
   updateCheck: true,
   railDensity: "comfortable",
   railActivity: "turn",
+  hideEnded: false,
   notifications: NOTIFICATION_PREF_DEFAULTS,
 };
 
@@ -92,7 +94,7 @@ function isView(value: unknown): value is View {
   return (VIEWS as readonly unknown[]).includes(value);
 }
 
-function isDensity(value: unknown): value is Density {
+export function isDensity(value: unknown): value is Density {
   return (DENSITIES as readonly unknown[]).includes(value);
 }
 
@@ -153,6 +155,8 @@ export function parsePrefs(value: unknown): Prefs | null {
     isRailActivity,
   );
   if (railActivity === null) return null;
+  const hideEnded = parseDefaulted(value["hideEnded"], PREF_DEFAULTS.hideEnded, isBoolean);
+  if (hideEnded === null) return null;
   const notifications = parseNotificationPrefs(value["notifications"]);
   if (notifications === null) return null;
   return {
@@ -164,6 +168,7 @@ export function parsePrefs(value: unknown): Prefs | null {
     updateCheck,
     railDensity,
     railActivity,
+    hideEnded,
     notifications,
   };
 }

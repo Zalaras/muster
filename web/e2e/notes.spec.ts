@@ -881,8 +881,11 @@ test("with browser storage blocked, removing a session with another present take
 
 /** Clicks a masthead view button and waits for it to read pressed. */
 async function switchView(page: Page, view: "Focus" | "Tiles"): Promise<void> {
-  await page.getByRole("button", { name: view }).click();
-  await expect(page.getByRole("button", { name: view })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: view, exact: true }).click();
+  await expect(page.getByRole("button", { name: view, exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 }
 
 /** Focuses a session by its rail card and waits for the Focus header to name it. */

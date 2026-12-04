@@ -13,8 +13,8 @@ protocol: [sessions.group, groups.create, groups.update, groups.order, groups.co
 refs: [kb:adr/rail-groups-daemon-rows-whole-list-broadcast, kb:adr/rail-pin-invariant-scoped-per-section, kb:adr/rail-ungrouped-is-section-zero-on-the-wire, kb:adr/rail-new-group-is-named-before-it-exists, kb:adr/rail-cards-drag-in-both-sort-modes-selection-together, kb:adr/rail-timer-tinted-wherever-cache-warmth-known, kb:adr/rail-select-mode-persists-across-bar-actions, kb:adr/rail-filter-and-selection-are-window-state, kb:adr/rail-summary-dot-order-is-attention-order-idle-once, kb:adr/rail-group-name-click-does-not-fold, kb:adr/web-menu-component-single-builder]
 ---
 A group is a named section of the rail that the developer makes. A session belongs to at most one
-group, and a session in none is Ungrouped. The Tiles grid and strip ignore groups and render the
-flat list (kb:spec/tiles).
+group, and a session in none is Ungrouped. Each group, and Ungrouped, is a tab in Tiles; a tile dropped on a group tab joins
+that group, and `+` in the tab bar opens the New group dialog (kb:spec/tiles).
 
 ## Sections
 
@@ -41,7 +41,7 @@ number: needs input, failed, started, planning, working, idle, then ended in a n
 timer of the last member to start waiting on the developer, tinted by cache warmth, its hover counting the
 warm ones (kb:adr/rail-timer-tinted-wherever-cache-warmth-known). Hovering the header briefly, or
 keyboard focus on the caret, opens a popover naming each state with its sessions' titles and
-warmth-tinted timers.
+warmth-tinted timers. While ended sessions are hidden (kb:spec/rail), the summary leaves them out.
 
 ## Making and changing groups
 

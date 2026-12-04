@@ -26,7 +26,7 @@ import {
   settleFor,
   test,
 } from "./helpers/harness";
-import { liveTile, liveTileById, stripCard } from "./helpers/tiles";
+import { liveTileById } from "./helpers/tiles";
 import {
   cacheOf,
   cardContextHot,
@@ -252,43 +252,6 @@ test("every state shows an unknown plain timer before a first reply and a tinted
   await expect(unknownTimer).toHaveAttribute("aria-description", "cache unknown");
 });
 
-/** The one strip card of a five-session 2×2 Tiles fixture, with its remaining lifetime. */
-async function strippedWarmCard(
-  page: Page,
-  fixture: RenderFixture,
-): Promise<{ timer: Locator; remaining: number }> {
-  await expect(page.getByRole("button", { name: "2×2" })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("article.tile")).toHaveCount(4);
-  await expect(page.locator("#tiles-strip").getByTestId("session-card")).toHaveCount(1);
-  const titles = fixture.snapshot.sessions.map((s) => s.title ?? "");
-  const stripped: string[] = [];
-  for (const title of titles) {
-    if ((await liveTile(page, title).count()) === 0) stripped.push(title);
-  }
-  expect(stripped).toHaveLength(1);
-  const title = stripped[0] ?? "";
-  const cache = cacheOf(sessionTitled(fixture, title));
-  const remaining = remainingAtEpoch(cache);
-  expect(remaining, `${title} must be warm at load`).toBeGreaterThan(COOLING_1H_S);
-  return { timer: cardTimer(stripCard(page, title)), remaining };
-}
-
-test("a Tiles strip card's timer carries the same warmth as its rail card (REQ-24)", async ({
-  page,
-  dashboard,
-}) => {
-  const fixture = await dashboard.open("cache-warmth-strip");
-  await pinClock(page);
-  const { timer, remaining } = await strippedWarmCard(page, fixture);
-  await expect(timer).toHaveAttribute("data-cache", "warm");
-  await expect(timer).toHaveAttribute("aria-description", warmHover(remaining));
-  await expectTimerFade(page, timer, remaining / 3600);
-
-  await pinClock(page, remaining + 3500);
-  await expect(timer).toHaveAttribute("data-cache", "cold");
-  await expect(timer).toHaveAttribute("aria-description", "cache cold");
-});
-
 // --- the cache hover panel ---
 
 test("a pointer that leaves a card timer inside the popover delay opens no panel, even though it stays on the card (REQ-1, edge case 1)", async ({
@@ -348,30 +311,6 @@ test("pressing on the card closes the open cache panel and it stays closed with 
   }
   // The pointer never left the timer, so nothing reopens it.
   await settleFor(page, 900);
-  await expect(tip).toHaveCount(0);
-});
-
-test("a Tiles strip card's timer opens the same cache panel on hover and closes it when the pointer leaves the card (REQ-1)", async ({
-  page,
-  dashboard,
-}) => {
-  const fixture = await dashboard.open("cache-warmth-strip");
-  await pinClock(page);
-  const { timer, remaining } = await strippedWarmCard(page, fixture);
-  await expect(timer).toHaveAttribute("data-cache", "warm");
-  await page.mouse.move(0, 0);
-
-  const tip = cardTip(page);
-  await expect(tip).toHaveCount(0);
-  await timer.hover();
-  await expect(tip).toBeVisible({ timeout: 1000 });
-  await expect(tip).toHaveText(warmHover(remaining));
-
-  // The open panel counts down with the page clock, as the rail's does.
-  await pinClock(page, 120);
-  await expect(tip).toHaveText(warmHover(remaining - 120));
-
-  await page.mouse.move(1, 1);
   await expect(tip).toHaveCount(0);
 });
 

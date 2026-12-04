@@ -1,0 +1,58 @@
+/* Parts shared by the hide-ended option pages: small cut-outs of the rail and the Tiles tab bar,
+ * each drawn twice (ended shown / ended hidden). Links after style.css and mockup.css. */
+.pair { display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 8px; }
+.pair > div { display: flex; flex-direction: column; }
+.mini { border: 1px solid var(--line-control); background: var(--bg); position: relative; box-shadow: 0 10px 30px rgba(0,0,0,.35);
+  font-size: var(--fs-base); line-height: 1.3; }
+.mini.rail { width: 300px; height: 620px; display: flex; flex-direction: column; background: var(--bg-raised); }
+.mini.tabs { width: 1180px; }
+
+/* rail head as shipped: sort select, count, density; second row filter, Select, ⋯ */
+.rh { border-bottom: 1px solid var(--line); padding: 7px 10px; display: flex; flex-direction: column; gap: 6px;
+  font-family: var(--mono); font-size: var(--fs-xs); color: var(--fg-dim); }
+.rh .r { display: flex; gap: 8px; align-items: center; }
+.rh .sp { margin-left: auto; }
+.rh .sel { border: 1px solid var(--line-control); padding: 1px 6px; color: var(--fg-muted); }
+.rh .n { color: var(--fg-muted); }
+.rh .seg { display: inline-flex; border: 1px solid var(--line-control); }
+.rh .seg span { padding: 1px 7px; color: var(--fg-dim); }
+.rh .seg span.on { background: var(--bg-hover); color: var(--fg); }
+.rh .b { border: 1px solid var(--line-control); padding: 1px 7px; color: var(--fg-muted); }
+.rh .b.on { background: var(--bg-hover); color: var(--fg); border-color: var(--fg-muted); }
+.rc.ended .r1 .t { color: var(--fg-muted); }
+.rc.ended { opacity: .7; }
+.foot { margin: auto 8px 8px; font-family: var(--mono); font-size: var(--fs-2xs); color: var(--fg-dim);
+  border-top: 1px dashed var(--line-control); padding-top: 6px; display: flex; gap: 8px; }
+.foot a { color: var(--fg-muted); text-decoration: underline; cursor: pointer; }
+
+/* Tiles tab bar */
+.wsbar { display: flex; align-items: stretch; background: var(--bg-raised); border-bottom: 1px solid var(--line); padding: 0 10px; }
+.wstab { display: flex; align-items: center; gap: 7px; padding: 7px 14px; font-size: var(--fs-sm); color: var(--fg-dim); border-bottom: 2px solid transparent; }
+.wstab.on { color: var(--fg); border-bottom-color: var(--fg-muted); background: var(--bg); }
+.wstab .dots { display: flex; gap: 3px; }
+.wstab .n { font-family: var(--mono); font-size: var(--fs-2xs); color: var(--fg-dim); }
+.dot.hollow { background: transparent; border: 1px solid var(--fg-dim); width: 5px; height: 5px; }
+.wsbar .sp { margin-left: auto; }
+.wsbar .tb { align-self: center; font-family: var(--mono); font-size: var(--fs-xs); border: 1px solid var(--line-control);
+  padding: 3px 9px; color: var(--fg-muted); margin-right: 8px; }
+.wsbar .tb.on { background: var(--bg-hover); color: var(--fg); border-color: var(--fg-muted); }
+.inbox { align-self: center; font-family: var(--mono); font-size: var(--fs-xs); border: 1px solid var(--line-control);
+  padding: 3px 9px; color: var(--fg-dim); background: var(--bg); }
+.gridstub { height: 70px; display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); padding: 1px; }
+.gridstub div { background: var(--well); font-family: var(--mono); font-size: var(--fs-2xs); color: var(--fg-dim); padding: 6px 9px; }
+.offrow { display: flex; gap: 6px; align-items: center; padding: 5px 10px; border-top: 1px solid var(--line);
+  background: var(--bg-raised); font-family: var(--mono); font-size: var(--fs-2xs); color: var(--fg-dim); }
+.offrow .lbl { text-transform: uppercase; letter-spacing: .1em; margin-right: 4px; }
+.offrow .chip { display: inline-flex; gap: 5px; align-items: center; border: 1px solid var(--line-control); padding: 1px 7px; color: var(--fg-muted); }
+.offrow .chip.ended { border-style: dashed; color: var(--fg-dim); }
+.offrow .sp { margin-left: auto; }
+.offrow a { color: var(--fg-muted); text-decoration: underline; }
+
+/* Settings excerpt */
+.mini.settings { width: 520px; padding: 14px 18px; background: var(--bg-raised); }
+.mini.settings h4 { margin: 0 0 8px; font-size: var(--fs-sm); color: var(--fg-dim); font-family: var(--mono); text-transform: uppercase; letter-spacing: .1em; }
+.sw { display: flex; gap: 10px; align-items: center; font-size: var(--fs-sm); color: var(--fg); margin: 6px 0; }
+.sw .tr { width: 26px; height: 14px; border-radius: 7px; background: var(--fg-muted); position: relative; flex: none; }
+.sw .tr::after { content: ""; position: absolute; width: 10px; height: 10px; border-radius: 50%; background: var(--bg); top: 2px; left: 2px; }
+.sw .tr.on::after { left: 14px; }
+.sw small { color: var(--fg-dim); display: block; font-size: var(--fs-xs); }

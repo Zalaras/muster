@@ -19,7 +19,10 @@ test("the Issue button is visible in both Focus and Tiles (REQ-1)", async ({ pag
   const tiles = (await loadFixture("shell-idle-tiles")).snapshot.prefs;
   expect(tiles.view).toBe("tiles");
   dashboard.send({ type: "prefs", prefs: tiles });
-  await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await expect(issueButton(page)).toBeVisible();
   await expect(issueButton(page)).toHaveCSS("opacity", "1");
 });

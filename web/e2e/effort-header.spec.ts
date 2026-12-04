@@ -795,8 +795,11 @@ test("the strip belongs to the Focus view only: Tiles shows none, and Focus show
   await page.goto(daemon.dashboardUrl);
   await warnedSession(page, request, daemon, "effort-views");
 
-  await page.getByRole("button", { name: "Tiles" }).click();
-  await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Tiles", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await expect(effortStrip(page)).toHaveCount(0);
 
   await page.getByRole("button", { name: "Focus" }).click();

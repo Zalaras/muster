@@ -485,8 +485,8 @@ test("switching to Tiles and back to Focus at 1000px leaves the header satisfyin
     const session = await launchBound(page, request, daemon, repo, TITLE_52, "claude-fh-e7");
     await createGroupViaApi(page, daemon, "Game", [session.id]);
 
-    await page.getByRole("button", { name: "Tiles" }).click();
-    await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute(
+    await page.getByRole("button", { name: "Tiles", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
       "aria-pressed",
       "true",
     );

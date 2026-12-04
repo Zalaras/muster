@@ -1,13 +1,25 @@
-import { type APIRequestContext, expect, type ScratchDaemon, test } from "./helpers/fixtures";
+import {
+  type APIRequestContext,
+  expect,
+  type ScratchDaemon,
+  settleFor,
+  test,
+} from "./helpers/fixtures";
 import { envelopedSessionStart, rawNotification, rawUserPromptSubmit } from "./helpers/payloads";
 import {
   envelopeOpts,
   launchSession,
   scratchDirectory,
   type SessionObject,
-  stateBadge,
 } from "./helpers/session";
-import { liveTile, stripCard } from "./helpers/terminal";
+import { activeElementInsideAnyTerminal, liveTile } from "./helpers/terminal";
+import {
+  enterTiles,
+  gridSessionIds,
+  gridTiles,
+  offScreenChip,
+  tilesInbox,
+} from "./helpers/tiles-tabs";
 
 // The rebind of the whole session-
 // shortcut family onto ⌥⌘ chords Safari and Chrome both leave alone (spikes/S5-key-probe.md
@@ -16,8 +28,8 @@ import { liveTile, stripCard } from "./helpers/terminal";
 // The other acceptance checks and ⌥⌘0's edge cases 2, 3, 4 and 6 are render tests in
 // web/render/shortcuts.spec.ts since 2026-10-20 (plans/_audit/relevel/shortcuts-views-tiles.md):
 // what a chord does to the page for a given snapshot needs no daemon to falsify. What stays
-// here is the one journey — ⌥⌘0 in Tiles promoting a session that became the neediest only
-// after the grid was filled, which only a hook can produce (Tiles membership is sticky, so the
+// here is the one journey — ⌥⌘0 in Tiles bringing on screen a session that became the neediest
+// only after the grid was filled, which only a hook can produce (Tiles membership is sticky, so the
 // state is unreachable from a snapshot).
 //
 // The test presses the NEW chord only. Per the plan's Automated Checks dry-run note,
@@ -49,7 +61,7 @@ async function makeNeedsInput(
   });
 }
 
-test("pressing Opt+Cmd+0 in Tiles promotes the neediest session into the grid (INV-5)", async ({
+test("pressing Opt+Cmd+0 in Tiles brings the neediest off-screen session onto the active tile's slot without moving keyboard focus (INV-5, REQ-5)", async ({
   page,
   request,
   daemon,
@@ -65,25 +77,30 @@ test("pressing Opt+Cmd+0 in Tiles promotes the neediest session into the grid (I
       );
     }
 
-    await page.getByRole("button", { name: "Tiles" }).click();
-    await expect(page.getByRole("button", { name: "2×2" })).toHaveAttribute("aria-pressed", "true");
+    await enterTiles(page);
+    await expect(gridTiles(page)).toHaveCount(4);
+    const before = await gridSessionIds(page);
+    const off = sessions.find((s) => !before.includes(s.id));
+    if (!off) throw new Error("expected exactly one session off screen");
+    const offTitle = off.title ?? "";
+    await expect(offScreenChip(page, offTitle)).toBeVisible();
 
-    let strippedIdx = -1;
-    for (const [i, t] of titles.entries()) {
-      if ((await liveTile(page, t).count()) === 0) strippedIdx = i;
-    }
-    if (strippedIdx === -1) throw new Error("expected exactly one stripped title");
-    const strippedTitle = titles[strippedIdx];
-    const strippedSession = sessions[strippedIdx];
-    if (!strippedTitle || !strippedSession) throw new Error("unreachable");
-
-    await makeNeedsInput(request, daemon, strippedSession, "claude-e6b");
-    await expect(stateBadge(stripCard(page, strippedTitle))).toHaveText(/needs input/i);
+    // The grid is filled; only now does the off-screen session become the neediest.
+    await makeNeedsInput(request, daemon, off, "claude-e6b");
+    // Ingest is asynchronous: wait for the dashboard to show the session waiting before the chord.
+    await expect(tilesInbox(page)).toHaveText("● 1 need you ▾");
 
     await page.keyboard.press("Alt+Meta+Digit0");
 
-    await expect(liveTile(page, strippedTitle)).toBeVisible();
-    await expect(stripCard(page, strippedTitle)).toHaveCount(0);
+    await expect(liveTile(page, offTitle)).toBeVisible();
+    await expect(offScreenChip(page, offTitle)).toHaveCount(0);
+    // It takes the active tile's slot (the grid's first tile until the developer says otherwise).
+    await expect
+      .poll(() => gridSessionIds(page))
+      .toEqual(before.map((id, i) => (i === 0 ? off.id : id)));
+    // The chord selects; it never moves keyboard focus into a terminal.
+    await settleFor(page, 600);
+    expect(await activeElementInsideAnyTerminal(page)).toBe(false);
   } finally {
     await Promise.all(dirs.map((d) => d.cleanup()));
   }

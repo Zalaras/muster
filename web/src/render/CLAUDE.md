@@ -1,6 +1,6 @@
 # web/src/render — pure DOM builders, no state
 
-**Owns**: the DOM half of every view: rail cards, tiles and strip, mainhead, masthead, dead surface, confirm dialogs, rename editor, drag wiring, drop guard, the reader, its diagram pass (`diagrams.ts`, `mermaid.ts`, `diagramdialog.ts`) and find bar (`readerfind.ts`), and the rail's group sections, menus, hover popovers, selection bar and dialogs (`railsections.ts`, `menu.ts`, `grouppopover.ts`, `cardtip.ts`, `hovertip.ts`, `selectbar.ts`, `groupdialogs.ts`), the session note (`notes.ts`, `notespanel.ts`), Terminals panel (`terminalspanel.ts`, `popover.ts`), restart (`restartpanel.ts`, `restartdialog.ts`), with `anchored.ts` placing those overlays and `options.ts` a select's options). No cross-call state here (rule below); session/reader derivation lives in `sessions/`/`reader/`, wiring in `features/`. A DOM-free single-controller decision lives in `features/`, not here — a builder takes the computed value, never the raw data (docs/conventions.md § Composition roots). **Features**: actions, connection, drop, focus, launch, notes, rail, reader, rename, tiles, update, usage.
+**Owns**: the DOM half of every view: rail cards, tiles/tabs (`tilestabs.ts`), mainhead, masthead, dead surface, confirm dialogs, rename editor, drag wiring, drop guard, the reader, its diagram pass (`diagrams.ts`, `mermaid.ts`, `diagramdialog.ts`) and find bar (`readerfind.ts`), and the rail's group sections, menus, hover popovers, selection bar and dialogs (`railsections.ts`, `menu.ts`, `grouppopover.ts`, `cardtip.ts`, `hovertip.ts`, `selectbar.ts`, `groupdialogs.ts`), the session note (`notes.ts`, `notespanel.ts`), Terminals panel (`terminalspanel.ts`, `popover.ts`), restart (`restartpanel.ts`, `restartdialog.ts`), with `anchored.ts` placing those overlays and `options.ts` a select's options). No cross-call state here (rule below); session/reader derivation lives in `sessions/`/`reader/`, wiring in `features/`. A DOM-free single-controller decision lives in `features/`, not here — a builder takes the computed value, never the raw data (docs/conventions.md § Composition roots). **Features**: actions, connection, drop, focus, launch, notes, rail, reader, rename, tiles, update, usage.
 
 **Render-state rule**: a builder holds only its own instance's state — never state keyed across calls by an external id; that belongs to the caller, which holds refs built once (`masthead.ts`'s model-week `<select>`, not a module-level `Map`).
 
@@ -14,7 +14,7 @@
 **Exemplar**: `confirm.ts` — elements/handlers in, a controller out, copy this shape. `context.ts`: one builder, two renderers.
 
 **Gotchas**:
-- `insertBefore` on a mounted node detaches it and Chrome blurs the focused descendant; `focuskeep.ts` snapshots and restores, and `keyedreorder.ts` shares it across rail, strip and grid.
+- `insertBefore` on a mounted node detaches it and Chrome blurs the focused descendant; `focuskeep.ts` snapshots and restores, and `keyedreorder.ts` shares it across rail, tabs and grid.
 - A `[hidden]` element with an author `display` rule stays visible (kb:lesson/display-rule-overrides-hidden-attribute).
 - A shared class carries its CSS along: `.acts-row` hover-opacity hid the dead surface's Resume (kb:lesson/shared-class-css-hid-resume-button).
 - `dead.ts` renders in Focus's `#dead-surface` and every tile clone; change the builder, not one host.
@@ -23,7 +23,7 @@
 - `diagramdialog.ts`'s backdrop-close is `event.target === dialogEl` (a `::backdrop` isn't a node), so its children must fill the box.
 
 <!-- kb:trailer -->
-<!-- kb:hash 7e611101d64f74a7 -->
+<!-- kb:hash 502cf36305840401 -->
 - **actions** — Stop, Resume, Remove and Restart a session, the pane snapshot for dead sessions, confirm dialogs. → `docs/features/actions/INDEX.md`
 - **connection** — Token and cookie auth, the /ws hello and snapshot, protocol version, connection banner, Claude version readout. → `docs/features/connection/INDEX.md`
 - **diff** — A session's code diff in the dashboard — a size-row button, Unified, Split and Review views, ticks and comments kept with the session. → `docs/features/diff/INDEX.md`
@@ -32,7 +32,7 @@
 - **groups** — Rail groups: sections, header summary and popover, select mode, filter, group create, rename, ungroup and delete, persistence. → `docs/features/groups/INDEX.md`
 - **issue** — Issue capture and GitHub issue creation from the dashboard. → `docs/features/issue/INDEX.md`
 - **launch** — Launch dialog, repo browse and picker, trust prompt, project-scoped settings write, the claude argv. → `docs/features/launch/INDEX.md`
-- **notes** — A persistent, markdown-rendered note per session, edited from the Focus header and peeked from the rail card and tile header. → `docs/features/notes/INDEX.md`
+- **notes** — A persistent, markdown-rendered note per session, edited from the Focus header or a tile's glyph and peeked from the rail card. → `docs/features/notes/INDEX.md`
 - **notifications** — Browser and in-page notifications for session, usage and Claude Code events, decided by the daemon and delivered by one dashboard tab. → `docs/features/notifications/INDEX.md`
 - **past-sessions** — The launch dialog's Resume tab — a directory's Claude Code sessions listed from transcripts, the running-session guard, resume in the original mode. → `docs/features/past-sessions/INDEX.md`
 - **rail** — Rail cards, attention versus manual order, pin, drag reorder, session count. → `docs/features/rail/INDEX.md`
@@ -41,8 +41,8 @@
 - **rename** — Muster-owned session title override, inline rename in the mainhead and tiles. → `docs/features/rename/INDEX.md`
 - **settings** — Settings dialog and the prefs it edits. → `docs/features/settings/INDEX.md`
 - **surfaces** — PTY bridge, xterm pane, the ephemeral shell surface, sizing, one live client per target. → `docs/features/surfaces/INDEX.md`
-- **tiles** — Tiles view: slot-stable grid, strip, tile drag, density, snapshot-not-live rule. → `docs/features/tiles/INDEX.md`
+- **tiles** — Tiles view: a tab per group over a capped grid of live tiles, off-screen chip row, tab bar, inbox, tile drag. → `docs/features/tiles/INDEX.md`
 - **update** — Release check, minisign-verified apply, in-place restart with sessions re-adopted. → `docs/features/update/INDEX.md`
 - **usage** — Masthead usage bars, per-model weekly bar, per-session context gauge, usage poll and Keychain read. → `docs/features/usage/INDEX.md`
-- 56 records name files in this directory: `go tool kb for <path>` lists them for one file.
+- 60 records name files in this directory: `go tool kb for <path>` lists them for one file.
 <!-- /kb:trailer -->

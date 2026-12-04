@@ -2861,6 +2861,15 @@ that the dashboard shows.
 
 ## Enhancements
 
+- [x] **Tiles per group** ✅ done 2026-12-04 (plan `grouped-tile-view`, via `/orchestrate`; approved review cycle 4) — a Tiles view scoped to one group (the grid holds that group's live sessions, the strip the rest of it), reached from the group's ⋯ menu. The grid and strip ignore groups today. The tile footer's live (Stop) versus ended (age, Resume, Remove) row shapes, and the layout shift between them, are reworked here too, matching the Focus header's single Stop/Resume button (plan `title-crop-stop-resume-button` left the footer alone, 2026-10-13).
+
+- [x] **Option to hide ended session in tile view** ([#134](https://github.com/Zalaras/muster/issues/134)) ✅ done 2026-12-04 (plan `grouped-tile-view`, via `/orchestrate`; approved review cycle 4) — Ended
+  sessions stay visible in the tile view and in the rail cards, adding clutter with no easy way to
+  hide them. Expected: There should be an easy toggle to hide ended sessions in tile view, a similar
+  filter for rail cards, and possibly a global setting for the default on launch.
+  Filed 2026-12-02 from musterd 0.35.2 / Claude Code 2.1.322, tiles view, session working.
+  Labels: enhancement, tiles, rail, ux.
+
 - [x] **Find a way to get claude tmp files** ([#121](https://github.com/Zalaras/muster/issues/121)) ✅ done 2026-11-12 (plan `claude-tmp-files`, via `/orchestrate`; approved review cycle 3) — Claude
   often writes markdown files into a temporary Claude directory whose path appears to include the
   session id, and the author cannot see them in the file explorer. Expected: The dashboard should

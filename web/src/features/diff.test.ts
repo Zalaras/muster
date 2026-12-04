@@ -38,7 +38,7 @@ function stubDocument(): Doc {
   return doc;
 }
 
-function app(view: "focus" | "grid", focusedId: number | null) {
+function app(view: "focus" | "tiles", focusedId: number | null) {
   return {
     state: { view, focusedId },
     onRender: vi.fn(),
@@ -67,6 +67,7 @@ describe("diff — summary polling (W4, edge case 20)", () => {
     const doc = stubDocument();
     initDiff(app("focus", 3) as never, {
       surfaces: { focusSelected: vi.fn() },
+      onScreen: () => [],
     });
 
     doc.hidden = true;
@@ -85,6 +86,7 @@ describe("diff — summary polling (W4, edge case 20)", () => {
     stubDocument();
     initDiff(app("focus", 3) as never, {
       surfaces: { focusSelected: vi.fn() },
+      onScreen: () => [],
     });
     vi.advanceTimersByTime(5000);
     await flushPromises();
@@ -93,12 +95,35 @@ describe("diff — summary polling (W4, edge case 20)", () => {
     expect(fetchSummary).toHaveBeenCalledTimes(2);
   });
 
-  it.each([
-    ["the grid view", "grid", 3],
-    ["no focused session", "focus", null],
-  ] as const)("does not poll in %s", async (_n, view, id) => {
+  it("does not poll in Focus with no focused session", async () => {
     stubDocument();
-    initDiff(app(view, id) as never, { surfaces: { focusSelected: vi.fn() } });
+    initDiff(app("focus", null) as never, {
+      surfaces: { focusSelected: vi.fn() },
+      onScreen: () => [],
+    });
+    vi.advanceTimersByTime(20_000);
+    await flushPromises();
+    expect(fetchSummary).not.toHaveBeenCalled();
+  });
+
+  it("polls every on-screen tile in Tiles, not the focused id alone (REQ-13)", async () => {
+    stubDocument();
+    initDiff(app("tiles", 3) as never, {
+      surfaces: { focusSelected: vi.fn() },
+      onScreen: () => [4, 5, 6],
+    });
+    vi.advanceTimersByTime(5000);
+    await flushPromises();
+    expect(fetchSummary.mock.calls.map((c) => c[0]).sort()).toEqual([4, 5, 6]);
+  });
+
+  it("does not poll Tiles while the page is hidden", async () => {
+    const doc = stubDocument();
+    doc.hidden = true;
+    initDiff(app("tiles", null) as never, {
+      surfaces: { focusSelected: vi.fn() },
+      onScreen: () => [4, 5],
+    });
     vi.advanceTimersByTime(20_000);
     await flushPromises();
     expect(fetchSummary).not.toHaveBeenCalled();

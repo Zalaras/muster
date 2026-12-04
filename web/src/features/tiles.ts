@@ -1,54 +1,68 @@
-// Tiles grid reconcile, strip, tile drag, density application, and promote. Owns
-// `tilesLive` — per-window, ephemeral, client-only membership/order state (never synced
-// across windows, never a prefs field; kb:adr/tiles-order-ephemeral-per-window).
+// The Tiles view: a tab per group over a capped grid of that tab's live sessions, an off-screen
+// row for the rest, an inbox and a Tiles ⋯ menu (kb:adr/tiles-group-tabs-capped-grid-off-screen-row).
+// Owns the per-window, client-only state — each tab's grid, the chosen tab, the active and
+// maximised tiles (kb:adr/tiles-order-ephemeral-per-window); never synced, never a prefs field.
+// What a pass shows is `sessions/tilesview.ts`'s pure derivation, computed in render phase 5 so
+// `liveIds` is current when `surfaces` diffs its sockets in phase 7; `renderView` (phase 10) only
+// draws it.
 //
-// `deps.getSurfaces` is a thunk: `surfaces` is constructed after `tiles` (main.ts's init
-// order — `surfaces` needs `tiles.liveIds` at its own render time), so this closes over
-// its later `const` rather than taking a real value now; it's only ever called from
-// `renderView`, invoked well after every controller exists. `rename` is constructed
-// before `tiles`, so `deps.renameHandlers` is a real value.
-//
-// This module tracks its own `lastView`/`lastDensity` (redundant with `app.state`,
-// deliberately) because its `prefs` handler reads `prefs.view`/`prefs.density` off the
-// incoming message, not off `app.state` — see views.ts's header comment for why: by the
-// time this handler might run, `views.ts`'s own handler could already have overwritten
-// `app.state.view`/`density` with the new values, which would make an
-// against-`app.state` comparison always report "unchanged".
-// `deps` below is typed structurally rather than by importing
-// `ActionsHandle`/`SurfacesHandle`/`RenameHandle` from their owning sibling modules.
+// `deps.getSurfaces`, `getDiff`, `getNotes` and `getReader` are thunks: those controllers are
+// constructed after `tiles` (main.ts's init order) and only called from a click or `renderView`.
+// `deps` is typed structurally, never by importing a sibling controller.
 import type { App, RenderFrame } from "../app";
 import { requireElement } from "../dom";
 import {
   buildTile,
   mountTileDeadSurface,
-  renderStrip,
-  renderTileFooterActions,
+  renderTileDiff,
   renderTileGeometry,
   updateTile,
+  type TileChromeContext,
   type TileRefs,
   type TileRenameHandlers,
 } from "../render/tiles";
-import { createCardTip } from "../render/cardtip";
-import { createNoteMarkerHover } from "../render/notes";
+import { createTileBar, type TileBar } from "../render/tilestabs";
+import { createLocationPanel } from "../render/locationpanel";
 import { installDragReorder } from "../render/dragreorder";
+import { createMenu, type MenuEntry } from "../render/menu";
 import type { CardMenuRequest } from "../render/sessions";
 import { captureFocusedControl, type FocusedControl } from "../render/focuskeep";
 import { reconcileKeyedOrder, type KeyedReorderEntry } from "../render/keyedreorder";
 import { mountSlotRoot } from "../render/slotmount";
-import { applyDensity, densityCount, initialLive, moveTile, promote } from "../sessions/live";
-import { orderRail } from "../sessions/sort";
+import { bringIn, densityCount, dropEndedFromGrid, moveTile } from "../sessions/live";
+import { hiddenEndedText } from "../sessions/hiddenended";
+import { displayTitle, stateBadgeText } from "../sessions/card";
+import { locationPanelModel } from "../sessions/locationpanel";
+import { NO_GROUP_CHOICE, groupOf } from "../sessions/sections";
+import { deriveTilesView, type TabGrid, type TilesView } from "../sessions/liveview";
+import {
+  ALL_TAB,
+  inboxLabel,
+  tabForBringing,
+  tabKeyOf,
+  tabMembers,
+  UNGROUPED_TAB,
+} from "../sessions/livetabs";
+import { readJson, safeSessionStorage, writeJson } from "../storage";
 import {
   getSurfaceState,
   surfaceBodyKind,
   type SurfaceKind,
   type SurfaceSwitchState,
 } from "../terminal/surfaceswitch";
-import { updateSurfaceSegment, type SurfaceTerminalsView } from "../render/surfaceseg";
+import {
+  clearSurfaceSegmentSelection,
+  updateSurfaceSegment,
+  type SurfaceTerminalsView,
+} from "../render/surfaceseg";
 import type { TerminalSurface } from "../terminal/pane";
 import type { ShellActivityIndicator } from "../terminal/shellactivity";
 import { collectDeadSurfaceRefs, type DeadSurfaceRefs } from "../render/dead";
 import type { Session } from "../protocol/session";
 import type { PaneState, SessionAction } from "../sessions/card";
+import { hideEndedEntry, revealEnded } from "./hideended";
+
+const TAB_KEY = "muster.tiles-tab";
 
 export interface TilesDeps {
   actions: {
@@ -66,140 +80,323 @@ export interface TilesDeps {
   getTerminalsPanel(): {
     open(id: number, opener: HTMLElement, findDeadRefs: () => DeadSurfaceRefs | null): void;
   };
-
   renameHandlers: TileRenameHandlers;
   railMenu: { open(request: CardMenuRequest): void };
-  /** `reader` is constructed after `tiles` (main.ts's init
-   * order), so this is a thunk like `getSurfaces` above — invoked only from `renderView`. */
   getReader(): { rootFor(id: number): HTMLElement | null };
+  groups: {
+    moveSessions(ids: readonly number[], groupId: number | null): void;
+    openMoveMenu(opener: HTMLElement, session: Session): void;
+    promptNewGroup(): void;
+  };
+  effort: { dismiss(id: number): void };
+  getDiff(): {
+    chipFor(id: number): { text: string; title: string; open: boolean } | null;
+    toggle(id: number): void;
+    viewerRoot(id: number): HTMLElement | null;
+    mounted(id: number): void;
+  };
+  getNotes(): { toggleFromTile(id: number): void };
 }
 
 export interface TilesHandle {
-  /** Strip-card click / ⌥⌘1–9 or ⌥⌘0 in Tiles: promotes, demoting exactly the
-   * lowest-priority live tile. */
-  promote(id: number): void;
-  /** For `surfaces.ts`'s render-phase visibility diff. */
+  bringOnScreen(id: number): void;
   liveIds(): readonly number[];
-  /** `null` unless `id` currently has a dead tile mounted — Tiles' own dead-surface
-   * lookup, passed directly to `surfaces.select` for a spawn-failure notice
-   * (`features/actions.ts`'s header states why this lives here, not there). */
+  activeId(): number | null;
+  noteGlyph(id: number): HTMLElement | null;
   deadSurfaceRefsFor(id: number): DeadSurfaceRefs | null;
   /** Render phase 10 in Tiles. */
   renderView(frame: RenderFrame): void;
 }
 
+const NO_VIEW: TilesView = {
+  tabs: [],
+  chosen: ALL_TAB,
+  chosenReset: false,
+  grid: { ids: [], limit: 0 },
+  displayed: [],
+  active: null,
+  maximised: null,
+  chips: [],
+  hidden: 0,
+  hiddenElsewhere: 0,
+  store: null,
+  emptyNote: null,
+  inbox: [],
+  gridEmpty: false,
+};
+
+function parseTab(value: unknown): string | null {
+  return typeof value === "string" ? value : null;
+}
+
 export function initTiles(app: App, deps: TilesDeps): TilesHandle {
+  const viewEl = requireElement<HTMLElement>("#view-tiles");
   const tilesEmptyEl = requireElement<HTMLElement>("#tiles-empty");
   const tilesGridEl = requireElement<HTMLElement>("#tiles-grid");
-  const tilesStripEl = requireElement<HTMLElement>("#tiles-strip");
+  const inboxButton = requireElement<HTMLButtonElement>("#tile-inbox");
+  const actionsButton = requireElement<HTMLButtonElement>("#tile-actions");
   const deadSurfaceTemplate = requireElement<HTMLTemplateElement>("#dead-surface-template");
-  // Looked up once, here, and passed into every `render/tiles.ts` builder that needs it —
-  // no `render/` module looks up its own template.
   const tileTemplate = requireElement<HTMLTemplateElement>("#tile-template");
-  const sessionCardTemplate = requireElement<HTMLTemplateElement>("#session-card-template");
-  const cardTip = createCardTip();
-  const noteHover = createNoteMarkerHover((id) => app.store.get(id)?.note ?? null);
+  const storage = safeSessionStorage();
+  const menu = createMenu();
+  const locationPanel = createLocationPanel();
 
-  let tilesLive: number[] = [];
-  // Tiles' mounted chrome per live session id — kept across render passes so the 1s tick
-  // (and every other render trigger) updates existing tiles in place instead of
-  // rebuilding the grid.
+  const grids = new Map<string, TabGrid>();
   const tileElements = new Map<number, TileRefs>();
+  const detachLocation = new Map<number, () => void>();
+  let chosen = readJson(storage, TAB_KEY, parseTab, ALL_TAB);
+  let active: number | null = null;
+  let maximised: number | null = null;
+  let snapshotSeen = false;
+  let current: TilesView = NO_VIEW;
   let pendingTileFocus: FocusedControl | null = null;
   let lastView = app.state.view;
-  let lastDensity = app.state.density;
 
-  /** `TilesHandle.deadSurfaceRefsFor`'s own doc above states why this exists apart from
-   * `features/actions.ts`. */
+  const connected = (): boolean => app.state.connection === "connected";
+  const limit = (): number => densityCount(app.state.density);
+
   function deadSurfaceRefsFor(id: number): DeadSurfaceRefs | null {
-    const tileDeadEl =
-      tileElements.get(id)?.bodySlot.querySelector<HTMLElement>(".dead-surface") ?? null;
-    return tileDeadEl ? collectDeadSurfaceRefs(tileDeadEl) : null;
+    const el = tileElements.get(id)?.bodySlot.querySelector<HTMLElement>(".dead-surface") ?? null;
+    return el ? collectDeadSurfaceRefs(el) : null;
   }
 
-  function promoteSession(id: number): void {
-    if (app.state.view !== "tiles") return;
-    tilesLive = promote(tilesLive, id, app.store.values());
+  function derive(sessions: readonly Session[]): void {
+    current = deriveTilesView({
+      sessions,
+      groups: app.state.groups,
+      hideEnded: app.state.hideEnded,
+      limit: limit(),
+      chosen,
+      snapshotSeen,
+      grids,
+      active,
+      maximised,
+    });
+    if (current.chosenReset) setChosen(current.chosen);
+    if (current.store) grids.set(current.chosen, current.store);
+    else grids.delete(current.chosen);
+    active = current.active;
+    maximised = current.maximised;
+  }
+
+  function setChosen(key: string): void {
+    chosen = key;
+    writeJson(storage, TAB_KEY, key);
+  }
+
+  function endStay(key: string): void {
+    const held = grids.get(key);
+    if (!held) return;
+    const members = tabMembers(key, app.store.values(), app.state.groups);
+    grids.set(key, { ...held, ids: dropEndedFromGrid(held.ids, members) });
+  }
+
+  function endAllStays(): void {
+    for (const key of grids.keys()) endStay(key);
+    maximised = null;
+  }
+
+  function changeTab(key: string): void {
+    if (key === current.chosen) return;
+    endStay(current.chosen);
+    maximised = null;
+    setChosen(key);
+  }
+
+  app.on("snapshot", () => {
+    snapshotSeen = true;
+  });
+
+  app.on("prefs", (prefs) => {
+    if (prefs.view !== lastView) {
+      if (lastView === "tiles") endAllStays();
+      lastView = prefs.view;
+    }
+  });
+
+  app.onRender((frame) => {
+    if (app.state.view === "tiles") derive(frame.sessions);
+    else leaveView();
+  });
+
+  function leaveView(): void {
+    if (current === NO_VIEW) return;
+    current = NO_VIEW;
+    bar.renderRow({ chips: [], reveal: null, connected: connected() });
+  }
+
+  function bringOnScreen(id: number): void {
+    const session = app.store.get(id);
+    if (app.state.view !== "tiles" || !session?.alive) return;
+    derive(app.store.values());
+    changeTab(tabForBringing(current.chosen, session, app.state.groups));
+    derive(app.store.values());
+    grids.set(current.chosen, {
+      ids: bringIn(current.grid.ids, id, limit(), active),
+      limit: limit(),
+    });
+    active = id;
+    maximised = null;
     app.render();
   }
 
-  function cancelTileRenames(): void {
-    for (const refs of tileElements.values()) refs.rename.cancel();
+  function activate(id: number): void {
+    if (active === id) return;
+    active = id;
+    app.render();
   }
 
-  /** The one tile-teardown routine — cancel (no request) and detach the
-   * rename editor's own listener before the tile leaves the DOM, then drop its refs. A
-   * no-op for an id with no mounted tile. Shared by the `sessionRemoved` handler and
-   * `dropTilesNotIn` below. */
+  function toggleMaximise(id: number): void {
+    maximised = maximised === id ? null : id;
+    app.render();
+  }
+
+  function dropOnTab(id: number, key: string): void {
+    const session = app.store.get(id);
+    if (!connected() || !session || key === tabKeyOf(session, app.state.groups)) return;
+    deps.groups.moveSessions([id], key === UNGROUPED_TAB ? null : Number(key));
+  }
+
+  function reorder(draggedId: number, targetId: number, focused: FocusedControl | null): void {
+    const held = grids.get(current.chosen);
+    if (!held) return;
+    grids.set(current.chosen, { ...held, ids: moveTile(held.ids, draggedId, targetId) });
+    pendingTileFocus = focused;
+    app.render();
+  }
+
+  installDragReorder(viewEl, {
+    itemSelector: "article.tile",
+    handleSelector: ".thead",
+    onMove: reorder,
+    dropZoneSelector: "[data-tab-drop]",
+    zoneKeyAttribute: "tabDrop",
+    onDropZone: (draggedId, key) => dropOnTab(draggedId, key),
+  });
+
+  function tileIdOf(target: EventTarget | null): number | null {
+    const tile = target instanceof Element ? target.closest<HTMLElement>("article.tile") : null;
+    const raw = tile?.dataset["sessionId"];
+    return raw === undefined ? null : Number(raw);
+  }
+
+  for (const type of ["pointerdown", "focusin"] as const) {
+    tilesGridEl.addEventListener(
+      type,
+      (event) => {
+        const id = tileIdOf(event.target);
+        if (id !== null) activate(id);
+      },
+      true,
+    );
+  }
+
+  const bar: TileBar = createTileBar(
+    {
+      tablist: requireElement<HTMLElement>("#tile-tabs"),
+      addButton: requireElement<HTMLButtonElement>("#tile-new-group"),
+      inboxButton,
+      actionsButton,
+      row: requireElement<HTMLElement>("#tiles-row"),
+      empty: requireElement<HTMLElement>("#tiles-tab-empty"),
+    },
+    {
+      onChooseTab(key) {
+        changeTab(key);
+        app.render();
+      },
+      onChip(id, opener, ended) {
+        if (ended) deps.railMenu.open({ id, opener });
+        else bringOnScreen(id);
+      },
+      onReveal: revealEnded,
+    },
+  );
+
+  requireElement<HTMLButtonElement>("#tile-new-group").addEventListener("click", () => {
+    if (connected()) deps.groups.promptNewGroup();
+  });
+
+  inboxButton.addEventListener("click", () => {
+    if (current.inbox.length === 0) return;
+    const entries: MenuEntry[] = current.inbox.map((session) => ({
+      kind: "item",
+      label: displayTitle(session),
+      hint: stateBadgeText(session.state),
+      onSelect: () => bringOnScreen(session.id),
+    }));
+    menu.open(inboxButton, entries, { label: "Needs you" });
+  });
+
+  actionsButton.addEventListener("click", () => {
+    menu.open(
+      actionsButton,
+      [hideEndedEntry(app.state.hideEnded, current.hiddenElsewhere, connected())],
+      {
+        label: "Tiles actions",
+      },
+    );
+  });
+  app.on("status", () => menu.close());
+
   function teardownTile(id: number): void {
     const refs = tileElements.get(id);
     if (!refs) return;
     refs.rename.cancel();
     refs.rename.dispose();
+    detachLocation.get(id)?.();
+    detachLocation.delete(id);
     refs.root.remove();
     tileElements.delete(id);
   }
+
+  function cancelTileRenames(): void {
+    for (const refs of tileElements.values()) refs.rename.cancel();
+  }
   app.on("cancelRenames", cancelTileRenames);
   app.on("status", cancelTileRenames);
+  app.on("sessionRemoved", teardownTile);
 
-  app.on("prefs", (prefs) => {
-    if (prefs.view !== lastView) {
-      lastView = prefs.view;
-      if (prefs.view === "tiles")
-        tilesLive = initialLive(app.store.values(), densityCount(prefs.density));
-    }
-    if (prefs.density !== lastDensity) {
-      lastDensity = prefs.density;
-      if (prefs.view === "tiles")
-        tilesLive = applyDensity(tilesLive, densityCount(prefs.density), app.store.values());
-    }
-  });
-
-  app.on("sessionRemoved", (id) => {
-    // Cancel (no request) and detach the editor's own listener
-    // before the tile itself is removed from the DOM.
-    teardownTile(id);
-    tilesLive = tilesLive.filter((x) => x !== id);
-  });
-
-  // Render phase 5 (main.ts's numbered render-phase order): in Tiles, `tilesLive` tracks
-  // density every pass (a session removed elsewhere, a new one launched, ...).
-  app.onRender((frame) => {
-    if (app.state.view === "tiles") {
-      tilesLive = applyDensity(tilesLive, densityCount(app.state.density), frame.sessions);
-    }
-  });
-
-  // The tile grid's handle is `.thead` — only a drag that starts there reorders the grid;
-  // the body/footer are not drag handles (kb:adr/tiles-drag-reorder-header-handle-insert-shift).
-  installDragReorder(tilesGridEl, {
-    itemSelector: "article.tile",
-    handleSelector: ".thead",
-    onMove: (draggedId, targetId, focusedBeforeDrag) => {
-      tilesLive = moveTile(tilesLive, draggedId, targetId);
-      pendingTileFocus = focusedBeforeDrag;
-      app.render();
-    },
-  });
-
-  /** Tears down every tile whose session is no longer live, via `teardownTile` above —
-   * deleting the current entry mid-iteration is safe (`Map`'s iterator never revisits a
-   * key removed during its own pass). */
-  function dropTilesNotIn(desiredIds: ReadonlySet<number>): void {
-    for (const id of tileElements.keys()) {
-      if (!desiredIds.has(id)) teardownTile(id);
-    }
+  function selectModel(id: number): void {
+    if (app.store.get(id)?.effortWarning) deps.effort.dismiss(id);
   }
 
-  /** The reader replaces the tile body for `docs` regardless of `alive` — no
-   * `TerminalSurface` ever exists for it (kb:adr/reader-docs-is-third-surface-segment). */
-  function renderReaderTileBody(refs: TileRefs, session: Session): void {
-    const readerRoot = deps.getReader().rootFor(session.id);
-    mountSlotRoot(refs.bodySlot, readerRoot);
+  function newTile(session: Session, ctx: TileChromeContext): TileRefs {
+    const id = session.id;
+    const refs = buildTile(session, ctx, tileTemplate, {
+      rename: deps.renameHandlers,
+      onSurfaceSelect: (sid, kind) =>
+        deps.getSurfaces().select(sid, kind, () => deadSurfaceRefsFor(sid)),
+      onOpenTerminals: (sid, opener) =>
+        deps.getTerminalsPanel().open(sid, opener, () => deadSurfaceRefsFor(sid)),
+      onNote: (sid) => deps.getNotes().toggleFromTile(sid),
+      onModel: selectModel,
+      onGroup: (sid, opener) => {
+        const target = app.store.get(sid);
+        if (target) deps.groups.openMoveMenu(opener, target);
+      },
+      onMaximise: toggleMaximise,
+      onMenu: (sid, opener) => deps.railMenu.open({ id: sid, opener }),
+      onDiff: (sid) => deps.getDiff().toggle(sid),
+    });
+    detachLocation.set(
+      id,
+      locationPanel.attach(refs.locationEl, () => {
+        const target = app.store.get(id);
+        return target ? locationPanelModel(target) : null;
+      }),
+    );
+    tileElements.set(id, refs);
+    tilesGridEl.append(refs.root);
+    return refs;
+  }
+
+  function renderReaderBody(refs: TileRefs, session: Session): void {
+    mountSlotRoot(refs.bodySlot, deps.getReader().rootFor(session.id));
     renderTileGeometry(refs, session.alive, null);
   }
 
-  function renderSurfaceTileBody(refs: TileRefs, session: Session, selected: SurfaceKind): void {
+  function renderSurfaceBody(refs: TileRefs, session: Session, selected: SurfaceKind): void {
     const surface = deps.getSurfaces().get(session.id, selected);
     if (surface) {
       mountSlotRoot(refs.bodySlot, surface.root);
@@ -208,147 +405,115 @@ export function initTiles(app: App, deps: TilesDeps): TilesHandle {
     renderTileGeometry(refs, session.alive, surface?.geometry ?? null);
   }
 
-  function renderDeadTileBody(
-    refs: TileRefs,
-    session: Session,
-    now: Date,
-    connected: boolean,
-  ): void {
+  function renderDeadBody(refs: TileRefs, session: Session, frame: RenderFrame): void {
     deps.actions.ensurePaneFetch(session.id);
     mountTileDeadSurface(
       refs.bodySlot,
       session,
       deps.actions.paneState(session.id),
-      now,
+      frame.now,
       deadSurfaceTemplate,
-      { connected, onAction: deps.actions.dispatch },
+      { connected: frame.connected, onAction: deps.actions.dispatch },
     );
     renderTileGeometry(refs, false, null);
   }
 
-  /** Fills one tile's body slot: the reader, the selected surface, or the dead-pane
-   * surface — the same shared `surfaceBodyKind` decision features/focus.ts's main slot
-   * uses, so the two views can't drift on the branch order or conditions. Owns the tile's
-   * geometry frame either way, so the three paths cannot disagree about what was
-   * rendered. */
-  function renderTileBody(
+  function renderViewerBody(refs: TileRefs, session: Session, viewerRoot: HTMLElement): void {
+    const fresh = viewerRoot.parentElement !== refs.bodySlot;
+    mountSlotRoot(refs.bodySlot, viewerRoot);
+    if (fresh) deps.getDiff().mounted(session.id);
+    clearSurfaceSegmentSelection(refs.surfaceSegment);
+    renderTileGeometry(refs, session.alive, null);
+  }
+
+  function renderBody(
     refs: TileRefs,
     session: Session,
     selected: SurfaceKind,
-    now: Date,
-    connected: boolean,
+    frame: RenderFrame,
   ): void {
+    const viewerRoot = deps.getDiff().viewerRoot(session.id);
     const kind = surfaceBodyKind(selected, session.alive);
-    if (kind === "docs") {
-      renderReaderTileBody(refs, session);
-    } else if (kind === "dead") {
-      renderDeadTileBody(refs, session, now, connected);
-    } else {
-      renderSurfaceTileBody(refs, session, selected);
-    }
+    if (viewerRoot) renderViewerBody(refs, session, viewerRoot);
+    else if (kind === "docs") renderReaderBody(refs, session);
+    else if (kind === "dead") renderDeadBody(refs, session, frame);
+    else renderSurfaceBody(refs, session, selected);
   }
 
-  function reconcileTilesGrid(
-    liveSessions: readonly Session[],
-    now: Date,
-    connected: boolean,
-  ): void {
-    dropTilesNotIn(new Set(liveSessions.map((s) => s.id)));
+  function renderTile(session: Session, frame: RenderFrame, entries: KeyedReorderEntry[]): void {
+    const ctx: TileChromeContext = {
+      now: frame.now,
+      connected: frame.connected,
+      groupLabel: groupOf(session, app.state.groups)?.name ?? NO_GROUP_CHOICE,
+      maximised: current.maximised === session.id,
+      active: current.active === session.id,
+    };
+    const existing = tileElements.get(session.id);
+    const refs = existing ?? newTile(session, ctx);
+    if (existing) updateTile(refs, session, ctx);
+    entries.push({ id: session.id, root: refs.root });
+    const surfaceState = getSurfaceState(deps.getSurfaces().state(), session.id);
+    renderBody(refs, session, surfaceState.selected, frame);
+    renderTileDiff(refs, deps.getDiff().chipFor(session.id));
+    updateSurfaceSegment(
+      refs.surfaceSegment,
+      surfaceState,
+      frame.connected,
+      deps.getSurfaces().activityFor(session.id),
+      deps.getSurfaces().terminalsViewFor(session.id),
+    );
+  }
 
-    // Captured before any tile's content is
-    // built or updated below, not just before the position pass — a content update (say,
-    // a genuine live/ended transition) can itself blur a focused descendant, same
-    // reasoning as `render/sessions.ts`'s `reconcileCards`.
+  function reconcileGrid(frame: RenderFrame): void {
+    const shown = new Set(current.displayed);
+    for (const id of [...tileElements.keys()]) if (!shown.has(id)) teardownTile(id);
     const focused = pendingTileFocus ?? captureFocusedControl(tilesGridEl);
     pendingTileFocus = null;
-
-    // This module keeps only membership (`tilesLive`, via
-    // `dropTilesNotIn` above) and each tile's own refs; the actual DOM
-    // insertBefore-reorder-plus-focus-restore is `render/keyedreorder.ts`'s shared
-    // routine, the same one `render/sessions.ts`'s `reconcileCards` uses for the rail and
-    // strip.
     const entries: KeyedReorderEntry[] = [];
-    for (const session of liveSessions) {
-      let refs = tileElements.get(session.id);
-      if (!refs) {
-        // A freshly built tile's `bodySlot` starts empty (its template has no children
-        // there), so `mountSlotRoot`'s own firstElementChild diff already mounts on the
-        // first pass — no separate "is this a new tile" force-mount flag needed.
-        refs = buildTile(
-          session,
-          now,
-          tileTemplate,
-          deps.renameHandlers,
-          (id, kind) => deps.getSurfaces().select(id, kind, () => deadSurfaceRefsFor(id)),
-          (id, opener) => deps.getTerminalsPanel().open(id, opener, () => deadSurfaceRefsFor(id)),
-          noteHover,
-        );
-        tileElements.set(session.id, refs);
-        // renderTileBody's refit needs a laid-out container (FitAddon.fit() silently
-        // does nothing on a detached node); reconcileKeyedOrder below positions it.
-        tilesGridEl.append(refs.root);
-      } else {
-        updateTile(refs, session, now);
-      }
-      entries.push({ id: session.id, root: refs.root });
-
-      const sessionSurfaceState = getSurfaceState(deps.getSurfaces().state(), session.id);
-      renderTileBody(refs, session, sessionSurfaceState.selected, now, connected);
-
-      renderTileFooterActions(refs.actsEl, session, now, connected, deps.actions.dispatch);
-      updateSurfaceSegment(
-        refs.surfaceSegment,
-        sessionSurfaceState,
-        connected,
-        deps.getSurfaces().activityFor(session.id),
-        deps.getSurfaces().terminalsViewFor(session.id),
-      );
-      refs.rename.setEnabled(connected);
+    for (const id of current.displayed) {
+      const session = frame.sessions.find((s) => s.id === id);
+      if (session) renderTile(session, frame, entries);
     }
-
     reconcileKeyedOrder(tilesGridEl, entries, focused);
   }
 
-  function renderView(frame: RenderFrame): void {
-    const { sessions, now, connected } = frame;
-    const hasSessions = sessions.length > 0;
-    tilesEmptyEl.hidden = hasSessions;
-    tilesGridEl.hidden = !hasSessions;
-
-    // One `renderStrip` call per pass — `stripSessions` is `[]` in the empty-dashboard
-    // case.
-    let stripSessions: readonly Session[] = [];
-    if (!hasSessions) {
-      tilesGridEl.replaceChildren();
-      tileElements.clear();
-    } else {
-      tilesGridEl.dataset["density"] = app.state.density;
-      const liveSessions = tilesLive
-        .map((id) => sessions.find((s) => s.id === id))
-        .filter((s): s is Session => s !== undefined);
-      const liveIds = new Set(tilesLive);
-      stripSessions = orderRail(
-        sessions.filter((s) => !liveIds.has(s.id)),
-        app.state.railSort,
-      );
-      reconcileTilesGrid(liveSessions, now, connected);
-    }
-
-    renderStrip(tilesStripEl, stripSessions, now, sessionCardTemplate, promoteSession, {
-      onAction: deps.actions.dispatch,
-      onMenu: deps.railMenu.open,
-      connected,
-      railActivity: app.state.railActivity,
-      cardTip,
-      noteHover,
+  function renderBar(frame: RenderFrame): void {
+    bar.renderTabs({
+      tabs: current.tabs,
+      chosen: current.chosen,
+      inboxText: inboxLabel(current.inbox.length),
+      connected: frame.connected,
     });
-    cardTip.refresh();
-    noteHover.refresh();
+    const reveal = current.hidden > 0 ? hiddenEndedText(current.hidden) : null;
+    bar.renderRow({
+      chips: current.chips.map((session) => ({ session, ended: !session.alive })),
+      reveal,
+      connected: frame.connected,
+    });
+  }
+
+  function renderView(frame: RenderFrame): void {
+    const hasSessions = frame.sessions.length > 0;
+    tilesEmptyEl.hidden = hasSessions;
+    if (!hasSessions) {
+      tilesGridEl.hidden = true;
+      for (const id of [...tileElements.keys()]) teardownTile(id);
+    } else {
+      tilesGridEl.hidden = current.displayed.length === 0;
+      tilesGridEl.dataset["density"] = app.state.density;
+      tilesGridEl.dataset["count"] = String(current.displayed.length);
+      reconcileGrid(frame);
+    }
+    renderBar(frame);
+    bar.renderEmpty(current.emptyNote);
+    locationPanel.refresh();
   }
 
   return {
-    promote: promoteSession,
-    liveIds: () => tilesLive,
+    bringOnScreen,
+    liveIds: () => current.displayed,
+    activeId: () => active,
+    noteGlyph: (id) => tileElements.get(id)?.noteGlyph ?? null,
     deadSurfaceRefsFor,
     renderView,
   };

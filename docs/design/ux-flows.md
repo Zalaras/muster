@@ -221,7 +221,7 @@ that a task is complete.
 rail's **attention** sort mode. The default mode is **manual**: sessions sit in the order they
 were opened, drag-to-reorder by card, a pin control lifts a session into a pinned block at the
 top, and no state change ever moves a card. The mode is a rail-head toggle persisted as
-`prefs.railSort`; the Tiles strip follows the same order. *Amended 2026-10-05 (plan `groups`)*:
+`prefs.railSort`; the Tiles off-screen row orders its chips by attention. *Amended 2026-10-05 (plan `groups`)*:
 sections keep their place in both modes; cards sort inside them, with a pinned block per section.
 
 | State | Source | Rail treatment |
@@ -269,41 +269,47 @@ These are designed, not afterthoughts — three of the four are *guaranteed* to 
 ```
 ┌────────────────────────────────────────────────────────┐
 │ MUSTER  [Focus|Tiles]   5h ▓▓▓▓▓░░ 61%  7d ▓▓░░ 23%    │  same masthead
+├────────────────────────────────────────────────────────┤
+│ All ●●●● 4 │ kb ●● 2 │ Ungrouped ● 1 │ +   ● 1 need you ▾  ⋯ │  tab bar
 ├───────────────────────────┬────────────────────────────┤
-│ flaky-e2e-hunt      11:48 │ auth-jwt-rotation    04:12 │  live tiles,
-│  (live, owns geometry)    │  (live, owns geometry)     │  top N by attention
-├───────────────────────────┼────────────────────────────┤
+│ flaky-e2e-hunt      11:48 │ auth-jwt-rotation    04:12 │  the tab's live
+│  (live, owns geometry)    │  (live, owns geometry)     │  sessions, up to
+├───────────────────────────┼────────────────────────────┤  the tile limit
 │ payments-refactor   02:31 │ spec-research        00:47 │
 │  (live)                   │  (live)                    │
-├───────────────┬───────────┴────┬───────────────────────┤
-│ db-migration  │ docs-pass      │ readme-tidy           │  snapshot strip:
-│ FAILED  6m    │ STARTED  00:08 │ IDLE  34m             │  the rail, on its side
-└───────────────┴────────────────┴───────────────────────┘
+├───────────────────────────┴────────────────────────────┤
+│ off-screen  ● db-migration  ● docs-pass  ┆ readme-tidy ┆│  one-line row of chips
+└────────────────────────────────────────────────────────┘
 ```
 
-- **Live tiles are the top N by attention** at view entry and when the grid grows; §3.4
-  order fills the slots then. After that the grid is **slot-stable**: a promoted session
-  takes the demoted tile's slot, a departed tile's slot closes and the rest shift left,
-  and no state change ever moves a tile. Only the user reorders — **drag a tile by its
-  header** onto another tile to insert it there (the others shift). Order is per-window
-  and not persisted, like membership. (Amended 2026-08-29, plan `move-tiles`; before that
-  the grid re-sorted itself by §3.4 on every change.) Everything else is a snapshot card
-  in the strip, in the rail's order (§3.4 — manual or attention, minus the live tiles;
-  amended 2026-08-30, plan `order-sidebar`); clicking one promotes that session into the grid.
-- **Density is a control** (2×2 / 3×2). A denser grid means narrower tiles, so each tile
-  states its real geometry (72×26 at 2×2, 48×26 at 3×2). Narrow is safe; *inconsistent* is
-  not (§3.2).
-- The strip is not a downgrade — it carries the same title, state, timer and reason lines a
-  rail card does. It just doesn't get a terminal.
-- **New session lives in the density toolbar** (the rail's button is hidden with the rail);
-  it opens the §1 modal exactly as the rail button and ⌥⌘N do. A session launched while in
-  Tiles is promoted into the grid the way a strip-card click is — you asked for it here, so
-  it gets a tile, even if that demotes the lowest-priority one. (Added 2026-08-30.)
+- **A tab per group** (plan `grouped-tile-view`): All, each group in the rail's order, then
+  Ungrouped while a session has none, then `+` (the New group dialog). A tab reads its name,
+  one dot per session in attention order (hollow when ended) and the count; the chosen tab is
+  per-window and survives a reload. The inbox reads `● N need you ▾` while sessions outside the
+  grid are in needs input or failed, and `nothing waiting elsewhere` otherwise; `⋯` holds Hide or
+  Show ended sessions.
+- **A tab's grid holds its live sessions up to the tile limit** (`prefs.density`, 2×2 four, 3×2
+  six, set in Settings › General). On a tab's first visit it fills in attention order; after that
+  the grid is **slot-stable** and changes only by the developer: **drag a tile by its header**
+  onto another tile to insert it there, or onto a group tab to move the session to that group;
+  bring a session on screen (chip, inbox, ⌥⌘1–9, ⌥⌘0, a launch) and it takes a free slot, else
+  the active tile's. Live sessions past the limit and ended ones are title chips in the
+  off-screen row. A session that ends on screen keeps its tile, showing the dead surface, until
+  swapped out, a tab change or leaving Tiles. Order is per-window and not persisted.
+- A tile's header carries the state dot, note glyph, title, bypass chip, repo readout (`+N`),
+  `↳`, context, timer, the surface switch, ⤢ (maximise; ⤡ restores) and ⋯ (the card menu); its
+  second line the model with effort, the group control and the state word; its footer the
+  real geometry, `live` and the diff chip. Each tile states its real geometry (§3.2).
+- **Hide ended sessions** is a saved preference (rail ⋯ and Tiles ⋯): ended cards, summary dots,
+  tab dots and chips go, leaving `N ended hidden · Show`; the focused session's card and a tile
+  already on screen stay until focus moves or the tile is swapped.
+- **New session lives in the masthead**; a session launched while in Tiles is brought on
+  screen and takes keyboard focus. (Added 2026-08-30.)
 
 ### 3.8 Switching views
 
 - Masthead segmented control, or **⌘\\**. `⌥⌘1–9` keeps meaning in both views: focus session
-  *n*, which in Tiles promotes it into the grid. *n* counts the rail's displayed order (§3.4:
+  *n*, which in Tiles brings it on screen. *n* counts the rail's displayed order (§3.4:
   manual by default, attention when selected) — not the attention rank on its own
   (2026-08-30, plan `order-sidebar`, decision `cmd-n-ordering`). `⌥⌘0` jumps to the single
   highest-attention live session, ignoring the rail's order and the pinned block entirely

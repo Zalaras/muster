@@ -225,15 +225,6 @@ export function findSession(state: { sessions: SessionObject[] }, id: number): S
 // editor on both surfaces (mainhead, tile header). ---
 
 /**
- * The same marker locator, scoped to the Tiles strip instead (`#tiles-strip`) — this
- * must resolve to zero matches always, since a strip card is never current
- * (the strip's `renderStrip` passes `null` for `currentId`).
- */
-export function currentStripCard(page: Page): Locator {
-  return page.locator('#tiles-strip [data-testid="session-card"][aria-current="true"]');
-}
-
-/**
  * A tile's rename trigger button, scoped to that tile (`article.tile` via `liveTile`)
  * since two tiles may share a title/accessible name (Testable UI Elements note, edge
  * case 19) — an unscoped `getByRole("button", { name: title })` would be ambiguous the

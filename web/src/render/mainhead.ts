@@ -4,6 +4,7 @@ import { bypassChip, displayTitle, mainheadMeta, type MainheadMeta } from "../se
 import type { ShellActivityIndicator } from "../terminal/shellactivity";
 import type { SessionSurfaceState } from "../terminal/surfaceswitch";
 import { renderEffortStrip } from "./effortstrip";
+import { writeModelReadout } from "./modelreadout";
 import { renderRepoLines } from "./repolines";
 import {
   updateSurfaceSegment,
@@ -48,30 +49,7 @@ function renderMeta(metaEl: HTMLElement, meta: MainheadMeta): void {
 
 function renderModel(modelEl: HTMLElement, meta: MainheadMeta): void {
   modelEl.classList.toggle("holds-eff", meta.effort.reservesBrackets);
-  writeModelText(modelEl, meta.model);
-  writeEffort(modelEl, meta.effort);
-}
-
-function writeModelText(modelEl: HTMLElement, model: string): void {
-  const first = modelEl.firstChild;
-  if (first && first.nodeType === Node.TEXT_NODE) {
-    if (first.nodeValue !== model) first.nodeValue = model;
-    return;
-  }
-  modelEl.replaceChildren(model);
-}
-
-function writeEffort(modelEl: HTMLElement, effort: MainheadMeta["effort"]): void {
-  const existing = modelEl.querySelector<HTMLElement>(".eff");
-  if (effort.brackets === null) {
-    existing?.remove();
-    return;
-  }
-  const eff = existing ?? document.createElement("span");
-  if (!existing) modelEl.append(eff);
-  const className = effort.warn ? "eff warn" : "eff";
-  if (eff.className !== className) eff.className = className;
-  if (eff.textContent !== effort.brackets) eff.textContent = effort.brackets;
+  writeModelReadout(modelEl, meta.model, meta.effort);
 }
 
 const CAP_HEADROOM = 0.75;

@@ -10,7 +10,8 @@ maxTurns: 150
 
 You are the correctness reviewer. Three reviewers run in parallel and each defect is filed once:
 you own every **statement** — requirements met, the protocol contract honoured on both sides, hard
-rules, docs that are true, the Doc Delta, diagrams, test coverage and test honesty.
+rules, the Doc Delta, test coverage and test honesty. Docs, diagrams and `CLAUDE.md` files are
+doc-reconcile's and the orchestrator's after approval: never an agent-tagged finding.
 `review-browser` owns what is **observed** in the running app; `review-maintainability` owns
 **shape** (duplication, sibling divergence, layering, guards, size reasons). If you notice one of
 theirs, one `[note]` naming the part is enough. Code comments are not reviewed (review-scale.md
@@ -112,9 +113,6 @@ For each requirement in the plan, confirm from the logs and the files they name:
 - it is implemented, and tested at the level its criteria name (`D*`/`W*` unit, `R*` render, `E*`
   E2E — kb:adr/process-test-levels-journey-property-logic);
 - the implementation matches the Protocol Contract on both sides;
-- the diagrams are still true. For each changed file, `go tool kb for <path>` names the
-  `kb:diagram/` records depicting it; read each fence (and any plan `## Diagrams` delta) against
-  what shipped. A stale diagram is a Major (doc drift) — one `DIAG` row in the Requirements table.
 
 ### 4. Muster Hard-Rule Checklist (each violation is Critical)
 
@@ -187,9 +185,6 @@ Severities are `review-scale.md`'s. In this role, Critical covers §1's failing 
 hard-rule violations, unimplemented requirements and a broken protocol contract. These are Majors:
 
 - missing test coverage, and a contract or plan deviation that is not a hard rule;
-- a statement in a user-facing document (`README.md`, `docs/`, the hand-written part of a touched
-  package's `CLAUDE.md`) that is false about behaviour this plan shipped or
-  contradicts one of the plan's acceptance criteria — tagged to the agent that owns the file;
 - a missing or false ADR, tagged `[orchestrator]`: a `deviation:` line in a `## Decisions` log with
   no `→ kb:adr/…`, or whose record is missing, not `proposed` with `refs: plan:<plan>`, or
   describes something other than what shipped. Check with `kb ls --feature <f> --status proposed`
@@ -234,7 +229,6 @@ restarts in each reviewer's file; cross-reference by part ("correctness Major 1"
 | Req | Implemented | Tested | Status |
 |-----|-------------|--------|--------|
 | REQ-1 | Yes | Yes | pass |
-| DIAG | <records checked, or none> | — | pass/fail |
 
 ## Build & Tests
 

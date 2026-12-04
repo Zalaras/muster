@@ -90,6 +90,7 @@ function fakeElements(): SettingsDialogElements & {
   tabs: FakeTab[];
   themeRadios: (HTMLInputElement & { fireChange: () => void })[];
   railActivityRadios: (HTMLInputElement & { fireChange: () => void })[];
+  densityRadios: (HTMLInputElement & { fireChange: () => void })[];
   closeBtn: HTMLButtonElement & { click: () => void };
 } {
   return {
@@ -104,6 +105,7 @@ function fakeElements(): SettingsDialogElements & {
       fakeInput("reply"),
       fakeInput("both"),
     ],
+    densityRadios: [fakeInput("2x2"), fakeInput("3x2")],
   };
 }
 
@@ -111,6 +113,7 @@ function fakeHandlers(): SettingsDialogHandlers {
   return {
     onChooseTheme: vi.fn(),
     onChooseRailActivity: vi.fn(),
+    onChooseDensity: vi.fn(),
     onChooseTab: vi.fn(),
   };
 }
@@ -198,6 +201,31 @@ describe("initSettingsDialog — rail activity radios (REQ-13, INV-4)", () => {
   });
 });
 
+describe("initSettingsDialog — Tiles size radios (REQ-16)", () => {
+  it.each([
+    [0, "2x2"],
+    [1, "3x2"],
+  ] as const)("radio %i calls onChooseDensity with %s", (index, want) => {
+    const els = fakeElements();
+    const handlers = fakeHandlers();
+    initSettingsDialog(els, handlers);
+    const radio = els.densityRadios[index]!;
+    radio.checked = true;
+    radio.fireChange();
+    expect(handlers.onChooseDensity).toHaveBeenCalledWith(want);
+  });
+
+  it("ignores an unchecked radio and a value that is not a density", () => {
+    const els = fakeElements();
+    els.densityRadios.push(fakeInput("4x4", true));
+    const handlers = fakeHandlers();
+    initSettingsDialog(els, handlers);
+    els.densityRadios[0]!.fireChange();
+    els.densityRadios[2]!.fireChange();
+    expect(handlers.onChooseDensity).not.toHaveBeenCalled();
+  });
+});
+
 // review Major 7: the Updates section's toggle/apply/restart/check wiring moved to
 // features/update.ts, which wires its own elements directly (no `SettingsDialogHandlers`
 // entries for it any more). That module has no direct unit test of its own — same as
@@ -211,16 +239,27 @@ describe("initSettingsDialog — setChecked (INV-7: the broadcast is the only so
   it("checks exactly the theme radio matching the given theme and the rail-activity radio", () => {
     const els = fakeElements();
     const controller = initSettingsDialog(els, fakeHandlers());
-    controller.setChecked("dark", "prompt");
+    controller.setChecked("dark", "prompt", "3x2");
     expect(els.themeRadios.map((r) => r.checked)).toEqual([false, true, false]);
     expect(els.railActivityRadios.map((r) => r.checked)).toEqual([false, true, false, false]);
+    expect(els.densityRadios.map((r) => r.checked)).toEqual([false, true]);
+  });
+
+  it.each([
+    ["2x2", [true, false]],
+    ["3x2", [false, true]],
+  ] as const)("checks the Tiles size radio for %s only", (density, want) => {
+    const els = fakeElements();
+    const controller = initSettingsDialog(els, fakeHandlers());
+    controller.setChecked("follow", "turn", density);
+    expect(els.densityRadios.map((r) => r.checked)).toEqual(want);
   });
 
   it("leaves every theme radio unchecked for a theme name none of them carry (edge case 6: renamed theme / no snapshot yet)", () => {
     const els = fakeElements();
     for (const radio of els.themeRadios) radio.checked = true; // simulate a stale prior check
     const controller = initSettingsDialog(els, fakeHandlers());
-    controller.setChecked("some-removed-theme", "turn");
+    controller.setChecked("some-removed-theme", "turn", "2x2");
     expect(els.themeRadios.every((r) => !r.checked)).toBe(true);
   });
 });

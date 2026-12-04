@@ -102,6 +102,8 @@ export const DELETE_CHOICES: Record<DeleteChoice, { label: string; hint: string 
 
 export const DELETE_CONFIRM_LABEL = "Delete group";
 
+export const NEW_GROUP_DIALOG_TITLE = "New group";
+
 export function newGroupFromTitle(n: number): string {
   return `New group from ${sessionsPhrase(n)}`;
 }

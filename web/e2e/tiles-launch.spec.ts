@@ -3,11 +3,12 @@ import { expect, test } from "./helpers/fixtures";
 import { newSessionButton } from "./helpers/railcards";
 import { childEntry, crumbButton, launchDialog } from "./helpers/picker";
 import { browseScratchDirectory, launchSession } from "./helpers/session";
-import { liveTile, stripCard } from "./helpers/terminal";
+import { activeElementInsideTerminal, liveTile, terminalRegion } from "./helpers/terminal";
+import { enterTiles, gridSessionIds, gridTiles, offScreenChip } from "./helpers/tiles-tabs";
 
 // TODO.md "Create new session from tile view": a launch made from Tiles always lands as
-// a live tile (promoting into a full grid) rather than in the strip, driving the same
-// #launch-dialog as everywhere else.
+// a live tile (taking a free slot, else the active tile's slot, kb:adr/tiles-bring-on-screen-free-slot-else-active-tile)
+// rather than an off-screen chip, driving the same #launch-dialog as everywhere else.
 //
 // The rail-card-improvements work (kb:adr/launch-new-session-button-in-masthead)
 // retired the Tiles toolbar's own `#tiles-new-session-button`: the single masthead
@@ -27,7 +28,7 @@ test("a session launched from Tiles appears as a live tile", async ({ page, daem
   const { path: dir, cleanup } = await browseScratchDirectory(daemon);
   try {
     await page.goto(daemon.dashboardUrl);
-    await page.getByRole("button", { name: "Tiles" }).click();
+    await page.getByRole("button", { name: "Tiles", exact: true }).click();
     await newSessionButton(page).click();
     const dialog = launchDialog(page);
 
@@ -41,13 +42,13 @@ test("a session launched from Tiles appears as a live tile", async ({ page, daem
     await expect(dialog).toBeHidden();
 
     await expect(liveTile(page, "from-tiles")).toBeVisible();
-    await expect(stripCard(page, "from-tiles")).toHaveCount(0);
+    await expect(offScreenChip(page, "from-tiles")).toHaveCount(0);
   } finally {
     await cleanup();
   }
 });
 
-test("launching from Tiles with a full 2×2 grid promotes the new session and demotes one tile", async ({
+test("launching from Tiles with a full 2×2 grid replaces the active tile with the new session, which gets keyboard focus, and the replaced session becomes a chip (E11, REQ-5)", async ({
   page,
   daemon,
 }) => {
@@ -59,12 +60,16 @@ test("launching from Tiles with a full 2×2 grid promotes the new session and de
   const browse = await browseScratchDirectory(daemon);
   try {
     await page.goto(daemon.dashboardUrl);
+    const seeds = [];
     for (const [i, d] of dirs.entries()) {
-      await launchSession(page, daemon, { directory: d.path, title: `seed-${i + 1}` });
+      seeds.push(await launchSession(page, daemon, { directory: d.path, title: `seed-${i + 1}` }));
     }
-    await page.getByRole("button", { name: "Tiles" }).click();
-    await expect(page.locator("#tiles-grid article.tile")).toHaveCount(4);
-    await expect(page.locator("#tiles-strip [data-testid='session-card']")).toHaveCount(0);
+    await enterTiles(page);
+    await expect(gridTiles(page)).toHaveCount(4);
+    const before = await gridSessionIds(page);
+    // The active tile defaults to the grid's first tile.
+    const replaced = seeds.find((s) => s.id === before[0]);
+    if (!replaced) throw new Error("expected the first tile's session among the seeds");
 
     await newSessionButton(page).click();
     const dialog = launchDialog(page);
@@ -78,12 +83,21 @@ test("launching from Tiles with a full 2×2 grid promotes the new session and de
     await dialog.getByRole("button", { name: "Launch" }).click();
     await expect(dialog).toBeHidden();
 
-    // The new session takes a grid slot; the grid stays at 4; exactly one seed moved
-    // to the strip.
+    // The new session takes the active tile's slot; the grid stays at 4; exactly the replaced
+    // seed is now a chip, and the other three seeds are where they were.
     await expect(liveTile(page, "fifth")).toBeVisible();
-    await expect(page.locator("#tiles-grid article.tile")).toHaveCount(4);
-    await expect(page.locator("#tiles-strip [data-testid='session-card']")).toHaveCount(1);
-    await expect(stripCard(page, "fifth")).toHaveCount(0);
+    await expect(gridTiles(page)).toHaveCount(4);
+    await expect(offScreenChip(page, replaced.title ?? "")).toBeVisible();
+    await expect(offScreenChip(page, "fifth")).toHaveCount(0);
+    const after = await gridSessionIds(page);
+    expect(after.slice(1)).toEqual(before.slice(1));
+    expect(after).not.toContain(replaced.id);
+
+    // A launch also moves keyboard focus into the new terminal, with no click.
+    await expect(terminalRegion(page, "fifth")).toContainText("MUSTER-STUB-READY", {
+      timeout: 15_000,
+    });
+    await expect.poll(() => activeElementInsideTerminal(page, "fifth")).toBe(true);
   } finally {
     await browse.cleanup();
     await Promise.all(dirs.map((d) => d.cleanup()));

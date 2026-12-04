@@ -20,7 +20,7 @@
 //
 // Authored before any of this is built: every test here asserts new behaviour and is
 // collection-only at authoring.
-import { expectLocationPanel } from "./helpers/added-dirs";
+import { expectLocationPanel, expectTileLocationPanel } from "./helpers/added-dirs";
 import {
   addClaudeWorktree,
   addSubdirectory,
@@ -257,7 +257,8 @@ test("a main-agent hook whose cwd is a worktree under .claude/worktrees shows th
 
     await page.getByRole("button", { name: "Tiles", exact: true }).click();
     const tile = liveTile(page, "loc-e2");
-    await expect(tileWhere(tile)).toHaveText(`${repo.name} / main`);
+    await expect(tileWhere(tile).locator(".rf")).toHaveText(`${repo.name} /`);
+    await expect(tileWhere(tile).locator(".rb")).toHaveText("main");
     const marker = tileMoved(tile);
     await expect(marker).toBeVisible();
     await expect(marker).toContainText("↳");
@@ -392,7 +393,12 @@ test("the Focus header's location hover carries the repo, the directory and, whi
     );
 
     await page.getByRole("button", { name: "Tiles", exact: true }).click();
-    await expect(tileWhere(liveTile(page, "loc-e4"))).toHaveAttribute("title", moved);
+    // The tile's readout opens the same panel, with the same rows, on hover (grouped-tile-view REQ-15).
+    await expectTileLocationPanel(page, liveTile(page, "loc-e4"), {
+      launch: launchRow,
+      moved: { folder: wt.name, branch: wtBranch, path: wt.path },
+      added: [],
+    });
   } finally {
     await repo.cleanup();
   }

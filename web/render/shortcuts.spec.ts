@@ -23,16 +23,17 @@ import {
 } from "./helpers/harness";
 import { launchDialog, mainheadName, openLaunchDialog } from "./helpers/shortcuts";
 import { activeElementInsideTerminal, terminalRegion } from "./helpers/surfaces";
-import { liveTile, stripCard, tileStateDot, tilesGridOrder } from "./helpers/tiles";
+import { liveTile, tileStateDot, tilesGridOrder } from "./helpers/tiles";
+import { chip } from "./helpers/tiles-groups";
 
 /** The rail's cards (`#sessions`) in DOM order — the order ⌥⌘1 indexes into. */
 function railCards(page: Page): Locator {
   return page.locator("#sessions").getByTestId("session-card");
 }
 
-/** The strip's cards (`#tiles-strip`) — every session without a live tile. */
+/** The off-screen row's chips — every session without a live tile. */
 function stripCards(page: Page): Locator {
-  return page.locator("#tiles-strip").getByTestId("session-card");
+  return page.locator("#tiles-row .chips button");
 }
 
 /** The fixture session with this title. */
@@ -82,7 +83,10 @@ test("pressing Opt+Cmd+N in Tiles opens the launch dialog (E2, INV-5)", async ({
   dashboard,
 }) => {
   await dashboard.open("empty-tiles");
-  await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 
   await page.keyboard.press("Alt+Meta+KeyN");
   await expect(launchDialog(page)).toBeVisible();
@@ -140,33 +144,35 @@ test("pressing Opt+Cmd+1 in Focus focuses the rail's first displayed card, in ma
   await expect(mainheadName(page)).toHaveText("rail-c");
 });
 
-test("pressing Opt+Cmd+1 in Tiles promotes the rail's first displayed session into the grid (E5)", async ({
+test("pressing Opt+Cmd+1 in Tiles brings the rail's first displayed session on screen into the active tile's slot (E5)", async ({
   page,
   dashboard,
 }) => {
   const fixture = await dashboard.open("tiles-five-pinned");
-  await expect(page.getByRole("button", { name: "2×2" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#tiles-grid article.tile")).toHaveCount(4);
   const titles = titlesOf(fixture);
   expect(titles).toHaveLength(5);
-  await expect(page.locator("#tiles-grid article.tile")).toHaveCount(4);
-  const stripped = await strippedTitle(page, titles);
+  const offScreen = await strippedTitle(page, titles);
 
-  // The stripped session is the pinned one, so it is the rail's displayed first card
-  // (orderRail: pinned block first) while it stays stripped from the grid — the case
-  // Opt+Cmd+1 must actually promote, not merely re-select an already-live tile.
-  expect(titled(fixture, stripped).pinned).toBe(true);
-  await expect(stripCard(page, stripped).getByRole("button", { name: "Unpin" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  // The off-screen session is the pinned one, so it is the rail's displayed first card
+  // (orderRail: pinned block first) while it waits in the row — the case Opt+Cmd+1 must
+  // actually bring on screen, not merely re-select an already-live tile.
+  expect(titled(fixture, offScreen).pinned).toBe(true);
+  await expect(chip(page, offScreen)).toBeVisible();
+  const orderBefore = await tilesGridOrder(page);
 
   await page.keyboard.press("Alt+Meta+Digit1");
 
-  await expect(liveTile(page, stripped)).toBeVisible();
-  await expect(stripCard(page, stripped)).toHaveCount(0);
+  await expect(liveTile(page, offScreen)).toBeVisible();
+  await expect(liveTile(page, offScreen)).toHaveClass(/\bactive\b/);
+  await expect(chip(page, offScreen)).toHaveCount(0);
   await settleFor(page, ONE_TICK_MS);
-  await expect(liveTile(page, stripped)).toBeVisible();
+  await expect(liveTile(page, offScreen)).toBeVisible();
   await expect(page.locator("#tiles-grid article.tile")).toHaveCount(4);
+  // It took the slot of the active tile (the first), the other three stay where they were.
+  const after = await tilesGridOrder(page);
+  expect(after.slice(1)).toEqual(orderBefore.slice(1));
+  expect(after[0]).toBe(offScreen);
 });
 
 test("pressing Opt+Cmd+0 focuses the longest-blocked needs-input session, ignoring a pinned session ahead of it in manual mode (E6, INV-4)", async ({
@@ -206,7 +212,10 @@ test("pressing Opt+Cmd+0 in Tiles does not demote another tile when the neediest
   dashboard,
 }) => {
   const fixture = await dashboard.open("tiles-four");
-  await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   const titles = titlesOf(fixture);
   expect(titles).toHaveLength(4);
   for (const t of titles) {
@@ -346,7 +355,10 @@ test("the Focus and Tiles empty placeholders name the new Opt+Cmd+N chord (E9)",
   // The view is a pref the page adopts only from the broadcast: the Tiles placeholder is
   // read off the same daemon state recorded under `view: "tiles"`.
   await dashboard.open("empty-tiles");
-  await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await expect(page.locator("#tiles-empty")).toHaveText(
     "No sessions yet — New session or ⌥⌘N to launch",
   );

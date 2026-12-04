@@ -41,10 +41,17 @@ import {
   type RailFilter,
   type Section,
 } from "../sessions/sections";
+import {
+  hiddenEndedCount,
+  isHiddenEnded,
+  keepIdFor,
+  withoutHiddenEnded,
+} from "../sessions/hiddenended";
 import { batchPlan } from "./batchplan";
 import { MENU_LABELS, NEW_GROUP_CHORD, selectAllLabel } from "./groupscopy";
 import { type GroupsDialogsElements, initGroupsDialogs } from "./groupsdialogs";
 import { initGroupsSelect } from "./groupsselect";
+import { hideEndedEntry } from "./hideended";
 
 export interface GroupsDeps {
   actions: {
@@ -72,6 +79,7 @@ export interface GroupsHandle {
   toggleSelected(id: number): void;
   /** The rail's New group…: a pending section with a focused name field. Also ⌥⌘G. */
   newGroup(): void;
+  promptNewGroup(): void;
   /** The Focus header's control: the Move to menu for `session`, `No group` in place of Ungrouped. */
   openMoveMenu(opener: HTMLElement, session: Session): void;
   moveToEntries(sessions: readonly Session[], disabled: boolean): MenuEntry[];
@@ -155,7 +163,12 @@ export function initGroups(app: App, deps: GroupsDeps): GroupsHandle {
 
   const connected = (): boolean => app.state.connection === "connected";
   const sections = (sessions: readonly Session[], sort: RailSort = app.state.railSort): Section[] =>
-    buildSections(sessions, app.state.groups, app.state.ungrouped, sort);
+    buildSections(
+      withoutHiddenEnded(sessions, app.state.hideEnded, keepIdFor(app.state)),
+      app.state.groups,
+      app.state.ungrouped,
+      sort,
+    );
   const sectionsNow = (): Section[] => sections(app.store.values());
 
   /** A daemon call's one outcome path: a refusal shows in the action-error line, a success clears
@@ -195,6 +208,12 @@ export function initGroups(app: App, deps: GroupsDeps): GroupsHandle {
       settle,
       openMoveMenu: (opener, sessions) => openMoveMenuFor(opener, sessions, MENU_LABELS.ungrouped),
       shownIds: () => shownCards(sectionsNow(), filter).map((c) => c.id),
+      hidden: (id) => {
+        const session = app.store.get(id);
+        return (
+          session !== undefined && isHiddenEnded(session, app.state.hideEnded, keepIdFor(app.state))
+        );
+      },
     },
   );
 
@@ -372,6 +391,11 @@ export function initGroups(app: App, deps: GroupsDeps): GroupsHandle {
         disabled: none,
         onSelect: () => void putAllCollapsed(false).then(settle),
       },
+      hideEndedEntry(
+        app.state.hideEnded,
+        hiddenEndedCount(app.store.values(), app.state.hideEnded, keepIdFor(app.state)),
+        connected(),
+      ),
     ]);
   });
 
@@ -478,6 +502,7 @@ export function initGroups(app: App, deps: GroupsDeps): GroupsHandle {
     sectionHandlers,
     toggleSelected: select.toggle,
     newGroup,
+    promptNewGroup: dialogs.promptNewGroup,
     openMoveMenu: (opener, session) => openMoveMenuFor(opener, [session], MENU_LABELS.noGroup),
     moveToEntries: (sessions, disabled) => moveToEntries(sessions, MENU_LABELS.noGroup, disabled),
     moveSessions,

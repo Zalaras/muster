@@ -59,6 +59,7 @@ test("GET /api/state returns exactly the empty-daemon snapshot object once authe
       updateCheck: true,
       railDensity: "comfortable",
       railActivity: "turn",
+      hideEnded: false,
       notifications: {
         enabled: true,
         channel: "auto",

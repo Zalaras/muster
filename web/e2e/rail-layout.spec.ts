@@ -13,7 +13,7 @@ import { launchSession, scratchDirectory, sessionCard } from "./helpers/session"
 // every test takes the per-test `daemon` fixture (helpers/fixtures.ts) and one opens a
 // second window.
 
-test("clicking Compact echoes to body[data-rail-density], persists across a reload, mirrors to a second window, applies to the Tiles strip, and is unaffected while the daemon is down (E7)", async ({
+test("clicking Compact echoes to body[data-rail-density], persists across a reload, mirrors to a second window, still holds in Tiles, and is unaffected while the daemon is down (E7)", async ({
   page,
   browser,
   daemon,
@@ -39,8 +39,8 @@ test("clicking Compact echoes to body[data-rail-density], persists across a relo
     await page.reload();
     await expect.poll(() => bodyRailDensity(page)).toBe("compact");
 
-    // The Tiles strip renders the same template and follows the same density
-    // rules.
+    // Switching views leaves the rail density where it was (the rail is hidden in Tiles,
+    // but the body attribute is the pref's own).
     await page.getByRole("button", { name: "Tiles", exact: true }).click();
     await expect(page.locator("body")).toHaveAttribute("data-rail-density", "compact");
     await page.getByRole("button", { name: "Focus", exact: true }).click();

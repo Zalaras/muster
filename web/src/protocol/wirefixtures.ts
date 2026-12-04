@@ -32,6 +32,7 @@ export const validSnapshot = {
     updateCheck: true,
     railDensity: "comfortable",
     railActivity: "turn",
+    hideEnded: false,
     notifications: {
       enabled: true,
       channel: "auto",

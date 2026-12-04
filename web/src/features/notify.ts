@@ -53,13 +53,7 @@ function playChime(): void {
   } catch {}
 }
 
-const STACK_ANCHORS = [
-  "#banner",
-  "#action-error",
-  "#mainhead",
-  "#effort-strip",
-  "#density-toolbar",
-];
+const STACK_ANCHORS = ["#banner", "#action-error", "#mainhead", "#effort-strip", "#tile-bar"];
 const STACK_TOP_FLOOR = 52;
 const STACK_GAP = 8;
 

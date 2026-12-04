@@ -1,165 +1,131 @@
 import { describe, expect, it } from "vitest";
-import type { Session, SessionState } from "../protocol/session";
-import { applyDensity, densityCount, initialLive, moveTile, promote, visibleIds } from "./live";
+import type { Session } from "../protocol/session";
+import {
+  bringIn,
+  densityCount,
+  dropEndedFromGrid,
+  fillGrid,
+  moveTile,
+  pruneGrid,
+  resizeGrid,
+  resolveActive,
+  visibleIds,
+} from "./live";
 import { makeSession as sharedSession } from "./testfixtures";
 
-// All sessions share the same state ("idle") with strictly increasing `stateSince`, so
-// sort.ts's tiebreak (stateSince ascending) makes the §3.4 sort order exactly the
-// ascending id order [1, 2, 3, ...] — keeps every table below easy to read without
-// re-deriving sort.ts's own priority rules (already covered by sort.test.ts).
-function makeSession(id: number): Session {
+// All sessions share the state "idle" with strictly increasing `stateSince`, so sort.ts's
+// tiebreak makes the attention order exactly ascending id.
+function makeSession(id: number, alive = true): Session {
   const at = `2026-08-22T00:00:${String(id).padStart(2, "0")}Z`;
-  return sharedSession({ id, stateSince: at, createdAt: at });
+  return sharedSession({ id, stateSince: at, createdAt: at, alive });
 }
 
 function sessions(ids: number[]): Session[] {
-  return ids.map(makeSession);
+  return ids.map((id) => makeSession(id));
 }
 
-describe("densityCount (REQ-8: 2x2 -> 4, 3x2 -> 6)", () => {
-  it("2x2 is 4", () => {
-    expect(densityCount("2x2")).toBe(4);
-  });
-
-  it("3x2 is 6", () => {
-    expect(densityCount("3x2")).toBe(6);
-  });
-});
-
-describe("initialLive — top-N by §3.4 sort order at view entry", () => {
-  it("takes the top N ids in sort order", () => {
-    expect(initialLive(sessions([1, 2, 3, 4, 5, 6, 7, 8]), 4)).toEqual([1, 2, 3, 4]);
-  });
-
-  it("takes all N=6 for a 3x2 grid", () => {
-    expect(initialLive(sessions([1, 2, 3, 4, 5, 6, 7, 8]), 6)).toEqual([1, 2, 3, 4, 5, 6]);
-  });
-
-  it("returns every session, in order, when there are fewer sessions than N (edge case 7)", () => {
-    expect(initialLive(sessions([1, 2, 3]), 4)).toEqual([1, 2, 3]);
-  });
-
-  it("returns an empty array for no sessions", () => {
-    expect(initialLive([], 4)).toEqual([]);
-  });
-
-  it("is insensitive to the input array's order (re-derives sort order itself)", () => {
-    expect(initialLive(sessions([4, 1, 3, 2]), 2)).toEqual([1, 2]);
+describe("densityCount", () => {
+  it.each([
+    ["2x2", 4],
+    ["3x2", 6],
+  ] as const)("%s is %i", (density, n) => {
+    expect(densityCount(density)).toBe(n);
   });
 });
 
-describe("promote — sticky membership: promotes one id, demotes exactly the worst-ranked live member", () => {
-  const all = sessions([1, 2, 3, 4, 5, 6, 7, 8]);
-
-  it("demotes the single lowest-priority (worst-sorted) live member", () => {
-    // live = [1,2,3,4]; promoting 7 must demote 4 (the worst-ranked of the four).
-    expect(promote([1, 2, 3, 4], 7, all)).toEqual([1, 2, 3, 7]);
+describe("fillGrid — a tab's first fill, live members in attention order up to the limit", () => {
+  it.each([
+    ["takes the top N", [4, 1, 3, 2, 5, 6, 7], 4, [1, 2, 3, 4]],
+    ["takes six for a 3x2 limit", [1, 2, 3, 4, 5, 6, 7, 8], 6, [1, 2, 3, 4, 5, 6]],
+    ["fewer members than the limit", [3, 1], 4, [1, 3]],
+    ["no members", [], 4, []],
+  ])("%s", (_name, ids, limit, want) => {
+    expect(fillGrid(sessions(ids), limit)).toEqual(want);
   });
 
-  it("keeps the live set the same size regardless of which member was demoted", () => {
-    const result = promote([1, 2, 3, 4], 7, all);
-    expect(result).toHaveLength(4);
-  });
-
-  it("demotes in place at the worst member's own index, even when that member isn't last in the input array (first-slot demotion, plan move-tiles REQ-1/W3)", () => {
-    // live given out of sort order (4 is worst but listed first) — 7 replaces 4's own
-    // slot (index 0); the array is never re-sorted.
-    expect(promote([4, 1, 2, 3], 7, all)).toEqual([7, 1, 2, 3]);
-  });
-
-  it("demotes in place at the worst member's own index when that member sits in the middle of the input array (middle-slot demotion, W3)", () => {
-    expect(promote([1, 4, 2, 3], 7, all)).toEqual([1, 7, 2, 3]);
-  });
-
-  it("is a no-op, preserving the input's exact order (not re-sorted), when the id is already live", () => {
-    expect(promote([4, 1, 3, 2], 2, all)).toEqual([4, 1, 3, 2]);
-  });
-
-  it("is a no-op, preserving the input's exact order (not re-sorted), when the id isn't a known session", () => {
-    expect(promote([3, 1, 2], 999, all)).toEqual([3, 1, 2]);
-  });
-
-  it("promotes into a single-member live set by replacing that one member", () => {
-    expect(promote([5], 1, all)).toEqual([1]);
-  });
-
-  it("leaves an empty live set empty (nothing to demote)", () => {
-    expect(promote([], 1, all)).toEqual([]);
-  });
-
-  it("demoting an already-stale live id (not in the session list) demotes that one first, in its own slot (last-slot-equivalent: the stale entry, wherever it sits, is worst)", () => {
-    // 999 isn't a known session; promoting 7 must displace the stale entry's own slot
-    // (index 1) — no valid member moves.
-    expect(promote([1, 999, 2], 7, all)).toEqual([1, 7, 2]);
+  it("never admits an ended session", () => {
+    const members = [makeSession(1, false), makeSession(2), makeSession(3, false), makeSession(4)];
+    expect(fillGrid(members, 4)).toEqual([2, 4]);
   });
 });
 
-describe("applyDensity — grow", () => {
-  it("keeps existing live members and appends the next sessions by sort order into freed slots", () => {
-    expect(applyDensity([1, 2], 4, sessions([1, 2, 3, 4, 5, 6, 7, 8]))).toEqual([1, 2, 3, 4]);
+describe("pruneGrid — drops ids no longer among the members, order kept", () => {
+  it.each([
+    ["all still members", [3, 1, 2], [1, 2, 3], [3, 1, 2]],
+    ["one removed", [3, 1, 2], [1, 3], [3, 1]],
+    ["none left", [1, 2], [], []],
+  ])("%s", (_name, grid, members, want) => {
+    expect(pruneGrid(grid, sessions(members))).toEqual(want);
   });
 
-  it("skips ids already live when filling new slots", () => {
-    // live already contains 3 (out of the usual top-N) — growing to 4 must not duplicate it.
-    expect(applyDensity([1, 3], 4, sessions([1, 2, 3, 4, 5, 6]))).toEqual([1, 3, 2, 4]);
-  });
-
-  it("fills as many slots as there are known sessions when fewer exist than the new N (edge case 7)", () => {
-    expect(applyDensity([1], 4, sessions([1, 2, 3]))).toEqual([1, 2, 3]);
-  });
-
-  it("growing from empty behaves exactly like initialLive", () => {
-    expect(applyDensity([], 4, sessions([1, 2, 3, 4, 5]))).toEqual(
-      initialLive(sessions([1, 2, 3, 4, 5]), 4),
-    );
+  it("keeps an ended member (an ended tile stays until swapped)", () => {
+    expect(pruneGrid([1, 2], [makeSession(1, false), makeSession(2)])).toEqual([1, 2]);
   });
 });
 
-describe("applyDensity — shrink", () => {
-  it("drops the lowest-priority current members, keeping the top N of what was live", () => {
-    expect(applyDensity([1, 2, 3, 4, 5, 6], 4, sessions([1, 2, 3, 4, 5, 6]))).toEqual([1, 2, 3, 4]);
-  });
-
-  it("keeps survivors in their existing relative order instead of re-sorting them, for a deliberately out-of-order input (W4)", () => {
-    // Top 4 by §3.4 order are {1,2,3,4}; the plan requires their INPUT relative order
-    // (1,2,4,3, taken from the live array [6,1,5,2,4,3] with 6 and 5 dropped) to survive,
-    // not a re-sort to §3.4 order (1,2,3,4).
-    expect(applyDensity([6, 1, 5, 2, 4, 3], 4, sessions([1, 2, 3, 4, 5, 6]))).toEqual([1, 2, 4, 3]);
+describe("dropEndedFromGrid — what a tab change or leaving Tiles ends", () => {
+  it("removes ended members and ids no longer known, keeps order", () => {
+    const members = [makeSession(1), makeSession(2, false), makeSession(3)];
+    expect(dropEndedFromGrid([3, 2, 1, 9], members)).toEqual([3, 1]);
   });
 });
 
-describe("applyDensity — idempotent at capacity (called on every session-list change, per the plan's sticky rule)", () => {
-  it("returns the same members, re-sorted, when already at capacity with only valid members", () => {
-    expect(applyDensity([1, 2, 3, 4], 4, sessions([1, 2, 3, 4, 5, 6, 7, 8]))).toEqual([1, 2, 3, 4]);
+describe("resizeGrid", () => {
+  it("a lowered limit keeps the first tiles in place and drops the last", () => {
+    expect(resizeGrid([5, 1, 3, 2, 4, 6], sessions([1, 2, 3, 4, 5, 6]), 4)).toEqual([5, 1, 3, 2]);
   });
 
-  it("does not reshuffle a user-chosen live set even if it isn't the top-N by sort order", () => {
-    // 7 was promoted in by the user, displacing what would have been top-N — a mere
-    // re-render (same density, no grow/shrink) must not undo that choice.
-    expect(applyDensity([1, 2, 3, 7], 4, sessions([1, 2, 3, 4, 5, 6, 7, 8]))).toEqual([1, 2, 3, 7]);
-  });
-});
-
-describe("applyDensity — a live session dies / is otherwise no longer a known session", () => {
-  it("drops the dead id and backfills the freed slot from the next session by sort order", () => {
-    // 2 is no longer in the session list at all (e.g. removed) — applyDensity must drop
-    // it and promote the next-best session (5) into the freed slot, keeping N members.
-    expect(applyDensity([1, 2, 3, 4], 4, sessions([1, 3, 4, 5, 6]))).toEqual([1, 3, 4, 5]);
+  it("a raised limit fills the new slots from live members off screen in attention order", () => {
+    const members = [...sessions([1, 2, 3, 4, 5, 6, 7]), makeSession(8, false)];
+    expect(resizeGrid([3, 1, 2, 4], members, 6)).toEqual([3, 1, 2, 4, 5, 6]);
   });
 
-  it("shrinks the live set below N if there aren't enough known sessions left to backfill", () => {
-    expect(applyDensity([1, 2, 3, 4], 4, sessions([1, 3]))).toEqual([1, 3]);
+  it("a raised limit never fills from ended members and may stay short", () => {
+    const members = [makeSession(1), makeSession(2, false)];
+    expect(resizeGrid([1], members, 4)).toEqual([1]);
+  });
+
+  it("an equal limit changes nothing", () => {
+    expect(resizeGrid([2, 1], sessions([1, 2, 3]), 2)).toEqual([2, 1]);
   });
 });
 
-describe("applyDensity — a newly-launched session fills a genuinely free slot (edge case 7)", () => {
-  it("backfills an under-capacity live set with a brand-new session id", () => {
-    // Only 2 sessions existed (live = both of them, under N=4); session 9 just launched.
-    expect(applyDensity([1, 2], 4, sessions([1, 2, 9]))).toEqual([1, 2, 9]);
+describe("bringIn — bring a session on screen", () => {
+  it("nothing moves when it already shows", () => {
+    expect(bringIn([1, 2, 3, 4], 3, 4, 1)).toEqual([1, 2, 3, 4]);
   });
 
-  it("does not touch a live set that's already at capacity, even when a new session appears", () => {
-    expect(applyDensity([1, 2, 3, 4], 4, sessions([1, 2, 3, 4, 9]))).toEqual([1, 2, 3, 4]);
+  it("a free slot takes it", () => {
+    expect(bringIn([1, 2], 9, 4, 1)).toEqual([1, 2, 9]);
+  });
+
+  it("a full grid gives the active tile's slot", () => {
+    expect(bringIn([1, 2, 3, 4], 9, 4, 3)).toEqual([1, 2, 9, 4]);
+  });
+
+  it.each([
+    ["no active tile", null],
+    ["an active tile not in the grid", 77],
+  ])("takes the first slot with %s", (_name, active) => {
+    expect(bringIn([1, 2, 3, 4], 9, 4, active)).toEqual([9, 2, 3, 4]);
+  });
+
+  it("does not mutate its input", () => {
+    const grid = [1, 2];
+    bringIn(grid, 9, 4, null);
+    expect(grid).toEqual([1, 2]);
+  });
+});
+
+describe("resolveActive", () => {
+  it.each([
+    ["held while it still shows", [1, 2, 3], 2, 2],
+    ["the first when the held one left", [1, 2, 3], 9, 1],
+    ["the first when none held", [4, 2], null, 4],
+    ["null for an empty grid", [], null, null],
+    ["null for an empty grid even with a held id", [], 5, null],
+  ])("%s", (_name, grid, active, want) => {
+    expect(resolveActive(grid, active)).toBe(want);
   });
 });
 
@@ -224,46 +190,4 @@ describe("visibleIds: the one 'ids visible in the current view' rule shared by f
   it("returns an empty list in Focus when nothing is focused", () => {
     expect(visibleIds("focus", null, [1, 2, 3])).toEqual([]);
   });
-});
-
-describe("applyDensity — INV-7: a priority change alone, with membership unchanged, never reorders the grid (REQ-2/W5)", () => {
-  // At capacity (stillValid.length === n), applyDensity's shrink branch keeps every
-  // member — toKeep is the top n of exactly n survivors, i.e. all of them — so the
-  // result is the input array's own order, filtered but not resorted. This table pins
-  // that for every §3.4 state, transitioning at the first, middle, and last slot.
-  const live = [1, 2, 3, 4];
-  const allStates: SessionState[] = [
-    "needs_input",
-    "failed",
-    "planning",
-    "working",
-    "started",
-    "idle",
-  ];
-  const slots: Array<{ label: string; id: number }> = [
-    { label: "first", id: 1 },
-    { label: "middle", id: 2 },
-    { label: "last", id: 4 },
-  ];
-
-  function withState(id: number, state: SessionState): Session[] {
-    return sessions([1, 2, 3, 4, 5, 6, 7, 8]).map((s) =>
-      s.id === id
-        ? {
-            ...s,
-            state,
-            attention:
-              state === "needs_input" ? { reason: "idle" as const, since: s.stateSince } : null,
-          }
-        : s,
-    );
-  }
-
-  for (const state of allStates) {
-    for (const slot of slots) {
-      it(`transitioning the ${slot.label}-slot member (id ${slot.id}) to "${state}" leaves the order [1,2,3,4] unchanged`, () => {
-        expect(applyDensity(live, 4, withState(slot.id, state))).toEqual([1, 2, 3, 4]);
-      });
-    }
-  }
 });

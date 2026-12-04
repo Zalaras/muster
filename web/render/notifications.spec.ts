@@ -426,20 +426,20 @@ test("in Focus the card sits below the mainhead and below the effort strip (R6, 
   expect(c.y).toBeGreaterThanOrEqual(strip.y + strip.height - 1);
 });
 
-test("in Tiles the card sits below the density toolbar (R6, REQ-19)", async ({
-  page,
-  dashboard,
-}) => {
+test("in Tiles the card sits below the tab bar (R6, REQ-19)", async ({ page, dashboard }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await dashboard.open("tiles-four");
-  await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute("aria-pressed", "true");
-  const toolbar = page.locator("#density-toolbar");
-  await expect(toolbar).toBeVisible();
+  await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  const bar = page.locator("#tile-bar");
+  await expect(bar).toBeVisible();
   dashboard.send(notifyFrame("permission", 1));
   const card = notifyStack(page).locator(".notify-card");
   await expect(card).toBeVisible();
   await expect(card).toHaveCSS("opacity", "1");
-  const t = await boxOf(toolbar);
+  const t = await boxOf(bar);
   const c = await boxOf(card);
   expect(c.y).toBeGreaterThanOrEqual(t.y + t.height - 1);
 });

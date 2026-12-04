@@ -148,7 +148,7 @@ async function openTileReaders(
   });
   await installFindKeyLog(page);
   await expect(page.locator("#view-tiles")).toBeVisible();
-  await expect(page.getByRole("button", { name: density })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("tablist", { name: "Tile tabs", exact: true })).toBeVisible();
   const regions: Locator[] = [];
   for (const entry of entries) {
     const id = sessionIdTitled(fixture, entry.title);

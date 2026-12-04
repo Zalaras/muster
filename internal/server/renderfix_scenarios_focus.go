@@ -61,16 +61,21 @@ func (r *renderRig) statusEffort(ctx context.Context, s renderSession, claudeID,
 // optional field, kb:fact/sessionstart-model-optional-string) and reports `high` on Opus
 // 4.5: the clamped warning `Asked for max — Opus 4.5 started at high.`
 func (r *renderRig) bindWarned(ctx context.Context, dir, title, claudeID string) error {
+	_, err := r.bindWarnedSession(ctx, dir, title, claudeID)
+	return err
+}
+
+func (r *renderRig) bindWarnedSession(ctx context.Context, dir, title, claudeID string) (renderSession, error) {
 	s, err := r.launchEffort(ctx, dir, title, "opus", "max")
 	if err != nil {
-		return err
+		return s, err
 	}
 	if err = r.hook(ctx, claudecodetest.EnvelopedSessionStart(claudeID, claudecodetest.SessionStartOpts{
 		MusterSession: int(s.id), TmuxPane: s.pane, OmitModel: true, Cwd: dir,
 	})); err != nil {
-		return err
+		return s, err
 	}
-	return r.statusEffort(ctx, s, claudeID, dir, renderModelOpus45, renderModelOpus45Name, "high")
+	return s, r.statusEffort(ctx, s, claudeID, dir, renderModelOpus45, renderModelOpus45Name, "high")
 }
 
 func driveEffortWarned(ctx context.Context, r *renderRig) error {

@@ -3,14 +3,14 @@ id: notes
 type: spec
 status: active
 date: 2026-10-20
-summary: A persistent, markdown-rendered note per session, edited from the Focus header and peeked from the rail card and tile header.
+summary: A persistent, markdown-rendered note per session, edited from the Focus header or a tile's glyph and peeked from the rail card.
 features: [notes]
 tags: [ux]
 go: [internal/server/note*.go, internal/session/note*.go]
 web: [web/src/features/notes*.ts, web/src/render/notes*.ts, web/src/note.ts, web/note.html, web/render/notes*.spec.ts, web/render/helpers/notes*.ts]
 e2e: [web/e2e/notes*.spec.ts, web/e2e/helpers/notes*.ts]
 protocol: [sessions.note]
-refs: [kb:adr/notes-readout-above-popped-panel-only-while-down, kb:adr/notes-window-says-musterd-unreachable-while-reconnecting, kb:adr/notes-unsaved-text-kept-in-browser-until-acknowledged, kb:adr/rename-muster-owned-title-override-wins, kb:adr/issue-payload-allowlist-never-dump, kb:adr/rail-timer-tinted-wherever-cache-warmth-known, kb:adr/theme-warn-tokens-not-amber]
+refs: [kb:adr/notes-readout-above-popped-panel-only-while-down, kb:adr/notes-window-says-musterd-unreachable-while-reconnecting, kb:adr/notes-unsaved-text-kept-in-browser-until-acknowledged, kb:adr/rename-muster-owned-title-override-wins, kb:adr/issue-payload-allowlist-never-dump, kb:adr/rail-timer-tinted-wherever-cache-warmth-known, kb:adr/theme-warn-tokens-not-amber, kb:adr/notes-panel-opens-from-tile-glyph]
 ---
 A session carries one note: the developer's own text about what they are doing and what to ask
 next, separate from the title and the rail's activity line. It is Muster-owned, like the title override
@@ -33,7 +33,7 @@ keeps its note, readable and editable, until Remove. A restart keeps every row a
 The Focus header's first item is a notebook glyph button named `Note`, before the session name. It
 is muted while the note is empty and in the foreground colour once it has text. It never gives way as the header narrows.
 
-The glyph opens the note panel anchored under it. Its header reads `Note · <title>` and holds Pop out,
+The glyph opens the note panel anchored under it; a tile's header glyph opens the same panel, anchored under that glyph, with the same behaviour (kb:adr/notes-panel-opens-from-tile-glyph). Its header reads `Note · <title>` and holds Pop out,
 Open in window and Close controls. The body shows the note rendered as the docs reader renders markdown, frontmatter
 and mermaid included, and malformed input renders as the reader shows it (kb:spec/reader). An empty
 note reads `No note yet. Click to write one (markdown).` The glyph again, a click outside the panel,
@@ -63,8 +63,7 @@ window resize. It draws below menus and hover popovers, so a menu opened over it
 and below the daemon-down banner, and below the masthead's connection readout only while it shows
 the outage; connected or connecting, the panel draws above the readout
 (kb:adr/notes-readout-above-popped-panel-only-while-down). When focus moves to another session its
-panel gives way to that session's own. It is hidden in Tiles and returns to the same place in
-Focus. Which sessions are popped out, and each one's rectangle, is remembered per browser tab across
+panel gives way to that session's own. In Tiles the active tile's session is the one whose popped-out panel shows. Which sessions are popped out, and each one's rectangle, is remembered per browser tab across
 reloads; popping in or closing keeps the rectangle, an ended session keeps its place, and Remove
 drops it.
 
@@ -80,8 +79,8 @@ After Remove it reads `This session has been removed.` and no longer edits.
 
 ## The marker and its hover
 
-While a session's note has text, its rail card and its Tiles strip card end the repo line in a
-small note marker. A tile's header carries the same marker before its context readout. Hovering the
+While a session's note has text, its rail card ends the repo line in a
+small note marker. Hovering the
 marker for 350 ms opens a read-only panel with the note rendered and cut off after twelve lines,
 following the cache timer's hover rules (kb:adr/rail-timer-tinted-wherever-cache-warmth-known).
 Nothing on a card or a tile edits the note.

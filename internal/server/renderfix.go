@@ -401,8 +401,15 @@ func (r *renderRig) markDead(ctx context.Context, id int64) error {
 // own answer to that (keep the last-known repo until the next tick) would leave the card's
 // claudeLocation or added-directory repos unrecorded in a fixture that expects them.
 func (r *renderRig) repoTick(ctx context.Context) error {
+	return r.repoTickOnly(ctx, 0)
+}
+
+// repoTickOnly is repoTick for one session, or for every one when only is 0. A scenario
+// whose other sessions posted no cwd would otherwise read them as Claude working in the
+// hook's default directory.
+func (r *renderRig) repoTickOnly(ctx context.Context, only int64) error {
 	for _, t := range r.srv.manager.RepoTargets() {
-		if !t.Alive || !isDir(t.Directory) {
+		if !t.Alive || !isDir(t.Directory) || (only != 0 && t.ID != only) {
 			continue
 		}
 		for attempt := 0; ; attempt++ {

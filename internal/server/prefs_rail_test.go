@@ -183,7 +183,7 @@ func TestHandlePutPrefs_PersistsRailDensityAndRailActivityToKV(t *testing.T) {
 	raw, ok, err := srv.store.KVGet(context.Background(), "prefs")
 	require.NoError(t, err)
 	require.True(t, ok)
-	assert.JSONEq(t, `{"view":"focus","density":"2x2","usageModel":"Fable","railSort":"manual","theme":"follow","updateCheck":true,"railDensity":"compact","railActivity":"both","notifications":`+defaultNotificationsJSON+`}`, raw)
+	assert.JSONEq(t, `{"view":"focus","density":"2x2","usageModel":"Fable","railSort":"manual","theme":"follow","updateCheck":true,"railDensity":"compact","railActivity":"both","hideEnded":false,"notifications":`+defaultNotificationsJSON+`}`, raw)
 }
 
 // TestHandlePutPrefs_BroadcastsRailDensityAndRailActivityInPrefsMessage covers the

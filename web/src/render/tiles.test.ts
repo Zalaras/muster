@@ -1,27 +1,54 @@
-// buildTile/renderStrip's non-empty branch clone real `<template>` DOM
-// (`#tile-template` / `#session-card-template`) — per docs/conventions.md that's
-// Playwright's job (see render/sessions.test.ts's identical note and
-// web/e2e/terminal.spec.ts / web/e2e/views.spec.ts for the rendered-tile coverage).
-// This file covers the paths here that never touch a template: renderTileGeometry and
-// updateTile (pure element mutation on an already-built TileRefs/chrome — no cloning,
-// no re-parenting; review m2-terminal Critical 2 requires in-place mutation of existing
-// nodes rather than a wholesale chrome rebuild) and renderStrip's empty branch (returns
-// before ever looking up a template).
-import { describe, expect, it } from "vitest";
+// buildTile clones real `<template>` DOM (`#tile-template`) — per docs/conventions.md that's
+// Playwright's / the render tier's job. This file covers the paths that never touch a template:
+// renderTileGeometry, renderTileDiff and updateTile (pure element mutation on an already-built
+// TileRefs/chrome — no cloning, no re-parenting; existing nodes are mutated in place rather than
+// the chrome being rebuilt).
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Session } from "../protocol/session";
 import type { RenameEditorController } from "./rename";
 import type { SurfaceSegmentRefs } from "./surfaceseg";
-import { renderStrip, renderTileGeometry, updateTile, type TileRefs } from "./tiles";
-import { makeRepo, makeSession as sharedSession } from "../sessions/testfixtures";
+import {
+  renderTileDiff,
+  renderTileGeometry,
+  updateTile,
+  type TileChromeContext,
+  type TileRefs,
+} from "./tiles";
+import { makeSession as sharedSession } from "../sessions/testfixtures";
 
 function fakeElement(): HTMLElement {
+  const attrs = new Map<string, string>();
+  const classes = new Set<string>();
   return {
     textContent: "",
     className: "",
+    title: "",
     hidden: false,
+    disabled: false,
+    firstChild: null,
     dataset: {},
-    replaceChildren: () => {},
+    classList: {
+      add: (name: string) => classes.add(name),
+      remove: (name: string) => classes.delete(name),
+    },
+    getAttribute: (name: string) => attrs.get(name) ?? null,
+    setAttribute: (name: string, value: string) => attrs.set(name, value),
+    replaceChildren(text?: string) {
+      (this as unknown as { textContent: string }).textContent = text ?? "";
+    },
+    querySelector: () => null,
+    remove: () => {},
+    append: () => {},
   } as unknown as HTMLElement;
+}
+
+/** An element whose `querySelector` resolves the given selectors. */
+function withChildren(children: Record<string, HTMLElement>): HTMLElement {
+  const el = fakeElement();
+  (el as unknown as { querySelector: (s: string) => HTMLElement | null }).querySelector = (
+    selector: string,
+  ) => children[selector] ?? null;
+  return el;
 }
 
 /** `.nm`'s real shape: a wrapper with no text of its
@@ -61,11 +88,9 @@ function fakeSurfaceSegmentRefs(): SurfaceSegmentRefs {
   };
 }
 
-/** Every `TileRefs` fixture in this file, in one place (review maintainability Major 6:
- * `actsEl`/`rename`/`surfaceSegment` are required now, matching every real tile
- * `buildTile` produces) — `root` and `rename` are the only fields any test below actually
- * varies, so those are the two overridable parameters; `actsEl`/`surfaceSegment` are inert
- * fakes neither `updateTile` nor `renderTileGeometry` touches. */
+/** Every `TileRefs` fixture in this file, in one place — `root` and `rename` are the only
+ * fields most tests vary; the rest are inert fakes `updateTile` reads or writes by selector
+ * (`.rf` in the location block, `.ig-name` in the group control). */
 function fakeTileRefs(
   root: HTMLElement = fakeElement(),
   rename?: RenameEditorController,
@@ -75,7 +100,13 @@ function fakeTileRefs(
     bodySlot: fakeElement(),
     geoEl: fakeElement(),
     markerEl: fakeElement(),
-    actsEl: fakeElement(),
+    noteGlyph: fakeElement() as HTMLButtonElement,
+    locationEl: withChildren({ ".rf": fakeElement() }),
+    modelBtn: fakeElement() as HTMLButtonElement,
+    groupBtn: withChildren({ ".ig-name": fakeElement() }) as HTMLButtonElement,
+    maximiseBtn: fakeElement() as HTMLButtonElement,
+    moreBtn: fakeElement() as HTMLButtonElement,
+    diffBtn: fakeElement() as HTMLButtonElement,
     rename: rename ?? fakeRenameController().controller,
     surfaceSegment: fakeSurfaceSegmentRefs(),
   };
@@ -106,7 +137,28 @@ function fakeRenameController(initialEditing = false): {
   };
 }
 
+// The model button's effort span is created with `document.createElement`; this environment has
+// no DOM, so a stub hands back a fake element.
+beforeEach(() => {
+  vi.stubGlobal("document", { createElement: () => fakeElement() });
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 const NOW = new Date("2026-08-22T00:00:10Z");
+
+/** The per-pass chrome context; a test overrides only what it is about. */
+function ctxOf(overrides: Partial<TileChromeContext> = {}): TileChromeContext {
+  return {
+    now: NOW,
+    connected: true,
+    groupLabel: "no group",
+    maximised: false,
+    active: false,
+    ...overrides,
+  };
+}
 
 /** An untitled session in bob's checkout; each test overrides only what it is about. */
 function makeSession(overrides: Partial<Session> & { id: number }): Session {
@@ -117,40 +169,24 @@ function makeSession(overrides: Partial<Session> & { id: number }): Session {
   });
 }
 
-/** A root whose `.querySelector` resolves the chrome selectors `updateTileChrome`
- * mutates, backed by plain fake elements — no real DOM/template involved, matching this
- * file's existing `fakeElement`/`fakeTileRefs` convention. */
+/** A root whose `.querySelector` resolves the chrome selectors `updateTileChrome` mutates,
+ * backed by plain fake elements — no real DOM/template involved. */
 function fakeTileRoot(): HTMLElement & { className: string } {
-  const nm = fakeNameEl();
-  const chip = fakeElement();
-  const wh = { ...fakeElement(), title: "" } as HTMLElement & { title: string };
-  const whClaude = fakeElement();
   const srOnly = fakeElement();
-  (whClaude as unknown as { querySelector: (s: string) => HTMLElement | null }).querySelector = (
-    selector: string,
-  ) => (selector === ".sr-only" ? srOnly : null);
-  const mk = fakeElement();
-  const mkText = fakeElement();
-  (mk as unknown as { querySelector: (s: string) => HTMLElement | null }).querySelector = (
-    selector: string,
-  ) => (selector === ".sr-only" ? mkText : null);
-  const ctx = fakeElement();
-  const tm = fakeElement();
-  const dot = { ...fakeElement(), title: "" } as HTMLElement & { title: string };
   const byClass: Record<string, HTMLElement> = {
-    ".nm": nm,
-    ".chip-danger": chip,
-    ".wh": wh,
-    ".wh-claude": whClaude,
-    ".mk": mk,
-    ".ctxinfo": ctx,
-    ".tm": tm,
-    ".sdot": dot,
+    ".nm": fakeNameEl(),
+    ".chip-danger": fakeElement(),
+    ".wh-claude": withChildren({ ".sr-only": srOnly }),
+    ".ctxinfo": fakeElement(),
+    ".tm": fakeElement(),
+    ".sdot": fakeElement(),
+    ".tstate": fakeElement(),
   };
-  return {
-    className: "",
-    querySelector: (selector: string) => byClass[selector] ?? null,
-  } as unknown as HTMLElement & { className: string };
+  return withChildren(byClass) as HTMLElement & { className: string };
+}
+
+function find(root: HTMLElement, selector: string): HTMLElement {
+  return root.querySelector(selector) as HTMLElement;
 }
 
 describe("renderTileGeometry — REQ-15's tile footer: real geometry + live/stopped marker driven by `alive`, not geometry nullability (review m2-terminal Critical 5)", () => {
@@ -187,236 +223,229 @@ describe("renderTileGeometry — REQ-15's tile footer: real geometry + live/stop
   });
 });
 
-describe("updateTile — note marker (kb:spec/notes)", () => {
+describe("updateTile — note glyph (kb:spec/notes)", () => {
   it.each([
-    ["no note", null, true, ""],
-    ["a note", "## Where I am", false, "Has a note"],
-    ["a blank-looking note kept verbatim", "  ", false, "Has a note"],
-  ])("%s", (_label, note, hidden, srText) => {
-    const root = fakeTileRoot();
-    updateTile(fakeTileRefs(root), makeSession({ id: 1, note }), NOW);
-    const mk = root.querySelector(".mk") as HTMLElement;
-    expect(mk.hidden).toBe(hidden);
-    expect((mk.querySelector(".sr-only") as HTMLElement).textContent).toBe(srText);
+    ["no note", null, "ng"],
+    ["a note", "## Where I am", "ng has"],
+    ["a blank-looking note kept verbatim", "  ", "ng has"],
+  ])("%s", (_label, note, className) => {
+    const refs = fakeTileRefs(fakeTileRoot());
+    updateTile(refs, makeSession({ id: 1, note }), ctxOf());
+    expect(refs.noteGlyph.className).toBe(className);
   });
 
-  it("clears the marker again when the note is removed", () => {
-    const root = fakeTileRoot();
-    const refs = fakeTileRefs(root);
-    updateTile(refs, makeSession({ id: 1, note: "x" }), NOW);
-    updateTile(refs, makeSession({ id: 1, note: null }), NOW);
-    expect((root.querySelector(".mk") as HTMLElement).hidden).toBe(true);
+  it("clears the glyph's filled state again when the note is removed", () => {
+    const refs = fakeTileRefs(fakeTileRoot());
+    updateTile(refs, makeSession({ id: 1, note: "x" }), ctxOf());
+    updateTile(refs, makeSession({ id: 1, note: null }), ctxOf());
+    expect(refs.noteGlyph.className).toBe("ng");
   });
 });
 
 describe("updateTile — refreshes existing chrome in place, never touches bodySlot (review m2-terminal Critical 2)", () => {
-  it("writes the shared view-model's title/repoLine/contextText/timer/stateClass onto the existing chrome nodes", () => {
+  it("writes the shared view-model's title, location, context, state and class onto the existing nodes", () => {
     const root = fakeTileRoot();
     const refs = fakeTileRefs(root);
-    const session = makeSession({ id: 1, title: "fix the thing", state: "working" });
+    updateTile(refs, makeSession({ id: 1, title: "fix the thing", state: "working" }), ctxOf());
 
-    updateTile(refs, session, NOW);
-
-    expect(root.querySelector(".nm")?.textContent).toBe("fix the thing");
-    expect(root.querySelector(".wh")?.textContent).toBe("muster");
-    expect(root.querySelector(".ctxinfo")?.textContent).toBe("ctx unknown");
+    expect(find(root, ".nm").textContent).toBe("fix the thing");
+    expect(find(refs.locationEl, ".rf").textContent).toBe("muster");
+    expect(find(root, ".ctxinfo").textContent).toBe("ctx unknown");
+    expect(find(root, ".tstate").textContent).toBe("working");
     expect(root.className).toBe("tile s-work");
   });
 
-  it("re-derives the view-model fresh on every call, so a stale title/state from a prior render is overwritten rather than left behind", () => {
+  it("re-derives everything fresh on every call, so a stale title/state is overwritten", () => {
     const root = fakeTileRoot();
     const refs = fakeTileRefs(root);
-
-    updateTile(refs, makeSession({ id: 1, title: "first", state: "idle" }), NOW);
-    expect(root.querySelector(".nm")?.textContent).toBe("first");
+    updateTile(refs, makeSession({ id: 1, title: "first", state: "idle" }), ctxOf());
+    expect(find(root, ".nm").textContent).toBe("first");
     expect(root.className).toBe("tile s-idle");
 
-    updateTile(refs, makeSession({ id: 1, title: "second", state: "needs_input" }), NOW);
-    expect(root.querySelector(".nm")?.textContent).toBe("second");
+    updateTile(refs, makeSession({ id: 1, title: "second", state: "needs_input" }), ctxOf());
+    expect(find(root, ".nm").textContent).toBe("second");
     expect(root.className).toBe("tile s-blocked");
   });
 
-  it("never touches bodySlot (the mounted live surface's container) — only chrome nodes are read via querySelector", () => {
-    const root = fakeTileRoot();
-    const refs = fakeTileRefs(root);
-    const bodySlot = refs.bodySlot;
-
-    updateTile(refs, makeSession({ id: 1 }), NOW);
-
-    // bodySlot is a fresh fakeElement with no replaceChildren/mutation hooks exercised;
-    // updateTile has no reference to it beyond the `refs` struct, so it is left exactly
-    // as constructed.
-    expect(bodySlot.textContent).toBe("");
-    expect(bodySlot.className).toBe("");
+  it("never touches bodySlot (the mounted surface's container)", () => {
+    const refs = fakeTileRefs(fakeTileRoot());
+    updateTile(refs, makeSession({ id: 1 }), ctxOf());
+    expect(refs.bodySlot.textContent).toBe("");
+    expect(refs.bodySlot.className).toBe("");
   });
 });
 
-describe("updateTile — Claude-location hover and `↳` marker (REQ-14, REQ-15)", () => {
-  const tileFields = (root: HTMLElement) => ({
-    hover: (root.querySelector(".wh") as HTMLElement).title,
-    markerHidden: (root.querySelector(".wh-claude") as HTMLElement).hidden,
-    markerText: (
-      (root.querySelector(".wh-claude") as HTMLElement).querySelector(".sr-only") as HTMLElement
-    ).textContent,
+describe("updateTile — class and controls follow the pass context (REQ-23, REQ-24)", () => {
+  it.each([
+    ["active", { active: true }, "tile s-idle active"],
+    ["not active", { active: false }, "tile s-idle"],
+  ])("%s tile", (_n, ctx, want) => {
+    const root = fakeTileRoot();
+    updateTile(fakeTileRefs(root), makeSession({ id: 1 }), ctxOf(ctx));
+    expect(root.className).toBe(want);
   });
 
-  const cases: Array<{
-    name: string;
-    session: Partial<Session>;
-    want: { hover: string; markerHidden: boolean; markerText: string };
-  }> = [
-    {
-      name: "not moved: hover is the repo line and directory, the marker is hidden and empty",
-      session: { repo: makeRepo({ name: "muster", branch: "main", isWorktree: false }) },
-      want: {
-        hover: "muster / main\n/Users/bob/code/muster",
-        markerHidden: true,
-        markerText: "",
-      },
-    },
-    {
-      name: "moved into a worktree: hover gains lines 3 and 4, the marker shows with its text",
-      session: {
-        repo: makeRepo({ name: "muster", branch: "main", isWorktree: false }),
-        claudeLocation: {
-          directory: "/Users/bob/code/muster/.claude/worktrees/e7b",
-          repo: makeRepo({ name: "e7b", branch: "worktree-e7b", isWorktree: true }),
-        },
-      },
-      want: {
-        hover:
-          "muster / main\n/Users/bob/code/muster\nClaude is in /Users/bob/code/muster/.claude/worktrees/e7b\non worktree-e7b",
-        markerHidden: false,
-        markerText: "Claude is in /Users/bob/code/muster/.claude/worktrees/e7b",
-      },
-    },
-    {
-      name: "moved to a non-git directory: hover ends at line 3",
-      session: {
-        claudeLocation: { directory: "/tmp/scratch", repo: null },
-      },
-      want: {
-        hover: "muster\n/Users/bob/code/muster\nClaude is in /tmp/scratch",
-        markerHidden: false,
-        markerText: "Claude is in /tmp/scratch",
-      },
-    },
-  ];
+  it("an ended session reads `ended` in the header state word and carries the ended class", () => {
+    const root = fakeTileRoot();
+    updateTile(
+      fakeTileRefs(root),
+      makeSession({ id: 1, alive: false, endedAt: "2026-08-22T00:00:00Z" }),
+      ctxOf(),
+    );
+    expect(find(root, ".tstate").textContent).toBe("ended");
+    expect(root.className).toContain(" ended");
+  });
 
-  for (const { name, session, want } of cases) {
-    it(name, () => {
-      const root = fakeTileRoot();
-      updateTile(fakeTileRefs(root), makeSession({ id: 1, ...session }), NOW);
-      expect(tileFields(root)).toEqual(want);
-    });
-  }
+  it("the group control carries the pass's label", () => {
+    const refs = fakeTileRefs(fakeTileRoot());
+    updateTile(refs, makeSession({ id: 1 }), ctxOf({ groupLabel: "Infra" }));
+    expect(find(refs.groupBtn, ".ig-name").textContent).toBe("Infra");
+  });
 
-  it("hides the marker again once the session returns to the launch checkout (ExitWorktree)", () => {
+  it.each([
+    [false, "Maximise", "⤢"],
+    [true, "Back to the grid", "⤡"],
+  ])("maximised=%s labels the button %s", (maximised, label, glyph) => {
+    const refs = fakeTileRefs(fakeTileRoot());
+    updateTile(refs, makeSession({ id: 1 }), ctxOf({ maximised }));
+    expect(refs.maximiseBtn.getAttribute("aria-label")).toBe(label);
+    expect(refs.maximiseBtn.textContent).toBe(glyph);
+  });
+
+  it("disables the group control while the daemon is down and enables it again on reconnect", () => {
+    const refs = fakeTileRefs(fakeTileRoot());
+    updateTile(refs, makeSession({ id: 1 }), ctxOf({ connected: false }));
+    expect(refs.groupBtn.disabled).toBe(true);
+    updateTile(refs, makeSession({ id: 1 }), ctxOf({ connected: true }));
+    expect(refs.groupBtn.disabled).toBe(false);
+  });
+
+  it.each([
+    ["bypass mode shows the danger chip", "bypassPermissions", false],
+    ["default mode hides it", "default", true],
+  ])("%s", (_n, value, hidden) => {
+    const root = fakeTileRoot();
+    updateTile(
+      fakeTileRefs(root),
+      makeSession({ id: 1, permissionMode: { value, source: "seed" } }),
+      ctxOf(),
+    );
+    expect(find(root, ".chip-danger").hidden).toBe(hidden);
+  });
+});
+
+describe("updateTile — Claude-location `↳` marker (REQ-14)", () => {
+  const markerOf = (root: HTMLElement) => ({
+    hidden: find(root, ".wh-claude").hidden,
+    text: find(find(root, ".wh-claude"), ".sr-only").textContent,
+  });
+
+  it.each([
+    ["not moved: hidden and empty", undefined, { hidden: true, text: "" }],
+    [
+      "moved to a non-git directory: shown with its text",
+      { directory: "/tmp/scratch", repo: null },
+      { hidden: false, text: "Claude is in /tmp/scratch" },
+    ],
+  ])("%s", (_n, claudeLocation, want) => {
+    const root = fakeTileRoot();
+    updateTile(
+      fakeTileRefs(root),
+      makeSession({ id: 1, claudeLocation: claudeLocation ?? null }),
+      ctxOf(),
+    );
+    expect(markerOf(root)).toEqual(want);
+  });
+
+  it("hides the marker again once the session returns to the launch checkout", () => {
     const root = fakeTileRoot();
     const refs = fakeTileRefs(root);
     updateTile(
       refs,
       makeSession({ id: 1, claudeLocation: { directory: "/tmp/scratch", repo: null } }),
-      NOW,
+      ctxOf(),
     );
-    updateTile(refs, makeSession({ id: 1 }), NOW);
-    expect(tileFields(root).markerHidden).toBe(true);
-    expect(tileFields(root).markerText).toBe("");
+    updateTile(refs, makeSession({ id: 1 }), ctxOf());
+    expect(markerOf(root)).toEqual({ hidden: true, text: "" });
   });
 });
 
-describe("updateTile — REQ-9 (plan move-tiles): the state dot gets a title = the state badge word, so a hover explains the colour", () => {
-  const cases: Array<{ state: Session["state"]; word: string }> = [
-    { state: "started", word: "started" },
-    { state: "planning", word: "planning" },
-    { state: "working", word: "working" },
-    { state: "needs_input", word: "needs input" },
-    { state: "failed", word: "failed" },
-    { state: "idle", word: "idle" },
-  ];
-
-  for (const { state, word } of cases) {
-    it(`sets .sdot's title to "${word}" for state "${state}"`, () => {
-      const root = fakeTileRoot();
-      const refs = fakeTileRefs(root);
-
-      updateTile(refs, makeSession({ id: 1, state }), NOW);
-
-      expect((root.querySelector(".sdot") as (HTMLElement & { title: string }) | null)?.title).toBe(
-        word,
-      );
-    });
-  }
-
-  it("updates the title on every pass, so a stale state's word doesn't linger after a transition", () => {
-    const root = fakeTileRoot();
-    const refs = fakeTileRefs(root);
-
-    updateTile(refs, makeSession({ id: 1, state: "working" }), NOW);
-    expect((root.querySelector(".sdot") as (HTMLElement & { title: string }) | null)?.title).toBe(
-      "working",
+describe("updateTile — the model button reads the model, `unknown` before one is known (REQ-24)", () => {
+  it("writes the model's display name as the button's text", () => {
+    const refs = fakeTileRefs(fakeTileRoot());
+    updateTile(
+      refs,
+      makeSession({ id: 1, model: { id: "claude-opus-4-7", displayName: "Opus 4.7" } }),
+      ctxOf(),
     );
-
-    updateTile(refs, makeSession({ id: 1, state: "needs_input" }), NOW);
-    expect((root.querySelector(".sdot") as (HTMLElement & { title: string }) | null)?.title).toBe(
-      "needs input",
-    );
+    expect(refs.modelBtn.textContent).toBe("Opus 4.7");
   });
 
-  it("does not touch the dot's size or colour — className carries the state class, not the dot's own attributes", () => {
-    const root = fakeTileRoot();
-    const refs = fakeTileRefs(root);
-
-    updateTile(refs, makeSession({ id: 1, state: "failed" }), NOW);
-
-    expect(root.className).toBe("tile s-failed");
+  it("reads the word unknown, never blank, for a null model", () => {
+    const refs = fakeTileRefs(fakeTileRoot());
+    updateTile(refs, makeSession({ id: 1, model: null }), ctxOf());
+    expect(refs.modelBtn.textContent).toBe("unknown");
   });
 });
 
-// The 1s render tick (`updateTile` ->
-// `updateTileChrome`) must leave an open rename field's value untouched — review Minor 3
-// moved this decision from `.nm`'s `data-editing` DOM attribute to asking the tile's own
-// `refs.rename?.isEditing()`, so these fixtures now carry a `fakeRenameController` instead
-// of poking the DOM attribute directly.
-describe("updateTile — REQ-15/INV-4: skips the title write while refs.rename?.isEditing() is true (W12)", () => {
-  it("leaves the rename button's text untouched while an edit is open, even though a new sessionUpsert carries a different title", () => {
+describe("updateTile — the state dot's title is the state badge word, so a hover explains the colour", () => {
+  it.each([
+    ["started", "started"],
+    ["planning", "planning"],
+    ["working", "working"],
+    ["needs_input", "needs input"],
+    ["failed", "failed"],
+    ["idle", "idle"],
+  ] as const)("state %s reads %s", (state, word) => {
     const root = fakeTileRoot();
-    const { controller, setEditing } = fakeRenameController();
-    const refs = fakeTileRefs(root, controller);
-    updateTile(refs, makeSession({ id: 1, title: "before" }), NOW);
-    expect(root.querySelector(".nm")?.textContent).toBe("before");
-
-    setEditing(true);
-
-    updateTile(refs, makeSession({ id: 1, title: "sneaking in mid-edit" }), NOW);
-    expect(root.querySelector(".nm")?.textContent).toBe("before");
+    updateTile(fakeTileRefs(root), makeSession({ id: 1, state }), ctxOf());
+    expect(find(root, ".sdot").title).toBe(word);
   });
 
-  it("writes the title once the edit closes (isEditing() false again) — not stuck stale forever", () => {
+  it("updates on every pass, so a stale word doesn't linger after a transition", () => {
+    const root = fakeTileRoot();
+    const refs = fakeTileRefs(root);
+    updateTile(refs, makeSession({ id: 1, state: "working" }), ctxOf());
+    updateTile(refs, makeSession({ id: 1, state: "needs_input" }), ctxOf());
+    expect(find(root, ".sdot").title).toBe("needs input");
+  });
+});
+
+// The 1s render tick must leave an open rename field's value untouched: `updateTile` asks the
+// tile's own `refs.rename.isEditing()`.
+describe("updateTile — skips the title write while refs.rename.isEditing() is true (W12)", () => {
+  it("leaves the rename button's text untouched while an edit is open, then writes once it closes", () => {
     const root = fakeTileRoot();
     const { controller, setEditing } = fakeRenameController();
     const refs = fakeTileRefs(root, controller);
-    updateTile(refs, makeSession({ id: 1, title: "before" }), NOW);
+    updateTile(refs, makeSession({ id: 1, title: "before" }), ctxOf());
+    expect(find(root, ".nm").textContent).toBe("before");
 
     setEditing(true);
-    updateTile(refs, makeSession({ id: 1, title: "typed but not committed" }), NOW);
-    expect(root.querySelector(".nm")?.textContent).toBe("before");
+    updateTile(refs, makeSession({ id: 1, title: "sneaking in mid-edit" }), ctxOf());
+    expect(find(root, ".nm").textContent).toBe("before");
 
     setEditing(false);
-    updateTile(refs, makeSession({ id: 1, title: "committed name" }), NOW);
-    expect(root.querySelector(".nm")?.textContent).toBe("committed name");
+    updateTile(refs, makeSession({ id: 1, title: "committed name" }), ctxOf());
+    expect(find(root, ".nm").textContent).toBe("committed name");
   });
 });
 
-describe("renderStrip — hides entirely when every session is live (plan edge case 7)", () => {
-  it("hides the strip and clears its children when the session list is empty", () => {
-    const el = fakeElement();
-    renderStrip(el, [], new Date(), {} as unknown as HTMLTemplateElement, () => {}, {
-      onAction: () => {},
-      onMenu: () => {},
-      connected: true,
-      railActivity: "turn",
-    });
-    expect(el.hidden).toBe(true);
+describe("renderTileDiff — the footer's diff chip (REQ-13)", () => {
+  it("shows the chip's text, hover and pressed state", () => {
+    const refs = fakeTileRefs();
+    renderTileDiff(refs, { text: "±3 +10 −2", title: "3 files", open: true });
+    expect(refs.diffBtn.hidden).toBe(false);
+    expect(refs.diffBtn.textContent).toBe("±3 +10 −2");
+    expect(refs.diffBtn.title).toBe("3 files");
+    expect(refs.diffBtn.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("hides and empties the chip when there is none", () => {
+    const refs = fakeTileRefs();
+    renderTileDiff(refs, { text: "x", title: "y", open: false });
+    renderTileDiff(refs, null);
+    expect(refs.diffBtn.hidden).toBe(true);
+    expect(refs.diffBtn.textContent).toBe("");
   });
 });

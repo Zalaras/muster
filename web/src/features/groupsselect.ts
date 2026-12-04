@@ -33,6 +33,7 @@ export interface GroupsSelectDeps {
   openMoveMenu(opener: HTMLElement, sessions: readonly Session[]): void;
   /** What the bar's All selects: every card the filter shows. */
   shownIds(): number[];
+  hidden(id: number): boolean;
 }
 
 export interface GroupsSelectHandle {
@@ -120,7 +121,7 @@ export function initGroupsSelect(
     toggle: (id) => selectMany([id], !selected.has(id)),
     render(frame) {
       const present = new Set(frame.sessions.map((s) => s.id));
-      for (const id of selected) if (!present.has(id)) selected.delete(id);
+      for (const id of selected) if (!present.has(id) || deps.hidden(id)) selected.delete(id);
       // With no session left there is nothing to select: a bulk Remove of everything ends the mode.
       if (present.size === 0) selecting = false;
       toggleBtn.setAttribute("aria-pressed", String(selecting));

@@ -65,7 +65,9 @@ Option B → `advocate-b`. No hashing, no preference. Create an empty `debate.md
 
 ## Step 2 — Spawn both advocates in one message
 
-Two `Agent` calls, `subagent_type: "debater"`, in the same message:
+Inside a pipeline, run `python3 .claude/skills/orchestrate/scripts/orch-state.py <plan> start decide`
+first and `finish decide` once the outcome is recorded: debaters report no usage, so that row is the
+debate's only cost figure. Two `Agent` calls, `subagent_type: "debater"`, in the same message:
 
 ```
 name: advocate-a          (and advocate-b)

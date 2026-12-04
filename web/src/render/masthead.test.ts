@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ClaudeCodeInfo } from "../protocol/hello";
 import { makeClaudeCodeInfo } from "../protocol/testfixtures";
-import type { Density } from "../protocol/prefs";
 import { type ModelWindow, UNKNOWN_USAGE, type Usage } from "../protocol/usage";
 import { formatResets, formatResetsTitle } from "../sessions/format";
 import {
@@ -9,40 +8,15 @@ import {
   buildUsageModelWeek,
   renderClaudeVersion,
   renderConnectionStatus,
-  renderDensityControl,
   renderUsageBucket,
   renderUsageModelWeek,
   renderViewSwitcher,
   type ConnectionHealthDescription,
-  type DensityControlElements,
   type UsageBucketRefs,
   type UsageModelWeekRefs,
   type ViewSwitcherElements,
 } from "./masthead";
 import { describeClaudeVersion } from "../features/connectionversion";
-
-/** A bare `{ textContent }` stub, plus an attribute store (same `Map`-backed idiom as
- * `fakeButton` below). `title` reflects the "title" attribute the way a real `HTMLElement`
- * does, so `removeAttribute` leaves it genuinely absent (`hasAttribute` false), not just an
- * empty string. */
-function fakeElement(): HTMLElement {
-  const attrs = new Map<string, string>();
-  return {
-    textContent: "",
-    get title(): string {
-      return attrs.get("title") ?? "";
-    },
-    set title(value: string) {
-      attrs.set("title", value);
-    },
-    removeAttribute(name: string): void {
-      attrs.delete(name);
-    },
-    hasAttribute(name: string): boolean {
-      return attrs.has(name);
-    },
-  } as unknown as HTMLElement;
-}
 
 /** A minimal DOM stand-in for `buildUsageBucket`/`renderUsageBucket` — this Vitest
  * environment has no jsdom (docs/conventions.md defers DOM *construction* to Playwright),
@@ -524,58 +498,6 @@ describe("renderViewSwitcher — Testable UI Elements: aria-pressed reflects sel
     expect(els.tilesButton.getAttribute("aria-pressed")).toBe("false");
     expect(els.terminalButton.getAttribute("aria-pressed")).toBe("true");
   });
-});
-
-describe("renderDensityControl — renders only in Tiles; aria-pressed reflects density", () => {
-  function elements(): DensityControlElements {
-    return {
-      container: fakeElement(),
-      twoByTwoButton: fakeButton(),
-      threeByTwoButton: fakeButton(),
-    };
-  }
-
-  it("hides the container in Focus regardless of density", () => {
-    const els = elements();
-    renderDensityControl(els, "focus", "2x2");
-    expect(els.container.hidden).toBe(true);
-  });
-
-  it("hides the container in Terminal", () => {
-    const els = elements();
-    renderDensityControl(els, "terminal", "3x2");
-    expect(els.container.hidden).toBe(true);
-  });
-
-  it("shows the container in Tiles", () => {
-    const els = elements();
-    renderDensityControl(els, "tiles", "2x2");
-    expect(els.container.hidden).toBe(false);
-  });
-
-  it("marks 2x2 pressed and 3x2 not pressed when density is '2x2'", () => {
-    const els = elements();
-    renderDensityControl(els, "tiles", "2x2");
-    expect(els.twoByTwoButton.getAttribute("aria-pressed")).toBe("true");
-    expect(els.threeByTwoButton.getAttribute("aria-pressed")).toBe("false");
-  });
-
-  it("marks 3x2 pressed and 2x2 not pressed when density is '3x2'", () => {
-    const els = elements();
-    renderDensityControl(els, "tiles", "3x2");
-    expect(els.twoByTwoButton.getAttribute("aria-pressed")).toBe("false");
-    expect(els.threeByTwoButton.getAttribute("aria-pressed")).toBe("true");
-  });
-
-  it.each(["2x2", "3x2"] as Density[])(
-    "still sets aria-pressed correctly even while hidden in Focus (density %s)",
-    (density) => {
-      const els = elements();
-      renderDensityControl(els, "focus", density);
-      expect(els.twoByTwoButton.getAttribute("aria-pressed")).toBe(String(density === "2x2"));
-      expect(els.threeByTwoButton.getAttribute("aria-pressed")).toBe(String(density === "3x2"));
-    },
-  );
 });
 
 // Plan usage-model-bar: `renderModelWeek` needs more than the plain `.lbl`/`.num` span

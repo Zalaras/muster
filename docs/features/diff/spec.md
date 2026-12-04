@@ -10,7 +10,7 @@ go: [internal/gitdiff/*.go, internal/server/diff*.go, internal/session/diffrevie
 web: [web/src/features/diff*.ts, web/src/render/diff*.ts, web/render/diff*.spec.ts, web/render/helpers/diff*.ts]
 e2e: [web/e2e/diff*.spec.ts, web/e2e/helpers/diff*.ts]
 protocol: [diff.summary, diff.read, diff.review, diff.comment, diff.comment-delete, diff.ticks]
-refs: [kb:adr/diff-viewer-in-dashboard-comments-stay-local, kb:adr/diff-follows-launch-directory-checkout, kb:adr/diff-entry-button-in-size-row, kb:adr/diff-counts-polled-for-focused-session, kb:adr/diff-open-view-never-redraws, kb:adr/diff-review-on-session-row-per-item-writes, kb:adr/diff-read-only-git-cli, kb:adr/diff-comments-anchor-by-quote-ticks-by-content, kb:adr/diff-uncapped-first-pass, kb:adr/reader-docs-is-third-surface-segment, kb:adr/issue-payload-allowlist-never-dump]
+refs: [kb:adr/diff-viewer-in-dashboard-comments-stay-local, kb:adr/diff-follows-launch-directory-checkout, kb:adr/diff-entry-button-in-size-row, kb:adr/diff-counts-polled-for-focused-session, kb:adr/diff-open-view-never-redraws, kb:adr/diff-review-on-session-row-per-item-writes, kb:adr/diff-read-only-git-cli, kb:adr/diff-comments-anchor-by-quote-ticks-by-content, kb:adr/diff-uncapped-first-pass, kb:adr/reader-docs-is-third-surface-segment, kb:adr/issue-payload-allowlist-never-dump, kb:adr/diff-chip-in-tile-footer-polled-per-visible-tile]
 ---
 The developer reads a session's changes in the dashboard. Nothing from the viewer reaches Claude Code (kb:adr/diff-viewer-in-dashboard-comments-stay-local).
 
@@ -33,11 +33,11 @@ the button. It reads the uncommitted counts (`8 files +51 −9`), or the branch 
 `branch ·` when only committed work differs, then `💬 n` while the session has open comments, then
 `View diff ›` — `Close diff ×` while the viewer is open. It is absent while the checkout is clean
 and no comment is open, and always when the launch directory is not in a git repository
-(kb:adr/diff-entry-button-in-size-row). The dashboard asks for the focused session's counts every
-5 s while the page is visible and in Focus, so the button follows the checkout within ten
+(kb:adr/diff-entry-button-in-size-row). The dashboard asks for the focused session's counts, and in Tiles every on-screen tile's, every
+5 s while the page is visible, so the button follows the checkout within ten
 seconds; an ended session shows it too, and it keeps its last counts while musterd cannot be
-reached (kb:adr/diff-counts-polled-for-focused-session). No tile shows it; a session left on the
-viewer shows its terminal in its tile and the viewer again back in Focus.
+reached (kb:adr/diff-counts-polled-for-focused-session). Each tile's footer ends in the same chip, which opens the viewer inside the tile
+(kb:adr/diff-chip-in-tile-footer-polled-per-visible-tile).
 
 ## The viewer
 

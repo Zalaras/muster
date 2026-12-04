@@ -152,64 +152,56 @@ test("exactly the noted rail cards show the marker at the end of the repo line, 
   }
 });
 
-test("exactly the noted tiles show the marker before the context readout, ended tile included (R4, REQ-18)", async ({
+test("exactly the noted tiles show a full note glyph before the title, an empty note's glyph muted, and the ended session is a chip (R4, REQ-18, REQ-24)", async ({
   page,
   dashboard,
 }) => {
   const fixture = await dashboard.open("notes-tiles");
-  await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   expect(fixture.snapshot.sessions.some((s) => !s.alive && s.note !== null)).toBe(true);
 
-  for (const session of fixture.snapshot.sessions) {
+  for (const session of fixture.snapshot.sessions.filter((s) => s.alive)) {
     const tile = liveTile(page, session.title ?? "");
     await expect(tile).toHaveCount(1);
-    const marker = shownMarker(tile.locator(".thead"));
+    const glyph = tile.getByRole("button", { name: "Note", exact: true });
+    await expect(glyph).toBeVisible();
+    // The old marker text and element are gone: the glyph is the one signal.
+    await expect(tile.locator(".mk")).toHaveCount(0);
+    await expect(tile.getByText(MARKER_TEXT)).toHaveCount(0);
     if (session.note === null) {
-      await expect(marker).toHaveCount(0);
-      await expect(tile.getByText(MARKER_TEXT)).toHaveCount(0);
-      continue;
+      await expect(glyph).not.toHaveClass(/\bhas\b/);
+      expect(Number(await glyph.evaluate((e) => getComputedStyle(e).opacity))).toBeLessThan(1);
+    } else {
+      await expect(glyph).toHaveClass(/\bhas\b/);
+      await expect(glyph).toHaveCSS("opacity", "1");
     }
-    await expect(marker).toHaveCount(1);
-    await expect(marker).toBeVisible();
-    await expect(tile.getByText(MARKER_TEXT)).toHaveCount(1);
-    const m = await boxOf(marker);
-    const ctx = await boxOf(tile.locator(".thead .ctxinfo"));
-    expect(m.x + m.width, "marker before the context readout").toBeLessThanOrEqual(ctx.x + 0.5);
+    const g = await boxOf(glyph);
+    const nm = await boxOf(tile.locator(".thead .nm"));
+    expect(g.x + g.width, "glyph before the title").toBeLessThanOrEqual(nm.x + 0.5);
   }
-  await expect(page.locator("article.tile .mk:not([hidden])")).toHaveCount(
-    fixture.snapshot.sessions.filter((s) => s.note !== null).length,
-  );
+  for (const ended of fixture.snapshot.sessions.filter((s) => !s.alive)) {
+    await expect(liveTile(page, ended.title ?? "")).toHaveCount(0);
+  }
 });
 
-test("exactly the noted strip cards show the marker at the end of the repo line (R4, REQ-18)", async ({
+test("a session waiting off-screen as a chip carries no note marker (R4, REQ-18, REQ-27)", async ({
   page,
   dashboard,
 }) => {
-  const fixture = await dashboard.open("notes-strip");
-  await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute("aria-pressed", "true");
-  const strip = page.locator("#tiles-strip").getByTestId("session-card");
-  // The scenario must really put the two strip sessions on the strip.
-  await expect(strip).toHaveCount(2);
-  await expect(strip.filter({ hasText: "strip-noted" })).toHaveCount(1);
-  await expect(strip.filter({ hasText: "strip-plain" })).toHaveCount(1);
-  expect(fixture.snapshot.sessions.find((s) => s.title === "strip-noted")?.note).not.toBeNull();
-  expect(fixture.snapshot.sessions.find((s) => s.title === "strip-plain")?.note).toBeNull();
-
-  const noted = strip.filter({ hasText: "strip-noted" });
-  const plain = strip.filter({ hasText: "strip-plain" });
-  await expect(shownMarker(plain)).toHaveCount(0);
-  await expect(plain.getByText(MARKER_TEXT)).toHaveCount(0);
-  const marker = shownMarker(noted);
-  await expect(marker).toHaveCount(1);
-  await expect(marker).toBeVisible();
-  await expect(noted.getByText(MARKER_TEXT)).toHaveCount(1);
-  await expect(page.locator("#tiles-strip .mk:not([hidden])")).toHaveCount(1);
-
-  const m = await boxOf(marker);
-  const line = await boxOf(noted.locator(".r2"));
-  expect(m.x + m.width, "marker ends the repo line").toBeLessThanOrEqual(line.x + line.width + 0.5);
-  expect(m.y, "marker on the repo line").toBeGreaterThanOrEqual(line.y - 1);
-  expect(m.y + m.height).toBeLessThanOrEqual(line.y + line.height + 1);
+  await dashboard.open("notes-strip");
+  await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.locator("#tiles-grid article.tile")).toHaveCount(4);
+  const row = page.locator("#tiles-row");
+  await expect(row.getByRole("button", { name: "strip-noted", exact: true })).toBeVisible();
+  await expect(row.getByRole("button", { name: "strip-plain", exact: true })).toBeVisible();
+  await expect(row.locator(".mk")).toHaveCount(0);
+  await expect(row.getByText(MARKER_TEXT)).toHaveCount(0);
 });
 
 test("hovering the long note's marker for 350 ms opens a tooltip with its frontmatter block and diagram, cut at 12 lines with a fade (R5, REQ-19, REQ-20)", async ({
@@ -545,7 +537,7 @@ test("a note with malformed frontmatter and a broken mermaid fence renders the r
   await expect(noteEditor(page)).toHaveValue(text);
 });
 
-test("switching to Tiles with the panel popped out hides it and switching back shows it at the same rectangle (R10, REQ-17)", async ({
+test("in Tiles a popped-out panel shows only while its session is the active tile, and switching back shows it at the same rectangle (R10, REQ-12, REQ-17)", async ({
   page,
   dashboard,
 }) => {
@@ -562,7 +554,18 @@ test("switching to Tiles with the panel popped out hides it and switching back s
   const focus = (await loadFixture("notes")).snapshot.prefs;
   expect([tiles.view, focus.view]).toEqual(["tiles", "focus"]);
   dashboard.send({ type: "prefs", prefs: tiles });
-  await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  // The active tile plays the focused session's part.
+  await liveTile(page, "notes-plain").click();
+  await expect(liveTile(page, "notes-plain")).toHaveClass(/\bactive\b/);
+  await expect(notePanel(page)).toBeHidden();
+  await liveTile(page, "notes-short").click();
+  await expect(liveTile(page, "notes-short")).toHaveClass(/\bactive\b/);
+  await expect(notePanel(page)).toBeVisible();
+  await liveTile(page, "notes-plain").click();
   await expect(notePanel(page)).toBeHidden();
 
   dashboard.send({ type: "prefs", prefs: focus });

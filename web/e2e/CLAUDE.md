@@ -19,10 +19,10 @@
 - A build beside `make e2e` rewrites the served bundle mid-sweep; re-run clean before believing a red (kb:lesson/concurrent-build-invalidates-running-e2e).
 - A flake fix is proven by `make e2e-soak SPEC=<file> N=10`, never a widened timeout or retry (kb:adr/process-e2e-no-playwright-retries).
 - `sessionCard()` matches by substring; `uniqueTitle()` on a shared daemon.
-- Rail card and strip card share one template; scope locators to the host.
+- A tile's rename button and an off-screen chip share an accessible name (the title); `offScreenChip()` excludes `article.tile *`, so scope locators to the host.
 
 <!-- kb:trailer -->
-<!-- kb:hash 3f73b1d73ecd903e -->
+<!-- kb:hash 48e6b4fa0cee7d4c -->
 - **actions** — Stop, Resume, Remove and Restart a session, the pane snapshot for dead sessions, confirm dialogs. → `docs/features/actions/INDEX.md`
 - **card-location** — The card's launch directory, its branch kept fresh by the repo poll, where Claude works when elsewhere, the directories added to it, and the bind's model name. → `docs/features/card-location/INDEX.md`
 - **connection** — Token and cookie auth, the /ws hello and snapshot, protocol version, connection banner, Claude version readout. → `docs/features/connection/INDEX.md`
@@ -35,7 +35,7 @@
 - **issue** — Issue capture and GitHub issue creation from the dashboard. → `docs/features/issue/INDEX.md`
 - **launch** — Launch dialog, repo browse and picker, trust prompt, project-scoped settings write, the claude argv. → `docs/features/launch/INDEX.md`
 - **lifecycle** — The session state machine, liveness, reconcile on start, shutdown policy, resume to idle. → `docs/features/lifecycle/INDEX.md`
-- **notes** — A persistent, markdown-rendered note per session, edited from the Focus header and peeked from the rail card and tile header. → `docs/features/notes/INDEX.md`
+- **notes** — A persistent, markdown-rendered note per session, edited from the Focus header or a tile's glyph and peeked from the rail card. → `docs/features/notes/INDEX.md`
 - **notifications** — Browser and in-page notifications for session, usage and Claude Code events, decided by the daemon and delivered by one dashboard tab. → `docs/features/notifications/INDEX.md`
 - **past-sessions** — The launch dialog's Resume tab — a directory's Claude Code sessions listed from transcripts, the running-session guard, resume in the original mode. → `docs/features/past-sessions/INDEX.md`
 - **rail** — Rail cards, attention versus manual order, pin, drag reorder, session count. → `docs/features/rail/INDEX.md`
@@ -46,9 +46,9 @@
 - **surfaces** — PTY bridge, xterm pane, the ephemeral shell surface, sizing, one live client per target. → `docs/features/surfaces/INDEX.md`
 - **terminal-links** — VS Code-style conveniences in every Muster terminal — ⌘-click URLs and paths, copy on select, ⌘K clears a shell. → `docs/features/terminal-links/INDEX.md`
 - **theme** — Muster theme preference and the Claude theme family poll. → `docs/features/theme/INDEX.md`
-- **tiles** — Tiles view: slot-stable grid, strip, tile drag, density, snapshot-not-live rule. → `docs/features/tiles/INDEX.md`
+- **tiles** — Tiles view: a tab per group over a capped grid of live tiles, off-screen chip row, tab bar, inbox, tile drag. → `docs/features/tiles/INDEX.md`
 - **update** — Release check, minisign-verified apply, in-place restart with sessions re-adopted. → `docs/features/update/INDEX.md`
 - **usage** — Masthead usage bars, per-model weekly bar, per-session context gauge, usage poll and Keychain read. → `docs/features/usage/INDEX.md`
-- **views** — Focus and Tiles switch, density preference, view containers. → `docs/features/views/INDEX.md`
+- **views** — Focus and Tiles switch, view containers. → `docs/features/views/INDEX.md`
 - 17 records name files in this directory: `go tool kb for <path>` lists them for one file.
 <!-- /kb:trailer -->
