@@ -139,11 +139,12 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   the session's list. Expected: each shape measured with `/interface-probe` and recorded as a fact,
   and the list behaves as measured. From `plans/see-added-dirs/`.
 
-- [ ] **Height change of launch dialog changes it's size** ([#130](https://github.com/Zalaras/muster/issues/130)) — Changing
-  the height of the launch dialog changes its size, which makes the surrounding content jump around.
-  Expected: The launch dialog should stay more static so that nothing jumps around when its height
-  changes.
-  Filed 2026-11-20 from musterd 0.30.3 / Claude Code 2.1.329, focus view, session idle.
+- [ ] **Switching tabs in the launch and settings dialogs changes their size** ([#130](https://github.com/Zalaras/muster/issues/130)) — Changing
+  the launch dialog's tab (New / Resume) changes its height, and changing the Settings dialog's tab
+  (General / Notifications) does the same, which makes the surrounding content jump around.
+  Expected: both dialogs keep one size across their tabs so nothing jumps around.
+  Filed 2026-11-20 from musterd 0.30.3 / Claude Code 2.1.329, focus view, session idle; Settings
+  dialog added 2026-12-06.
   Labels: bug, launch, ux.
 
 - [ ] **The diff viewer's change map draws blank and unreachable above about 530 changes** — in
@@ -177,6 +178,11 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   going further. Research and open questions: `plans/global-terminal-loss/research/e1.md`.
 
 ## Tweaks
+
+- [ ] **Models and efforts are not always listed in the same order** — the launch dialog lists
+  models as sonnet, opus, haiku, fable. Expected: models always appear in the order haiku, sonnet,
+  opus, fable, and efforts in the order low, medium, high, xhigh, max (default first where offered),
+  everywhere either list is shown. Filed 2026-12-06.
 
 - [ ] **Native notifications through a Muster app** — notifications arrive under Muster's own name even with no dashboard tab open, and clicking one with no tab open opens the dashboard at that session.
 
