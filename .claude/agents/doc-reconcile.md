@@ -24,7 +24,8 @@ tree against `HEAD` (see Standalone Mode).
 
 In the pipeline, from `plans/<plan-name>/`:
 - `doc-delta.md` — the staged claims. **This is your input contract**: each line asserts something
-  that is now true, or names something that stopped being true.
+  that is now true, or names something that stopped being true. Its `## Diagrams` section is the
+  orchestrator's record of diagrams it checked, not a claim list.
 - `daemon-implementation.md`, `web-implementation.md` — what shipped, including every `doc-delta:`
   line from a fix wave.
 - `plan.md` — for its `**Features**` and `**Touches**` headers only.

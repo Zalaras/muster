@@ -126,7 +126,7 @@ unenforced.
 
 | # | Item | Status |
 |---|---|---|
-| 1 | Gate doc checks: diagram named for a changed path, no `ADR: pending`, every `doc-delta:` line carried | proposed |
+| 1 | Gate doc checks: diagram named for a changed path, no `ADR: pending`, every `doc-delta:` line carried | done 2026-12-07 (kb:adr/process-gate-doc-checks) |
 | 2 | Gate on the branch merged with `main`; one rerun of a failing suite | proposed |
 | 3 | Hand-back hook runs the fast checks | proposed |
 | 4 | Every acceptance criterion has a test | proposed |

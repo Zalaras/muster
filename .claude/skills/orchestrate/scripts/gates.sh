@@ -587,10 +587,11 @@ if (( RUN_BASELINE )); then
   run_one e2e-honest "! rg -n 'test\\.(skip|fixme|only)\\(' web/e2e"   # a skipped/only spec is a vacuous pass (file-drop-fix E9 class)
   run_one kb-check  "make check-kb"   # records parse, cited kb: ids resolve, generated INDEX/contract/rules/CLAUDE trailers fresh, cited paths / make targets / musterd flags exist (two second review cycles were dead references, 2026-09-10)
   run_one e2e-lint  "make e2e-lint"   # fixtures only via helpers/fixtures.ts, no fixed sleeps (test-strategy)
-  if (( ! ON_MAIN )); then   # these three read the plan branch's diff; `main` after a squash has none
+  if (( ! ON_MAIN )); then   # these four read the plan branch's diff and logs; `main` after a squash has none
     run_one features "go tool kb scope --plan $PLAN --touch"   # changed files' owning features all in **Features** or **Touches**, widening the latter itself (frontmatter retro, 2026-09-23)
     run_one comments "python3 .claude/skills/orchestrate/scripts/comment-checks.py --gates"   # plan IDs / review labels in added production lines (settings-update-failures retro, 2026-09-25)
     run_one comment-ledger "go run ./tools/commentpass verify $PLAN"   # every added production comment is a ledger keep (the comment pass ran before these gates)
+    run_one doc-checks "python3 .claude/skills/orchestrate/scripts/doc-checks.py $PLAN"   # no deviation at `ADR: pending`, every doc-delta: line disposed of, every kb-named diagram changed or waived (kb:adr/process-gate-doc-checks)
   fi
   run_one suite-docs "suite_docs_guard"   # every document a Go test reads is in the go suite fingerprint
   run_warn size ".claude/skills/orchestrate/scripts/size-warn.sh --changed"   # funlen/dupl/file length on this branch's files; read by the maintainability reviewer, never a failure

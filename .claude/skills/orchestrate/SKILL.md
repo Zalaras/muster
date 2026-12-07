@@ -193,7 +193,11 @@ whose file Affected Files gives no owner is yours, not an agent's (kb:lesson/pla
 2. Check, and fix what's missing, per `.claude/skills/orchestrate/doc-upkeep.md`: `TODO.md` ticks
    (recording each fully-resolved issue number for Completion step 5), an ADR for every `deviation:`
    line and every `decisions/<slug>/decision.md`, a fact record for every measured Claude Code
-   fact. `docs/features/*/spec.md` and `docs/protocol.md` are **not yours** — Step 7 reconciles
+   fact, the staged delta (`plans/<plan>/doc-delta.md`, seeded from the plan's `## Doc Delta`,
+   with every log `doc-delta:` line folded in and marked) and the diagrams. The gate's
+   `doc-checks` line fails on any of these left undone and says what to write
+   (kb:adr/process-gate-doc-checks); fix waves add lines, so each cycle's gate checks again.
+   `docs/features/*/spec.md` and `docs/protocol.md` are **not yours** — Step 7 reconciles
    both after review. Finish with `make gen-kb && make check-kb`
    (between waves only — Step 6 item 1) and commit the regenerated files with the records.
 3. If nothing qualifies, say so in the completion summary rather than inventing entries.
@@ -393,11 +397,11 @@ If all 3 review cycles are used and the final merged verdict is still `needs-cha
 Runs **only after `review.md` says `approved`**, and before Completion. `python3 $S <plan> start
 doc-reconcile`, spawn `doc-reconcile` with the plan name and project root, then read its verdict.
 
-Before spawning, **amend `plans/<plan>/doc-delta.md`**: seed it from the plan's `## Doc Delta` if it
-does not exist yet, then fold in every `doc-delta:` line from the implementation logs, fix waves
-included. This is the one input the agent cannot recover for itself — it has no memory of the run —
-and an unamended delta promotes a claim the fix waves already invalidated. Editing this file is not a
-plan amendment: `plan.md` stays as approved.
+Before spawning, **check `plans/<plan>/doc-delta.md` once more**: the Backstop seeded it and each
+cycle's `doc-checks` gate line held every `doc-delta:` line to a disposition, so what is left is
+whether a fix wave invalidated a claim already folded. This is the one input the agent cannot
+recover for itself — it has no memory of the run. Editing this file is not a plan amendment:
+`plan.md` stays as approved.
 
 The agent owns `docs/features/*/spec.md` and `docs/protocol.md`; you keep `TODO.md`,
 `proposed-backlog.md`, ADRs, facts and

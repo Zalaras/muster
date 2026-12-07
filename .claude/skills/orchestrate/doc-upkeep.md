@@ -5,8 +5,13 @@ pipeline may have left stale and what a complete entry looks like.
 
 **The split**: records are yours; the present-tense documents — `docs/features/*/spec.md` and
 `docs/protocol.md` — belong to Step 7's `doc-reconcile`, which runs after review approves
-(kb:adr/process-doc-reconcile-after-review). Amend `plans/<plan>/doc-delta.md` from the logs'
-`doc-delta:` lines before spawning it.
+(kb:adr/process-doc-reconcile-after-review).
+
+- **`plans/<plan>/doc-delta.md`** — seed it from the plan's `## Doc Delta`, then for every
+  `doc-delta:` line in an implementation log either fold the claim in and end the log line
+  `→ delta: folded`, or end it `→ delta: none — <why no document changes>`. `doc-delta: none`
+  needs nothing. The gate's `doc-checks` line fails on a line with neither
+  (kb:adr/process-gate-doc-checks).
 
 - **`TODO.md`** — a finished backlog item (or sub-bullet): tick it, add its `✅ done <date> (plan
   …)` line, move the block to `docs/history/todo-done.md` under the same heading (a sub-bullet
@@ -33,7 +38,8 @@ pipeline may have left stale and what a complete entry looks like.
   `refs: [plan:<plan-name>, <the log or decision file>]`, one decision per record), append
   `→ kb:adr/<slug>` to the log line, and name it in the completion summary. Routine
   implementation of an accepted ADR needs nothing. A deviation that contradicts an *accepted*
-  ADR is not yours to record — it is an `[orchestrator:user-decision]` (Step 6 1a).
+  ADR is not yours to record — it is an `[orchestrator:user-decision]` (Step 6 1a). `doc-checks`
+  fails on a `deviation:` line that cites no `kb:adr/` record.
 - **`docs/facts/`** — a new **measured** Claude Code fact (never an assumption) becomes a fact
   record with `verified:` the version measured and `guard:` the test that pins it; a fact
   proved wrong gets its ceiling pinned and a new record linked by `refs`, never a rewrite.
@@ -41,4 +47,6 @@ pipeline may have left stale and what a complete entry looks like.
   changed, `go tool kb for <path>` names the `kb:diagram/` records depicting it; each is
   still true of what shipped or you update its fence now. A plan `## Diagrams` entry marked
   `delta of kb:diagram/<slug>` (or of a feature spec's inline diagram) is applied to that
-  record. Say "no diagram touched" in the completion summary when none applies.
+  record. A named diagram that is still true gets a line in `doc-delta.md` under `## Diagrams`,
+  `kb:diagram/<slug>: unchanged — <why>`; `doc-checks` fails on one neither changed nor waived.
+  Say "no diagram touched" in the completion summary when none applies.

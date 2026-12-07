@@ -152,7 +152,8 @@ whose fix is a flake, spawn `e2e-specs` in VALIDATE MODE after green.
 1. `.claude/skills/orchestrate/doc-upkeep.md` bullets 3–5: an ADR for every `deviation:` line in
    an impl log (`status: proposed`, `refs: [plan:<sweep>-<n>]` — accepted at step 7), a fact
    record for any measured Claude Code fact, every diagram `kb for <path>` names for a changed
-   file still true or updated. `make gen-kb`.
+   file still true or updated, and every log `doc-delta:` line folded or marked. The gate's
+   `doc-checks` line fails on any left undone and says what to write. `make gen-kb`.
 2. The comment pass, exactly as `/orchestrate` Step 6 item 1: `go run ./tools/commentpass strip
    <sweep>-<n> --out $TMPDIR/comment-pass-<sweep>-<n>-c1`, `comment-judge` if candidates > 0,
    `apply`.

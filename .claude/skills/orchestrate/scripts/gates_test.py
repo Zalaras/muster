@@ -31,6 +31,7 @@ FILES = {
     "web/package.json": "{}\n",
     "web/scripts/e2e-lint.sh": "exit 0\n",
     ".claude/skills/orchestrate/scripts/comment-checks.py": "",
+    ".claude/skills/orchestrate/scripts/doc-checks.py": "import sys\nsys.exit(1 if open('plans/t/plan.md').read().count('DOCFAIL') else 0)\n",
     ".claude/skills/orchestrate/scripts/affected-go-packages.py": "print('./...')\n",
     ".claude/skills/orchestrate/scripts/size-warn.sh": "#!/bin/sh\nexit 0\n",
 }
@@ -181,6 +182,7 @@ class GatesTest(unittest.TestCase):
         for cmd in ("go tool kb scope --plan t --touch", "go run ./tools/commentpass verify t", "make e2e", "make test-race", "make render-test"):
             self.assertNotIn(cmd, ran, out)
         self.assertNotIn("A1", out)
+        self.assertNotIn("doc-checks", out)
         self.write("internal/x/x.go", "package x // another land changed this\n")
         code, out, ran = self.gates("--main")
         self.assertEqual(code, 0, out)
@@ -194,6 +196,14 @@ class GatesTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("make test-race", ran)
         self.assertNotIn("make e2e", ran, out)
+
+    def test_a_red_doc_check_is_a_fast_check(self):
+        self.write("plans/t/plan.md", PLAN + "DOCFAIL\n")
+        code, out, ran = self.gates("--full-e2e")
+        self.assertEqual(code, 1, out)
+        self.assertIn("FAIL  doc-checks", out)
+        for cmd in SUITES:
+            self.assertNotIn(cmd, ran, out)
 
     def scope(self, *changed):
         """The spec files a cycle gate would run on a branch that changed the given files."""
