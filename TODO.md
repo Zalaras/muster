@@ -285,6 +285,16 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   (`review-work` on restart-latest-claude: 74,822 words) and the budget only warns. Whether to
   make it bite or cut what a reviewer pack carries is for a later discussion (2026-11-04).
 
+- [ ] **Judge the first-pass changes** — after the next five feature runs, read the Pipeline card
+  on `make runs` against the 2026-12-07 baseline (first pass 10% and 2.6 review cycles over the
+  last ten runs, 1.5 plan amendments and 1.1 decisions per run) and check fixes after landing are
+  no higher. Record: `plans/_audit/first-pass-improvements.md`.
+
+- [ ] **Keep or remove the standing-cases table** — a trial: after two UI plans have run with
+  it, keep it if it surfaced a decision before the run, otherwise remove it
+  (kb:adr/process-plan-standing-cases-and-requirement-proof). The same review decides the five
+  planner lessons listed in the audit file as covered by a check.
+
 ## v1 Release
 
 The release itself: the Homebrew tap, then cutting v1.0.0 — last, once every section above is
