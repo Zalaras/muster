@@ -250,6 +250,14 @@ section 'Affected Files' | grep -E '`[A-Za-z_][A-Za-z0-9_.]*\(' | while IFS= rea
   echo "NOTE  Affected Files names a signature — the shape is the implementer's: ${l:0:100}"
 done || true
 
+# 14b. Warn, never fail: Implementation Notes holds non-binding hints. A long one is usually a
+#      design the implementer will follow to the letter, or a decision that belongs in Requirements
+#      where a criterion can prove it (kb:adr/process-plan-holds-decisions-agents-choose-means).
+nwords=$(section 'Implementation Notes' | wc -w | tr -d ' ')
+if (( nwords > 200 )); then
+  echo "NOTE  Implementation Notes is $nwords words — a hint is non-binding; move a decision to Requirements and leave how to build it to the implementer"
+fi
+
 # 15. Warn, never fail: every **Features** name packs its full record set into every agent, about
 #     11,000 words each on a shared file's co-owner (groups: fourteen features, 60k-word packs). A
 #     feature whose files the plan edits without changing its behaviour belongs under **Touches**.

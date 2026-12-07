@@ -132,7 +132,7 @@ unenforced.
 | 4 | Every acceptance criterion has a test | done 2026-12-07 (kb:adr/process-criteria-named-in-test-logs): each criterion id is named in its tester's log, checked at hand-back and at the gate |
 | 5 | Impact report replaces the hand-written "tests this breaks" list; Affected Files not exhaustive | done 2026-12-07 (kb:adr/process-plan-impact-report-computed). Not built, noted for later: Step 5 validates only the plan's own specs, so an existing spec the plan breaks is first run at the review gate — running the gate's scoped spec set in Step 5 would find it before review |
 | 6 | State table and one outcome per requirement clause (trial on two plans) | done 2026-12-07 as a trial (kb:adr/process-plan-standing-cases-and-requirement-proof): judge it after two UI plans have run with it |
-| 7 | Plan holds decisions only | proposed |
+| 7 | Plan holds decisions only | done 2026-12-07 (kb:adr/process-plan-holds-decisions-agents-choose-means); extends kb:adr/process-plan-fixes-boundaries-not-shape, which already left code shape to the implementer |
 | 8 | Diagrams move to doc-reconcile | proposed |
 | 9 | Decisions reach agents by file | proposed |
 | 10 | State script proposes the next step and owns the counters | proposed |

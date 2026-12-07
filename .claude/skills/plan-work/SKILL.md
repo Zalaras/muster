@@ -29,9 +29,11 @@ Work through the sections below with the developer as a conversation, not a dump
 questions, propose approaches, and get confirmation before moving on.
 
 - Read the code to state current behaviour (an edge case's "because" included), what a change
-  touches and which tests it breaks, citing real paths — never to design it. A plan fixes only what
-  crosses an agent boundary (protocol, schema, Testable UI, invariants, ADR'd decisions); the shape
-  is the implementer's (`docs/conventions.md` § Design, kb:adr/process-plan-fixes-boundaries-not-shape).
+  touches and which tests it breaks, citing real paths — never to design it. A plan holds decisions:
+  what the developer sees in each state, and what crosses an agent boundary (protocol, schema,
+  Testable UI, invariants, ADR'd decisions). The shape is the implementer's and the test that proves
+  a criterion is the tester's (`docs/conventions.md` § Design, kb:adr/process-plan-fixes-boundaries-not-shape,
+  kb:adr/process-plan-holds-decisions-agents-choose-means); what cannot be decided unseen goes to `/proto` first.
 - When the description or the spec is vague on a point, ask pointed questions rather than guessing.
 - Save the plan file after each major section so progress isn't lost.
 - The plan stays `draft` until the developer explicitly approves it.
@@ -121,7 +123,9 @@ separate requirements rather than one that mixes both — §9 gives each its own
 
 ### 4. Identify Affected Files and owners
 
-Affected Files is your impact read, not a fence. Per impl track, list **existing files by exact path**
+Affected Files is your impact read, not a fence and not a work list: the entry points you read, from
+which `plan-impact.py` computes the rest. An implementer that needs another file takes it. Per impl
+track, list **existing files by exact path**
 and **new code by the feature glob it falls under** (`` new under `internal/claudecode/launch*.go` ``)
 — never a bare directory, which plan-lint's ownership check skips. Each line names the REQs it
 carries and the behaviour that changes there, never a signature, type, field, helper or constant.
@@ -248,9 +252,9 @@ just in a requirement's prose. Invariants get a different test shape: assert the
 reachable source state**, not the convenient one. Before approval, walk every state-changing
 path in the code Affected Files names against each named invariant: a path or
 existing test the plan calls "unchanged" that an invariant or User Flow now reaches costs a
-fix wave (kb:lesson/invariant-missed-by-per-transition-tests). A "run every
-input against every starting state, assert the invariant after" table is cheap; write it into
-the acceptance criteria explicitly.
+fix wave (kb:lesson/invariant-missed-by-per-transition-tests). Give each invariant a criterion
+that names it and the source states it holds from; the table that runs every input against every
+state is the tester's to build.
 
 **Source states include multi-instance configurations.** When a per-session resource
 lives on shared infrastructure (a tmux socket, a registry, a pool), "every reachable
@@ -282,8 +286,11 @@ this plan.
 
 Define clear acceptance criteria that the review agent will check against. Write them as prose, one behaviour per criterion, covering daemon-verifiable and web-verifiable outcomes.
 
-**Three rules:**
+**Four rules:**
 
+0. **A criterion states what is observably true, never how a test shows it** — no test name, table
+   shape, helper or seam. Its letter fixes the level; the test is the tester's
+   (kb:adr/process-plan-holds-decisions-agents-choose-means).
 1. **One clause per criterion.** Never mix a runnable command with a judgement call in one item:
    "`make test` and `make lint` pass; no `any` types; the gauge shows unknown before first response"
    is four criteria — a reader who watches the build go green marks the whole thing done and
