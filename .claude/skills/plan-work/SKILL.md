@@ -121,9 +121,15 @@ and **new code by the feature glob it falls under** (`` new under `internal/clau
 — never a bare directory, which plan-lint's ownership check skips. Each line names the REQs it
 carries and the behaviour that changes there, never a signature, type, field, helper or constant.
 What reading the code taught you that could save the implementer time (an existing helper, a bound
-that suffices) goes under Implementation Notes → Hints, which are non-binding. Then list **Existing
-tests this breaks** per owning test agent — the tests asserting behaviour the plan changes, with line
-numbers when known; the impl log's `## Handoff` confirms or corrects it.
+that suffices) goes under Implementation Notes → Hints, which are non-binding.
+
+**The impact report replaces a hand-written list of broken tests.** Run
+`.claude/skills/plan-work/scripts/plan-impact.py <plan-name>` once Affected Files and the Protocol
+Contract are drafted, and read `plans/<plan-name>/impact.md`: the existing tests and documents that
+reference what the plan changes, by owning agent. A candidate that pins behaviour the plan changes
+is a requirement to state — what it must assert afterwards — and a document it lists is a Doc Delta
+line to consider. Each tester reads its own section. Run it again when either input changes:
+plan-lint fails a missing or stale report (kb:adr/process-plan-impact-report-computed).
 
 **`TODO.md`, `docs/adr/`, `docs/diagrams/`, `SPEC.md`, `docs/features/*/spec.md` and generated kb files are never listed under an impl track** (the hand-written part of a touched package's `CLAUDE.md` is the exception and belongs to that impl track). They are the orchestrator's (Doc-Upkeep Backstop / Completion), and the review rules forbid an impl agent from touching `SPEC.md`. Put the required upkeep under Implementation Notes → Doc upkeep, addressed to the orchestrator (kb:lesson/plan-gave-no-single-owner).
 A composition root (`web/src/main.ts`, `internal/server/server.go`) may appear under Affected Files only for a one-line registration; anything more is a new feature module (`docs/conventions.md` § Composition roots).
@@ -320,6 +326,7 @@ Write the plan to `plans/<plan-name>/plan.md` using this structure. The template
 # Plan: <Plan Name>
 
 **Created**: <date>
+**Format**: 2
 **Status**: draft | approved | in-progress | completed
 **Work Type**: daemon | web | full-stack
 **E2E Scope**: new-specs | harness-only | none
@@ -403,9 +410,6 @@ The planner's impact read, not a fence: existing files by path, new code by feat
 
 ### Web (web-impl)
 - `web/src/render/sessions.ts` — REQ-3: <behaviour that changes>
-
-### Existing tests this breaks
-- <owning test agent>: `path/to/existing_test.go:<line>` — <the behaviour it asserts that stops being true>
 
 ## Edge Cases
 

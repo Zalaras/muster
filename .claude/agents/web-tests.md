@@ -26,6 +26,9 @@ run, your log carries a verdict and your files are committed.
 - `.claude/skills/orchestrate/worker-rules.md` — the git, evidence and verdict rules every worker follows.
 - `plans/<plan-name>/plan.md` — requirements and protocol contract.
 - `plans/<plan-name>/test-specs.md` — the E2E specs (for context; don't duplicate them).
+- `plans/<plan-name>/impact.md`, when it exists — its `## Web unit tests` section lists the existing
+  files of yours that reference what this plan changes. Each is a candidate the new behaviour may
+  break: read it, adapt what now asserts the old behaviour, and say in your log which you changed.
 - `plans/<plan-name>/web-implementation.md` — what was implemented and where, and its
   `## Handoff`: the test files the impl agent broke on purpose and what each needs.
 

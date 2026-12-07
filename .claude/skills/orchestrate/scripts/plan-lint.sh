@@ -309,22 +309,15 @@ while IFS= read -r l; do
   note "check-kb: ${l:0:160}"
 done <<< "$(go tool kb check 2>&1)"
 
-# 17. Warn, never fail: web/e2e/shell.spec.ts states the whole empty-daemon snapshot literally
-#     (kb:lesson/wire-shape-change-owns-its-fixtures), so a plan that edits the snapshot's Go shape
-#     without naming that spec has usually missed a pin. stale-terminals-list-1 added a snapshot
-#     key, named no such spec, and met it red at its first gate run.
-if section 'Affected Files' | grep -qF 'internal/server/state.go' && ! grep -qF 'shell.spec.ts' "$P"; then
-  echo "NOTE  Affected Files names internal/server/state.go but the plan never names web/e2e/shell.spec.ts — it asserts the whole empty-daemon snapshot, so a new snapshot key edits it; list it under Existing tests this breaks, or ignore this if the snapshot's shape is unchanged"
-fi
-
-# 18. Warn, never fail: the prefs object is pinned whole by web/e2e/views.spec.ts and, inside the
-#     snapshot, by shell.spec.ts. notifications added a prefs key through prefs.go (check 17 never
-#     fired: state.go was untouched), named neither spec, and met both red as cycle-1 Criticals.
-if section 'Affected Files' | grep -qE 'internal/server/prefs[^ ]*\.go'; then
-  for s in views.spec.ts shell.spec.ts; do
-    grep -qF "$s" "$P" || echo "NOTE  Affected Files names internal/server/prefs*.go but the plan never names web/e2e/$s — it asserts the whole prefs object, so a new prefs key edits it; list it under Existing tests this breaks, or ignore this if the prefs shape is unchanged"
-  done
-fi
+# 19. The impact report exists and was built from this plan's Affected Files and Protocol Contract
+#     (kb:adr/process-plan-impact-report-computed). It replaced two notes that each named one spec
+#     after one run met it red (stale-terminals-list-1, notifications); the report lists every test
+#     that references what the plan changes. A plan written before the report (no **Format** header,
+#     or 1) gets a NOTE, so a plan approved earlier still runs.
+FORMAT="$(grep -E '^\*\*Format\*\*:' "$P" | head -1 | grep -oE '[0-9]+' | head -1)"
+if why="$(python3 .claude/skills/plan-work/scripts/plan-impact.py "$1" --check 2>&1)"; then :
+elif (( ${FORMAT:-1} >= 2 )); then note "$why"
+else echo "NOTE  $why (not required: this plan predates **Format**: 2)"; fi
 
 if (( FAILS )); then echo "plan-lint: $FAILS failure(s) in $P"; exit 1; fi
 echo "plan-lint: $P clean"

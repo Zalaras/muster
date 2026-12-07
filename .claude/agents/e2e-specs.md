@@ -34,6 +34,9 @@ burns a real subscription (CLAUDE.md hard rule).
 - `.claude/skills/orchestrate/worker-rules.md` — the git, evidence and verdict rules every worker follows.
 - `plans/<plan-name>/plan.md` — requirements, protocol contract, UI specs, Testable UI Elements,
   acceptance criteria, the **Fixture plan** header.
+- `plans/<plan-name>/impact.md`, when it exists — its `## E2E specs and helpers` section lists the existing
+  files of yours that reference what this plan changes. Each is a candidate the new behaviour may
+  break: read it, adapt what now asserts the old behaviour, and say in your log which you changed.
 - In validate and fix mode: `plans/<plan-name>/daemon-implementation.md` and
   `web-implementation.md` — what was actually built and where (their latest `## Fix Attempt`
   sections included), so you check your locators against the real markup; in fix mode also

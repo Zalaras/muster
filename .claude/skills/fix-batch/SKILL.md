@@ -45,6 +45,7 @@ dropped, never renamed (`plan-lint.sh`, `gates.sh` and the agents read these nam
 ```markdown
 # Plan: <sweep>-<n>
 
+**Format**: 2
 **Status**: Approved
 **Shape**: fix | perf | refactor | chore          ← the squash commit's type; the batch's widest route
 **Work Type**: daemon | web | full-stack
@@ -67,8 +68,6 @@ dropped, never renamed (`plan-lint.sh`, `gates.sh` and the agents read these nam
 ## Affected Files
 ### Daemon (daemon-impl)   / ### Web (web-impl)
 - `internal/<pkg>/<file>.go` — REQ-1: <what changes>
-### Existing tests this breaks
-- none | `<file>`: <why>
 
 ## Proof
 <one per entry: the test that is red today and green after — file, name, the assertion, who
@@ -93,10 +92,12 @@ No doc change.   | **<feature>** — becomes true: … / stops being true: …
 Nothing.   | - <follow-up the developer may file>
 ```
 
+`.claude/skills/plan-work/scripts/plan-impact.py <sweep>-<n>` writes `impact.md`, the existing
+tests that reference what the batch changes; each tester reads its section. Then
 `.claude/skills/orchestrate/scripts/plan-lint.sh <sweep>-<n>` — fix every `FAIL`. Then:
 
 ```bash
-git add plans/<sweep>-<n>/plan.md && git commit -m "docs(<sweep>-<n>): approved plan"
+git add plans/<sweep>-<n>/plan.md plans/<sweep>-<n>/impact.md && git commit -m "docs(<sweep>-<n>): approved plan"
 python3 $S <sweep>-<n> init --step <daemon-tests | web-tests | render-tests | e2e-specs>   # the first Proof's agent
 git add plans/<sweep>-<n>/plan.md plans/<sweep>-<n>/orchestration-state.json && git commit -m "chore(<sweep>-<n>): init"
 ```

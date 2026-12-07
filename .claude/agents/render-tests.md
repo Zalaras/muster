@@ -27,6 +27,9 @@ carries a verdict and your files are committed.
 - `plans/<plan-name>/plan.md` — the `R*` criteria, the **Testable UI Elements** table (your
   locators are written against it, exactly as e2e-specs' are), the **Render fixtures** header
   (which scenarios the plan expects), UI Specifications and Invariants.
+- `plans/<plan-name>/impact.md`, when it exists — its `## Render tests` section lists the existing
+  files of yours that reference what this plan changes. Each is a candidate the new behaviour may
+  break: read it, adapt what now asserts the old behaviour, and say in your log which you changed.
 - `plans/<plan-name>/web-implementation.md` — what shipped and where.
 - `web/render/CLAUDE.md`, `web/render/helpers/harness.ts` and the existing `web/render/*.spec.ts`;
   `web/render/fixtures/*.json` — the scenarios that exist. All web code lives in `web/`; run every

@@ -130,7 +130,7 @@ unenforced.
 | 2 | Gate on the branch merged with `main`; one rerun of a failing suite | merged-tree half done 2026-12-07 (kb:adr/process-cycle-gate-refuses-branch-behind-main); the rerun half was not built — kb:adr/process-e2e-no-playwright-retries rejects a retry and says the gates treat one red as a failure, which the proposal had not checked. It would have covered 2 of the 6 items (cli-wrapper, stale-terminals-list) |
 | 3 | Hand-back hook runs the fast checks | done 2026-12-07 (kb:adr/process-handback-runs-fast-checks) |
 | 4 | Every acceptance criterion has a test | done 2026-12-07 (kb:adr/process-criteria-named-in-test-logs): each criterion id is named in its tester's log, checked at hand-back and at the gate |
-| 5 | Impact report replaces the hand-written "tests this breaks" list; Affected Files not exhaustive | proposed |
+| 5 | Impact report replaces the hand-written "tests this breaks" list; Affected Files not exhaustive | done 2026-12-07 (kb:adr/process-plan-impact-report-computed). Not built, noted for later: Step 5 validates only the plan's own specs, so an existing spec the plan breaks is first run at the review gate — running the gate's scoped spec set in Step 5 would find it before review |
 | 6 | State table and one outcome per requirement clause (trial on two plans) | proposed |
 | 7 | Plan holds decisions only | proposed |
 | 8 | Diagrams move to doc-reconcile | proposed |
