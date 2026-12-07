@@ -62,8 +62,8 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
 
 - [ ] **Claude uses Muster through a skill plugin** ([#125](https://github.com/Zalaras/muster/issues/125)) — The
   author wants Claude to interact with Muster, with reading and writing a session's note as the
-  first proof of concept. Expected: Muster ships a Claude Code plugin (a `muster` skill for the
-  `musterd` CLI, starting with a session's note: read, create, edit, delete) and loads it only into
+  first proof of concept. Expected: Muster ships a Claude Code plugin (a `muster` skill covering
+  everything the `musterd` CLI offers, the note's read, create, edit and delete included) and loads it only into
   the sessions it launches, with `--plugin-dir`, never into the repo or `~/.claude`. The launch
   dialog has an opt-in, kept on the session, so resume and restart load it again. The skill stays a
   short command index that points at `musterd help <command>`, so it grows with the CLI, and its
