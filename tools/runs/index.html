@@ -368,6 +368,14 @@ function timeLine(r) {
   return `<div class="spend"><span title="start to the last state write">wall <b>${mins(t.wall)}</b></span>${part("agents", t.agents, "some agent was working")}${part("gates", t.gates, "gates.sh was running")}${part("gate lock", t.lockWait, "gates.sh was waiting for another tree's run")}${you}<span class="note">measured apart; the parts can overlap</span></div>`;
 }
 
+// A landed run: the fix commits its shipped files needed in the thirty days after it landed.
+function afterLine(r) {
+  const a = r.after;
+  if (!a) return "";
+  const tip = a.subjects ? a.subjects.join("\n") : "no fix commit has touched this run's code since it landed";
+  return `<div class="spend"><span title="${esc(tip)}">fixes since landing <b>${a.n}</b></span><span class="note">${a.days < 30 ? `${a.days} of 30 days in` : "30-day window closed"} · landed ${day(ms(a.landed))} as ${esc(a.sha.slice(0, 8))}</span></div>`;
+}
+
 function timeline(r) {
   const start = ms(r.startedAt), end = r.group === "done" ? ms(r.updatedAt) : now();
   const span = Math.max(end - start, 60000);
@@ -417,7 +425,7 @@ function timeline(r) {
     ? `<div class="spend"><span title="${esc(tokTitle(r.tokens))}">total <b>${usd(r.tokens)}</b> · <b>${tok(r.tokens)}</b> tokens</span>${extras.join("")}<span class="note">list-price estimate from this run's transcripts</span></div>
        <div class="spend split">${tokSplit(r.tokens)}</div>`
     : "";
-  return `${spend}${timeLine(r)}<div class="tl">${rows}</div>
+  return `${spend}${timeLine(r)}${afterLine(r)}<div class="tl">${rows}</div>
     <div class="axis"><span></span><div><span>${hm(start)}</span><span>${r.group === "done" ? hm(end) : `now ${hm(end)}`}</span></div><span class="pad"></span></div>
     <div class="legend"><span><i style="background:var(--violet)"></i>done</span><span><i style="background:var(--amber);opacity:.75"></i>attempt sent back</span><span><i style="background:var(--teal)"></i>running</span><span><i style="background:var(--rose)"></i>blocked</span><span>daemon and web tracks run side by side</span></div>`;
 }

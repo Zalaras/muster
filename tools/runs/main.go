@@ -36,10 +36,12 @@ func main() {
 	}
 	home, _ := os.UserHomeDir()
 	ledger := newLedger(filepath.Join(home, ".claude", "projects"), start[0].Path)
+	after := newAfterCache(start[0].Path)
 	scan := func() Snapshot {
 		trees, _ := worktrees(*root)
-		return Scan(trees, Env{Now: time.Now(), Stale: *stale, Done: *done,
-			Alive: pidAlive, Activity: treeActivity, Usage: latestUsage, Tokens: ledger})
+		now := time.Now()
+		return Scan(trees, Env{Now: now, Stale: *stale, Done: *done, Alive: pidAlive,
+			Activity: treeActivity, Usage: latestUsage, Tokens: ledger, After: after.lookup(now)})
 	}
 	h := newHub()
 	h.publish(scan()) // the first page load never sees an empty snapshot

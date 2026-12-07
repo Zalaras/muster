@@ -93,6 +93,7 @@ type Run struct {
 	Live        []string             `json:"live,omitempty"`       // running now, read from the sessions
 	Gates       []GateRun            `json:"gates,omitempty"`      // every gates.sh run, read from the sessions
 	Time        *TimeSplit           `json:"time,omitempty"`       // where the wall-clock went
+	After       *FixesAfter          `json:"after,omitempty"`      // a landed run: the fixes its code needed since
 	gateRecs    []GateRec            // the state's own record of its gate runs
 }
 
@@ -135,11 +136,12 @@ type Snapshot struct {
 type Env struct {
 	Now      time.Time
 	Stale    time.Duration
-	Done     int                         // how many finished runs to list
-	Alive    func(pid int) bool          // is a sweep batch's process still running
-	Activity func(tree string) time.Time // newest sign of work in a tree (zero = unknown)
-	Usage    func() *Usage               // latest rate-limit sample, nil if unknown
-	Tokens   TokenSource                 // transcript spend; nil leaves runs without it
+	Done     int                           // how many finished runs to list
+	Alive    func(pid int) bool            // is a sweep batch's process still running
+	Activity func(tree string) time.Time   // newest sign of work in a tree (zero = unknown)
+	Usage    func() *Usage                 // latest rate-limit sample, nil if unknown
+	Tokens   TokenSource                   // transcript spend; nil leaves runs without it
+	After    func(name string) *FixesAfter // a landed run's fixes since; nil leaves runs without it
 }
 
 // measure fills a run's time split from its state and, when given, what its transcripts say.
@@ -181,6 +183,13 @@ func Scan(trees []Tree, env Env) Snapshot {
 		}
 	}
 	runs := buildRuns(orch, sweeps, branches, env)
+	if env.After != nil {
+		for i := range runs {
+			if runs[i].Kind == "orchestrate" && runs[i].Group == "done" {
+				runs[i].After = env.After(runs[i].Name)
+			}
+		}
+	}
 	var stats *Stats
 	if env.Tokens == nil {
 		for i := range runs {
