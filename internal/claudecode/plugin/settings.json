@@ -1,0 +1,42 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(printenv MUSTER_SESSION)",
+      "Bash(musterd help:*)",
+      "Bash(musterd status:*)",
+      "Bash(musterd state:*)",
+      "Bash(musterd past:*)",
+      "Bash(musterd repos:*)",
+      "Bash(musterd models:*)",
+      "Bash(musterd usage:*)",
+      "Bash(musterd session list:*)",
+      "Bash(musterd session launch:*)",
+      "Bash(musterd session resume:*)",
+      "Bash(musterd session title:*)",
+      "Bash(musterd session note:*)",
+      "Bash(musterd session pin:*)",
+      "Bash(musterd session unread:*)",
+      "Bash(musterd session group:*)",
+      "Bash(musterd session order:*)",
+      "Bash(musterd session pane:*)",
+      "Bash(musterd session dismiss-effort-warning:*)",
+      "Bash(musterd group list:*)",
+      "Bash(musterd group create:*)",
+      "Bash(musterd group rename:*)",
+      "Bash(musterd group collapse:*)",
+      "Bash(musterd group order:*)",
+      "Bash(musterd terminal list:*)",
+      "Bash(musterd terminal open:*)",
+      "Bash(musterd terminal new:*)",
+      "Bash(musterd terminal name:*)",
+      "Bash(musterd docs:*)",
+      "Bash(musterd diff:*)",
+      "Bash(musterd update check:*)",
+      "Bash(musterd update impact:*)",
+      "Bash(musterd issue capture:*)"
+    ],
+    "deny": [
+      "Bash(musterd prefs:*)"
+    ]
+  }
+}

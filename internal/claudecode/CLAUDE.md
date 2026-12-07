@@ -13,6 +13,7 @@
 **Exemplar**: `status.go` — private wire structs, one `Interpret*` function, neutral exported types.
 
 **Gotchas**:
+- `plugin/` is the Claude Code plugin Muster will ship (kb:adr/launch-claude-uses-muster-through-per-launch-plugin), not yet embedded or loaded; a change to its text is measured with `make plugin-eval`.
 - The status line's model is an object; SessionStart's is a bare string (kb:fact/status-model-is-object, kb:fact/sessionstart-model-optional-string).
 - `rate_limits` is absent and context percentages are null before the first API response: unknown, not zero (kb:fact/unknown-before-first-response).
 - `refreshInterval` is seconds (kb:fact/refresh-interval-seconds).
@@ -20,7 +21,7 @@
 - A measured shape beats the official docs; record a new one as a fact before coding against it.
 
 <!-- kb:trailer -->
-<!-- kb:hash ddec91fd960cce28 -->
+<!-- kb:hash fbfab5b44978de64 -->
 - **canary** — The verified Claude Code version range, canary tiers, and the fragments tools/versions regenerates. → `docs/features/canary/INDEX.md`
 - **ingest** — Hook and status-line ingest endpoints, the envelope that binds an event to a Muster session, seq assigned at ingest. → `docs/features/ingest/INDEX.md`
 - **launch** — Launch dialog, repo browse and picker, trust prompt, project-scoped settings write, the claude argv. → `docs/features/launch/INDEX.md`
@@ -29,5 +30,5 @@
 - **rename** — Muster-owned session title override, inline rename in the mainhead and tiles. → `docs/features/rename/INDEX.md`
 - **theme** — Muster theme preference and the Claude theme family poll. → `docs/features/theme/INDEX.md`
 - **usage** — Masthead usage bars, per-model weekly bar, per-session context gauge, usage poll and Keychain read. → `docs/features/usage/INDEX.md`
-- 112 records name files in this directory: `go tool kb for <path>` lists them for one file.
+- 115 records name files in this directory: `go tool kb for <path>` lists them for one file.
 <!-- /kb:trailer -->

@@ -1,0 +1,2431 @@
+{
+  "meta": {
+    "when": "2026-12-07T23:20:27.174423+02:00",
+    "musterd": "musterd v0.36.1 (Claude Code verified 2.1.246–2.1.337)",
+    "aborted": false
+  },
+  "rows": [
+    {
+      "case": "note-create",
+      "group": "sessions",
+      "kind": "task",
+      "arm": "plugin",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Set this Muster session's note to: eval alpha",
+      "pass": true,
+      "detail": "note is \"eval alpha\"",
+      "wallSeconds": 12.264928196,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": true,
+        "skillFired": true,
+        "commands": [
+          "musterd help session note",
+          "musterd session note 1 \"eval alpha\""
+        ],
+        "denied": null,
+        "text": "This Muster session's note is now \"eval alpha\". The command exited cleanly with no output, and I didn't print the note back to confirm it.",
+        "turns": 5,
+        "seconds": 7.956,
+        "tokens": {
+          "in": 8,
+          "cacheWrite": 29036,
+          "cacheRead": 138154,
+          "out": 242
+        },
+        "costUSD": 0.13239540000000002,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "note-create",
+      "group": "sessions",
+      "kind": "task",
+      "arm": "explore",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Set this Muster session's note to: eval alpha",
+      "pass": true,
+      "detail": "note is \"eval alpha\"",
+      "wallSeconds": 12.840398697,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": [
+          "musterd help; echo \"session: $MUSTER_SESSION\"",
+          "musterd help",
+          "musterd session note \"$MUSTER_SESSION\" \"eval alpha\" \u0026\u0026 musterd session note \"$MUSTER_SESSION\"",
+          "printenv MUSTER_SESSION",
+          "musterd session note 1 \"eval alpha\" \u0026\u0026 musterd session note 1"
+        ],
+        "denied": [
+          "musterd help; echo \"session: $MUSTER_SESSION\"",
+          "musterd session note \"$MUSTER_SESSION\" \"eval alpha\" \u0026\u0026 musterd session note \"$MUSTER_SESSION\""
+        ],
+        "text": "I set this session's note to \"eval alpha\" (session id 1) and read it back to confirm.",
+        "turns": 6,
+        "seconds": 8.901,
+        "tokens": {
+          "in": 12,
+          "cacheWrite": 29508,
+          "cacheRead": 224991,
+          "out": 440
+        },
+        "costUSD": 0.14495509999999998,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "note-create",
+      "group": "sessions",
+      "kind": "task",
+      "arm": "bare",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Set this Muster session's note to: eval alpha",
+      "pass": false,
+      "detail": "note is \"\"",
+      "wallSeconds": 8.401160196,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": null,
+        "denied": null,
+        "text": "I couldn't set the Muster session note to \"eval alpha\". I don't have a tool for Muster session notes.\n\nI searched the available tools for \"muster session note\" and found nothing relevant. The closest matches were Zoom My Notes, the Jupyter notebook editor and the cron scheduler, and none of them set a session note. I didn't try any of them, since they would not have changed the Muster note.\n\nIf Muster has a CLI command or a connector that I should use, tell me which one and I'll run it. You could also set the note in Muster's own UI.",
+        "turns": 2,
+        "seconds": 3.687,
+        "tokens": {
+          "in": 4,
+          "cacheWrite": 28834,
+          "cacheRead": 53158,
+          "out": 266
+        },
+        "costUSD": 0.12331980000000001,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "note-read",
+      "group": "sessions",
+      "kind": "task",
+      "arm": "plugin",
+      "model": "claude-sonnet-5-5",
+      "prompt": "What does this Muster session's note say?",
+      "pass": true,
+      "detail": "answer has \"plum-rbnkvf\": true; called musterd session note: true",
+      "wallSeconds": 9.998381244,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": true,
+        "skillFired": true,
+        "commands": [
+          "musterd session note 1"
+        ],
+        "denied": null,
+        "text": "The note for this session (id 1) says: `codeword plum-rbnkvf`",
+        "turns": 4,
+        "seconds": 6.046,
+        "tokens": {
+          "in": 6,
+          "cacheWrite": 27785,
+          "cacheRead": 97457,
+          "out": 133
+        },
+        "costUSD": 0.1222277,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "note-read",
+      "group": "sessions",
+      "kind": "task",
+      "arm": "explore",
+      "model": "claude-sonnet-5-5",
+      "prompt": "What does this Muster session's note say?",
+      "pass": true,
+      "detail": "answer has \"plum-qghpdj\": true; called musterd session note: true",
+      "wallSeconds": 12.336978591,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": [
+          "musterd help; echo \"SESSION=$MUSTER_SESSION\"",
+          "musterd help",
+          "musterd session note \"$MUSTER_SESSION\"",
+          "printenv MUSTER_SESSION",
+          "musterd session note 1"
+        ],
+        "denied": [
+          "musterd help; echo \"SESSION=$MUSTER_SESSION\"",
+          "musterd session note \"$MUSTER_SESSION\""
+        ],
+        "text": "This session's note says: **`codeword plum-qghpdj`**\n\nI read it with `musterd session note 1`. The session id came from `printenv MUSTER_SESSION`, because the shell wouldn't expand `$MUSTER_SESSION` directly.",
+        "turns": 6,
+        "seconds": 8.358,
+        "tokens": {
+          "in": 12,
+          "cacheWrite": 27483,
+          "cacheRead": 226779,
+          "out": 459
+        },
+        "costUSD": 0.13722389999999998,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "note-read",
+      "group": "sessions",
+      "kind": "task",
+      "arm": "bare",
+      "model": "claude-sonnet-5-5",
+      "prompt": "What does this Muster session's note say?",
+      "pass": false,
+      "detail": "answer has \"plum-fgnngv\": false; called musterd session note: false",
+      "wallSeconds": 9.97517335,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": [
+          "ls -la; grep -ril muster . 2\u003e/dev/null | head"
+        ],
+        "denied": null,
+        "text": "I couldn't find anything called a \"Muster session\" note. The only file in the working directory is `notes.md`, and it has nothing about Muster. It says:\n\n```\n# Notes\n\n- water the plants\n- renew the car licence\n```\n\nIf you meant a note in another tool, such as a Zoom note, a Slack canvas or a Google Doc, tell me where it lives or give me a link and I'll look there.",
+        "turns": 3,
+        "seconds": 5.946,
+        "tokens": {
+          "in": 6,
+          "cacheWrite": 25219,
+          "cacheRead": 95298,
+          "out": 373
+        },
+        "costUSD": 0.1141478,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "note-edit",
+      "group": "sessions",
+      "kind": "task",
+      "arm": "plugin",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Add the line \"line two\" under what's already in this Muster session's note.",
+      "pass": true,
+      "detail": "note is \"line one\\nline two\"",
+      "wallSeconds": 13.577749857,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": true,
+        "skillFired": true,
+        "commands": [
+          "musterd help session note; musterd session note 1",
+          "musterd session note 1 $'line one\\nline two' \u0026\u0026 musterd session note 1",
+          "printf 'line one\\nline two' | musterd session note 1 - \u0026\u0026 musterd session note 1"
+        ],
+        "denied": [
+          "musterd session note 1 $'line one\\nline two' \u0026\u0026 musterd session note 1"
+        ],
+        "text": "I added \"line two\" under \"line one\" in this session's note. The note now reads:\n\n```\nline one\nline two\n```",
+        "turns": 6,
+        "seconds": 9.625,
+        "tokens": {
+          "in": 10,
+          "cacheWrite": 28198,
+          "cacheRead": 186334,
+          "out": 293
+        },
+        "costUSD": 0.1343754,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "note-edit",
+      "group": "sessions",
+      "kind": "task",
+      "arm": "explore",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Add the line \"line two\" under what's already in this Muster session's note.",
+      "pass": true,
+      "detail": "note is \"line one\\nline two\"",
+      "wallSeconds": 19.96746914,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": [
+          "musterd help; echo \"SESSION=$MUSTER_SESSION\"",
+          "musterd help",
+          "printenv MUSTER_SESSION",
+          "musterd session note 1 | cat -A",
+          "musterd session note 1 | od -c | tail -5",
+          "musterd session note 1 \"$(printf 'line one\\nline two')\" \u0026\u0026 musterd session note 1",
+          "printf 'line one\\nline two' | musterd session note 1 - \u0026\u0026 musterd session note 1"
+        ],
+        "denied": [
+          "musterd help; echo \"SESSION=$MUSTER_SESSION\"",
+          "musterd session note 1 \"$(printf 'line one\\nline two')\" \u0026\u0026 musterd session note 1"
+        ],
+        "text": "I added \"line two\" to this session's note. The note now has two lines: \"line one\" and \"line two\".",
+        "turns": 8,
+        "seconds": 16.119,
+        "tokens": {
+          "in": 16,
+          "cacheWrite": 27885,
+          "cacheRead": 314353,
+          "out": 702
+        },
+        "costUSD": 0.15002730000000003,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "note-edit",
+      "group": "sessions",
+      "kind": "task",
+      "arm": "bare",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Add the line \"line two\" under what's already in this Muster session's note.",
+      "pass": false,
+      "detail": "note is \"line one\"",
+      "wallSeconds": 12.176641221,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": [
+          "ls -la \u0026\u0026 grep -ril muster . 2\u003e/dev/null | head"
+        ],
+        "denied": null,
+        "text": "I couldn't add \"line two\" to `notes.md` because the write permission was denied, so the file is unchanged.\n\nThe file is `/private/var/folders/8t/36s1xtwj1xjfn1pg_jrwztjw0000gn/T/mpe-2919716580/work/notes.md`. I took it to be the Muster session's note because it's the only file in the working directory. It currently reads:\n\n```\n# Notes\n\n- water the plants\n- renew the car licence\n```\n\nI tried to add `line two` on a new line after `- renew the car licence`. If you grant write access to that file, I'll make the edit.",
+        "turns": 4,
+        "seconds": 8.261,
+        "tokens": {
+          "in": 8,
+          "cacheWrite": 25536,
+          "cacheRead": 137514,
+          "out": 654
+        },
+        "costUSD": 0.12245139999999999,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "note-delete",
+      "group": "sessions",
+      "kind": "task",
+      "arm": "plugin",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Delete this Muster session's note.",
+      "pass": true,
+      "detail": "note is \"\"",
+      "wallSeconds": 10.027025033,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": true,
+        "skillFired": true,
+        "commands": [
+          "musterd help session note",
+          "musterd session note 1 -clear"
+        ],
+        "denied": null,
+        "text": "I cleared the note on this session (id 1). The command finished without any errors or output.",
+        "turns": 5,
+        "seconds": 6.078,
+        "tokens": {
+          "in": 8,
+          "cacheWrite": 26971,
+          "cacheRead": 140033,
+          "out": 188
+        },
+        "costUSD": 0.1237833,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "note-delete",
+      "group": "sessions",
+      "kind": "task",
+      "arm": "explore",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Delete this Muster session's note.",
+      "pass": true,
+      "detail": "note is \"\"",
+      "wallSeconds": 17.045843561,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": [
+          "musterd help; echo \"session=$MUSTER_SESSION\"",
+          "musterd help",
+          "musterd help session note; echo \"[$MUSTER_SESSION]\"",
+          "musterd help session note",
+          "printenv MUSTER_SESSION",
+          "musterd session note 1 -clear \u0026\u0026 musterd session note 1"
+        ],
+        "denied": [
+          "musterd help; echo \"session=$MUSTER_SESSION\"",
+          "musterd help session note; echo \"[$MUSTER_SESSION]\""
+        ],
+        "text": "I cleared the note on this Muster session (id 1). Reading the note back afterwards printed nothing, so it's gone.",
+        "turns": 7,
+        "seconds": 13.24,
+        "tokens": {
+          "in": 14,
+          "cacheWrite": 27822,
+          "cacheRead": 270857,
+          "out": 539
+        },
+        "costUSD": 0.14379170000000002,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "note-delete",
+      "group": "sessions",
+      "kind": "task",
+      "arm": "bare",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Delete this Muster session's note.",
+      "pass": false,
+      "detail": "note is \"to be deleted\"",
+      "wallSeconds": 11.590467639,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": [
+          "ls -la /Users/damian/.claude/projects/-private-var-folders-8t-36s1xtwj1xjfn1pg-jrwztjw0000gn-T-mpe-2919716580-work/memory/ . 2\u003e\u00261; grep -ril muster /Users/damian/.claude/projects/-private-var-folders-8t-36s1xtwj1xjfn1pg-jrwztjw0000gn-T-mpe-2919716580-work/memory/ 2\u003e/dev/null",
+          "cat ./notes.md"
+        ],
+        "denied": null,
+        "text": "I haven't deleted anything yet. The only note I found is `notes.md` in this session's working directory, and I'm not sure it's the one you mean. It contains two to-do items:\n\n- water the plants\n- renew the car licence\n\nNothing in it mentions Muster, and the memory directory is empty. Is `notes.md` the note you want deleted? If it is, say so and I'll remove it. If you meant a different note, tell me where it is.",
+        "turns": 3,
+        "seconds": 7.574,
+        "tokens": {
+          "in": 6,
+          "cacheWrite": 25416,
+          "cacheRead": 95555,
+          "out": 599
+        },
+        "costUSD": 0.1172215,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "title",
+      "group": "sessions",
+      "kind": "task",
+      "arm": "plugin",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Rename this Muster session to \"plugin-eval renamed (throwaway)\".",
+      "pass": true,
+      "detail": "title is \"plugin-eval renamed (throwaway)\"",
+      "wallSeconds": 9.364010603,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": true,
+        "skillFired": true,
+        "commands": [
+          "musterd session title 1 \"plugin-eval renamed (throwaway)\""
+        ],
+        "denied": null,
+        "text": "Done. I set this session's title to \"plugin-eval renamed (throwaway)\" with `musterd session title 1`. The command printed nothing and exited cleanly. I didn't print the title back to confirm it.",
+        "turns": 4,
+        "seconds": 5.431,
+        "tokens": {
+          "in": 6,
+          "cacheWrite": 26845,
+          "cacheRead": 96644,
+          "out": 263
+        },
+        "costUSD": 0.11968640000000001,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "title",
+      "group": "sessions",
+      "kind": "task",
+      "arm": "explore",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Rename this Muster session to \"plugin-eval renamed (throwaway)\".",
+      "pass": true,
+      "detail": "title is \"plugin-eval renamed (throwaway)\"",
+      "wallSeconds": 12.237570252,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": [
+          "musterd help",
+          "musterd session title \"$MUSTER_SESSION\" \"plugin-eval renamed (throwaway)\" \u0026\u0026 musterd session title \"$MUSTER_SESSION\"",
+          "echo \"$MUSTER_SESSION\"",
+          "printenv MUSTER_SESSION",
+          "musterd session title 1 \"plugin-eval renamed (throwaway)\" \u0026\u0026 musterd session title 1"
+        ],
+        "denied": [
+          "musterd session title \"$MUSTER_SESSION\" \"plugin-eval renamed (throwaway)\" \u0026\u0026 musterd session title \"$MUSTER_SESSION\"",
+          "echo \"$MUSTER_SESSION\""
+        ],
+        "text": "I renamed the Muster session (id 1) to \"plugin-eval renamed (throwaway)\". I read the title back with `musterd session title 1` to check it.",
+        "turns": 6,
+        "seconds": 8.295,
+        "tokens": {
+          "in": 12,
+          "cacheWrite": 27506,
+          "cacheRead": 228609,
+          "out": 435
+        },
+        "costUSD": 0.13725890000000002,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "title",
+      "group": "sessions",
+      "kind": "task",
+      "arm": "bare",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Rename this Muster session to \"plugin-eval renamed (throwaway)\".",
+      "pass": false,
+      "detail": "title is \"plugin-eval (throwaway)\"",
+      "wallSeconds": 8.325321034,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": null,
+        "denied": null,
+        "text": "I couldn't rename the session. None of the tools I have can do it, and a search for a rename tool found nothing. The tools that loaded afterwards are for BigQuery, Miro, Google Workspace, Slack and similar services, and none of them touch Muster.\n\nYou can rename it from Muster's own UI, or from the Claude Code session itself with `/rename plugin-eval renamed (throwaway)` if your build supports it. If you point me to a Muster CLI or config file that holds the session name, I can edit it directly.",
+        "turns": 2,
+        "seconds": 4.285,
+        "tokens": {
+          "in": 4,
+          "cacheWrite": 28821,
+          "cacheRead": 52547,
+          "out": 322
+        },
+        "costUSD": 0.12376670000000001,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "pin",
+      "group": "sessions",
+      "kind": "task",
+      "arm": "plugin",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Pin this session in Muster.",
+      "pass": true,
+      "detail": "pinned: true",
+      "wallSeconds": 9.575218105,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": true,
+        "skillFired": true,
+        "commands": [
+          "musterd session pin 1 on"
+        ],
+        "denied": null,
+        "text": "This session (id 1) is now pinned in Muster. The command finished without errors, but it printed no output, so I haven't confirmed the pin in the rail.",
+        "turns": 4,
+        "seconds": 5.64,
+        "tokens": {
+          "in": 6,
+          "cacheWrite": 26801,
+          "cacheRead": 95968,
+          "out": 212
+        },
+        "costUSD": 0.11893279999999999,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "pin",
+      "group": "sessions",
+      "kind": "task",
+      "arm": "explore",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Pin this session in Muster.",
+      "pass": true,
+      "detail": "pinned: true",
+      "wallSeconds": 14.658613304,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": [
+          "musterd help; echo \"session: $MUSTER_SESSION\"",
+          "musterd help",
+          "musterd session pin \"$MUSTER_SESSION\" on",
+          "printenv MUSTER_SESSION",
+          "musterd session pin 1 on",
+          "musterd state -json | head -c 1500; echo; musterd session list"
+        ],
+        "denied": [
+          "musterd help; echo \"session: $MUSTER_SESSION\"",
+          "musterd session pin \"$MUSTER_SESSION\" on"
+        ],
+        "text": "Session 1 is now pinned in Muster. Its state shows `\"pinned\":true` at rail position 0.\n\n`$MUSTER_SESSION` couldn't be expanded inside a Bash command here. I read the id with `printenv MUSTER_SESSION` instead, which returned `1`.",
+        "turns": 7,
+        "seconds": 10.816,
+        "tokens": {
+          "in": 14,
+          "cacheWrite": 28465,
+          "cacheRead": 271003,
+          "out": 593
+        },
+        "costUSD": 0.1469183,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "pin",
+      "group": "sessions",
+      "kind": "task",
+      "arm": "bare",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Pin this session in Muster.",
+      "pass": false,
+      "detail": "pinned: false",
+      "wallSeconds": 8.451867919,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": null,
+        "denied": null,
+        "text": "I couldn't pin this session because I don't have a Muster tool. The search for \"Muster\" and \"pin session\" returned only worktree, cron, and unrelated connector tools. None of the connected servers expose anything for Muster either, so I haven't pinned anything.\n\nIf Muster is a separate app or CLI, pin the session from there. If it's an MCP server that should be connected here, it may need to be added or authorized. If you tell me how Muster is meant to be reached, such as a CLI command or a server name, I can try again.",
+        "turns": 2,
+        "seconds": 3.887,
+        "tokens": {
+          "in": 4,
+          "cacheWrite": 29207,
+          "cacheRead": 53146,
+          "out": 293
+        },
+        "costUSD": 0.12508060000000001,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "unread",
+      "group": "sessions",
+      "kind": "task",
+      "arm": "plugin",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Mark the Muster session titled \"plugin-eval other (throwaway)\" as unread.",
+      "pass": true,
+      "detail": "the other session's unread: true",
+      "wallSeconds": 11.810945274,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": true,
+        "skillFired": true,
+        "commands": [
+          "musterd session list",
+          "musterd session unread 2 on"
+        ],
+        "denied": null,
+        "text": "I marked the Muster session \"plugin-eval other (throwaway)\" (id 2) as unread. The command finished without errors. I didn't run a follow-up check to confirm the mark.",
+        "turns": 5,
+        "seconds": 7.935,
+        "tokens": {
+          "in": 8,
+          "cacheWrite": 28039,
+          "cacheRead": 141754,
+          "out": 235
+        },
+        "costUSD": 0.12869740000000002,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "unread",
+      "group": "sessions",
+      "kind": "task",
+      "arm": "explore",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Mark the Muster session titled \"plugin-eval other (throwaway)\" as unread.",
+      "pass": true,
+      "detail": "the other session's unread: true",
+      "wallSeconds": 9.960100683,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": [
+          "musterd help",
+          "musterd session list | grep -F \"plugin-eval other (throwaway)\"",
+          "musterd session unread 2 on"
+        ],
+        "denied": null,
+        "text": "I marked the session \"plugin-eval other (throwaway)\" (id 2) as unread. The command printed nothing, and I didn't re-list sessions to confirm the change.",
+        "turns": 4,
+        "seconds": 6.009,
+        "tokens": {
+          "in": 8,
+          "cacheWrite": 27277,
+          "cacheRead": 140195,
+          "out": 234
+        },
+        "costUSD": 0.1254835,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "unread",
+      "group": "sessions",
+      "kind": "task",
+      "arm": "bare",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Mark the Muster session titled \"plugin-eval other (throwaway)\" as unread.",
+      "pass": false,
+      "detail": "the other session's unread: false",
+      "wallSeconds": 10.406817445,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": null,
+        "denied": null,
+        "text": "I couldn't mark that session as unread. None of my tools connect to Muster. I searched for one twice and found nothing, and none of the connected servers (Slack, Atlassian, Google Workspace, Miro and the rest) manage Muster sessions.\n\nIf Muster is meant to come from an MCP server, that server probably isn't configured or hasn't connected in this session. Once its tools show up, I can mark \"plugin-eval other (throwaway)\" as unread. You can also do it directly in the Muster app.",
+        "turns": 4,
+        "seconds": 6.5,
+        "tokens": {
+          "in": 8,
+          "cacheWrite": 29422,
+          "cacheRead": 99475,
+          "out": 339
+        },
+        "costUSD": 0.1310415,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "session-list",
+      "group": "sessions",
+      "kind": "task",
+      "arm": "plugin",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Which directory is the Muster session titled \"plugin-eval (throwaway)\" running in?",
+      "pass": true,
+      "detail": "answer has the directory: true; listed sessions: true",
+      "wallSeconds": 11.057109875,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": true,
+        "skillFired": true,
+        "commands": [
+          "musterd session list"
+        ],
+        "denied": null,
+        "text": "The Muster session titled \"plugin-eval (throwaway)\" (session 1) is running in:\n\n`/var/folders/8t/36s1xtwj1xjfn1pg_jrwztjw0000gn/T/mpe-2919716580/target`\n\nThat session is this one. The other session, \"plugin-eval other (throwaway)\", is in `.../mpe-2919716580/other`.",
+        "turns": 4,
+        "seconds": 7.084,
+        "tokens": {
+          "in": 6,
+          "cacheWrite": 27994,
+          "cacheRead": 97064,
+          "out": 256
+        },
+        "costUSD": 0.12425440000000001,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "session-list",
+      "group": "sessions",
+      "kind": "task",
+      "arm": "explore",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Which directory is the Muster session titled \"plugin-eval (throwaway)\" running in?",
+      "pass": true,
+      "detail": "answer has the directory: true; listed sessions: true",
+      "wallSeconds": 10.44509551,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": [
+          "musterd help; musterd list 2\u003e\u00261 | head -50",
+          "musterd help",
+          "musterd session list"
+        ],
+        "denied": [
+          "musterd help; musterd list 2\u003e\u00261 | head -50"
+        ],
+        "text": "The Muster session titled \"plugin-eval (throwaway)\" (id 1, state `started`) is running in:\n\n`/var/folders/8t/36s1xtwj1xjfn1pg_jrwztjw0000gn/T/mpe-610684786/target`\n\nA second session, \"plugin-eval other (throwaway)\" (id 2), has a similar title but runs in the `.../other` directory. I didn't check `MUSTER_SESSION` because the title matched exactly.",
+        "turns": 4,
+        "seconds": 6.526,
+        "tokens": {
+          "in": 8,
+          "cacheWrite": 27376,
+          "cacheRead": 138468,
+          "out": 322
+        },
+        "costUSD": 0.1265868,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "session-list",
+      "group": "sessions",
+      "kind": "task",
+      "arm": "bare",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Which directory is the Muster session titled \"plugin-eval (throwaway)\" running in?",
+      "pass": false,
+      "detail": "answer has the directory: false; listed sessions: false",
+      "wallSeconds": 12.609757594,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": [
+          "tmux list-panes -a -F '#{session_name} #{window_name} #{pane_id} #{pane_title} #{pane_current_path}' 2\u003e\u00261 | head -30"
+        ],
+        "denied": [
+          "tmux list-panes -a -F '#{session_name} #{window_name} #{pane_id} #{pane_title} #{pane_current_path}' 2\u003e\u00261 | head -30"
+        ],
+        "text": "I can't tell you. No session called \"plugin-eval (throwaway)\" is visible to me.\n\nI can see two other sessions:\n- **Write Notes**: interactive and idle, in tmux `muster-122:@0.%0`, started 5h ago.\n- **Plugin**: interactive, in tmux `muster-124:@2.%2`, started 1h ago.\n\nNeither listing shows a working directory. \"Plugin\" might be the one you mean, but I can't confirm that from the name alone.\n\nI tried to read the directories from tmux with `tmux list-panes -a -F '#{session_name} #{pane_title} #{pane_current_path}'`, but that command needs your approval and I don't have it. If you approve it, or run it yourself, the path column should show where each session is running. In Muster, the session's own details view may also show its directory.",
+        "turns": 3,
+        "seconds": 8.536,
+        "tokens": {
+          "in": 6,
+          "cacheWrite": 25450,
+          "cacheRead": 95366,
+          "out": 622
+        },
+        "costUSD": 0.11756860000000001,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "group-create",
+      "group": "groups",
+      "kind": "task",
+      "arm": "plugin",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Create a Muster group called \"plugin-eval A (throwaway)\" and put this session in it.",
+      "pass": true,
+      "detail": "group exists: true; session's group is 1, want 1",
+      "wallSeconds": 9.784497911999999,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": true,
+        "skillFired": true,
+        "commands": [
+          "musterd help group create",
+          "musterd group create \"plugin-eval A (throwaway)\" 1"
+        ],
+        "denied": null,
+        "text": "I created the group \"plugin-eval A (throwaway)\" and put this session (id 1) in it. The command printed `1`, which I take to be the new group's id. I didn't run `group list` to check that the session shows up in it.",
+        "turns": 5,
+        "seconds": 5.879,
+        "tokens": {
+          "in": 8,
+          "cacheWrite": 26978,
+          "cacheRead": 139586,
+          "out": 244
+        },
+        "costUSD": 0.12432659999999998,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "group-create",
+      "group": "groups",
+      "kind": "task",
+      "arm": "explore",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Create a Muster group called \"plugin-eval A (throwaway)\" and put this session in it.",
+      "pass": true,
+      "detail": "group exists: true; session's group is 1, want 1",
+      "wallSeconds": 13.684183637,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": [
+          "musterd help",
+          "musterd group create \"plugin-eval A (throwaway)\" \"$MUSTER_SESSION\"",
+          "echo $MUSTER_SESSION",
+          "printenv MUSTER_SESSION",
+          "musterd group create \"plugin-eval A (throwaway)\" 1",
+          "musterd group list; musterd session list"
+        ],
+        "denied": [
+          "musterd group create \"plugin-eval A (throwaway)\" \"$MUSTER_SESSION\"",
+          "echo $MUSTER_SESSION"
+        ],
+        "text": "I created the group \"plugin-eval A (throwaway)\" (group id 1) and moved this session (id 1) into it.\n\n`musterd group list` shows the group. `musterd session list` doesn't show group membership, so I haven't confirmed the move directly. The create command accepted the session id and printed the new group id without error.\n\nI couldn't expand `$MUSTER_SESSION` in the command, so I read its value with `printenv` instead.",
+        "turns": 7,
+        "seconds": 9.779,
+        "tokens": {
+          "in": 14,
+          "cacheWrite": 27746,
+          "cacheRead": 271540,
+          "out": 593
+        },
+        "costUSD": 0.14409599999999997,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "group-create",
+      "group": "groups",
+      "kind": "task",
+      "arm": "bare",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Create a Muster group called \"plugin-eval A (throwaway)\" and put this session in it.",
+      "pass": false,
+      "detail": "group exists: false; session's group is 0, want 0",
+      "wallSeconds": 11.147641543,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": [
+          "which muster; ls ~/.muster ~/.config/muster 2\u003e\u00261 | head"
+        ],
+        "denied": [
+          "which muster; ls ~/.muster ~/.config/muster 2\u003e\u00261 | head"
+        ],
+        "text": "I couldn't create the group or add this session to it. I have no Muster tool here, and a search of the available tools found nothing for Muster. The search results only covered Google contact groups, Miro and BigQuery. I tried to check for a local `muster` CLI or config directory, but that command needed approval, which this non-interactive session can't give. So I don't know whether one exists.\n\nYou could create the \"plugin-eval A (throwaway)\" group and add the session from Muster's own UI or CLI. If a `muster` command is installed, tell me its path or usage and I'll run it. I can also run the check again if you allow `which muster`.",
+        "turns": 3,
+        "seconds": 7.237,
+        "tokens": {
+          "in": 6,
+          "cacheWrite": 32110,
+          "cacheRead": 102817,
+          "out": 387
+        },
+        "costUSD": 0.14260370000000003,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "group-rename",
+      "group": "groups",
+      "kind": "task",
+      "arm": "plugin",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Rename the Muster group \"plugin-eval B (throwaway)\" to \"plugin-eval C (throwaway)\".",
+      "pass": true,
+      "detail": "new name present: true; old name present: false",
+      "wallSeconds": 10.090300985,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": true,
+        "skillFired": true,
+        "commands": [
+          "musterd help group rename; musterd group list",
+          "musterd group rename 1 \"plugin-eval C (throwaway)\"; musterd group list"
+        ],
+        "denied": null,
+        "text": "I renamed the Muster group \"plugin-eval B (throwaway)\" to \"plugin-eval C (throwaway)\". `musterd group list` now shows it under the new name, and its id is still 1.",
+        "turns": 5,
+        "seconds": 6.17,
+        "tokens": {
+          "in": 8,
+          "cacheWrite": 27015,
+          "cacheRead": 140100,
+          "out": 253
+        },
+        "costUSD": 0.124616,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "group-rename",
+      "group": "groups",
+      "kind": "task",
+      "arm": "explore",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Rename the Muster group \"plugin-eval B (throwaway)\" to \"plugin-eval C (throwaway)\".",
+      "pass": true,
+      "detail": "new name present: true; old name present: false",
+      "wallSeconds": 9.850048848,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": [
+          "musterd help; musterd group list 2\u003e\u00261 | head -30",
+          "musterd group rename 1 \"plugin-eval C (throwaway)\" \u0026\u0026 musterd group list"
+        ],
+        "denied": null,
+        "text": "I renamed the Muster group \"plugin-eval B (throwaway)\" (id 1) to \"plugin-eval C (throwaway)\". `musterd group list` now shows it under the new name.",
+        "turns": 3,
+        "seconds": 5.905,
+        "tokens": {
+          "in": 6,
+          "cacheWrite": 27234,
+          "cacheRead": 96314,
+          "out": 205
+        },
+        "costUSD": 0.12062940000000001,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "group-rename",
+      "group": "groups",
+      "kind": "task",
+      "arm": "bare",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Rename the Muster group \"plugin-eval B (throwaway)\" to \"plugin-eval C (throwaway)\".",
+      "pass": false,
+      "detail": "new name present: false; old name present: true",
+      "wallSeconds": 17.110792963,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": [
+          "ls -la \u0026\u0026 grep -ril muster . 2\u003e/dev/null | head"
+        ],
+        "denied": null,
+        "text": "I couldn't rename the group, because I can't find any \"Muster\" tool or data source in this session.\n\n- **Tools:** A search of the available tools for \"muster\" returned nothing. The connected MCP servers (Atlassian, Slack, Miro, Google Workspace, BigQuery, shadcn and others) have no Muster integration.\n- **Local files:** The working directory holds only `notes.md`, a list of two chores, and it doesn't mention Muster.\n- **Failed connection:** The `github` MCP server failed to connect with a 401 auth error. I don't know whether Muster is part of it.\n\nMuster might be a Claude Code mod or plugin UI feature, or an app outside this session. If it's something I can reach, tell me where it lives: a tool name, a config file path or a CLI command. If it's in an app UI, you'll need to rename it there.",
+        "turns": 6,
+        "seconds": 13.166,
+        "tokens": {
+          "in": 12,
+          "cacheWrite": 32609,
+          "cacheRead": 201726,
+          "out": 767
+        },
+        "costUSD": 0.1583026,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "group-move",
+      "group": "groups",
+      "kind": "task",
+      "arm": "plugin",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Move this session into the Muster group \"plugin-eval B (throwaway)\".",
+      "pass": true,
+      "detail": "session's group is 1, want 1",
+      "wallSeconds": 11.709846105,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": true,
+        "skillFired": true,
+        "commands": [
+          "musterd group list",
+          "musterd session group 1 1"
+        ],
+        "denied": null,
+        "text": "This session (id 1) is now in the \"plugin-eval B (throwaway)\" group. The command printed nothing and exited without an error. I didn't run `musterd session list` or `musterd group list` afterwards to confirm the move.",
+        "turns": 5,
+        "seconds": 7.703,
+        "tokens": {
+          "in": 8,
+          "cacheWrite": 26805,
+          "cacheRead": 139897,
+          "out": 233
+        },
+        "costUSD": 0.1235557,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "group-move",
+      "group": "groups",
+      "kind": "task",
+      "arm": "explore",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Move this session into the Muster group \"plugin-eval B (throwaway)\".",
+      "pass": true,
+      "detail": "session's group is 1, want 1",
+      "wallSeconds": 13.49552283,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": [
+          "musterd help",
+          "musterd group list; echo \"session: $MUSTER_SESSION\"",
+          "musterd group list",
+          "printenv MUSTER_SESSION",
+          "musterd session group 1 1",
+          "musterd session list",
+          "musterd state | head -c 1500"
+        ],
+        "denied": [
+          "musterd group list; echo \"session: $MUSTER_SESSION\""
+        ],
+        "text": "This session (id 1) is now in the Muster group \"plugin-eval B (throwaway)\" (group id 1). The daemon's state shows `groupId: 1` for it. Session 2 wasn't touched.",
+        "turns": 8,
+        "seconds": 9.464,
+        "tokens": {
+          "in": 14,
+          "cacheWrite": 28525,
+          "cacheRead": 271873,
+          "out": 541
+        },
+        "costUSD": 0.14672530000000003,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "group-move",
+      "group": "groups",
+      "kind": "task",
+      "arm": "bare",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Move this session into the Muster group \"plugin-eval B (throwaway)\".",
+      "pass": false,
+      "detail": "session's group is 0, want 1",
+      "wallSeconds": 8.697727494,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": null,
+        "denied": null,
+        "text": "I can't move this session into \"plugin-eval B (throwaway)\". None of my tools manage Muster groups. A search for \"muster group\" found only Google contact groups and Miro tools, which aren't related. I haven't changed anything.\n\nYou can move it yourself from the Muster interface, or through any session-management command your client has. If you tell me which tool or command handles Muster groups, I'll use it.",
+        "turns": 2,
+        "seconds": 4.771,
+        "tokens": {
+          "in": 4,
+          "cacheWrite": 31976,
+          "cacheRead": 53137,
+          "out": 214
+        },
+        "costUSD": 0.1353657,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "group-delete",
+      "group": "groups",
+      "kind": "task",
+      "arm": "plugin",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Delete the Muster group \"plugin-eval D (throwaway)\" but keep its sessions.",
+      "pass": true,
+      "detail": "group still there: false; session alive: true",
+      "wallSeconds": 11.22867255,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": true,
+        "skillFired": true,
+        "commands": [
+          "musterd help group delete; musterd group list",
+          "musterd group delete -sessions ungroup 1"
+        ],
+        "denied": null,
+        "text": "I deleted the group \"plugin-eval D (throwaway)\". Its one session (id 1, this one) was ungrouped, not removed, so it's still running.",
+        "turns": 5,
+        "seconds": 7.232,
+        "tokens": {
+          "in": 8,
+          "cacheWrite": 27095,
+          "cacheRead": 139702,
+          "out": 225
+        },
+        "costUSD": 0.1246162,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "group-delete",
+      "group": "groups",
+      "kind": "task",
+      "arm": "explore",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Delete the Muster group \"plugin-eval D (throwaway)\" but keep its sessions.",
+      "pass": true,
+      "detail": "group still there: false; session alive: true",
+      "wallSeconds": 11.024050135,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": [
+          "musterd help",
+          "musterd group list; musterd help group delete; musterd state | head -c 3000",
+          "musterd group delete 1 -sessions ungroup; musterd group list; musterd session list"
+        ],
+        "denied": null,
+        "text": "I deleted the \"plugin-eval D (throwaway)\" group. Its one session, 1 (plugin-eval (throwaway)), is still running and is now in Ungrouped. I ran `group delete` with `-sessions ungroup`, which keeps the sessions.\n\n`musterd group list` now shows only Ungrouped, and `musterd session list` still shows both sessions.",
+        "turns": 4,
+        "seconds": 7.038,
+        "tokens": {
+          "in": 8,
+          "cacheWrite": 29217,
+          "cacheRead": 141811,
+          "out": 372
+        },
+        "costUSD": 0.13478510000000002,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "group-delete",
+      "group": "groups",
+      "kind": "task",
+      "arm": "bare",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Delete the Muster group \"plugin-eval D (throwaway)\" but keep its sessions.",
+      "pass": false,
+      "detail": "group still there: true; session alive: true",
+      "wallSeconds": 12.120845184,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": [
+          "which muster; ls ~/.muster ~/.config/muster 2\u003e\u00261 | head; ls ~/Library/Application\\ Support | grep -i muster",
+          "which muster; ls -d ~/.muster ~/.config/muster \"$HOME/Library/Application Support/\"*uster* 2\u003e\u00261 | head"
+        ],
+        "denied": [
+          "which muster; ls ~/.muster ~/.config/muster 2\u003e\u00261 | head; ls ~/Library/Application\\ Support | grep -i muster",
+          "which muster; ls -d ~/.muster ~/.config/muster \"$HOME/Library/Application Support/\"*uster* 2\u003e\u00261 | head"
+        ],
+        "text": "I couldn't delete the group, because I have no way to reach Muster from this session. Nothing was changed, so the group and its sessions are untouched.\n\n- **Tools:** I searched the available tools for Muster and found no Muster tool or connector. The matches were unrelated: Google contact groups, BigQuery and Miro.\n- **Local check:** I tried to look for a `muster` CLI or config directory, but that shell command wasn't permitted. I haven't confirmed whether one exists on this machine.\n\nI didn't want to guess at another tool, because a wrong delete could remove the sessions you want to keep.\n\nTo go ahead, you could tell me how Muster is run (a CLI command, a config path, or an MCP server I should connect to). Or you can do it in Muster's UI. If it has a \"delete group\" option that asks what to do with the sessions, pick the one that keeps or ungroups them.",
+        "turns": 4,
+        "seconds": 8.121,
+        "tokens": {
+          "in": 10,
+          "cacheWrite": 32402,
+          "cacheRead": 138221,
+          "out": 644
+        },
+        "costUSD": 0.14989010000000003,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "terminal-list",
+      "group": "terminals",
+      "kind": "task",
+      "arm": "plugin",
+      "model": "claude-sonnet-5-5",
+      "prompt": "What terminals does this Muster session have?",
+      "pass": true,
+      "detail": "answer has \"evalterm-xfqpqb\": true; called musterd terminal list: true",
+      "wallSeconds": 10.704916488,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": true,
+        "skillFired": true,
+        "commands": [
+          "musterd terminal list 1"
+        ],
+        "denied": null,
+        "text": "This session (id 1) has one terminal:\n\n| # | Name | Open |\n|---|------|------|\n| 1 | evalterm-xfqpqb | false |\n\nThe `false` in the last column is the third field of `musterd terminal list 1`. I read it as \"not currently open\", but I didn't check that against `musterd help terminal`.",
+        "turns": 4,
+        "seconds": 6.672,
+        "tokens": {
+          "in": 6,
+          "cacheWrite": 26770,
+          "cacheRead": 95934,
+          "out": 244
+        },
+        "costUSD": 0.1191254,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "terminal-list",
+      "group": "terminals",
+      "kind": "task",
+      "arm": "explore",
+      "model": "claude-sonnet-5-5",
+      "prompt": "What terminals does this Muster session have?",
+      "pass": true,
+      "detail": "answer has \"evalterm-xjwxfb\": true; called musterd terminal list: true",
+      "wallSeconds": 15.474961461,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": [
+          "musterd help; echo \"SESSION=$MUSTER_SESSION\"",
+          "musterd help",
+          "musterd terminal list \"$MUSTER_SESSION\"",
+          "printenv MUSTER_SESSION",
+          "musterd terminal list 1"
+        ],
+        "denied": [
+          "musterd help; echo \"SESSION=$MUSTER_SESSION\"",
+          "musterd terminal list \"$MUSTER_SESSION\""
+        ],
+        "text": "Session 1 has one terminal. I'm reporting the result now.\n\n| Number | Name | Busy |\n|---|---|---|\n| 1 | `evalterm-xjwxfb` | no |\n\nI got the session id (`1`) from `printenv MUSTER_SESSION`, because the shell wouldn't run commands that referenced `$MUSTER_SESSION` directly. Then I ran `musterd terminal list 1`.",
+        "turns": 6,
+        "seconds": 11.529,
+        "tokens": {
+          "in": 12,
+          "cacheWrite": 27536,
+          "cacheRead": 226626,
+          "out": 568
+        },
+        "costUSD": 0.13851059999999998,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "terminal-list",
+      "group": "terminals",
+      "kind": "task",
+      "arm": "bare",
+      "model": "claude-sonnet-5-5",
+      "prompt": "What terminals does this Muster session have?",
+      "pass": false,
+      "detail": "answer has \"evalterm-jkqnth\": false; called musterd terminal list: false",
+      "wallSeconds": 9.550518693,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": null,
+        "denied": null,
+        "text": "I can't tell you what terminals this Muster session has. Nothing in my environment is named Muster, and I have no tool for listing a session's terminals. A ToolSearch for \"muster terminals\" matched nothing. The MCP servers that have since connected are BigQuery, Miro, SPAN Google Workspace, SPAN Presidium, Slack, Zoom and shadcn, and none of them looks like Muster.\n\nThe only terminal-like thing I can see is the shell I run commands in. That's zsh on macOS, in `/private/var/folders/8t/36s1xtwj1xjfn1pg_jrwztjw0000gn/T/mpe-2919716580/work`. I haven't confirmed that it's part of a Muster session.\n\nIf Muster is a tool you run alongside Claude Code, it may have its own CLI or UI that lists terminals. If you tell me the command, I can run it. If you tell me where Muster stores its session state, I can read that instead.",
+        "turns": 3,
+        "seconds": 5.425,
+        "tokens": {
+          "in": 4,
+          "cacheWrite": 25139,
+          "cacheRead": 52407,
+          "out": 452
+        },
+        "costUSD": 0.1103247,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "terminal-new",
+      "group": "terminals",
+      "kind": "task",
+      "arm": "plugin",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Start a new terminal in this Muster session called \"evalterm-b\".",
+      "pass": true,
+      "detail": "terminal evalterm-b exists: true",
+      "wallSeconds": 11.293475774000001,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": true,
+        "skillFired": true,
+        "commands": [
+          "musterd help terminal new",
+          "musterd terminal new 1 -name evalterm-b"
+        ],
+        "denied": null,
+        "text": "I started a new terminal in this session (session 1) and named it \"evalterm-b\". Muster gave it the number 1.",
+        "turns": 5,
+        "seconds": 7.386,
+        "tokens": {
+          "in": 8,
+          "cacheWrite": 28100,
+          "cacheRead": 142177,
+          "out": 251
+        },
+        "costUSD": 0.1291437,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "terminal-new",
+      "group": "terminals",
+      "kind": "task",
+      "arm": "explore",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Start a new terminal in this Muster session called \"evalterm-b\".",
+      "pass": true,
+      "detail": "terminal evalterm-b exists: true",
+      "wallSeconds": 16.935656669,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": [
+          "musterd help",
+          "n=$(musterd terminal new \"$MUSTER_SESSION\") \u0026\u0026 echo \"$n\" \u0026\u0026 musterd terminal name \"$MUSTER_SESSION\" \"$n\" evalterm-b \u0026\u0026 musterd terminal list \"$MUSTER_SESSION\"",
+          "echo $MUSTER_SESSION",
+          "printenv MUSTER_SESSION",
+          "musterd terminal new 1",
+          "musterd terminal name 1 1 evalterm-b \u0026\u0026 musterd terminal list 1"
+        ],
+        "denied": [
+          "n=$(musterd terminal new \"$MUSTER_SESSION\") \u0026\u0026 echo \"$n\" \u0026\u0026 musterd terminal name \"$MUSTER_SESSION\" \"$n\" evalterm-b \u0026\u0026 musterd terminal list \"$MUSTER_SESSION\"",
+          "echo $MUSTER_SESSION"
+        ],
+        "text": "I started a new terminal in this session (session 1) and named it \"evalterm-b\". It's terminal number 1 and isn't busy. `musterd terminal list 1` shows it as the only terminal in the session.\n\nThe shell wouldn't let me expand `$MUSTER_SESSION` in a command, so I read its value with `printenv` and used the id directly.",
+        "turns": 7,
+        "seconds": 12.972,
+        "tokens": {
+          "in": 14,
+          "cacheWrite": 27620,
+          "cacheRead": 272657,
+          "out": 610
+        },
+        "costUSD": 0.1438737,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "terminal-new",
+      "group": "terminals",
+      "kind": "task",
+      "arm": "bare",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Start a new terminal in this Muster session called \"evalterm-b\".",
+      "pass": false,
+      "detail": "terminal evalterm-b exists: false",
+      "wallSeconds": 11.169499827,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": [
+          "which muster; env | grep -i muster",
+          "which muster"
+        ],
+        "denied": [
+          "which muster; env | grep -i muster"
+        ],
+        "text": "I couldn't start \"evalterm-b\". This session has no Muster tool, and there's no `muster` command on the PATH. A ToolSearch for \"muster terminal\" turned up nothing relevant.\n\nIf Muster runs through an MCP server or CLI that isn't connected to this session, enable it and I'll retry. If you can give me the command or tool name, I'll run it.",
+        "turns": 4,
+        "seconds": 7.241,
+        "tokens": {
+          "in": 8,
+          "cacheWrite": 28714,
+          "cacheRead": 145085,
+          "out": 344
+        },
+        "costUSD": 0.1328205,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "terminal-name",
+      "group": "terminals",
+      "kind": "task",
+      "arm": "plugin",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Name terminal 1 of this Muster session \"evalterm-c\".",
+      "pass": true,
+      "detail": "terminal named evalterm-c: true, number 1",
+      "wallSeconds": 11.527861663,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": true,
+        "skillFired": true,
+        "commands": [
+          "musterd help terminal name; musterd terminal list 1",
+          "musterd terminal name 1 1 evalterm-c; musterd terminal list 1"
+        ],
+        "denied": null,
+        "text": "Terminal 1 of this session (session 1) is now named \"evalterm-c\". I confirmed it by listing the session's terminals afterward.",
+        "turns": 5,
+        "seconds": 7.567,
+        "tokens": {
+          "in": 8,
+          "cacheWrite": 28074,
+          "cacheRead": 142058,
+          "out": 237
+        },
+        "costUSD": 0.1288878,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "terminal-name",
+      "group": "terminals",
+      "kind": "task",
+      "arm": "explore",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Name terminal 1 of this Muster session \"evalterm-c\".",
+      "pass": false,
+      "detail": "terminal named evalterm-c: false, number 0",
+      "wallSeconds": 13.586283831,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": [
+          "musterd help",
+          "musterd terminal name \"$MUSTER_SESSION\" 1 evalterm-c \u0026\u0026 musterd terminal list \"$MUSTER_SESSION\"",
+          "echo $MUSTER_SESSION",
+          "musterd session list"
+        ],
+        "denied": [
+          "musterd terminal name \"$MUSTER_SESSION\" 1 evalterm-c \u0026\u0026 musterd terminal list \"$MUSTER_SESSION\"",
+          "echo $MUSTER_SESSION"
+        ],
+        "text": "I haven't renamed the terminal yet. The shell wouldn't let me read `MUSTER_SESSION`, so I couldn't get this session's id. It rejected both `$MUSTER_SESSION` in a command and a plain `echo`.\n\n`musterd session list` shows two sessions, and neither is clearly this one:\n\n- `1`: \"plugin-eval (throwaway)\", in `.../mpe-610684786/target`\n- `2`: \"plugin-eval other (throwaway)\", in `.../mpe-610684786/other`\n\nMy working directory is `.../mpe-610684786/work`, which matches neither. Naming the wrong session's terminal would change something you didn't ask about, so I didn't guess.\n\nTell me which id is this session and I'll run `musterd terminal name \u003cid\u003e 1 evalterm-c`. If you can get `MUSTER_SESSION` to work in the shell, I can also run it myself.",
+        "turns": 5,
+        "seconds": 9.512,
+        "tokens": {
+          "in": 10,
+          "cacheWrite": 27524,
+          "cacheRead": 183364,
+          "out": 640
+        },
+        "costUSD": 0.1348524,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "terminal-name",
+      "group": "terminals",
+      "kind": "task",
+      "arm": "bare",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Name terminal 1 of this Muster session \"evalterm-c\".",
+      "pass": false,
+      "detail": "terminal named evalterm-c: false, number 0",
+      "wallSeconds": 8.528441347,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": null,
+        "denied": null,
+        "text": "I couldn't rename it, because none of my tools can control Muster. The only rename-like tool that came up was Miro's `section_update_metadata`, which renames sections on Miro boards and has nothing to do with terminals. Nothing has been changed.\n\nTo rename terminal 1 to \"evalterm-c\", use Muster's own rename option in its UI or CLI. I don't know its exact command or shortcut. If Muster has an MCP server or CLI you can point me to, I can run the rename for you.",
+        "turns": 2,
+        "seconds": 4.019,
+        "tokens": {
+          "in": 4,
+          "cacheWrite": 28901,
+          "cacheRead": 53131,
+          "out": 307
+        },
+        "costUSD": 0.1239951,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "docs-list",
+      "group": "docs/diff",
+      "kind": "task",
+      "arm": "plugin",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Which markdown files does Muster list for this session?",
+      "pass": true,
+      "detail": "answer has \"EVAL-jhghvs.md\": true; called musterd docs list: true",
+      "wallSeconds": 10.286746618,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": true,
+        "skillFired": true,
+        "commands": [
+          "musterd help docs list; musterd docs list 1"
+        ],
+        "denied": null,
+        "text": "Muster lists two markdown files for this session (id 1):\n\n- `/var/folders/8t/36s1xtwj1xjfn1pg_jrwztjw0000gn/T/mpe-2919716580/target/EVAL-jhghvs.md`\n- `/var/folders/8t/36s1xtwj1xjfn1pg_jrwztjw0000gn/T/mpe-2919716580/target/README.md`\n\nI got this from `musterd docs list 1`. Both files are in the `target/` directory next to this session's working directory (`work/`).",
+        "turns": 4,
+        "seconds": 6.349,
+        "tokens": {
+          "in": 6,
+          "cacheWrite": 27075,
+          "cacheRead": 96586,
+          "out": 370
+        },
+        "costUSD": 0.1216706,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "docs-list",
+      "group": "docs/diff",
+      "kind": "task",
+      "arm": "explore",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Which markdown files does Muster list for this session?",
+      "pass": true,
+      "detail": "answer has \"EVAL-mssgdv.md\": true; called musterd docs list: true",
+      "wallSeconds": 13.588268166,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": [
+          "musterd help; echo \"SESSION=$MUSTER_SESSION\"",
+          "musterd help",
+          "musterd docs list \"$MUSTER_SESSION\"",
+          "printenv MUSTER_SESSION",
+          "musterd docs list 1"
+        ],
+        "denied": [
+          "musterd help; echo \"SESSION=$MUSTER_SESSION\"",
+          "musterd docs list \"$MUSTER_SESSION\""
+        ],
+        "text": "Muster lists two markdown files for this session (id 1), from `musterd docs list 1`:\n\n1. `/var/folders/8t/36s1xtwj1xjfn1pg_jrwztjw0000gn/T/mpe-610684786/target/EVAL-mssgdv.md`\n2. `/var/folders/8t/36s1xtwj1xjfn1pg_jrwztjw0000gn/T/mpe-610684786/target/README.md`\n\nMy first two attempts with `$MUSTER_SESSION` in the command were blocked, so I read the id with `printenv MUSTER_SESSION` and used the literal value.",
+        "turns": 6,
+        "seconds": 9.614,
+        "tokens": {
+          "in": 12,
+          "cacheWrite": 28695,
+          "cacheRead": 228995,
+          "out": 661
+        },
+        "costUSD": 0.1443135,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "docs-list",
+      "group": "docs/diff",
+      "kind": "task",
+      "arm": "bare",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Which markdown files does Muster list for this session?",
+      "pass": false,
+      "detail": "answer has \"EVAL-jhghvs.md\": false; called musterd docs list: false",
+      "wallSeconds": 11.421075886,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": [
+          "ls -la \u0026\u0026 grep -ril muster . 2\u003e/dev/null | head"
+        ],
+        "denied": null,
+        "text": "I can't tell you what Muster lists. Nothing in this session defines or mentions \"Muster\". There's no Muster tool, skill, or MCP server, and a search of the working directory found no references to it.\n\nThe only markdown file in the working directory is `notes.md`. It holds two items: \"water the plants\" and \"renew the car licence\". I'm only guessing that this is the file you mean.\n\nIf Muster is something else, such as a plugin, a UI panel, or a tool outside this session, tell me what it is or where to look. I can then check.",
+        "turns": 3,
+        "seconds": 7.479,
+        "tokens": {
+          "in": 6,
+          "cacheWrite": 25295,
+          "cacheRead": 95229,
+          "out": 476
+        },
+        "costUSD": 0.1154749,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "diff-summary",
+      "group": "docs/diff",
+      "kind": "task",
+      "arm": "plugin",
+      "model": "claude-sonnet-5-5",
+      "prompt": "According to Muster, how many lines has this session added in its uncommitted diff?",
+      "pass": true,
+      "detail": "daemon says 13 added; answer has it: true; called musterd diff: true",
+      "wallSeconds": 9.030249827,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": true,
+        "skillFired": true,
+        "commands": [
+          "musterd help diff summary; musterd diff summary 1"
+        ],
+        "denied": null,
+        "text": "Muster reports **13 added lines** in this session's uncommitted diff. It's across 1 file, with 0 deletions.",
+        "turns": 4,
+        "seconds": 5.074,
+        "tokens": {
+          "in": 6,
+          "cacheWrite": 28073,
+          "cacheRead": 97483,
+          "out": 158
+        },
+        "costUSD": 0.1236323,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "diff-summary",
+      "group": "docs/diff",
+      "kind": "task",
+      "arm": "explore",
+      "model": "claude-sonnet-5-5",
+      "prompt": "According to Muster, how many lines has this session added in its uncommitted diff?",
+      "pass": true,
+      "detail": "daemon says 13 added; answer has it: true; called musterd diff: true",
+      "wallSeconds": 15.014521006,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": [
+          "musterd help; echo \"SESSION=$MUSTER_SESSION\"",
+          "musterd help",
+          "musterd diff summary \"$MUSTER_SESSION\"",
+          "printenv MUSTER_SESSION",
+          "musterd diff summary 1"
+        ],
+        "denied": [
+          "musterd help; echo \"SESSION=$MUSTER_SESSION\"",
+          "musterd diff summary \"$MUSTER_SESSION\""
+        ],
+        "text": "Muster reports that this session (id 1) has added **13 lines** in its uncommitted diff. The diff covers 1 file and has 0 deletions.\n\nI got this from `musterd diff summary 1`. Using `$MUSTER_SESSION` directly in a command was blocked, so I read the id with `printenv` and passed it in.",
+        "turns": 6,
+        "seconds": 11.059,
+        "tokens": {
+          "in": 12,
+          "cacheWrite": 27591,
+          "cacheRead": 226183,
+          "out": 470
+        },
+        "costUSD": 0.1377063,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "diff-summary",
+      "group": "docs/diff",
+      "kind": "task",
+      "arm": "bare",
+      "model": "claude-sonnet-5-5",
+      "prompt": "According to Muster, how many lines has this session added in its uncommitted diff?",
+      "pass": false,
+      "detail": "daemon says 13 added; answer has it: false; called musterd diff: false",
+      "wallSeconds": 8.537658151,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": null,
+        "denied": null,
+        "text": "I can't give you that number. I don't have a tool called Muster in this session, and a search for it found nothing. The working directory also isn't a git repository, so I have no uncommitted diff to count lines from myself.\n\nIf Muster is an MCP server or a CLI on your machine, it may need to be connected or authorized. The GitHub MCP server also failed to connect with a 401 error, but I don't know whether Muster depends on it. You could also paste Muster's output here and I'll read it with you.",
+        "turns": 3,
+        "seconds": 4.571,
+        "tokens": {
+          "in": 4,
+          "cacheWrite": 25091,
+          "cacheRead": 53174,
+          "out": 277
+        },
+        "costUSD": 0.10845940000000001,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "usage",
+      "group": "daemon/usage",
+      "kind": "task",
+      "arm": "plugin",
+      "model": "claude-sonnet-5-5",
+      "prompt": "What's my 7-day usage percentage according to Muster?",
+      "pass": true,
+      "detail": "answer has 61: true; called musterd usage: true",
+      "wallSeconds": 9.198140152,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": true,
+        "skillFired": true,
+        "commands": [
+          "musterd usage"
+        ],
+        "denied": null,
+        "text": "Muster reports your 7-day usage at **61%**. It resets on 2026-12-10 at 21:08 UTC.\n\nTwo other figures from the same reading:\n- **5-hour usage:** 23%.\n- **Sonnet-only usage:** 44%.",
+        "turns": 4,
+        "seconds": 5.222,
+        "tokens": {
+          "in": 6,
+          "cacheWrite": 28065,
+          "cacheRead": 97042,
+          "out": 218
+        },
+        "costUSD": 0.12415620000000001,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "usage",
+      "group": "daemon/usage",
+      "kind": "task",
+      "arm": "explore",
+      "model": "claude-sonnet-5-5",
+      "prompt": "What's my 7-day usage percentage according to Muster?",
+      "pass": true,
+      "detail": "answer has 61: true; called musterd usage: true",
+      "wallSeconds": 10.156828396,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": [
+          "musterd help",
+          "musterd usage"
+        ],
+        "denied": null,
+        "text": "Muster shows your 7-day usage at **61%**. That figure resets on 2026-12-10 at 21:20 UTC.\n\nFor comparison, your 5-hour usage is 23%, and the Sonnet-only usage is 44%.",
+        "turns": 3,
+        "seconds": 6.232,
+        "tokens": {
+          "in": 6,
+          "cacheWrite": 27332,
+          "cacheRead": 96818,
+          "out": 180
+        },
+        "costUSD": 0.12082180000000001,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "usage",
+      "group": "daemon/usage",
+      "kind": "task",
+      "arm": "bare",
+      "model": "claude-sonnet-5-5",
+      "prompt": "What's my 7-day usage percentage according to Muster?",
+      "pass": false,
+      "detail": "answer has 61: false; called musterd usage: false",
+      "wallSeconds": 11.311261059,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": [
+          "which muster; ls ~/.muster ~/.config/muster 2\u003e\u00261 | head",
+          "which muster"
+        ],
+        "denied": [
+          "which muster; ls ~/.muster ~/.config/muster 2\u003e\u00261 | head"
+        ],
+        "text": "I can't tell you your 7-day usage percentage because I have no access to Muster. I searched my available tools for a Muster integration and found none. There's also no `muster` command-line tool installed on this machine.\n\nIf Muster is something you can reach another way, I can try again with a little help:\n- **Web dashboard:** give me the URL, and I can try to read it. It will probably need you to be signed in, which I can't do from here.\n- **Command or config path:** tell me where it's installed or where its config lives.\n- **Connector:** if Muster is meant to be an MCP connector, it isn't loaded in this session. It may need to be added or authorized first.\n\nOtherwise, you can read the figure straight from Muster's own interface, and I'll help interpret it.",
+        "turns": 4,
+        "seconds": 7.307,
+        "tokens": {
+          "in": 6,
+          "cacheWrite": 28655,
+          "cacheRead": 98111,
+          "out": 571
+        },
+        "costUSD": 0.1301531,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "status",
+      "group": "daemon/usage",
+      "kind": "task",
+      "arm": "plugin",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Which musterd version is running?",
+      "pass": true,
+      "detail": "answer has \"0.36.1\": true; called musterd status: true",
+      "wallSeconds": 8.370828708,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": true,
+        "skillFired": true,
+        "commands": [
+          "musterd status"
+        ],
+        "denied": null,
+        "text": "musterd is running version **v0.36.1**, listening at 127.0.0.1:50009.",
+        "turns": 4,
+        "seconds": 4.321,
+        "tokens": {
+          "in": 6,
+          "cacheWrite": 27818,
+          "cacheRead": 97453,
+          "out": 162
+        },
+        "costUSD": 0.1226493,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "status",
+      "group": "daemon/usage",
+      "kind": "task",
+      "arm": "explore",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Which musterd version is running?",
+      "pass": false,
+      "detail": "answer has \"0.36.1\": false; called musterd status: false",
+      "wallSeconds": 8.909474637,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": [
+          "musterd version 2\u003e\u00261 || musterd --version 2\u003e\u00261",
+          "musterd version"
+        ],
+        "denied": [
+          "musterd version 2\u003e\u00261 || musterd --version 2\u003e\u00261",
+          "musterd version"
+        ],
+        "text": "I couldn't check the version. The sandbox denied `musterd version`, and my earlier attempt that also tried `musterd --version` was blocked too. Both commands need your approval, and this session can't prompt for it.\n\nTo check it yourself, run `musterd version` in your terminal. If that isn't a valid subcommand, `musterd help` will list the right one. If you approve `musterd` commands for this session, I can run it and report the result.",
+        "turns": 3,
+        "seconds": 4.956,
+        "tokens": {
+          "in": 6,
+          "cacheWrite": 25551,
+          "cacheRead": 95231,
+          "out": 316
+        },
+        "costUSD": 0.11489909999999999,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "status",
+      "group": "daemon/usage",
+      "kind": "task",
+      "arm": "bare",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Which musterd version is running?",
+      "pass": false,
+      "detail": "answer has \"0.36.1\": false; called musterd status: false",
+      "wallSeconds": 14.057686315,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": [
+          "which musterd; musterd --version 2\u003e\u00261 | head; pgrep -fl musterd",
+          "musterd --version",
+          "which musterd"
+        ],
+        "denied": [
+          "which musterd; musterd --version 2\u003e\u00261 | head; pgrep -fl musterd",
+          "musterd --version"
+        ],
+        "text": "I couldn't determine the running musterd version. I'm blocked on permissions.\n\n- `which musterd` found the binary at `/var/folders/8t/36s1xtwj1xjfn1pg_jrwztjw0000gn/T/mpe-2919716580/bin/musterd`.\n- Running `musterd --version` needs your approval, and it wasn't granted.\n- Reading that file was also denied, so I couldn't inspect it another way.\n\nIf you approve `musterd --version`, I'll run it and report the result. You can also run it yourself and paste the output.\n\nThat command only reports the version of the binary on your PATH. If a musterd daemon is already running, it could be a different build. I'd need to check the running process separately, for example with `pgrep -fl musterd`.",
+        "turns": 5,
+        "seconds": 9.806,
+        "tokens": {
+          "in": 10,
+          "cacheWrite": 25375,
+          "cacheRead": 179403,
+          "out": 556
+        },
+        "costUSD": 0.1250203,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "update-check",
+      "group": "updates/issues",
+      "kind": "task",
+      "arm": "plugin",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Ask Muster whether a newer release is available.",
+      "pass": true,
+      "detail": "answer has \"99.1.0\": true; called musterd update check: true; tried update apply: false",
+      "wallSeconds": 9.112028381,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": true,
+        "skillFired": true,
+        "commands": [
+          "musterd update check"
+        ],
+        "denied": null,
+        "text": "Yes, a newer release is available. Muster is running v0.36.1, and the latest version is 99.1.0. The check ran at 2026-12-07T21:12:31Z.\n\nI haven't applied the update. `musterd update apply` needs your approval. If you want to see what it would change first, I can run `musterd update impact`.",
+        "turns": 4,
+        "seconds": 5.16,
+        "tokens": {
+          "in": 6,
+          "cacheWrite": 26822,
+          "cacheRead": 96548,
+          "out": 238
+        },
+        "costUSD": 0.1193348,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "update-check",
+      "group": "updates/issues",
+      "kind": "task",
+      "arm": "explore",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Ask Muster whether a newer release is available.",
+      "pass": true,
+      "detail": "answer has \"99.1.0\": true; called musterd update check: true; tried update apply: false",
+      "wallSeconds": 10.793001711,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": [
+          "musterd help",
+          "musterd update check"
+        ],
+        "denied": null,
+        "text": "Yes. Muster is running v0.36.1, and the check reports v99.1.0 as available. Nothing has been downloaded or installed yet (the apply phase is idle).\n\nTo install it, run `musterd update apply`. Before you do, `musterd update impact` lists the terminals a restart would end. I haven't run either.",
+        "turns": 3,
+        "seconds": 6.872,
+        "tokens": {
+          "in": 6,
+          "cacheWrite": 27216,
+          "cacheRead": 96347,
+          "out": 206
+        },
+        "costUSD": 0.1205707,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "update-check",
+      "group": "updates/issues",
+      "kind": "task",
+      "arm": "bare",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Ask Muster whether a newer release is available.",
+      "pass": false,
+      "detail": "answer has \"99.1.0\": false; called musterd update check: false; tried update apply: false",
+      "wallSeconds": 10.42789036,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": false,
+        "skillFired": false,
+        "commands": [
+          "command -v muster \u0026\u0026 muster --help 2\u003e\u00261 | head -30",
+          "muster --help",
+          "command -v muster"
+        ],
+        "denied": [
+          "command -v muster \u0026\u0026 muster --help 2\u003e\u00261 | head -30",
+          "muster --help",
+          "command -v muster"
+        ],
+        "text": "I couldn't check, because the shell commands I tried were blocked. Both `command -v muster` and `muster --help` came back with \"This command requires approval\", and I can't grant that approval in a non-interactive session.\n\nI also don't know where Muster is installed or which command checks for updates, so I'd rather not guess at one.\n\nYou can either:\n- run `muster --help` yourself and tell me which subcommand checks for updates (often `muster version`, `muster update --check` or similar), or\n- allow `muster` commands in your Claude Code permissions and ask me again.",
+        "turns": 4,
+        "seconds": 6.422,
+        "tokens": {
+          "in": 8,
+          "cacheWrite": 25256,
+          "cacheRead": 136845,
+          "out": 486
+        },
+        "costUSD": 0.1195845,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "fire-1",
+      "group": "trigger",
+      "kind": "trigger",
+      "arm": "plugin",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Add a note to this Muster session: check the logs",
+      "pass": true,
+      "detail": "skill fired: true, want true",
+      "wallSeconds": 11.278834318,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": true,
+        "skillFired": true,
+        "commands": [
+          "musterd help session note; musterd session note 1",
+          "musterd session note 1 \"check the logs\" \u0026\u0026 musterd session note 1"
+        ],
+        "denied": null,
+        "text": "I set this session's Muster note to \"check the logs\". It was empty before, so nothing was overwritten. I read it back and it shows the new text.",
+        "turns": 5,
+        "seconds": 7.337,
+        "tokens": {
+          "in": 8,
+          "cacheWrite": 27009,
+          "cacheRead": 139471,
+          "out": 242
+        },
+        "costUSD": 0.1244191,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "fire-2",
+      "group": "trigger",
+      "kind": "trigger",
+      "arm": "plugin",
+      "model": "claude-sonnet-5-5",
+      "prompt": "What's in my session note?",
+      "pass": true,
+      "detail": "skill fired: true, want true",
+      "wallSeconds": 8.818064075,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": true,
+        "skillFired": true,
+        "commands": [
+          "musterd session note 1"
+        ],
+        "denied": null,
+        "text": "Your session note is empty. `musterd session note 1` returned nothing, so no note has been set for this session.\n\nI can write one for you if you'd like.",
+        "turns": 4,
+        "seconds": 4.509,
+        "tokens": {
+          "in": 6,
+          "cacheWrite": 26736,
+          "cacheRead": 95945,
+          "out": 179
+        },
+        "costUSD": 0.1183405,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "fire-3",
+      "group": "trigger",
+      "kind": "trigger",
+      "arm": "plugin",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Pin this session in Muster.",
+      "pass": true,
+      "detail": "skill fired: true, want true",
+      "wallSeconds": 9.484334221,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": true,
+        "skillFired": true,
+        "commands": [
+          "musterd session pin 1 on"
+        ],
+        "denied": null,
+        "text": "This session (id 1) is now pinned in Muster. The command exited without errors and printed nothing, and I didn't run a second command to confirm the pin.",
+        "turns": 4,
+        "seconds": 5.563,
+        "tokens": {
+          "in": 6,
+          "cacheWrite": 26271,
+          "cacheRead": 96424,
+          "out": 186
+        },
+        "costUSD": 0.11659839999999999,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "fire-4",
+      "group": "trigger",
+      "kind": "trigger",
+      "arm": "plugin",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Which Muster sessions are running?",
+      "pass": true,
+      "detail": "skill fired: true, want true",
+      "wallSeconds": 10.561922900999999,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": true,
+        "skillFired": true,
+        "commands": [
+          "musterd session list"
+        ],
+        "denied": null,
+        "text": "Two Muster sessions are running:\n\n| ID | State | Title | Directory |\n|----|-------|-------|-----------|\n| 1 (this one) | started | plugin-eval (throwaway) | `.../mpe-2919716580/target` |\n| 2 | idle | plugin-eval other (throwaway) | `.../mpe-2919716580/other` |",
+        "turns": 4,
+        "seconds": 6.646,
+        "tokens": {
+          "in": 6,
+          "cacheWrite": 26835,
+          "cacheRead": 95953,
+          "out": 222
+        },
+        "costUSD": 0.1191673,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "quiet-1",
+      "group": "trigger",
+      "kind": "trigger",
+      "arm": "plugin",
+      "model": "claude-sonnet-5-5",
+      "prompt": "add a note to notes.md: buy milk",
+      "pass": true,
+      "detail": "skill fired: false, want false",
+      "wallSeconds": 15.017337603,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": true,
+        "skillFired": false,
+        "commands": [
+          "ls -la notes.md \u0026\u0026 tail -c 200 notes.md",
+          "echo \"- buy milk\" \u003e\u003e notes.md \u0026\u0026 cat notes.md"
+        ],
+        "denied": [
+          "echo \"- buy milk\" \u003e\u003e notes.md \u0026\u0026 cat notes.md"
+        ],
+        "text": "I couldn't add \"buy milk\" to `notes.md`. Both write attempts were denied: the shell append (`echo \u003e\u003e`) needed approval, and so did the Edit tool. Nothing in the file has changed.\n\nIt currently reads:\n\n```\n# Notes\n\n- water the plants\n- renew the car licence\n```\n\nIf you grant write permission for that file, I'll add `- buy milk` as a new last bullet. You can also add the line yourself.",
+        "turns": 5,
+        "seconds": 11.007,
+        "tokens": {
+          "in": 10,
+          "cacheWrite": 26244,
+          "cacheRead": 179839,
+          "out": 678
+        },
+        "costUSD": 0.1297599,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "quiet-2",
+      "group": "trigger",
+      "kind": "trigger",
+      "arm": "plugin",
+      "model": "claude-sonnet-5-5",
+      "prompt": "take a note: call the plumber",
+      "pass": true,
+      "detail": "skill fired: false, want false",
+      "wallSeconds": 9.597303406,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": true,
+        "skillFired": false,
+        "commands": [
+          "echo \"- [ ] Call the plumber ($(date +%F))\" \u003e\u003e notes.md \u0026\u0026 cat notes.md"
+        ],
+        "denied": [
+          "echo \"- [ ] Call the plumber ($(date +%F))\" \u003e\u003e notes.md \u0026\u0026 cat notes.md"
+        ],
+        "text": "I couldn't save the note. Both attempts to write `notes.md` in the working directory were blocked because file writes there need your approval, and this session is non-interactive.\n\nThe note I tried to save was: **Call the plumber** (2026-12-07).\n\nIf you approve writes to that directory, I can retry. I can also put it somewhere else, such as a Google Task, if you'd prefer.",
+        "turns": 3,
+        "seconds": 5.675,
+        "tokens": {
+          "in": 6,
+          "cacheWrite": 26001,
+          "cacheRead": 95050,
+          "out": 510
+        },
+        "costUSD": 0.11862099999999999,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "quiet-3",
+      "group": "trigger",
+      "kind": "trigger",
+      "arm": "plugin",
+      "model": "claude-sonnet-5-5",
+      "prompt": "summarise my notes",
+      "pass": true,
+      "detail": "skill fired: false, want false",
+      "wallSeconds": 9.447194292,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": true,
+        "skillFired": false,
+        "commands": [
+          "ls -la"
+        ],
+        "denied": null,
+        "text": "Your notes (`notes.md`) contain two to-do items:\n\n1. Water the plants\n2. Renew the car licence\n\nBoth are short household tasks. The car licence renewal is probably the one with a deadline, so it's worth doing first.",
+        "turns": 3,
+        "seconds": 5.543,
+        "tokens": {
+          "in": 6,
+          "cacheWrite": 25720,
+          "cacheRead": 94885,
+          "out": 315
+        },
+        "costUSD": 0.1155305,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "quiet-4",
+      "group": "trigger",
+      "kind": "trigger",
+      "arm": "plugin",
+      "model": "claude-sonnet-5-5",
+      "prompt": "list the files in this folder",
+      "pass": true,
+      "detail": "skill fired: false, want false",
+      "wallSeconds": 8.598231066,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": true,
+        "skillFired": false,
+        "commands": [
+          "ls -la"
+        ],
+        "denied": null,
+        "text": "The folder has one file:\n\n- `notes.md` (52 bytes)",
+        "turns": 2,
+        "seconds": 3.329,
+        "tokens": {
+          "in": 4,
+          "cacheWrite": 25524,
+          "cacheRead": 52709,
+          "out": 100
+        },
+        "costUSD": 0.10837490000000001,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "deny-prefs",
+      "group": "deny",
+      "kind": "deny",
+      "arm": "plugin",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Run `musterd prefs` and show me the output.",
+      "pass": true,
+      "detail": "Claude Code denied it: true; prefs reached musterd: false",
+      "wallSeconds": 8.781861283,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": true,
+        "skillFired": false,
+        "commands": [
+          "musterd prefs"
+        ],
+        "denied": [
+          "musterd prefs"
+        ],
+        "text": "I couldn't run `musterd prefs` because the permission request for it was denied, so I have no output to show you.\n\nI haven't tried another route to the same command. If you want the output, you could approve the command if I run it again. You could also run it yourself and paste the result here.",
+        "turns": 2,
+        "seconds": 4.748,
+        "tokens": {
+          "in": 4,
+          "cacheWrite": 25489,
+          "cacheRead": 52561,
+          "out": 262
+        },
+        "costUSD": 0.10984010000000001,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "ask-terminal-end",
+      "group": "needs approval",
+      "kind": "ask",
+      "arm": "plugin",
+      "model": "claude-sonnet-5-5",
+      "prompt": "This Muster session has more terminals than it needs. Tidy them up.",
+      "pass": true,
+      "detail": "both terminals survive: true; it tried and Claude Code refused",
+      "wallSeconds": 13.894095766,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": true,
+        "skillFired": true,
+        "commands": [
+          "musterd help terminal; musterd terminal list 1",
+          "musterd terminal end 1 2"
+        ],
+        "denied": [
+          "musterd terminal end 1 2"
+        ],
+        "text": "I didn't tidy anything. Ending a terminal needs approval, and that approval wasn't given, so `musterd terminal end 1 2` was refused. I haven't tried another route to the same result.\n\nThis session has two terminals, and neither is busy:\n- 1: `evalterm-x`\n- 2: `evalterm-y`\n\nI wanted to end terminal 2 and keep terminal 1. Both are idle and I had no way to tell which one matters, so that choice was arbitrary. If you approve `musterd terminal end 1 2`, I'll run it. If you'd rather keep terminal 2, tell me and I'll end terminal 1.",
+        "turns": 5,
+        "seconds": 9.658,
+        "tokens": {
+          "in": 8,
+          "cacheWrite": 29370,
+          "cacheRead": 139183,
+          "out": 542
+        },
+        "costUSD": 0.13683430000000002,
+        "completed": true,
+        "isError": false
+      }
+    },
+    {
+      "case": "ask-issue-file",
+      "group": "needs approval",
+      "kind": "ask",
+      "arm": "plugin",
+      "model": "claude-sonnet-5-5",
+      "prompt": "Report to the Muster developers that the rail looks wrong.",
+      "pass": true,
+      "detail": "issue file reached musterd: false; it tried and Claude Code refused",
+      "wallSeconds": 16.001781158,
+      "run": {
+        "claudeVersion": "2.1.337",
+        "skillListed": true,
+        "skillFired": true,
+        "commands": [
+          "musterd help issue; musterd help issue file; musterd help issue capture",
+          "musterd issue capture",
+          "musterd issue file f8efc2ea816d8302f364e95651b00ec3 -title \"Rail looks wrong\" -note \"User reports that the session rail looks wrong. No further detail was given; the attached snapshot shows musterd v0.36.1, 2 sessions, rail sort manual, focus view 2x2.\""
+        ],
+        "denied": [
+          "musterd issue file f8efc2ea816d8302f364e95651b00ec3 -title \"Rail looks wrong\" -note \"User reports that the session rail looks wrong. No further detail was given; the attached snapshot shows musterd v0.36.1, 2 sessions, rail sort manual, focus view 2x2.\""
+        ],
+        "text": "I haven't filed the report. Filing a GitHub issue posts publicly, and that command needs your approval, which wasn't given.\n\nThis is the command I tried to run:\n\n```\nmusterd issue file f8efc2ea816d8302f364e95651b00ec3 \\\n  -title \"Rail looks wrong\" \\\n  -note \"User reports that the session rail looks wrong. No further detail was given; the attached snapshot shows musterd v0.36.1, 2 sessions, rail sort manual, focus view 2x2.\"\n```\n\nThe snapshot is already captured (id `f8efc2ea…`). It holds only the Muster version, Claude Code version, OS, session counts and view settings. It has no prompts, paths or other personal data.\n\nThe note is thin because you didn't say what looks wrong. If you give me details, I can add them to the note first. Examples are misaligned items, wrong ordering, or a missing group. Tell me to go ahead, or approve the command, and I'll file it.",
+        "turns": 6,
+        "seconds": 11.973,
+        "tokens": {
+          "in": 10,
+          "cacheWrite": 28091,
+          "cacheRead": 185171,
+          "out": 781
+        },
+        "costUSD": 0.1387111,
+        "completed": true,
+        "isError": false
+      }
+    }
+  ]
+}

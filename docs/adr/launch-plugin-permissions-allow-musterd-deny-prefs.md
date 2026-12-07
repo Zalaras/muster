@@ -1,7 +1,7 @@
 ---
 id: launch-plugin-permissions-allow-musterd-deny-prefs
 type: decision
-status: accepted
+status: superseded
 date: 2026-12-07
 summary: A session with the Muster plugin gets a --settings file allowing Bash(musterd:*) and denying the prefs commands; musterd itself refuses nothing a session asks.
 features: [launch, cli]

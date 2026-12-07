@@ -1,6 +1,6 @@
 # tools — dev tools, never shipped
 
-**Owns**: five dev-only commands: `tools/versions` (the Claude Code verified-range record and its fragments), `tools/triage` (the program half of `/triage`), `tools/commentpass` (strip, judge-apply, verify and drop a plan branch's added production comments; logic in `internal/commentpass`), `tools/runs` (`make runs`: a read-only live page of every run's `orchestration-state.json`/`sweep-state.json` across the worktrees, with each step's cost read from the run's own Claude Code transcripts — a dev tool, so outside the `internal/claudecode` boundary) — all `go run` — and `tools/gatelock` (the machine-wide gate lock: exclusive round every Playwright run, shared round `make test`/`test-race`; exit 75 = busy, rerun), built to `bin/gatelock` because `go run` exits 1 for any non-zero program exit and would mask that 75. `.goreleaser.yaml` builds only `./cmd/musterd`. **Features**: canary, knowledge, triage.
+**Owns**: six dev-only commands: `tools/versions` (the Claude Code verified-range record and its fragments), `tools/triage` (the program half of `/triage`), `tools/commentpass` (strip, judge-apply, verify and drop a plan branch's added production comments; logic in `internal/commentpass`), `tools/runs` (`make runs`: a read-only live page of every run's `orchestration-state.json`/`sweep-state.json` across the worktrees, with each step's cost read from the run's own Claude Code transcripts — a dev tool, so outside the `internal/claudecode` boundary), `tools/plugin-eval` (`make plugin-eval`: the plugin's evals on real `claude -p`, developer-run only) and `tools/gatelock` (the machine-wide gate lock: exclusive round every Playwright run, shared round `make test`/`test-race`; exit 75 = busy, rerun), built to `bin/` since `go run` would mask that 75. `.goreleaser.yaml` builds only `./cmd/musterd`. **Features**: canary, knowledge, triage.
 
 **Invariants** (violations are review-Critical):
 - A `main.go` only dispatches; logic lives in `internal/triage` or beside the command with table tests.
@@ -20,9 +20,9 @@
 - Every repo-specific value the knowledge tool reads — record dirs, roles, tags, budgets (a nested `CLAUDE.md` 400 words outside kb fragments, the root 150 lines), pack scoping, the version record, the agents directory — is `kb.yaml`; upgrade the tool with `go get -tool github.com/Zalaras/kb/cmd/kb@<version>`.
 
 <!-- kb:trailer -->
-<!-- kb:hash 8de1f2014b8f5223 -->
+<!-- kb:hash 3ae877f4b42e0b78 -->
 - **canary** — The verified Claude Code version range, canary tiers, and the fragments tools/versions regenerates. → `docs/features/canary/INDEX.md`
 - **comment-pass** — The orchestrator's comment pass — strip a plan branch's added comments, a Sonnet judge keeps the load-bearing few, a ledger the gates verify. → `docs/features/comment-pass/INDEX.md`
 - **triage** — GitHub issues into TODO.md through a program, with a Read-only proposer's bounded summary and labels, and the pre-commit link guard. → `docs/features/triage/INDEX.md`
-- 10 records name files in this directory: `go tool kb for <path>` lists them for one file.
+- 11 records name files in this directory: `go tool kb for <path>` lists them for one file.
 <!-- /kb:trailer -->

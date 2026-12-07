@@ -249,6 +249,17 @@ worktrees: ## List every worktree (branch, ahead, landed, dirty) and which plan 
 runs: ## Live page of every /orchestrate run and /fix sweep across the worktrees, read from their state files (ARGS="-stale 45m" etc.)
 	go run ./tools/runs -open $(ARGS)
 
+# The plugin's evals (kb:adr/process-plugin-evals-may-use-sonnet-and-opus): developer-run only,
+# never a member of check or a gate — every case is a real `claude -p` on the subscription.
+# The daemon is a throwaway built with the last release's version string, since a dev build
+# has no update check.
+EVAL_VERSION := $(shell git describe --tags --abbrev=0 2>/dev/null || echo v0.0.1)
+.PHONY: plugin-eval
+plugin-eval: $(GATELOCK) ## Run the Muster plugin's evals on real Claude against a throwaway daemon and write plans/muster-plugin/results.md (developer-run; ARGS="-suite trigger -case fire-1 -models claude-opus-5-5 -repeat 3")
+	go build -ldflags "-X main.version=$(EVAL_VERSION)" -o bin/plugin-eval-musterd ./cmd/musterd
+	go build -o bin/plugin-eval ./tools/plugin-eval
+	$(GATELOCK) run --shared --wait 30m -- bin/plugin-eval run $(ARGS)
+
 # /fix sweeps (kb:adr/process-fix-sweep-fresh-process-per-batch): each batch is a fresh
 # `claude -p "/fix-batch <sweep> <n>"` in its own worktree; the loop lands completed batches on
 # local main and ticks their entries. Nothing here pushes — /land --sweep does.
