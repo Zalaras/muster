@@ -308,6 +308,9 @@ non-runnable half of a split criterion is assigned rather than lost — but *no 
 
 The orchestrator's gate runner executes the block **verbatim** (reviewers read its log), so every line must run from the project root with no arguments, no environment setup and no interactive prompt. Prefer the Make entry points (`make test`, `make lint`, `make web-build`, `make web-test`, `make render-test`, `make e2e`) over ad-hoc pipelines. A bare `make e2e` line means "the e2e gate": the runner dedupes it to its own scoped run each cycle and to the whole suite at Final Validation, so it never sweeps twice.
 
+A "must not exist" check is written so success is exit 0 — prefix the grep with `!`. An id matches
+its prose criterion where one exists; a check with no prose twin (a build gate) shares the namespace.
+
 **Negative grep checks (`! rg …`) need one authoring decision: test-file scope.** State in the
 check's prose twin (or a note beside the block) whether `_test.go` / `*.test.ts` / `e2e/` files are
 inside the grep's net, and why. Tests often legitimately need the banned strings (a boundary test
@@ -419,7 +422,7 @@ Delta against `docs/protocol.md` (merged there on approval; `docs/features/<f>/c
 
 ## Affected Files
 
-The planner's impact read, not a fence: existing files by path, new code by feature glob; REQs and behaviour, never shape.
+Entry points, not a fence (§4).
 
 ### Daemon (daemon-impl)
 - `internal/session/machine.go` — REQ-1: <behaviour that changes>
@@ -434,29 +437,25 @@ The planner's impact read, not a fence: existing files by path, new code by feat
 
 ## Acceptance Criteria
 
-IDs are unique across the whole section — `D*` daemon logic, `W*` web logic, `R*` render (what
-the display shows, no daemon), `E*` e2e (a journey across the live daemon). One clause per
-criterion; never mix a runnable command with a judgement call in one item.
+`D*` daemon logic, `W*` web logic, `R*` render (what the display shows, no daemon), `E*` e2e (a
+journey across the live daemon); ids unique across the section (§9).
 
 ### Daemon
-- **D1**: <one verifiable criterion, single clause>
+- **D1**: <one outcome>
 
 ### Web
-- **W1**: <one verifiable pure-logic criterion, single clause>
+- **W1**: <one pure-logic outcome>
 
 ### Render
-- **R1**: <one display property for a named fixture state — layout, token, density, chord — at the widths and host views it must hold>
+- **R1**: <one display property for a named fixture state, at the widths and host views it must hold>
 
 ### E2E
-- **E1**: <one end-to-end user journey that needs the daemon and the UI together>
+- **E1**: <one journey that needs the daemon and the UI together>
 
 ### Automated Checks
 
-Every line below is `<ID> <single-line shell command>`, run from the project root. A check passes
-iff its command exits 0. Write "must not exist" checks so success is exit 0 — prefix the grep with
-`!`. IDs match the prose criterion above where one exists; a check with no prose twin (e.g. a build
-gate) is fine and shares the same ID namespace. The orchestrator's gate runner runs these
-verbatim; nothing else in this section is executed automatically.
+`<ID> <single-line shell command>` per line, run verbatim from the project root by the gate
+runner; exit 0 passes (§9). Nothing else in this section is executed.
 
 ```checks
 D1 make test
@@ -472,9 +471,7 @@ E1 make e2e
 
 ### Reviewer-Verified
 
-Criteria that are not a single exit-code check. The review agent verifies these by reading code or
-exercising the app. List them explicitly — this is where the non-runnable half of a split compound
-criterion goes, so it is assigned rather than dropped.
+What only a reader can check; the review agent verifies each (§9).
 
 - **V1**: no `any` types in new web code
 - **V2**: <a claim only a reader can check>

@@ -136,8 +136,24 @@ unenforced.
 | 8 | Diagrams move to doc-reconcile | done 2026-12-07 (kb:adr/process-diagrams-reconciled-after-review); the diagram half of the doc check now runs at Final Validation only |
 | 9 | Decisions reach agents by file | done 2026-12-07 (kb:adr/process-decisions-reach-agents-by-file): workers read the decision files and the hand-back hook refuses a log that does not name one |
 | 10 | State script proposes the next step and owns the counters | done 2026-12-07 (kb:adr/process-state-script-proposes-next-step): `next`, `close-cycle`, and `done` with a computed next step and a logged override |
-| 11 | Planner lessons land as a check or not at all; skill template de-duplicated | proposed |
+| 11 | Planner lessons land as a check or not at all; skill template de-duplicated | done 2026-12-07 (kb:adr/process-planner-findings-land-in-plan-checks). kb:adr/process-retro-sink-rule already sent findings to checks; this closes its probe-gated prose door for plan shape. `plan-work` went 4,473 → 4,628 words over items 5–7 and 11: three new enforced rules, about ninety words of template duplication removed |
 | 12 | Finding ledger | proposed |
 | 13 | Time split per run | proposed |
 | 14 | Fixes after landing | proposed |
 | 15 | Derived numbers on the runs page | proposed |
+
+## Proposed, not applied: planner lessons a check now covers
+
+kb:adr/process-retro-sink-rule moves a lesson to `roles: [retro]` once a check covers it, which
+takes it out of the planner's pack. Retiring a rule is the developer's pick, so these are listed,
+not done:
+
+1. `conditional-test-routing-resolves-to-nobody` — the criterion check holds each id to its owner.
+2. `wire-shape-change-owns-its-fixtures` — the impact report lists the tests that quote a changed
+   route or message type; the web lint refuses a test that spells out a whole wire shape.
+3. `surface-never-measured-against-its-host` — standing case `other-hosts`.
+4. `layout-invariant-needs-its-width-range` — standing case `smallest-host`.
+5. `surface-reach-widened-without-layer-inventory` — standing case `overlay`.
+
+Two more could become standing-case rows first: `browser-storage-unavailable-is-a-source-state`
+and `network-mode-covered-by-http-errors-only`.
