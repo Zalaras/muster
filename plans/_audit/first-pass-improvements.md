@@ -140,7 +140,7 @@ unenforced.
 | 12 | Finding ledger | done 2026-12-07 (kb:adr/process-run-records-findings-and-outcomes): `merge-review` writes `plans/<plan>/findings.jsonl`; `/retro` adds cause and earliest catch point |
 | 13 | Time split per run | done 2026-12-07: `gates.sh` records each run's lock wait, duration and failed gates, `orch-state.py` folds them into the state, and the runs page shows wall, agents, gates, gate lock and waiting on the developer. The last counts `AskUserQuestion` calls only (global-terminal reads 22 minutes; the hand count was 98, most of it a question asked in plain text) |
 | 14 | Fixes after landing | done 2026-12-07: the runs page counts, per landed run, the `fix` commits on `main` that touched its shipped files within thirty days of its landing |
-| 15 | Derived numbers on the runs page | proposed |
+| 15 | Derived numbers on the runs page | done 2026-12-07: a Pipeline card with first-pass rate and mean cycles (all runs and the last ten), plan amendments, decisions, questions to the developer, fixes after landing, each reviewer's yield, cause and earliest-catch counts, and how often each gate and hand-back check fired |
 
 ## Proposed, not applied: planner lessons a check now covers
 
@@ -157,3 +157,15 @@ not done:
 
 Two more could become standing-case rows first: `browser-storage-unavailable-is-a-source-state`
 and `network-mode-covered-by-http-errors-only`.
+
+## Baseline, read from the runs page on 2026-12-07
+
+Before any run has used these changes (`make runs`, Pipeline card): 57 finished feature runs;
+first pass 14% over all and 10% over the last ten; mean cycles 2.5 and 2.6; 1.5 plan amendments
+and 1.1 decisions per run over the last ten, whose mean wall time is 7 h 45 min with agents 3 h 47
+and gates 1 h 44. Fixes after landing average 10.5 over the 49 runs whose thirty days are up: it
+counts every `fix` commit that touched any shipped file the run touched, shared hot files
+included, so read it as a trend between like runs, not as a defect count. The figures to compare
+after the next five feature runs are first pass and cycles over the last ten, plan amendments,
+decisions, and fixes after landing. Finding ledgers, gate records and hand-back blocks start with
+the next run, so the reviewer table, the cause counts and the check table are empty until then.

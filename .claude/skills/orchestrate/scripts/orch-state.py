@@ -173,6 +173,22 @@ def fold_gate_runs(s, plan):
     if runs:
         s["gate_runs"] = runs
 
+def fold_hook_blocks(s, plan):
+    """Copy the SubagentStop hook's block records (when, role, which checks) into the state, as
+    fold_gate_runs does for the gates."""
+    f = pathlib.Path(os.environ.get("HOOK_BLOCKS") or pathlib.Path(os.environ.get("TMPDIR", "/tmp")) / f"muster-hook-blocks-{plan}.tsv")
+    if not f.exists():
+        return
+    since, blocks = parse(s["started_at"]).timestamp(), []
+    for line in f.read_text().splitlines():
+        c = line.split("\t")
+        if len(c) < 3 or not c[0].isdigit() or int(c[0]) < since:
+            continue
+        at = datetime.datetime.fromtimestamp(int(c[0]), datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        blocks.append({"at": at, "role": c[1], "checks": [x for x in c[2].split(",") if x]})
+    if blocks:
+        s["hook_blocks"] = blocks
+
 def stamp_plan_status(plan_dir, value):
     """Set plan.md's **Status** line. The orchestrator used to do this by hand at pre-flight
     and completion and forgot it on v1-cleanup (found five steps in, by /work-status)."""
@@ -885,6 +901,7 @@ def main():
             stamp_plan_status(path.parent, "in-progress")
         s["updated_at"] = now()
     fold_gate_runs(s, a.plan)
+    fold_hook_blocks(s, a.plan)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(s, indent=2) + "\n")
     print(json.dumps(s, indent=2))

@@ -300,6 +300,16 @@ class Flow(unittest.TestCase):
         self.assertEqual(len(got), 1)
         self.assertEqual((got[0]["lock_wait"], got[0]["seconds"], got[0]["mode"], got[0]["failed"]), (86, 912, "final", ["kb-check", "e2e"]))
 
+    def test_hook_blocks_are_folded_into_the_state(self):
+        import os, time
+        blocks = pathlib.Path(self.dir.name) / "hook-blocks.tsv"
+        blocks.write_text(f"100\tweb-impl\tlog\n{int(time.time()) + 60}\tdaemon-tests\tlog,criteria\n")
+        os.environ["HOOK_BLOCKS"] = str(blocks)
+        self.addCleanup(os.environ.pop, "HOOK_BLOCKS")
+        self.run_cmd("closes")
+        got = self.state()["hook_blocks"]
+        self.assertEqual([(b["role"], b["checks"]) for b in got], [("daemon-tests", ["log", "criteria"])])
+
     def test_close_cycle_refuses_an_approved_review(self):
         (self.plan / "review.md").write_text(REVIEW.replace("needs-changes", "approved"))
         _, err = self.run_cmd("close-cycle")

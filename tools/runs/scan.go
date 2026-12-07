@@ -43,6 +43,8 @@ type orchState struct {
 	StartedAt      string               `json:"started_at"`
 	UpdatedAt      string               `json:"updated_at"`
 	GateRuns       []GateRec            `json:"gate_runs"`
+	HookBlocks     []HookBlock          `json:"hook_blocks"`
+	ReviewVerdicts map[string]string    `json:"review_verdicts"`
 }
 
 type sweepBatch struct {
@@ -94,6 +96,7 @@ type Run struct {
 	Gates       []GateRun            `json:"gates,omitempty"`      // every gates.sh run, read from the sessions
 	Time        *TimeSplit           `json:"time,omitempty"`       // where the wall-clock went
 	After       *FixesAfter          `json:"after,omitempty"`      // a landed run: the fixes its code needed since
+	Quality     *Quality             `json:"quality,omitempty"`    // cycles, amendments, decisions, findings
 	gateRecs    []GateRec            // the state's own record of its gate runs
 }
 
@@ -124,12 +127,13 @@ type Batch struct {
 
 // Snapshot is everything the page renders.
 type Snapshot struct {
-	Now        string `json:"now"`
-	StaleAfter int    `json:"staleAfterMin"`
-	Usage      *Usage `json:"usage,omitempty"`
-	Trees      int    `json:"trees"`
-	Runs       []Run  `json:"runs"`
-	Stats      *Stats `json:"stats,omitempty"`
+	Now        string    `json:"now"`
+	StaleAfter int       `json:"staleAfterMin"`
+	Usage      *Usage    `json:"usage,omitempty"`
+	Trees      int       `json:"trees"`
+	Runs       []Run     `json:"runs"`
+	Stats      *Stats    `json:"stats,omitempty"`
+	Pipeline   *Pipeline `json:"pipeline,omitempty"`
 }
 
 // Env is the scanner's view of the outside world, injectable for tests.
@@ -203,6 +207,7 @@ func Scan(trees []Tree, env Env) Snapshot {
 		s := computeStats(runs)
 		stats = &s
 	}
+	pipeline := computePipeline(runs) // before the trim: it reads every finished run
 	runs = trimDone(runs, env.Done)
 	sort.SliceStable(runs, func(i, j int) bool {
 		gi, gj := groupRank(runs[i].Group), groupRank(runs[j].Group)
@@ -218,7 +223,7 @@ func Scan(trees []Tree, env Env) Snapshot {
 	if env.Usage != nil {
 		usage = env.Usage()
 	}
-	return Snapshot{Now: stamp(env.Now), StaleAfter: int(env.Stale.Minutes()), Usage: usage, Trees: len(trees), Runs: runs, Stats: stats}
+	return Snapshot{Now: stamp(env.Now), StaleAfter: int(env.Stale.Minutes()), Usage: usage, Trees: len(trees), Runs: runs, Stats: stats, Pipeline: pipeline}
 }
 
 // buildRuns turns each sweep and each plan that is not one of a sweep's batches into a row.
@@ -284,6 +289,7 @@ func orchRun(name string, f found[orchState], branches map[string]Tree, env Env)
 		Steps: s.StepAttempts, Retries: s.RetryCounts, gateRecs: s.GateRuns,
 	}
 	r.Skipped = skipped(f.dir, s)
+	r.Quality = readQuality(f.dir, s)
 	switch s.Status {
 	case "completed":
 		r.Group = "done"

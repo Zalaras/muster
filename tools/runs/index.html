@@ -376,6 +376,16 @@ function afterLine(r) {
   return `<div class="spend"><span title="${esc(tip)}">fixes since landing <b>${a.n}</b></span><span class="note">${a.days < 30 ? `${a.days} of 30 days in` : "30-day window closed"} · landed ${day(ms(a.landed))} as ${esc(a.sha.slice(0, 8))}</span></div>`;
 }
 
+// What the run's own records say: review cycles, plan amendments, decisions, routed findings.
+function qualityLine(r) {
+  const q = r.quality;
+  if (!q || !q.cycles) return "";
+  const f = q.findings || {}, found = ["Critical", "Major", "Minor"].filter(k => f[k]).map(k => `${f[k]} ${k}`).join(", ");
+  const fires = Object.entries(q.fires || {}).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ×${n}`);
+  const bit = (label, v, tip) => `<span title="${esc(tip)}">${label} <b>${v}</b></span>`;
+  return `<div class="spend">${bit("review cycles", q.cycles, "merged review verdicts")}${q.amendments ? bit("plan amended", `${q.amendments}×`, "*Amended* notes in plan.md") : ""}${q.decisions ? bit("decisions", q.decisions, "decisions made mid-run") : ""}${found ? bit("findings", found, "routed to an agent, from findings.jsonl") : ""}${fires.length ? bit("checks fired", fires.length, fires.join("\n")) : ""}</div>`;
+}
+
 function timeline(r) {
   const start = ms(r.startedAt), end = r.group === "done" ? ms(r.updatedAt) : now();
   const span = Math.max(end - start, 60000);
@@ -425,7 +435,7 @@ function timeline(r) {
     ? `<div class="spend"><span title="${esc(tokTitle(r.tokens))}">total <b>${usd(r.tokens)}</b> · <b>${tok(r.tokens)}</b> tokens</span>${extras.join("")}<span class="note">list-price estimate from this run's transcripts</span></div>
        <div class="spend split">${tokSplit(r.tokens)}</div>`
     : "";
-  return `${spend}${timeLine(r)}${afterLine(r)}<div class="tl">${rows}</div>
+  return `${spend}${timeLine(r)}${qualityLine(r)}${afterLine(r)}<div class="tl">${rows}</div>
     <div class="axis"><span></span><div><span>${hm(start)}</span><span>${r.group === "done" ? hm(end) : `now ${hm(end)}`}</span></div><span class="pad"></span></div>
     <div class="legend"><span><i style="background:var(--violet)"></i>done</span><span><i style="background:var(--amber);opacity:.75"></i>attempt sent back</span><span><i style="background:var(--teal)"></i>running</span><span><i style="background:var(--rose)"></i>blocked</span><span>daemon and web tracks run side by side</span></div>`;
 }
@@ -535,10 +545,35 @@ function stepTable(rows) {
     }).join("")}</tbody></table>`;
 }
 
+// How the pipeline itself is doing. Each figure says how many runs it could be measured on.
+function pipelineCard(p) {
+  if (!p) return "";
+  const k = (v, l, tip) => `<div class="kpi" title="${esc(tip || "")}"><div class="v">${v}</div><div class="l">${l}</div></div>`;
+  const pc = x => `${Math.round(x * 100)}%`, one = x => x.toFixed(1);
+  const t = p.time;
+  const split = t ? `<p class="basis">Recent time: wall ${mins(t.wall)} · agents ${mins(t.agents)} · gates ${mins(t.gates)} · gate lock ${mins(t.lockWait)}${t.asksKnown ? ` · waiting on you ${mins(t.developer || 0)}` : ""}</p>` : "";
+  const counts = o => Object.entries(o || {}).sort((a, b) => b[1] - a[1]).map(([c, n]) => `${esc(c)} ${n}`).join(" · ");
+  const reviewers = (p.reviewers || []).length ? `<table class="steps"><thead><tr><th>Reviewer</th><th>Critical</th><th>Major</th><th>Minor</th><th>Dropped</th></tr></thead><tbody>${p.reviewers.map(r =>
+    `<tr title="routed findings per run, over ${p.ledgerRuns} run${p.ledgerRuns === 1 ? "" : "s"} with a ledger; dropped = struck by the critic or under the confidence bar"><td>${esc(r.part)}</td><td>${one(r.critical)}</td><td>${one(r.major)}</td><td>${one(r.minor)}</td><td>${one(r.dropped)}</td></tr>`).join("")}</tbody></table>` : "";
+  const causes = p.causes ? `<p class="basis">Cause of routed Criticals and Majors: ${counts(p.causes)}${p.unclassified ? ` · ${p.unclassified} not yet classified by /retro` : ""}</p><p class="basis">Earliest catch point: ${counts(p.earliest)}</p>`
+    : p.ledgerRuns ? `<p class="basis">${p.unclassified} routed Criticals and Majors, none classified by /retro yet.</p>` : `<p class="basis">No run has a finding ledger yet.</p>`;
+  const checks = (p.checks || []).length ? `<table class="steps"><thead><tr><th>Check fired</th><th>Times</th><th>Runs</th></tr></thead><tbody>${p.checks.slice(0, 12).map(c =>
+    `<tr title="over ${p.recordRuns} run${p.recordRuns === 1 ? "" : "s"} whose state records its gates"><td>${esc(c.id)}</td><td>${c.fires}</td><td>${c.runs}</td></tr>`).join("")}</tbody></table>`
+    : `<p class="basis">${p.recordRuns ? "No gate failed and no hand-back was blocked in the recorded runs." : "No run records its gates yet."}</p>`;
+  return `<div class="card"><h3>Pipeline<span class="n">${p.runs} feature runs</span></h3><div class="kpis">
+    ${k(pc(p.recentFirstPass), `first pass, last ${p.recentRuns}`, `approved in the first review cycle; ${pc(p.firstPass)} over all ${p.runs}`)}
+    ${k(one(p.recentCycles), `cycles, last ${p.recentRuns}`, `mean review cycles; ${one(p.cycles)} over all ${p.runs}`)}
+    ${k(one(p.amendments), "plan amendments", `mean *Amended* notes per plan, last ${p.recentRuns} runs`)}
+    ${k(one(p.decisions), "decisions", `mean decisions made mid-run, last ${p.recentRuns} runs`)}
+    ${k(p.asksRuns ? one(p.asks) : "—", "questions to you", `mean per run, over ${p.asksRuns} with transcripts`)}
+    ${k(p.fixesRuns ? one(p.fixesAfter) : "—", "fixes after landing", `mean fix commits on a run's shipped files in its first thirty days, over ${p.fixesRuns} runs whose thirty days are up`)}</div>
+    ${split}${reviewers}${causes}${checks}</div>`;
+}
+
 function renderStats() {
   const el = document.getElementById("stats"), s = snap.stats;
-  el.hidden = !s;
-  if (!s) return;
+  el.hidden = !s && !snap.pipeline;
+  if (!s) { el.innerHTML = pipelineCard(snap.pipeline); return; }
   const since = s.since ? ` since ${day(ms(s.since))}` : "";
   const rows = statsTab === "fixes" ? s.fixSteps : s.featureSteps;
   const tab = (id, label) => `<button type="button" data-tab="${id}" aria-pressed="${statsTab === id}">${label}</button>`;
@@ -546,6 +581,7 @@ function renderStats() {
     <p class="basis">Finished work${since} whose transcripts are still on disk · list-price estimates</p>
     ${kpiCard("Feature", s.features, s.features.n === 1 ? "run" : "runs")}
     ${kpiCard("Fix", s.fixes, s.fixes.n === 1 ? "batch" : "batches")}
+    ${pipelineCard(snap.pipeline)}
     <div class="card"><h3>Per step<span class="tabs">${tab("features", "features")}${tab("fixes", "fixes")}</span></h3>${stepTable(rows)}</div>`;
 }
 

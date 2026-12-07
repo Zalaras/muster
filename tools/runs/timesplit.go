@@ -23,6 +23,7 @@ type TimeSplit struct {
 	Gates     float64 `json:"gates"`               // gates.sh was running, lock wait excluded
 	LockWait  float64 `json:"lockWait"`            // gates.sh was waiting for the gate lock
 	Developer float64 `json:"developer,omitempty"` // a question to the developer was open
+	Asks      int     `json:"asks,omitempty"`      // how many questions that was
 	// AsksKnown is false when the run's transcripts are gone: Developer is then unknown, not zero.
 	AsksKnown bool `json:"asksKnown"`
 }
@@ -106,6 +107,6 @@ func timeSplit(steps map[string][]Attempt, by map[string]Tokens, recs []GateRec,
 		}
 		t.Gates = union(spanIntervals(gs, end)).Minutes()
 	}
-	t.Developer = union(spanIntervals(asks, end)).Minutes()
+	t.Developer, t.Asks = union(spanIntervals(asks, end)).Minutes(), len(asks)
 	return t
 }

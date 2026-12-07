@@ -25,14 +25,16 @@ case "$role" in daemon-impl|web-impl|daemon-tests|web-tests|render-tests|e2e-spe
 root="${CLAUDE_PROJECT_DIR:-.}"
 [[ "$cwd" != "-" && -d "$cwd" ]] && root="$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null || echo "$root")"
 cd "$root" || exit 0
-msg=""
+msg=""; fired=""
 if ! out="$(python3 .claude/skills/orchestrate/scripts/comment-checks.py "$role" 2>&1)"; then
+  fired="comments"
   msg="Finish blocked by the comment check for $role. Fix each line below, commit by pathspec, then finish:
 $out"
 fi
 # The run log: a role's own files committed after its last log commit means the change is unrecorded
 # (log-check.py says why). Both checks report in one block, since a retry always passes.
 if ! out="$(python3 .claude/skills/orchestrate/scripts/log-check.py "$role" 2>&1)"; then
+  fired="${fired:+$fired,}log"
   msg="${msg:+$msg
 
 }Finish blocked by the run-log check for $role: $out"
@@ -46,6 +48,7 @@ if [[ -s "${NVM_DIR:-$HOME/.nvm}/nvm.sh" ]]; then
 fi
 PATH="$(go env GOPATH 2>/dev/null || echo "$HOME/go")/bin:$PATH"
 if ! out="$(python3 .claude/skills/orchestrate/scripts/handback-checks.py "$role" 2>&1)"; then
+  fired="${fired:+$fired,}handback"
   msg="${msg:+$msg
 
 }Finish blocked by the hand-back checks for $role. Every line below is in a file you own: fix it, re-run your own gate, commit by pathspec, then finish:
@@ -55,15 +58,21 @@ fi
 # decision in force (criteria-check.py and decision-check.py say why).
 plan="$(git rev-parse --abbrev-ref HEAD 2>/dev/null)"
 if [[ "$plan" == plan/* ]] && ! out="$(python3 .claude/skills/orchestrate/scripts/criteria-check.py "${plan#plan/}" "$role" 2>&1)"; then
+  fired="${fired:+$fired,}criteria"
   msg="${msg:+$msg
 
 }Finish blocked by the criterion check for $role: $out"
 fi
 if [[ "$plan" == plan/* ]] && ! out="$(python3 .claude/skills/orchestrate/scripts/decision-check.py "${plan#plan/}" "$role" 2>&1)"; then
+  fired="${fired:+$fired,}decisions"
   msg="${msg:+$msg
 
 }Finish blocked by the decision check for $role: $out"
 fi
 [[ -z "$msg" ]] && exit 0
+# One line per block — when, who, which checks — which orch-state.py folds into the plan's state:
+# how often each check fires is what says whether it earns its place.
+[[ "$plan" == plan/* ]] && printf '%s\t%s\t%s\n' "$(date +%s)" "$role" "$fired" \
+  >>"${HOOK_BLOCKS:-${TMPDIR:-/tmp}/muster-hook-blocks-${plan#plan/}.tsv}" 2>/dev/null
 printf '%s\n' "$msg" >&2
 exit 2
