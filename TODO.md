@@ -60,11 +60,18 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   merge into settings with an atomic write, never an LLM editing settings
   (kb:adr/nongoal-permissions-ui-basic-user-level-only).
 
-- [ ] **Read and write from notes** ([#125](https://github.com/Zalaras/muster/issues/125)) — The
-  author wants to start having Claude interact with Muster and asks for the best way to do so, with
-  reading and writing a session's notes as a simple proof of concept. Expected: Claude should be
-  able to read and write the notes of its own session through Muster as a first proof of concept of
-  Claude interacting with Muster.
+- [ ] **Claude uses Muster through a skill plugin** ([#125](https://github.com/Zalaras/muster/issues/125)) — The
+  author wants Claude to interact with Muster, with reading and writing a session's note as the
+  first proof of concept. Expected: Muster ships a Claude Code plugin (a `muster` skill for the
+  `musterd` CLI, starting with a session's note: read, create, edit, delete) and loads it only into
+  the sessions it launches, with `--plugin-dir`, never into the repo or `~/.claude`. The launch
+  dialog has an opt-in, kept on the session, so resume and restart load it again. The skill stays a
+  short command index that points at `musterd help <command>`, so it grows with the CLI, and its
+  description names Muster so ordinary note-taking does not trigger it.
+  Measured 2026-12-07 (24 fresh `claude -p` runs, Sonnet and Opus, all passed): plain CLI
+  exploration averaged 8.7 s / 5.8 turns on Sonnet, an injected cheat sheet 3.5 s / 2.3 turns, a
+  skill 6.0 s / 4.5 turns, at about the same cost. Trigger test: the skill fired on the three
+  Muster or "session note" prompts and on none of four plain notes prompts.
   Filed 2026-11-11 from musterd 0.29.1 / Claude Code 2.1.293, focus view, session working.
   Labels: enhancement, sessions.
 
