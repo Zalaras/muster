@@ -68,7 +68,8 @@ carries a verdict and your files are committed.
   (kb:adr/process-transient-displays-not-oracles). No fixed sleep; `settleFor()` only for a
   stays-unchanged check.
 - Every `R*` criterion the plan names has at least one test, titled with the criterion id and the
-  REQ it serves, unique within its file. Test user-visible behaviour, not implementation details.
+  REQ it serves, unique within its file; the hand-back hook and the gate fail on an id your log
+  never names. Test user-visible behaviour, not implementation details.
 
 ## Running Tests and Self-Correction
 

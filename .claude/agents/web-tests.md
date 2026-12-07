@@ -53,6 +53,10 @@ and match their patterns. All web code lives in `web/`; run every npm command fr
   existing one and reuse it; a `dupl` line in the gates' `WARN size` output that names your file is
   yours to collapse into a table, or to explain in your log's `## Notes` if the repetition is the
   point (`docs/conventions.md` § Design; kb:adr/process-size-linters-warn-never-fail).
+- **Every `W*` criterion the plan names is in your log**: its id in the Tests table's Criterion
+  column against the test that proves it, or in the declined-coverage line below. The hand-back
+  hook and the gate fail on an id your log never names
+  (`.claude/skills/orchestrate/scripts/criteria-check.py`).
 - **A declined coverage item cites the specific existing test, after reading it.** When you leave a
   requirement or criterion uncovered because another suite covers it, name the file and test title
   and quote the assertion covering the *exact* case. If no such test exists the item is yours: cover
@@ -106,9 +110,9 @@ Tests created: <count> | Passing: <count> | Failing: <count>
 
 ## Tests
 
-| File | Test Name | What It Tests | Status |
-|------|-----------|---------------|--------|
-| `state.test.ts` | derives needs-input from Notification | permission_prompt → Needs-Input | pass |
+| File | Test Name | Criterion | What It Tests | Status |
+|------|-----------|-----------|---------------|--------|
+| `state.test.ts` | derives needs-input from Notification | W2 | permission_prompt → Needs-Input | pass |
 
 ## Handoff Received
 

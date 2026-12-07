@@ -608,6 +608,7 @@ if (( RUN_BASELINE )); then
     else
       run_one behind-main "behind_main $(git rev-parse --short main 2>/dev/null)"
     fi
+    run_one criteria "python3 .claude/skills/orchestrate/scripts/criteria-check.py $PLAN"   # every D*/W*/R*/E* criterion is named in its tester's log (kb:adr/process-criteria-named-in-test-logs)
     run_one doc-checks "python3 .claude/skills/orchestrate/scripts/doc-checks.py $PLAN"   # no deviation at `ADR: pending`, every doc-delta: line disposed of, every kb-named diagram changed or waived (kb:adr/process-gate-doc-checks)
   fi
   run_one suite-docs "suite_docs_guard"   # every document a Go test reads is in the go suite fingerprint

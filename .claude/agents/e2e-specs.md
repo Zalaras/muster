@@ -103,7 +103,8 @@ Place new test files in `web/e2e/<feature-name>.spec.ts`, where `<feature-name>`
   markup can carry (icon-only buttons have no text content; disclosure widgets are `summary`, not
   `button`); a fresh guess does not (kb:lesson/authored-tests-never-run-before-validate).
 - To simulate Claude Code activity, POST synthesized hook / status-line payloads to the daemon the same way the real binary would, using the capture-faithful shapes. Put reusable payload builders in a shared helper module so fixtures stay consistent across specs.
-- **Every `E*` criterion has at least one E2E test, and every E2E test is a journey**: it launches,
+- **Every `E*` criterion has at least one E2E test, named by id in the Tests table** (the
+  hand-back hook and the gate fail on an id `test-specs.md` never names), **and every E2E test is a journey**: it launches,
   posts hooks or status, restarts or kills — something only the daemon and the UI together can
   show. A test that only reads the DOM after `goto` is a display property and belongs to
   render-tests (`web/render/`, kb:adr/process-test-levels-journey-property-logic); e2e-lint rule 6
@@ -289,10 +290,10 @@ Write your log to `plans/<plan-name>/test-specs.md`. In validate/fix mode, **app
 
 ## Tests
 
-| File | Test Name | Requirement | What It Verifies | Live run |
-|------|-----------|-------------|------------------|----------|
-| web/e2e/sessions.spec.ts | shows Needs-Input on permission prompt | REQ-1 | Synthesized Notification POST → session row flips state | collection-only |
-| web/e2e/sessions.spec.ts | keeps the rail order on reconnect | REQ-4 (unchanged) | Existing order survives a WS drop | ran-green-at-authoring — <filtered run summary> |
+| File | Test Name | Criterion, Requirement | What It Verifies | Live run |
+|------|-----------|------------------------|------------------|----------|
+| web/e2e/sessions.spec.ts | shows Needs-Input on permission prompt | E1, REQ-1 | Synthesized Notification POST → session row flips state | collection-only |
+| web/e2e/sessions.spec.ts | keeps the rail order on reconnect | E2, REQ-4 (unchanged) | Existing order survives a WS drop | ran-green-at-authoring — <filtered run summary> |
 
 ## Deleted Tests
 

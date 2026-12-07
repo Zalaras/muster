@@ -61,6 +61,10 @@ Per conventions §Testing (`kb:adr/process-test-levels-journey-property-logic`),
   existing one and reuse it; a `dupl` line in the gates' `WARN size` output that names your file is
   yours to collapse into a table, or to explain in your log's `## Notes` if the repetition is the
   point (`docs/conventions.md` § Design; kb:adr/process-size-linters-warn-never-fail).
+- **Every `D*` criterion the plan names is in your log**: its id in the Tests table's Criterion
+  column against the test that proves it, or in the declined-coverage line below. The hand-back
+  hook and the gate fail on an id your log never names
+  (`.claude/skills/orchestrate/scripts/criteria-check.py`).
 - **A declined coverage item cites the specific existing test, after reading it.** When you leave a
   requirement or criterion uncovered because another suite covers it, name the file and test title
   and quote the assertion covering the *exact* case. If no such test exists the item is yours: cover
@@ -126,9 +130,9 @@ Tests created: <count> | Passing: <count> | Failing: <count>
 
 ## Tests
 
-| File | Test Name | What It Tests | Status |
-|------|-----------|---------------|--------|
-| `state_test.go` | TestTransition/stop_from_working | Working → Idle on Stop | pass |
+| File | Test Name | Criterion | What It Tests | Status |
+|------|-----------|-----------|---------------|--------|
+| `state_test.go` | TestTransition/stop_from_working | D3 | Working → Idle on Stop | pass |
 
 ## Handoff Received
 

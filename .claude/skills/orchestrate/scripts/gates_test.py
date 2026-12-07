@@ -31,6 +31,7 @@ FILES = {
     "web/package.json": "{}\n",
     "web/scripts/e2e-lint.sh": "exit 0\n",
     ".claude/skills/orchestrate/scripts/comment-checks.py": "",
+    ".claude/skills/orchestrate/scripts/criteria-check.py": "",
     ".claude/skills/orchestrate/scripts/doc-checks.py": "import sys\nsys.exit(1 if open('plans/t/plan.md').read().count('DOCFAIL') else 0)\n",
     ".claude/skills/orchestrate/scripts/affected-go-packages.py": "print('./...')\n",
     ".claude/skills/orchestrate/scripts/size-warn.sh": "#!/bin/sh\nexit 0\n",

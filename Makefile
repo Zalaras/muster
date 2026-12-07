@@ -180,8 +180,8 @@ check-fast: ## check with its independent members in parallel (make -j), then te
 	$(MAKE) test check-render-fixtures
 
 .PHONY: hooks-test
-hooks-test: ## Unit tests for the Claude Code hooks (PreToolUse guard), orch-state.py review filtering, gates.sh's ledger and gate order, the run-log, doc and hand-back checks and the prototype feedback receiver
-	python3 .claude/hooks/pretool_guard_test.py && python3 .claude/skills/orchestrate/scripts/orch_state_test.py && python3 .claude/skills/orchestrate/scripts/gates_test.py && python3 .claude/skills/orchestrate/scripts/log_check_test.py && python3 .claude/skills/orchestrate/scripts/doc_checks_test.py && python3 .claude/skills/orchestrate/scripts/handback_checks_test.py && python3 .claude/skills/proto/feedback_server_test.py
+hooks-test: ## Unit tests for the Claude Code hooks (PreToolUse guard), orch-state.py review filtering, gates.sh's ledger and gate order, the run-log, doc, hand-back and criterion checks and the prototype feedback receiver
+	python3 .claude/hooks/pretool_guard_test.py && python3 .claude/skills/orchestrate/scripts/orch_state_test.py && python3 .claude/skills/orchestrate/scripts/gates_test.py && python3 .claude/skills/orchestrate/scripts/log_check_test.py && python3 .claude/skills/orchestrate/scripts/doc_checks_test.py && python3 .claude/skills/orchestrate/scripts/handback_checks_test.py && python3 .claude/skills/orchestrate/scripts/criteria_check_test.py && python3 .claude/skills/proto/feedback_server_test.py
 
 # Pipeline worktrees (kb:adr/process-session-enters-worktree-in-place): every /orchestrate run
 # lives in ../<repo>-<plan> on plan/<plan>, created here before the session starts; the primary
