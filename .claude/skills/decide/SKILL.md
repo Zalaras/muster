@@ -127,7 +127,7 @@ Then land it where it belongs — you are the only party allowed to edit these:
   filed into `TODO.md` (kb:adr/process-backlog-entries-are-the-users-to-file).
 - `make gen-kb && make check-kb`, generated files in the same commit.
 
-Return the outcome to the caller (the orchestrator quotes it in the next fix-wave prompt).
+Return the outcome to the caller (the orchestrator names `decision.md` in the next fix-wave prompt; the agents read the file).
 
 ## Step 5 — Report
 

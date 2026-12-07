@@ -134,7 +134,7 @@ unenforced.
 | 6 | State table and one outcome per requirement clause (trial on two plans) | done 2026-12-07 as a trial (kb:adr/process-plan-standing-cases-and-requirement-proof): judge it after two UI plans have run with it |
 | 7 | Plan holds decisions only | done 2026-12-07 (kb:adr/process-plan-holds-decisions-agents-choose-means); extends kb:adr/process-plan-fixes-boundaries-not-shape, which already left code shape to the implementer |
 | 8 | Diagrams move to doc-reconcile | done 2026-12-07 (kb:adr/process-diagrams-reconciled-after-review); the diagram half of the doc check now runs at Final Validation only |
-| 9 | Decisions reach agents by file | proposed |
+| 9 | Decisions reach agents by file | done 2026-12-07 (kb:adr/process-decisions-reach-agents-by-file): workers read the decision files and the hand-back hook refuses a log that does not name one |
 | 10 | State script proposes the next step and owns the counters | proposed |
 | 11 | Planner lessons land as a check or not at all; skill template de-duplicated | proposed |
 | 12 | Finding ledger | proposed |

@@ -27,6 +27,14 @@ Two PreToolUse hooks refuse the moves above and the writes outside your role's f
 (`.claude/hooks/pretool-guard.py`); the reason a refusal prints is the rule, not a prompt to find
 another spelling.
 
+## Decisions
+
+A decision made during the run is recorded once, in `plans/<plan-name>/decisions/<slug>/decision.md`.
+Read every one before you start: its **Outcome** and **Dissent to honour** bind you and outrank
+the plan text they amend. Work from the file, never from a summary of it in your prompt, and name
+each slug you read in your log as `**Decisions read**: <slug>[, <slug>]`. The hand-back hook
+refuses a log that leaves one out.
+
 ## Hand-back
 
 When you finish, a hook runs the fast checks for your file kind — Go lint or the type check and

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SubagentStop hook (.claude/settings.json): when a pipeline agent finishes, run comment-checks.py,
-# log-check.py, handback-checks.py and criteria-check.py for its role. Exit 2 blocks the finish and hands stderr back to the agent, which fixes and
+# log-check.py, handback-checks.py, criteria-check.py and decision-check.py for its role. Exit 2 blocks the finish and hands stderr back to the agent, which fixes and
 # commits in the same run. Blocks at most once per stop: a payload with stop_hook_active true is
 # the agent's retry and always passes, so a false positive costs one turn, never a stuck agent —
 # gates.sh --gates is the backstop for impl code.
@@ -51,12 +51,18 @@ if ! out="$(python3 .claude/skills/orchestrate/scripts/handback-checks.py "$role
 }Finish blocked by the hand-back checks for $role. Every line below is in a file you own: fix it, re-run your own gate, commit by pathspec, then finish:
 $out"
 fi
-# A tester's log names every criterion the plan gives its level (criteria-check.py says why).
+# A tester's log names every criterion the plan gives its level, and every worker's log names every
+# decision in force (criteria-check.py and decision-check.py say why).
 plan="$(git rev-parse --abbrev-ref HEAD 2>/dev/null)"
 if [[ "$plan" == plan/* ]] && ! out="$(python3 .claude/skills/orchestrate/scripts/criteria-check.py "${plan#plan/}" "$role" 2>&1)"; then
   msg="${msg:+$msg
 
 }Finish blocked by the criterion check for $role: $out"
+fi
+if [[ "$plan" == plan/* ]] && ! out="$(python3 .claude/skills/orchestrate/scripts/decision-check.py "${plan#plan/}" "$role" 2>&1)"; then
+  msg="${msg:+$msg
+
+}Finish blocked by the decision check for $role: $out"
 fi
 [[ -z "$msg" ]] && exit 0
 printf '%s\n' "$msg" >&2
