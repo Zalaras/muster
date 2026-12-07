@@ -49,6 +49,7 @@ class GatesTest(unittest.TestCase):
             self.write(rel, body)
         scripts = self.repo / ".claude/skills/orchestrate/scripts"
         shutil.copy(HERE / "gates.sh", scripts / "gates.sh")
+        shutil.copy(HERE / "handback-checks.py", scripts / "handback-checks.py")
         os.chmod(scripts / "size-warn.sh", 0o755)
         bin_dir = self.tmp / "bin"
         bin_dir.mkdir()

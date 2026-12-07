@@ -128,7 +128,7 @@ unenforced.
 |---|---|---|
 | 1 | Gate doc checks: diagram named for a changed path, no `ADR: pending`, every `doc-delta:` line carried | done 2026-12-07 (kb:adr/process-gate-doc-checks) |
 | 2 | Gate on the branch merged with `main`; one rerun of a failing suite | merged-tree half done 2026-12-07 (kb:adr/process-cycle-gate-refuses-branch-behind-main); the rerun half was not built — kb:adr/process-e2e-no-playwright-retries rejects a retry and says the gates treat one red as a failure, which the proposal had not checked. It would have covered 2 of the 6 items (cli-wrapper, stale-terminals-list) |
-| 3 | Hand-back hook runs the fast checks | proposed |
+| 3 | Hand-back hook runs the fast checks | done 2026-12-07 (kb:adr/process-handback-runs-fast-checks) |
 | 4 | Every acceptance criterion has a test | proposed |
 | 5 | Impact report replaces the hand-written "tests this breaks" list; Affected Files not exhaustive | proposed |
 | 6 | State table and one outcome per requirement clause (trial on two plans) | proposed |

@@ -45,7 +45,7 @@
           {
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/skills/orchestrate/scripts/subagent-stop-hook.sh",
-            "timeout": 60,
+            "timeout": 300,
             "onFailure": "block"
           }
         ]

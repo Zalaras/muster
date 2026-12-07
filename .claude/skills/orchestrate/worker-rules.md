@@ -27,6 +27,14 @@ Two PreToolUse hooks refuse the moves above and the writes outside your role's f
 (`.claude/hooks/pretool-guard.py`); the reason a refusal prints is the rule, not a prompt to find
 another spelling.
 
+## Hand-back
+
+When you finish, a hook runs the fast checks for your file kind — Go lint or the type check and
+Biome, the features inventory, the CLI route guard, dead references — and blocks once on any line
+in a file you own (`.claude/skills/orchestrate/scripts/handback-checks.py`). Run your own gate
+before you finish, so it has nothing to say; a line in a file you may not edit never reaches you
+and belongs in your verdict.
+
 ## Evidence
 
 Claims need evidence. When you deviate from the plan, abandon an approach, reverse a change or

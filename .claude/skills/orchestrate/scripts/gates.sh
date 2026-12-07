@@ -428,8 +428,6 @@ lint_src() {
   printf 'NOTE  lint-src: typecheck errors only in %s — sanctioned wave-1 breakage iff the impl Handoff names each file\n' "$(printf '%s' "$files" | tr '\n' ' ')" >&3
   return 0
 }
-# Every non-test web/src/features module is named in that directory's CLAUDE.md, as a `file.ts` or a
-# **feature** trailer entry; web-impl twice left a new module out (groups, masthead-indicators retros).
 # The render rig builds only under -tags renderfix; lint always builds with that tag, so an
 # untagged rig file (lost in a file split) compiles into musterd unseen. List the untagged build.
 renderfix_tag() {
@@ -456,13 +454,8 @@ behind_main() {
   return 1
 }
 
-features_inventory() {
-  local f b c=web/src/features/CLAUDE.md rc=0
-  for f in web/src/features/*.ts; do
-    [[ $f == *.test.ts ]] && continue; b=$(basename "$f")
-    grep -qF "\`$b\`" "$c" || grep -qF "**${b%.ts}**" "$c" || { echo "$f is not named in $c"; rc=1; }
-  done
-  return $rc
+features_inventory() {         # one implementation, shared with the hand-back hook
+  python3 .claude/skills/orchestrate/scripts/handback-checks.py --features-inventory
 }
 
 web_build_src() {

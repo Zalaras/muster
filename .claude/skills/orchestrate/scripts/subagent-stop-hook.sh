@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# SubagentStop hook (.claude/settings.json): when a pipeline agent finishes, run comment-checks.py
-# for its role. Exit 2 blocks the finish and hands stderr back to the agent, which fixes and
+# SubagentStop hook (.claude/settings.json): when a pipeline agent finishes, run comment-checks.py,
+# log-check.py and handback-checks.py for its role. Exit 2 blocks the finish and hands stderr back to the agent, which fixes and
 # commits in the same run. Blocks at most once per stop: a payload with stop_hook_active true is
 # the agent's retry and always passes, so a false positive costs one turn, never a stuck agent —
 # gates.sh --gates is the backstop for impl code.
@@ -36,6 +36,20 @@ if ! out="$(python3 .claude/skills/orchestrate/scripts/log-check.py "$role" 2>&1
   msg="${msg:+$msg
 
 }Finish blocked by the run-log check for $role: $out"
+fi
+# The fast gate lines the role can fix itself, reported for its own files only (handback-checks.py
+# says why). Node is pinned via .nvmrc and the linters live under GOPATH/bin, as in gates.sh.
+if [[ -s "${NVM_DIR:-$HOME/.nvm}/nvm.sh" ]]; then
+  # shellcheck disable=SC1091
+  . "${NVM_DIR:-$HOME/.nvm}/nvm.sh" >/dev/null 2>&1
+  [[ -f .nvmrc ]] && nvm use >/dev/null 2>&1
+fi
+PATH="$(go env GOPATH 2>/dev/null || echo "$HOME/go")/bin:$PATH"
+if ! out="$(python3 .claude/skills/orchestrate/scripts/handback-checks.py "$role" 2>&1)"; then
+  msg="${msg:+$msg
+
+}Finish blocked by the hand-back checks for $role. Every line below is in a file you own: fix it, re-run your own gate, commit by pathspec, then finish:
+$out"
 fi
 [[ -z "$msg" ]] && exit 0
 printf '%s\n' "$msg" >&2
