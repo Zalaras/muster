@@ -292,8 +292,7 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
 
 - [ ] **Keep or remove the standing-cases table** — a trial: after two UI plans have run with
   it, keep it if it surfaced a decision before the run, otherwise remove it
-  (kb:adr/process-plan-standing-cases-and-requirement-proof). The same review decides the five
-  planner lessons listed in the audit file as covered by a check.
+  (kb:adr/process-plan-standing-cases-and-requirement-proof).
 
 ## v1 Release
 

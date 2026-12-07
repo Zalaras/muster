@@ -6,7 +6,7 @@ date: 2026-11-04
 summary: A popped note panel allowed anywhere in the window covered the card menu, then the unpositioned daemon-down banner a z-index survey missed; two review cycles.
 features: []
 tags: [pipeline, ux]
-roles: [planner, web-impl, review-browser]
+roles: [web-impl, review-browser]
 files: []
 tests: []
 refs: [plan:popped-out-note-enhance, plans/popped-out-note-enhance/review.browser.cycle1.md, plans/popped-out-note-enhance/review.browser.cycle2.md, plans/popped-out-note-enhance/decisions/banner-above-popped-panel/decision.md]

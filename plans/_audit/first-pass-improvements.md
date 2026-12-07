@@ -142,21 +142,28 @@ unenforced.
 | 14 | Fixes after landing | done 2026-12-07: the runs page counts, per landed run, the `fix` commits on `main` that touched its shipped files within thirty days of its landing |
 | 15 | Derived numbers on the runs page | done 2026-12-07: a Pipeline card with first-pass rate and mean cycles (all runs and the last ten), plan amendments, decisions, questions to the developer, fixes after landing, each reviewer's yield, cause and earliest-catch counts, and how often each gate and hand-back check fired |
 
-## Proposed, not applied: planner lessons a check now covers
+## Planner lessons a check now covers — applied 2026-12-07
 
-kb:adr/process-retro-sink-rule moves a lesson to `roles: [retro]` once a check covers it, which
-takes it out of the planner's pack. Retiring a rule is the developer's pick, so these are listed,
-not done:
+The developer's ruling: remove them where the scripts catch it; where a script cannot, shorten to
+what is needed.
 
-1. `conditional-test-routing-resolves-to-nobody` — the criterion check holds each id to its owner.
-2. `wire-shape-change-owns-its-fixtures` — the impact report lists the tests that quote a changed
-   route or message type; the web lint refuses a test that spells out a whole wire shape.
-3. `surface-never-measured-against-its-host` — standing case `other-hosts`.
-4. `layout-invariant-needs-its-width-range` — standing case `smallest-host`.
-5. `surface-reach-widened-without-layer-inventory` — standing case `overlay`.
+1. `conditional-test-routing-resolves-to-nobody` — left the planner's pack: a requirement's
+   arrow names criterion ids, whose letter is the owner, and the criterion check holds that owner
+   to it. The testers keep the lesson.
+2. `wire-shape-change-owns-its-fixtures` — kept for the planner and cut from 311 words to
+   224: no script sees a spec that pins a whole answer without quoting its route, so the three
+   such specs stay named. Its reference to the removed lint note is gone.
+3. `surface-never-measured-against-its-host` — left the planner's pack: standing cases
+   `other-hosts` and `smallest-host`. Implementers, testers and reviewers keep it.
+4. `layout-invariant-needs-its-width-range` — left the planner's pack; the one thing a bare row
+   would lose, the width range a "never clips" rule holds over, is now in the `smallest-host`
+   question.
+5. `surface-reach-widened-without-layer-inventory` — left the planner's pack; the `overlay`
+   question now asks for everything already painted where the surface can reach, positioned or
+   not.
 
-Two more could become standing-case rows first: `browser-storage-unavailable-is-a-source-state`
-and `network-mode-covered-by-http-errors-only`.
+Not touched: `browser-storage-unavailable-is-a-source-state` and
+`network-mode-covered-by-http-errors-only` could become standing-case rows.
 
 ## Baseline, read from the runs page on 2026-12-07
 

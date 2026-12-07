@@ -8,8 +8,8 @@ ui	daemon-down	The daemon is down or the socket closed while it is open
 ui	empty	There is nothing to show: no sessions, an empty list
 ui	all-ended	Every session it shows has ended
 ui	emptied	It had content and the last item went away while it was open
-ui	overlay	A dialog, menu or popover is open over it, or it opens over one: which paints on top
-ui	smallest-host	The narrowest and shortest place it can sit: what clips, wraps or gives way
+ui	overlay	Everything already painted where it can reach — dialogs, menus, popovers, banners, positioned or not: which draws on top
+ui	smallest-host	The narrowest and shortest place it can sit, and the width range any "never clips" rule holds over: what clips, wraps or gives way
 ui	other-hosts	Each other place it appears (Focus, Tiles, Terminal, a popped-out window): the same, or what differs
 daemon	hook-loss	A hook is lost, duplicated or arrives out of order
 daemon	clear	`/clear` mints a new session_id in the same pane: each event of the pair arriving after the other, and a straggler from the previous turn
