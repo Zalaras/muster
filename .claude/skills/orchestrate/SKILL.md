@@ -92,7 +92,7 @@ another round by the same one (kb:adr/process-review-critic-confidence-fingerpri
 
 ### Verdicts and budgets
 
-Every step ends with a `**Verdict**` in its output file. Read it from disk, then act by this table; budgets are counted with `python3 $S <plan> retry <step>`, never by editing the state file.
+Every step ends with a `**Verdict**` in its output file. Read it from disk, then act by this table; budgets are counted with `python3 $S <plan> retry <step>`, never by editing the state file. `python3 $S <plan> next` reads the same state and files and prints what the table says to do — the budget left, the reviewers a delta cycle needs, the waves a review asks for, what completion still waits on. It proposes; you decide, and where you depart from it say why (kb:adr/process-state-script-proposes-next-step).
 
 | Step | Verdict | Action | Budget |
 |---|---|---|---|
@@ -385,9 +385,9 @@ goes back to its agent once; still unsatisfied, to `proposed-backlog.md` with th
    `gates.sh <plan>` once — the baseline suites plus every line of the ```checks block, its e2e
    line scoped as always — and that run is the cycle's validation; a red line becomes the merged
    header's `**Gates**: N failed` and a Critical for the same fix wave.
-5. `python3 $S <plan> archive review.md`, then `archive review.<part>.md` for each part file that
-   exists (`code`, `browser`, `maintainability`, `critic`), then `retry review` — **once per cycle**, not once
-   per wave — then Step 6 from item 1. On the third cycle's fix wave, spawn each tagged impl agent
+5. `python3 $S <plan> close-cycle` — it archives `review.md` and every part file that exists and
+   counts the cycle, **once per cycle**, not once per wave, refusing as `retry review` does — then
+   Step 6 from item 1. On the third cycle's fix wave, spawn each tagged impl agent
    with `model: opus` (Agent Invocation): a fresh, stronger implementer is the escalation the
    developer chose instead of a hard cycle cap.
 
@@ -593,10 +593,12 @@ S=.claude/skills/orchestrate/scripts/orch-state.py
 python3 $S <plan> init                              # pre-flight, fresh plan (also stamps plan.md Status)
 python3 $S <plan> start <step>                      # the moment you spawn the step's agent(s) — fix re-spawns too
 python3 $S <plan> finish <step>                     # a fix-mode re-spawn reported: stamp only, no step-state change
-python3 $S <plan> done <step> --next <next-step>    # after a step's verdict is read
-python3 $S <plan> done review --next completed      # the terminal step still needs --next
-python3 $S <plan> retry <step>                      # each fix/validate/review cycle (closes a still-open attempt itself)
-python3 $S <plan> archive <file>                    # before a re-spawn overwrites a verdict file (review.md → review.cycle<N>.md; parts: review.browser.md → review.browser.cycle<N>.md)
+python3 $S <plan> next                              # read-only: what the state and the verdict files say to do next
+python3 $S <plan> done <step>                       # after a step's verdict is read; moves to the pipeline's next step
+python3 $S <plan> done <step> --next <s> --reason '<why>'   # a different next step, recorded under `overrides`
+python3 $S <plan> retry <step>                      # each fix/validate cycle (closes a still-open attempt itself)
+python3 $S <plan> close-cycle                       # Review Retry Logic step 5: archive review.md and its parts, count the cycle
+python3 $S <plan> archive <file>                    # before a re-spawn overwrites one verdict file (a missing or unusable part)
 python3 $S <plan> merge-review --gates-failed <F>   # Step 6 item 4: parts → review.md with one computed **Verdict**
 python3 $S <plan> reviewed <sha>                    # Step 6 item 4: the commit carrying this cycle's review.md (review_commits[N])
 python3 $S <plan> closes 2 4                        # Completion step 5: issues /land will close

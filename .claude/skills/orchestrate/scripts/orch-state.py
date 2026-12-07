@@ -8,8 +8,11 @@ Usage (run from the project root):
                                                      reports; leaves completed_steps/current_step alone. finish and
                                                      done refuse while an agent step's log is uncommitted or has no
                                                      commit since its open attempt started
-  orch-state.py <plan> done <step> --next STEP       mark <step> completed, move on; e2e-specs is refused while an
-                                                     authoring Tests row is marked neither run nor collection-only
+  orch-state.py <plan> done <step> [--next STEP]     mark <step> completed, move on; e2e-specs is refused while an
+                                                     authoring Tests row is marked neither run nor collection-only.
+                                                     --next defaults to the pipeline's next step for the plan's Work
+                                                     Type and E2E Scope; a different one needs --reason, which is
+                                                     recorded under `overrides` (a small-track plan always names it)
   orch-state.py <plan> retry <step>                  bump retry_counts[<step>]; `retry review` is refused while an impl
                                                      fix since the last review has no later render-tests/e2e-specs
                                                      attempt, unless --no-new-behaviour REASON, and until this
@@ -26,6 +29,11 @@ Usage (run from the project root):
   orch-state.py <plan> reopen <step>                 resume: status in-progress, retries kept (--reset-retries zeroes),
                                                      remove <step> from completed_steps
   orch-state.py <plan> closes [N ...]                set closes_issues (no N clears it)
+  orch-state.py <plan> next                          read-only: what the state, the verdict files and the plan say to
+                                                     do next — budgets left, the reviewers a delta cycle needs, the
+                                                     fix waves a needs-changes review asks for, what completion waits on
+  orch-state.py <plan> close-cycle                   after a needs-changes review's fix waves: archive review.md and
+                                                     every part file, then `retry review` — one command, same refusals
   orch-state.py <plan> show                          print the state
   orch-state.py <plan> timings                       wall-clock table, one row per attempt (from step_attempts)
 
@@ -442,6 +450,149 @@ def log_unrecorded(plan_dir, step, s, cwd=None):
         return f"{log} has no commit since this {step} attempt started"
     return None
 
+TESTERS = {"daemon": ["daemon-tests"], "web": ["web-tests", "render-tests"]}
+IMPL_OF = {"daemon-tests": "daemon-impl", "web-tests": "web-impl", "render-tests": "web-impl"}
+BUDGET = {"daemon-tests": 3, "web-tests": 3, "render-tests": 3, "e2e-validate": 2, "review": 3}
+ROLE_TAG = re.compile(r"\[(daemon-impl|web-impl|daemon-tests|web-tests|render-tests|e2e-specs)\]")
+WAVES = [("1", ["daemon-impl", "web-impl"]), ("2", ["daemon-tests", "web-tests", "render-tests"]), ("3", ["e2e-specs"])]
+
+def plan_header(plan_text, name):
+    m = re.search(rf"^\*\*{re.escape(name)}\*\*:\s*(\S+)", plan_text, re.M)
+    return m.group(1).strip() if m else ""
+
+def pipeline(plan_text):
+    """The steps an /orchestrate run of this plan takes, in order (SKILL.md § Pre-flight 3, 3a)."""
+    work, scope = plan_header(plan_text, "Work Type"), plan_header(plan_text, "E2E Scope")
+    sides = [x for x in ("daemon", "web") if work in (x, "full-stack")] or ["daemon", "web"]
+    has = lambda letter: bool(re.search(rf"^- \*\*{letter}\d+\*\*", plan_text, re.M))
+    e2e = scope != "none" and (work != "daemon" or has("E"))
+    steps = ["e2e-specs"] if e2e else []
+    steps += [f"{side}-impl" for side in sides]
+    for side in sides:
+        steps += [t for t in TESTERS[side] if t != "render-tests" or has("R")]
+    if e2e and scope != "harness-only":
+        steps.append("e2e-validate")
+    return steps + ["review", "doc-reconcile"]
+
+def default_next(step, s, plan_text):
+    """The step `done <step>` moves to: the track's tester after an implementer, else the first
+    step of the pipeline not yet completed, else `completed`."""
+    steps = pipeline(plan_text)
+    done = set(s["completed_steps"]) | {step}
+    if step.endswith("-impl"):
+        for t in TESTERS[step.split("-")[0]]:
+            if t in steps and t not in done:
+                return t
+    return next((x for x in steps if x not in done), "completed")
+
+def tagged_issues(text):
+    """{role: {severity: count}} for the agent-tagged issues of a merged review.md."""
+    found, sev = {}, None
+    for line in text.splitlines():
+        if line.startswith("### "):
+            sev = line[4:].strip().split()[0]
+        elif line.startswith("## "):
+            sev = None if line[3:].strip() in ("Struck by critic", "Below threshold", "For doc-reconcile") else sev
+            if sev is None:
+                continue
+        elif sev in ("Critical", "Major", "Minor") and re.match(r"^\d+\. \*\*", line):
+            head = line.split("**")[1] if line.count("**") >= 2 else ""
+            for role in dict.fromkeys(ROLE_TAG.findall(head)):
+                found.setdefault(role, {}).setdefault(sev, 0)
+                found[role][sev] += 1
+    return found
+
+def advise(plan_dir, s, plan_text):
+    """What to do next, as lines: read-only, and never the last word — the orchestrator decides.
+    Why (first-pass review, 2026-12-06): which reviewers a delta cycle needs, which wave an issue
+    belongs to and what budget is left were each worked out by reading, and each was got wrong in
+    some run."""
+    out = []
+    att = s.get("step_attempts") or {}
+    for step, lst in att.items():
+        if lst and lst[-1].get("finish") is None and lst[-1].get("start"):
+            out.append(f"running: {step} since {lst[-1]['start'][11:16]} UTC — when it reports, read its verdict, then `finish {step}` (a fix re-spawn) or `done {step}`")
+    if s["status"] == "completed":
+        return out + ["completed — /retro in this session, then /land"]
+    if s["status"] == "blocked":
+        return out + [f"blocked at {s['current_step']} — report to the developer; `reopen {s['current_step']}` resumes"]
+    cur, small = s["current_step"], bool(plan_header(plan_text, "Shape"))
+    retries = s["retry_counts"].get(cur, 0)
+    log = plan_dir / STEP_LOGS.get(cur, "-")
+    verdict = part_verdict(log.read_text()) if log.is_file() else None
+    nxt = "<step>" if small else default_next(cur, s, plan_text)
+    if cur in IMPL_OF or cur == "e2e-validate":
+        fixer = IMPL_OF.get(cur, "the agent in each E2E Implementation Bugs row's Route")
+        if verdict == "pass":
+            out.append(f"{cur}: pass — `done {cur}`" + ("" if small else f" (next: {nxt})"))
+        elif verdict == "implementation-bug" and retries + 1 < BUDGET[cur] + (cur != "e2e-validate"):
+            n = f"validate attempt {retries + 2} of {BUDGET[cur]}" if cur == "e2e-validate" else f"fix attempt {retries + 1} of {BUDGET[cur]}"
+            out.append(f"{cur}: implementation-bug — spawn {fixer} in FIX MODE ({n}), its gate, `retry {cur}`, then {cur} again")
+        elif verdict == "implementation-bug":
+            out.append(f"{cur}: implementation-bug with its budget of {BUDGET[cur]} used — `status blocked --step {cur}`")
+        elif verdict:
+            out.append(f"{cur}: verdict `{verdict}` — see SKILL.md § Verdicts and budgets")
+        elif not any(l.startswith("running: " + cur) for l in out):
+            out.append(f"{cur}: no verdict yet — spawn it (`start {cur}`)")
+    elif cur.endswith("-impl") or cur == "e2e-specs":
+        if not any(l.startswith("running: " + cur) for l in out):
+            state = f"verdict `{verdict}`" if verdict else "no log yet"
+            out.append(f"{cur}: {state} — spawn it, or when its log and wave-1 gate are good `done {cur}`" + ("" if small else f" (next: {nxt})"))
+    elif cur == "review":
+        out += advise_review(plan_dir, s)
+    elif cur == "doc-reconcile":
+        f = plan_dir / "doc-reconcile.md"
+        v = part_verdict(f.read_text()) if f.is_file() else None
+        if v == "reconciled":
+            out.append("doc-reconcile: reconciled — Completion steps 1 to 6, Final Validation, then `done doc-reconcile` and `status completed`")
+        elif v == "contradiction":
+            out.append("doc-reconcile: contradiction — `reopen review` and a fix wave; it counts as a review cycle")
+        else:
+            out.append(f"doc-reconcile: {'verdict `' + v + '`' if v else 'not run'} — amend doc-delta.md, `start doc-reconcile`, spawn it")
+    return out or [f"{cur}: nothing to suggest — `show` prints the state"]
+
+def advise_review(plan_dir, s):
+    cycle = review_cycle(s)
+    review = plan_dir / "review.md"
+    if not review.exists():
+        skip = []
+        if cycle > 1:   # the delta rule (kb:adr/process-minors-verified-not-re-reviewed)
+            for key in ("browser", "maintainability"):
+                prev = plan_dir / f"review.{key}.cycle{cycle - 1}.md"
+                if not prev.exists() or not has_blocking_issue(prev.read_text()):
+                    skip.append(key)
+        who = ["review-work"] + [f"review-{k}" for k in ("browser", "maintainability") if k not in skip]
+        return [f"review cycle {cycle}: `start review`, the comment pass, the gates, then spawn {', '.join(who)}"
+                + (f" — a delta re-review; skipped (no Critical or agent-tagged Major in its cycle {cycle - 1} part): {', '.join(skip)}" if cycle > 1 else "")
+                + "; then the critic and `merge-review`"]
+    text = review.read_text()
+    verdict = part_verdict(text)
+    issues = tagged_issues(text)
+    decisions = len(re.findall(r"\[orchestrator:(?:user-)?decision\]", text))
+    out = []
+    if decisions:
+        out.append(f"review cycle {cycle}: {decisions} decision item(s) — settle each first (Step 6 item 1a); a question holds only the work its answer decides")
+    count = lambda role: ", ".join(f"{n} {sev}" for sev, n in issues[role].items())
+    if verdict == "needs-changes":
+        for wave, roles in WAVES:
+            mine = [f"{r} ({count(r)})" for r in roles if r in issues]
+            if mine:
+                out.append(f"review cycle {cycle}: wave {wave} — {', '.join(mine)}; then `gates.sh <plan> --wave {wave}`")
+        if not issues:
+            out.append(f"review cycle {cycle}: needs-changes with no agent-tagged issue — a red gate or an `[orchestrator]` item; read the header")
+        out.append(f"review cycle {cycle}: after the waves, `close-cycle`" + (" — this was the third cycle: Review Cycle Exhaustion if it is not approved" if cycle >= BUDGET["review"] else ""))
+    elif verdict == "approved":
+        minors = {r: c["Minor"] for r, c in issues.items() if c.get("Minor")}
+        rows = 0
+        if (plan_dir / "minor-check.md").exists():
+            rows = len(re.findall(r"^\|[^|\n]*Minor \d+", (plan_dir / "minor-check.md").read_text(), re.M))
+        if minors and rows < sum(minors.values()):
+            out.append(f"review cycle {cycle}: approved with {sum(minors.values())} agent-tagged Minor(s), {rows} checked — the Minor wave and check, never a re-review")
+        out.append(f"review cycle {cycle}: approved — start the full sweep in the background, `done review`, then Step 7")
+    else:
+        out.append(f"review cycle {cycle}: verdict `{verdict}` — a part is blocked or unusable; see SKILL.md § Verdicts and budgets")
+    return out
+
 def fmt(td):
     m, sec = divmod(int(td.total_seconds()), 60)
     return f"{m}m{sec:02d}s"
@@ -450,11 +601,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("plan")
     ap.add_argument("cmd", choices=["init", "start", "finish", "done", "retry", "status", "reopen",
-                                   "show", "closes", "timings", "archive", "merge-review", "reviewed"])
+                                   "show", "closes", "timings", "archive", "merge-review", "reviewed",
+                                   "next", "close-cycle"])
     ap.add_argument("arg", nargs="?")
     ap.add_argument("rest", nargs="*", help="closes: any further issue numbers")
     ap.add_argument("--step")
     ap.add_argument("--next")
+    ap.add_argument("--reason", help="done only: why --next differs from the pipeline's next step; recorded under overrides")
     ap.add_argument("--reset-retries", action="store_true",
                     help="reopen only: zero the step's retry count (a fresh budget the user granted)")
     ap.add_argument("--no-new-behaviour", metavar="REASON",
@@ -486,6 +639,29 @@ def main():
             print(json.dumps(s, indent=2)); return
         if a.cmd == "timings":
             print_timings(s); return
+        plan_file = path.parent / "plan.md"
+        plan_text = plan_file.read_text() if plan_file.exists() else ""
+        if a.cmd == "next":
+            print("\n".join(advise(path.parent, s, plan_text))); return
+        if a.cmd == "close-cycle":   # Review Retry Logic step 5 as one command
+            review = path.parent / "review.md"
+            if not review.exists() or part_verdict(review.read_text()) != "needs-changes":
+                sys.exit("close-cycle follows a needs-changes review.md and its fix waves — nothing changed")
+            if at := uncovered_impl_fix(s):
+                if not a.no_new_behaviour:
+                    sys.exit(f"an impl fix reported at {at} and no render-tests or e2e-specs attempt followed it — "
+                             "run that coverage wave (SKILL.md § Fix Wave Ordering › Rules), or pass "
+                             "--no-new-behaviour '<why the fix added no user-facing behaviour>'; nothing changed")
+            cycle = review_cycle(s)
+            for name in ["review.md"] + [f"review.{k}.md" for k in ("code", "browser", "maintainability", "critic")]:
+                src = path.parent / name
+                if src.exists():
+                    dst = src.with_name(f"{src.stem}.cycle{cycle}{src.suffix}")
+                    if dst.exists():
+                        sys.exit(f"{dst} already exists — this cycle was archived by hand; use `retry review`")
+                    src.rename(dst)
+                    print(f"archived {src.name} -> {dst.name}")
+            a.cmd, a.arg = "retry", "review"
         need = a.cmd in ("start", "finish", "done", "retry", "reopen", "status", "archive", "reviewed")
         if need and not a.arg:
             sys.exit(f"{a.cmd} needs an argument")
@@ -504,8 +680,19 @@ def main():
                 sys.exit(f"{why} — send {a.arg} back to write and commit its log before its report is read")
             close_attempt(s, a.arg)
         elif a.cmd == "done":
-            if not a.next:
-                sys.exit("done needs --next STEP (use 'completed' after review)")
+            if plan_header(plan_text, "Shape") or not plan_text:   # a small-track plan orders its own steps
+                if not a.next:
+                    sys.exit("done needs --next STEP (use 'completed' after review)")
+            else:
+                proposed = default_next(a.arg, s, plan_text)
+                if not a.next:
+                    a.next = proposed
+                elif a.next != proposed:
+                    if not a.reason:
+                        sys.exit(f"the pipeline's next step after {a.arg} is {proposed}, not {a.next} — "
+                                 f"omit --next, or pass --reason '<why>' to record the override; nothing changed")
+                    s.setdefault("overrides", []).append({"at": now(), "step": a.arg, "proposed": proposed,
+                                                          "chosen": a.next, "reason": a.reason})
             if why := log_unrecorded(path.parent, a.arg, s):
                 sys.exit(f"{why} — send {a.arg} back to write and commit its log before its report is read")
             if (a.arg == "review" or a.next == "completed") and not approved(path.parent):

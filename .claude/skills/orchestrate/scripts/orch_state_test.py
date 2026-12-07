@@ -114,5 +114,162 @@ class StepLog(unittest.TestCase):
             self.assertIsNone(orch.log_unrecorded(plan, "daemon-impl", s, cwd=d))
             self.assertIsNone(orch.log_unrecorded(plan, "review", s, cwd=d))     # steps without an agent log are not checked
 
+PLAN = """# Plan: p
+
+**Status**: approved
+**Work Type**: full-stack
+**E2E Scope**: new-specs
+
+## Acceptance Criteria
+- **D1**: a
+- **R1**: b
+- **E1**: c
+"""
+REVIEW = """# Review: p
+
+**Verdict**: needs-changes
+**Cycle**: 1
+
+## Correctness review
+
+### Critical
+1. **[daemon-impl]** reading a diff rewrote the index
+2. **[orchestrator:decision]** REQ-2 is silent on an emptied grid
+
+### Major
+1. **[daemon-tests] [web-tests]** D7 and W4 have no test
+2. **[web-impl]** split view picks up a global rule
+
+### Minor
+1. **[web-impl]** a label
+
+## For doc-reconcile
+
+- code Major: 1. **[web-impl]** stale diagram count
+"""
+
+
+class Flow(unittest.TestCase):
+    def setUp(self):
+        import contextlib, io, json, os, sys
+        self.json, self.sys, self.io, self.ctx = json, sys, io, contextlib
+        self.old = os.getcwd()
+        self.dir = tempfile.TemporaryDirectory()
+        os.chdir(self.dir.name)
+        self.addCleanup(lambda: (os.chdir(self.old), self.dir.cleanup()))
+        orch.DB = "/nonexistent/muster.db"
+        self.plan = pathlib.Path("plans/p"); self.plan.mkdir(parents=True)
+        (self.plan / "plan.md").write_text(PLAN)
+        self.state({"plan_name": "p", "status": "in-progress", "current_step": "e2e-specs", "completed_steps": [],
+                    "retry_counts": {k: 0 for k in orch.STEPS}, "step_attempts": {}, "step_started_at": {},
+                    "step_finished_at": {}, "started_at": orch.now(), "updated_at": orch.now()})
+
+    def state(self, s=None):
+        f = self.plan / "orchestration-state.json"
+        if s is not None:
+            f.write_text(self.json.dumps(s))
+        return self.json.loads(f.read_text())
+
+    def run_cmd(self, *args):
+        """Runs orch-state.py's main(); returns (output, exit message or None)."""
+        buf, old = self.io.StringIO(), self.sys.argv
+        self.sys.argv = ["orch-state.py", "p", *args]
+        try:
+            with self.ctx.redirect_stdout(buf):
+                orch.main()
+            return buf.getvalue(), None
+        except SystemExit as e:
+            return buf.getvalue(), str(e.code)
+        finally:
+            self.sys.argv = old
+
+    def test_the_pipeline_follows_work_type_scope_and_criteria(self):
+        self.assertEqual(orch.pipeline(PLAN), ["e2e-specs", "daemon-impl", "web-impl", "daemon-tests", "web-tests",
+                                               "render-tests", "e2e-validate", "review", "doc-reconcile"])
+        daemon = PLAN.replace("full-stack", "daemon").replace("new-specs", "none")
+        self.assertEqual(orch.pipeline(daemon), ["daemon-impl", "daemon-tests", "review", "doc-reconcile"])
+        self.assertNotIn("render-tests", orch.pipeline(PLAN.replace("- **R1**: b\n", "")))
+        self.assertNotIn("e2e-validate", orch.pipeline(PLAN.replace("new-specs", "harness-only")))
+
+    def test_done_moves_to_the_tracks_tester_then_the_first_step_left(self):
+        s = self.state()
+        self.assertEqual(orch.default_next("e2e-specs", s, PLAN), "daemon-impl")
+        self.assertEqual(orch.default_next("web-impl", s, PLAN), "web-tests")
+        s["completed_steps"] = ["e2e-specs", "daemon-impl", "web-impl", "daemon-tests", "web-tests"]
+        self.assertEqual(orch.default_next("render-tests", s, PLAN), "e2e-validate")
+        s["completed_steps"] += ["render-tests", "e2e-validate", "review"]
+        self.assertEqual(orch.default_next("doc-reconcile", s, PLAN), "completed")
+
+    def test_done_takes_the_default_and_an_override_needs_a_reason(self):
+        (self.plan / "test-specs.md").write_text("**Mode**: authoring\n")
+        self.run_cmd("done", "e2e-specs")
+        self.assertEqual(self.state()["current_step"], "daemon-impl")
+        out, err = self.run_cmd("done", "daemon-impl", "--next", "review")
+        self.assertIn("next step after daemon-impl is daemon-tests", err)
+        self.assertEqual(self.state()["current_step"], "daemon-impl")
+        self.run_cmd("done", "daemon-impl", "--next", "web-impl", "--reason", "the daemon tester waits on a probe")
+        s = self.state()
+        self.assertEqual(s["current_step"], "web-impl")
+        self.assertEqual((s["overrides"][0]["proposed"], s["overrides"][0]["chosen"]), ("daemon-tests", "web-impl"))
+
+    def test_a_small_track_plan_always_names_its_next_step(self):
+        (self.plan / "plan.md").write_text("**Shape**: fix\n" + PLAN)
+        _, err = self.run_cmd("done", "daemon-tests")
+        self.assertIn("done needs --next", err)
+        self.run_cmd("done", "daemon-tests", "--next", "daemon-impl")
+        self.assertEqual(self.state()["current_step"], "daemon-impl")
+
+    def test_tagged_issues_ignore_orchestrator_items_and_doc_issues(self):
+        self.assertEqual(orch.tagged_issues(REVIEW), {"daemon-impl": {"Critical": 1}, "daemon-tests": {"Major": 1},
+                                                      "web-tests": {"Major": 1}, "web-impl": {"Major": 1, "Minor": 1}})
+
+    def test_next_buckets_a_needs_changes_review_into_waves(self):
+        s = self.state(); s["current_step"] = "review"; self.state(s)
+        (self.plan / "review.md").write_text(REVIEW)
+        out, _ = self.run_cmd("next")
+        self.assertIn("1 decision item(s)", out)
+        self.assertIn("wave 1 — daemon-impl (1 Critical), web-impl (1 Major, 1 Minor)", out)
+        self.assertIn("wave 2 — daemon-tests (1 Major), web-tests (1 Major)", out)
+        self.assertNotIn("wave 3", out)
+        self.assertIn("`close-cycle`", out)
+
+    def test_next_names_the_reviewers_a_delta_cycle_needs(self):
+        s = self.state(); s["current_step"] = "review"; s["review_cycle"] = 2; self.state(s)
+        (self.plan / "review.browser.cycle1.md").write_text("### Major\n1. **[web-impl]** clipped\n")
+        (self.plan / "review.maintainability.cycle1.md").write_text("### Minor\n1. **[web-impl]** naming\n")
+        out, _ = self.run_cmd("next")
+        self.assertIn("spawn review-work, review-browser", out)
+        self.assertIn("skipped (no Critical or agent-tagged Major in its cycle 1 part): maintainability", out)
+
+    def test_next_counts_a_testers_budget(self):
+        s = self.state(); s["current_step"] = "daemon-tests"; s["completed_steps"] = ["e2e-specs", "daemon-impl"]; self.state(s)
+        (self.plan / "daemon-tests.md").write_text("**Verdict**: implementation-bug\n")
+        self.assertIn("spawn daemon-impl in FIX MODE (fix attempt 1 of 3)", self.run_cmd("next")[0])
+        s["retry_counts"]["daemon-tests"] = 3; self.state(s)
+        self.assertIn("`status blocked --step daemon-tests`", self.run_cmd("next")[0])
+        (self.plan / "daemon-tests.md").write_text("**Verdict**: pass\n")
+        self.assertIn("daemon-tests: pass — `done daemon-tests` (next: web-impl)", self.run_cmd("next")[0])
+
+    def test_close_cycle_archives_every_part_and_counts_the_cycle_once(self):
+        s = self.state(); s["current_step"] = "review"; self.state(s)
+        for name in ("review.md", "review.code.md", "review.critic.md"):
+            (self.plan / name).write_text(REVIEW)
+        out, err = self.run_cmd("close-cycle")
+        self.assertIsNone(err, out)
+        for name in ("review.cycle1.md", "review.code.cycle1.md", "review.critic.cycle1.md"):
+            self.assertTrue((self.plan / name).exists(), name)
+        s = self.state()
+        self.assertEqual((s["review_cycle"], s["retry_counts"]["review"]), (2, 1))
+        _, err = self.run_cmd("close-cycle")
+        self.assertIn("follows a needs-changes review.md", err)
+        self.assertEqual(self.state()["review_cycle"], 2)
+
+    def test_close_cycle_refuses_an_approved_review(self):
+        (self.plan / "review.md").write_text(REVIEW.replace("needs-changes", "approved"))
+        _, err = self.run_cmd("close-cycle")
+        self.assertIn("nothing changed", err)
+        self.assertTrue((self.plan / "review.md").exists())
+
+
 if __name__ == "__main__":
     unittest.main()

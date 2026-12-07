@@ -135,7 +135,7 @@ unenforced.
 | 7 | Plan holds decisions only | done 2026-12-07 (kb:adr/process-plan-holds-decisions-agents-choose-means); extends kb:adr/process-plan-fixes-boundaries-not-shape, which already left code shape to the implementer |
 | 8 | Diagrams move to doc-reconcile | done 2026-12-07 (kb:adr/process-diagrams-reconciled-after-review); the diagram half of the doc check now runs at Final Validation only |
 | 9 | Decisions reach agents by file | done 2026-12-07 (kb:adr/process-decisions-reach-agents-by-file): workers read the decision files and the hand-back hook refuses a log that does not name one |
-| 10 | State script proposes the next step and owns the counters | proposed |
+| 10 | State script proposes the next step and owns the counters | done 2026-12-07 (kb:adr/process-state-script-proposes-next-step): `next`, `close-cycle`, and `done` with a computed next step and a logged override |
 | 11 | Planner lessons land as a check or not at all; skill template de-duplicated | proposed |
 | 12 | Finding ledger | proposed |
 | 13 | Time split per run | proposed |

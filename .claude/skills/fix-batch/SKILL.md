@@ -185,8 +185,8 @@ python3 $S <sweep>-<n> reviewed "$(git rev-parse HEAD)"
 
 `approved` with agent-tagged Minors: the Minor wave and check as `/orchestrate` Step 6, never a
 re-review. `needs-changes`: fix waves as `/orchestrate` Step 6 — the tagged agent in FIX MODE with the issues
-quoted verbatim and `(review cycle <c>)` as its commit suffix; gates again; then `archive
-review.md`, `archive review.<part>.md` per part, `retry review`; a delta re-review; merge and
+quoted verbatim and `(review cycle <c>)` as its commit suffix; gates again; then
+`close-cycle`; a delta re-review; merge and
 commit as `cycle <c>`. Budget: three cycles. An `[orchestrator:decision]` item goes to the
 `decide` skill before the wave (two per batch); an `[orchestrator:user-decision]` item, or a
 fourth cycle still not approved, is `failed` with that item as the `question` (or the open issues
