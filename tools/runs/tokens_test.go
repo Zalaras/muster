@@ -199,3 +199,30 @@ func TestLiveIgnoresReplayedRequestBlobs(t *testing.T) {
 	appendFile(t, filepath.Join(dir, "sess.jsonl"), string(msg)+"\n", string(blob)+"\n")
 	assert.Equal(t, []string{"gates"}, l.Live(tree, now.Add(-time.Hour), now), "the replayed copy must not erase the call's time")
 }
+
+func TestAsksReadsAnsweredAndOpenQuestions(t *testing.T) {
+	l, tree, dir := fixture(t)
+	now := time.Now()
+	at := func(m int) time.Time { return now.Add(time.Duration(m-120) * time.Minute) }
+	use := func(id string, when time.Time) string {
+		b, _ := json.Marshal(map[string]any{"type": "assistant", "timestamp": when.Format(time.RFC3339Nano), "cwd": tree,
+			"message": map[string]any{"id": "m-" + id, "content": []map[string]any{{"type": "tool_use", "id": id, "name": "AskUserQuestion", "input": map[string]any{}}}}})
+		return string(b) + "\n"
+	}
+	result := func(id string, when time.Time) string {
+		b, _ := json.Marshal(map[string]any{"type": "user", "timestamp": when.Format(time.RFC3339Nano), "cwd": tree,
+			"message": map[string]any{"content": []map[string]any{{"type": "tool_result", "tool_use_id": id, "content": "B"}}}})
+		return string(b) + "\n"
+	}
+	asks, known := l.Asks(tree, at(0), now, now)
+	assert.Empty(t, asks)
+	assert.False(t, known, "no session found: the developer's wait is unknown, not zero")
+
+	appendFile(t, filepath.Join(dir, "sess.jsonl"), use("q1", at(10)), result("q1", at(94)), use("q2", at(100)))
+	asks, known = l.Asks(tree, at(0), now, now)
+	require.True(t, known)
+	require.Len(t, asks, 2)
+	assert.Equal(t, Span{Start: stamp(at(10)), End: stamp(at(94))}, asks[0])
+	assert.Equal(t, Span{Start: stamp(at(100))}, asks[1], "still open")
+	assert.Equal(t, []string{askLabel}, l.Live(tree, at(0), now))
+}

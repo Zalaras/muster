@@ -288,6 +288,18 @@ class Flow(unittest.TestCase):
         _, err = self.run_cmd("finding", "9", "--cause", "impl")
         self.assertIn("row number from 1 to 6", err)
 
+    def test_gate_runs_are_folded_into_the_state(self):
+        import os, time
+        runs = pathlib.Path(self.dir.name) / "gate-runs.tsv"
+        start = int(time.time()) + 60
+        runs.write_text(f"100\t0\t9\tcycle\t0\t\n{start}\t86\t912\tfinal\t2\tkb-check,e2e\n")
+        os.environ["GATES_RUNS"] = str(runs)
+        self.addCleanup(os.environ.pop, "GATES_RUNS")
+        self.run_cmd("closes")
+        got = self.state()["gate_runs"]
+        self.assertEqual(len(got), 1)
+        self.assertEqual((got[0]["lock_wait"], got[0]["seconds"], got[0]["mode"], got[0]["failed"]), (86, 912, "final", ["kb-check", "e2e"]))
+
     def test_close_cycle_refuses_an_approved_review(self):
         (self.plan / "review.md").write_text(REVIEW.replace("needs-changes", "approved"))
         _, err = self.run_cmd("close-cycle")

@@ -144,8 +144,14 @@ type openTool struct {
 	Output  string    // a foreground call's result text
 }
 
+// askLabel is a question put to the developer: open, the run is waiting on them.
+const askLabel = "your answer"
+
 // toolLabel names the long-running calls worth showing as live work; the rest return "".
 func toolLabel(b block) string {
+	if b.Name == "AskUserQuestion" {
+		return askLabel
+	}
 	if b.Name != "Bash" {
 		return ""
 	}
@@ -212,6 +218,10 @@ func (t *transcript) end(id string, at time.Time) {
 		return
 	}
 	delete(t.open, id)
+	if o.Label == askLabel {
+		o.End = at
+		t.asks = append(t.asks, o)
+	}
 	if o.Label == "gates" {
 		if len(o.Output) > 64<<10 {
 			o.Output = o.Output[len(o.Output)-64<<10:] // the summary is at the end
@@ -312,6 +322,7 @@ type transcript struct {
 	ordered []string            // message ids in first-seen order
 	open    map[string]openTool // long-running tool calls still waiting for their result
 	calls   []openTool          // finished gates calls, with their end
+	asks    []openTool          // answered questions to the developer, with their end
 	cwds    map[string]cwdSpan  // each directory the session worked in, and when
 }
 
@@ -527,6 +538,29 @@ func (l *Ledger) Live(tree string, from, now time.Time) []string {
 	}
 	sort.Strings(live)
 	return live
+}
+
+// Asks lists every question the run's sessions put to the developer between from and to, an open
+// one included, and whether any session was found: none means the transcripts are gone.
+func (l *Ledger) Asks(tree string, from, to, now time.Time) ([]Span, bool) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	sessions, _ := l.runSessions(tree, from, to)
+	var out []Span
+	for _, t := range sessions {
+		for _, a := range t.asks {
+			if !a.At.Before(from) && !a.At.After(to) {
+				out = append(out, Span{Start: stamp(a.At), End: stamp(a.End)})
+			}
+		}
+		for _, o := range t.open {
+			if o.Label == askLabel && !o.At.Before(from) && now.Sub(o.At) < callsFor {
+				out = append(out, Span{Start: stamp(o.At)})
+			}
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Start < out[j].Start })
+	return out, len(sessions) > 0
 }
 
 // callsFor bounds a long call: gates under a busy lock have run past an hour while the session

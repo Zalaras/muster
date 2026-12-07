@@ -358,6 +358,16 @@ function liveItems(r) {
 const spans = (r, step) => (((r.stepTokens || {})[step] || {}).spans || []).slice().sort((a, b) => ms(a.start) - ms(b.start));
 const isLive = (r, step) => (r.live || []).some(x => x === step || (step === "review" && x.startsWith(REVIEW_PREFIX)));
 
+// Where a run's wall-clock went. The parts are measured apart and can overlap.
+function timeLine(r) {
+  const t = r.time;
+  if (!t) return "";
+  const part = (label, m, tip) => m >= 0.5 ? `<span title="${tip}">${label} <b>${mins(m)}</b></span>` : "";
+  const you = t.asksKnown ? part("waiting on you", t.developer || 0, "a question to you was open")
+    : `<span title="this run's transcripts are no longer on disk">waiting on you unknown</span>`;
+  return `<div class="spend"><span title="start to the last state write">wall <b>${mins(t.wall)}</b></span>${part("agents", t.agents, "some agent was working")}${part("gates", t.gates, "gates.sh was running")}${part("gate lock", t.lockWait, "gates.sh was waiting for another tree's run")}${you}<span class="note">measured apart; the parts can overlap</span></div>`;
+}
+
 function timeline(r) {
   const start = ms(r.startedAt), end = r.group === "done" ? ms(r.updatedAt) : now();
   const span = Math.max(end - start, 60000);
@@ -407,7 +417,7 @@ function timeline(r) {
     ? `<div class="spend"><span title="${esc(tokTitle(r.tokens))}">total <b>${usd(r.tokens)}</b> · <b>${tok(r.tokens)}</b> tokens</span>${extras.join("")}<span class="note">list-price estimate from this run's transcripts</span></div>
        <div class="spend split">${tokSplit(r.tokens)}</div>`
     : "";
-  return `${spend}<div class="tl">${rows}</div>
+  return `${spend}${timeLine(r)}<div class="tl">${rows}</div>
     <div class="axis"><span></span><div><span>${hm(start)}</span><span>${r.group === "done" ? hm(end) : `now ${hm(end)}`}</span></div><span class="pad"></span></div>
     <div class="legend"><span><i style="background:var(--violet)"></i>done</span><span><i style="background:var(--amber);opacity:.75"></i>attempt sent back</span><span><i style="background:var(--teal)"></i>running</span><span><i style="background:var(--rose)"></i>blocked</span><span>daemon and web tracks run side by side</span></div>`;
 }

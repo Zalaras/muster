@@ -181,11 +181,31 @@ if (( PRINT_SCOPE )); then e2e_scope; exit 0; fi
 if [[ -z "${MUSTER_GATELOCK:-}" ]]; then
   case "$WAVE" in 1) _mode=shared ;; *) _mode=exclusive ;; esac
   go build -o bin/gatelock ./tools/gatelock || exit 2   # built, not `go run`: go run masks exit codes (75 included)
+  export GATES_QUEUED_AT="$(date +%s)"   # the wait for the lock, reported and recorded below
   exec bin/gatelock run --$_mode --wait "${GATES_LOCK_WAIT:-150s}" -- "$0" "${ORIG_ARGS[@]}"
 fi
 
 LOG_DIR="${GATES_LOG_DIR:-$(mktemp -d "${TMPDIR:-/tmp}/muster-gates-$PLAN.XXXXXX")}"
 mkdir -p "$LOG_DIR"
+
+# Where a run's time goes was rebuilt once, by hand, from a session transcript and log mtimes
+# (global-terminal: 152 minutes of gates and 86 waiting for the lock in a 9-hour run). Every run
+# now leaves one line in GATES_RUNS — start, lock wait, duration, mode, failures and their ids —
+# which orch-state.py folds into the plan's state, so it outlives $TMPDIR and the transcripts.
+GATES_STARTED_AT="$(date +%s)"
+LOCK_WAIT=$(( GATES_STARTED_AT - ${GATES_QUEUED_AT:-$GATES_STARTED_AT} ))
+(( LOCK_WAIT > 0 )) && echo "NOTE  gate lock waited ${LOCK_WAIT}s"
+GATES_RUNS="${GATES_RUNS:-${TMPDIR:-/tmp}/muster-gates-runs-$PLAN.tsv}"
+record_run() {
+  local mode=cycle ids=""
+  [[ -n "$WAVE" ]] && mode="wave$WAVE"
+  (( RUN_BASELINE && RUN_CHECKS )) || [[ -n "$WAVE" ]] || mode=partial
+  [[ -z "$WAVE" ]] && { (( ! RUN_E2E )) || [[ "$E2E_MODE" == full ]]; } && mode=final
+  (( ON_MAIN )) && mode=main
+  for r in "${RESULTS[@]:-}"; do [[ "$r" == FAIL* ]] && ids="${ids:+$ids,}$(printf '%s' "$r" | cut -f2)"; done
+  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$GATES_STARTED_AT" "$LOCK_WAIT" "$(( $(date +%s) - GATES_STARTED_AT ))" \
+    "$mode" "$FAILS" "$ids" >>"$GATES_RUNS" 2>/dev/null || true
+}
 
 # --- environment shims ---------------------------------------------------------------------
 if ! command -v rg >/dev/null 2>&1; then
@@ -653,6 +673,7 @@ echo "== summary: $((${#RESULTS[@]})) lines, $FAILS failed, $WARNS warn-only; lo
 if (( RUN_BASELINE && RUN_CHECKS )) && [[ -z "$WAVE" ]] && { (( ! RUN_E2E )) || [[ "$E2E_MODE" == full ]]; }; then
   printf '%s\t%s\t%s\n' "$(code_fingerprint)" "$FAILS" "$NOW" > "${TMPDIR:-/tmp}/muster-gates-last-$PLAN.tsv"
 fi
+record_run
 if (( FAILS )); then
   for r in "${RESULTS[@]}"; do [[ "$r" == FAIL* ]] && echo "  $r"; done
   exit 1

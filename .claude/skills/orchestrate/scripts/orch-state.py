@@ -155,6 +155,24 @@ def close_attempt(s, step):
     if u is not None and lst:
         lst[-1]["usage_finish"] = u
 
+def fold_gate_runs(s, plan):
+    """Copy gates.sh's run records (one line per run in $TMPDIR) into the state, which is committed:
+    where a run's time went — gates, and waiting for the gate lock — then outlives the temp dir.
+    Rows from before this run started (an earlier run of the same plan name) are left out."""
+    f = pathlib.Path(os.environ.get("GATES_RUNS") or pathlib.Path(os.environ.get("TMPDIR", "/tmp")) / f"muster-gates-runs-{plan}.tsv")
+    if not f.exists():
+        return
+    since, runs = parse(s["started_at"]).timestamp(), []
+    for line in f.read_text().splitlines():
+        c = line.split("\t")
+        if len(c) < 6 or not c[0].isdigit() or int(c[0]) < since:
+            continue
+        at = datetime.datetime.fromtimestamp(int(c[0]), datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        runs.append({"at": at, "lock_wait": int(c[1]), "seconds": int(c[2]), "mode": c[3],
+                     "failed": [x for x in c[5].split(",") if x]})
+    if runs:
+        s["gate_runs"] = runs
+
 def stamp_plan_status(plan_dir, value):
     """Set plan.md's **Status** line. The orchestrator used to do this by hand at pre-flight
     and completion and forgot it on v1-cleanup (found five steps in, by /work-status)."""
@@ -866,6 +884,7 @@ def main():
             s["completed_steps"] = [x for x in s["completed_steps"] if x != a.arg]
             stamp_plan_status(path.parent, "in-progress")
         s["updated_at"] = now()
+    fold_gate_runs(s, a.plan)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(s, indent=2) + "\n")
     print(json.dumps(s, indent=2))

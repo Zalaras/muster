@@ -199,6 +199,17 @@ class GatesTest(unittest.TestCase):
         self.assertIn("make test-race", ran)
         self.assertNotIn("make e2e", ran, out)
 
+    def test_every_run_leaves_one_record_of_its_mode_time_and_failures(self):
+        self.gates("--full-e2e", fail="check-kb")
+        self.git("checkout", "-q", "-b", "plan/t")
+        self.write("internal/x/x.go", "package x // changed\n")
+        self.commit()
+        self.gates("--wave", "1")
+        self.gates()
+        rows = [ln.split("\t") for ln in (self.tmp / "t" / "muster-gates-runs-t.tsv").read_text().splitlines()]
+        self.assertEqual([(r[3], r[4], r[5]) for r in rows], [("final", "1", "kb-check"), ("wave1", "0", ""), ("cycle", "0", "")])
+        self.assertTrue(all(r[0].isdigit() and r[1] == "0" and r[2].isdigit() for r in rows), rows)
+
     def test_only_final_validation_holds_the_branch_to_its_diagrams(self):
         def doc_args(*flags):
             self.gates(*flags)

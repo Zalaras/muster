@@ -42,6 +42,7 @@ type orchState struct {
 	StepAttempts   map[string][]Attempt `json:"step_attempts"`
 	StartedAt      string               `json:"started_at"`
 	UpdatedAt      string               `json:"updated_at"`
+	GateRuns       []GateRec            `json:"gate_runs"`
 }
 
 type sweepBatch struct {
@@ -91,6 +92,8 @@ type Run struct {
 	StepTokens  map[string]Tokens    `json:"stepTokens,omitempty"` // by step, plus "orchestrator" and "other"
 	Live        []string             `json:"live,omitempty"`       // running now, read from the sessions
 	Gates       []GateRun            `json:"gates,omitempty"`      // every gates.sh run, read from the sessions
+	Time        *TimeSplit           `json:"time,omitempty"`       // where the wall-clock went
+	gateRecs    []GateRec            // the state's own record of its gate runs
 }
 
 // Batch is one batch of a sweep, with the step its own orchestration state is on.
@@ -139,12 +142,20 @@ type Env struct {
 	Tokens   TokenSource                 // transcript spend; nil leaves runs without it
 }
 
+// measure fills a run's time split from its state and, when given, what its transcripts say.
+func (r *Run) measure(asks []Span, asksKnown bool, end time.Time) {
+	r.Time = timeSplit(r.Steps, r.StepTokens, r.gateRecs, r.Gates, asks, asksKnown, parse(r.StartedAt), end)
+}
+
 // TokenSource reads what sessions in a worktree spent, from Claude Code's transcripts.
 type TokenSource interface {
 	RunTokens(tree string, from, to time.Time, steps map[string][]Attempt) (map[string]Tokens, Tokens)
 	Live(tree string, from, now time.Time) []string
 	LastActive(tree string, from, now time.Time) time.Time
 	Gates(tree string, from, to, now time.Time) []GateRun
+	// Asks is each question put to the developer in the window, and whether any session of the
+	// run was found at all (false once its transcripts are gone).
+	Asks(tree string, from, to, now time.Time) ([]Span, bool)
 }
 
 // Usage is the account's latest rate-limit sample. Account-wide: it is never one run's cost.
@@ -171,6 +182,13 @@ func Scan(trees []Tree, env Env) Snapshot {
 	}
 	runs := buildRuns(orch, sweeps, branches, env)
 	var stats *Stats
+	if env.Tokens == nil {
+		for i := range runs {
+			if runs[i].Kind == "orchestrate" {
+				runs[i].measure(nil, false, runEnd(runs[i], env))
+			}
+		}
+	}
 	if env.Tokens != nil {
 		addTokens(runs, trees, env) // every run, so the averages see all finished work
 		s := computeStats(runs)
@@ -254,7 +272,7 @@ func orchRun(name string, f found[orchState], branches map[string]Tree, env Env)
 	r := Run{
 		Name: name, Kind: "orchestrate", Status: s.Status, Tree: f.tree.Path, Branch: f.tree.Branch,
 		StartedAt: s.StartedAt, UpdatedAt: s.UpdatedAt, CurrentStep: s.CurrentStep,
-		Steps: s.StepAttempts, Retries: s.RetryCounts,
+		Steps: s.StepAttempts, Retries: s.RetryCounts, gateRecs: s.GateRuns,
 	}
 	r.Skipped = skipped(f.dir, s)
 	switch s.Status {
@@ -345,6 +363,14 @@ func sweepRun(f found[sweepState], orch map[string]found[orchState], env Env) Ru
 	return r
 }
 
+// runEnd is when a run's clock stops: its last state write once finished, else now.
+func runEnd(r Run, env Env) time.Time {
+	if r.Group == "done" {
+		return parse(r.UpdatedAt)
+	}
+	return env.Now
+}
+
 // addTokens fills each run's spend from the transcripts of the sessions that ran in its tree.
 func addTokens(runs []Run, trees []Tree, env Env) {
 	primary := ""
@@ -388,6 +414,8 @@ func addTokens(runs []Run, trees []Tree, env Env) {
 		by, total := env.Tokens.RunTokens(r.Tree, parse(r.StartedAt), end, r.Steps)
 		r.StepTokens, r.Tokens = by, &total
 		r.Gates = env.Tokens.Gates(r.Tree, parse(r.StartedAt), end, env.Now)
+		asks, known := env.Tokens.Asks(r.Tree, parse(r.StartedAt), end, env.Now)
+		r.measure(asks, known, end)
 		if r.Group != "done" {
 			r.Live = env.Tokens.Live(r.Tree, parse(r.StartedAt), env.Now)
 			freshen(r, env.Tokens.LastActive(r.Tree, parse(r.StartedAt), env.Now), env)
