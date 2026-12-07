@@ -603,13 +603,17 @@ if (( RUN_BASELINE )); then
     run_one comment-ledger "go run ./tools/commentpass verify $PLAN"   # every added production comment is a ledger keep (the comment pass ran before these gates)
     # A cycle gate has not run its suites yet, so merging first costs nothing; Final Validation's
     # suites are the sweep started at approval, and `/land` gates the merged tree (--main).
+    # doc-reconcile brings the diagrams up to date after review, so only Final Validation holds
+    # the branch to them (kb:adr/process-diagrams-reconciled-after-review).
+    DOC_CHECK_ARGS="--skip-diagrams"
     if (( ! RUN_E2E )) || [[ "$E2E_MODE" == full ]]; then
+      DOC_CHECK_ARGS=""
       behind_main >/dev/null || echo "NOTE  main has changed code since this branch forked — /land's gate runs on the merged tree"
     else
       run_one behind-main "behind_main $(git rev-parse --short main 2>/dev/null)"
     fi
     run_one criteria "python3 .claude/skills/orchestrate/scripts/criteria-check.py $PLAN"   # every D*/W*/R*/E* criterion is named in its tester's log (kb:adr/process-criteria-named-in-test-logs)
-    run_one doc-checks "python3 .claude/skills/orchestrate/scripts/doc-checks.py $PLAN"   # no deviation at `ADR: pending`, every doc-delta: line disposed of, every kb-named diagram changed or waived (kb:adr/process-gate-doc-checks)
+    run_one doc-checks "python3 .claude/skills/orchestrate/scripts/doc-checks.py $PLAN $DOC_CHECK_ARGS"   # no deviation at `ADR: pending`, every doc-delta: line disposed of and, at Final Validation, every kb-named diagram changed or waived (kb:adr/process-gate-doc-checks)
   fi
   run_one suite-docs "suite_docs_guard"   # every document a Go test reads is in the go suite fingerprint
   run_warn size ".claude/skills/orchestrate/scripts/size-warn.sh --changed"   # funlen/dupl/file length on this branch's files; read by the maintainability reviewer, never a failure

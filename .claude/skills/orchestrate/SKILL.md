@@ -181,7 +181,7 @@ Wait for both to complete before Step 5. While they run, do the Doc-Upkeep Backs
 
 ### Doc-Upkeep Backstop (while the Step 3 testers run)
 
-CLAUDE.md's "Doc upkeep" section binds every session, this pipeline included. **You verify and amend — you are the backstop, not primarily the author.** The split is: **records to you, present-tense docs to Step 7** (kb:adr/process-doc-reconcile-after-review).
+CLAUDE.md's "Doc upkeep" section binds every session, this pipeline included. **You verify and amend — you are the backstop, not primarily the author.** The split is: **decision and fact records to you, present-tense docs and diagrams to Step 7** (kb:adr/process-doc-reconcile-after-review).
 
 Do this while the Step 3 testers run — the file set is disjoint from every agent's — commit it
 as `docs(<plan-name>): doc upkeep`, and re-verify it at Completion. Never write the verdict
@@ -193,12 +193,12 @@ whose file Affected Files gives no owner is yours, not an agent's (kb:lesson/pla
 2. Check, and fix what's missing, per `.claude/skills/orchestrate/doc-upkeep.md`: `TODO.md` ticks
    (recording each fully-resolved issue number for Completion step 5), an ADR for every `deviation:`
    line and every `decisions/<slug>/decision.md`, a fact record for every measured Claude Code
-   fact, the staged delta (`plans/<plan>/doc-delta.md`, seeded from the plan's `## Doc Delta`,
-   with every log `doc-delta:` line folded in and marked) and the diagrams. The gate's
-   `doc-checks` line fails on any of these left undone and says what to write
-   (kb:adr/process-gate-doc-checks); fix waves add lines, so each cycle's gate checks again.
-   `docs/features/*/spec.md` and `docs/protocol.md` are **not yours** — Step 7 reconciles
-   both after review. Finish with `make gen-kb && make check-kb`
+   fact, and the staged delta (`plans/<plan>/doc-delta.md`, seeded from the plan's `## Doc Delta`,
+   with every log `doc-delta:` line folded in and marked). The gate's `doc-checks` line fails on
+   any of these left undone and says what to write (kb:adr/process-gate-doc-checks); fix waves add
+   lines, so each cycle's gate checks again. `docs/features/*/spec.md`, `docs/protocol.md` and the
+   `docs/diagrams/` records are **not yours** — Step 7 reconciles them after review
+   (kb:adr/process-diagrams-reconciled-after-review). Finish with `make gen-kb && make check-kb`
    (between waves only — Step 6 item 1) and commit the regenerated files with the records.
 3. If nothing qualifies, say so in the completion summary rather than inventing entries.
 
@@ -405,9 +405,9 @@ whether a fix wave invalidated a claim already folded. This is the one input the
 recover for itself — it has no memory of the run. Editing this file is not a plan amendment:
 `plan.md` stays as approved.
 
-The agent owns `docs/features/*/spec.md` and `docs/protocol.md`; you keep `TODO.md`,
-`proposed-backlog.md`, ADRs, facts and
-`docs/diagrams/` records. On `contradiction`, `reopen review` and run a fix wave — the code, not the
+The agent owns `docs/features/*/spec.md`, `docs/protocol.md` and the `docs/diagrams/` records
+(the diagram half of `doc-checks` runs at Final Validation, after it); you keep `TODO.md`,
+`proposed-backlog.md`, ADRs and facts. On `contradiction`, `reopen review` and run a fix wave — the code, not the
 sentence, is what moves. On `blocked`, stop: a changed file owned by a feature in neither header
 means the gates never ran on this tree, and a spec that cannot hold its delta is a feature-splitting
 decision — both are the developer's call, not a doc edit.

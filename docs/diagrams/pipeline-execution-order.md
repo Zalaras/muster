@@ -27,8 +27,8 @@ finding on a comment (kb:adr/process-comment-pass-owns-code-comments). The orche
 gates once and then spawns three Opus reviewers in parallel —
 correctness against the plan, the browser matrix (UI plans only), a maintainability read with the
 plan withheld — and merges their parts into one `review.md` whose verdict is computed, never
-opined (kb:adr/process-review-split-three-reviewers-computed-verdict). Doc Reconcile
-is reached only by an `approved` merged review, and only its `reconciled` verdict reaches
+opined (kb:adr/process-review-split-three-reviewers-computed-verdict). Doc Reconcile (specs,
+protocol, diagrams) is reached only by an `approved` merged review, and only its `reconciled` verdict reaches
 Completion (kb:adr/process-doc-reconcile-after-review), whose Final Validation reuses the full E2E
 sweep started at approval; cycle gates ran E2E scoped
 (kb:adr/process-e2e-full-sweep-once-after-approval). Retry budgets and wave ordering
@@ -68,7 +68,7 @@ flowchart TD
         RM --> M
         M -->|needs-changes, in waves| DI
         M -->|needs-changes, in waves| WI
-        M -->|approved| DR[Doc Reconcile — the one full E2E sweep runs beside it]
+        M -->|approved| DR[Doc Reconcile — specs, protocol, diagrams; the one full E2E sweep runs beside it]
         DR -->|contradiction| CP
         DR -->|reconciled| C[Completion — Final Validation reuses that sweep; accept ADRs, record closes]
         C -->|full sweep red| DI

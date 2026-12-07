@@ -32,7 +32,7 @@ FILES = {
     "web/scripts/e2e-lint.sh": "exit 0\n",
     ".claude/skills/orchestrate/scripts/comment-checks.py": "",
     ".claude/skills/orchestrate/scripts/criteria-check.py": "",
-    ".claude/skills/orchestrate/scripts/doc-checks.py": "import sys\nsys.exit(1 if open('plans/t/plan.md').read().count('DOCFAIL') else 0)\n",
+    ".claude/skills/orchestrate/scripts/doc-checks.py": "import sys\nprint('doc-checks args', sys.argv[2:])\nsys.exit(1 if open('plans/t/plan.md').read().count('DOCFAIL') else 0)\n",
     ".claude/skills/orchestrate/scripts/affected-go-packages.py": "print('./...')\n",
     ".claude/skills/orchestrate/scripts/size-warn.sh": "#!/bin/sh\nexit 0\n",
 }
@@ -198,6 +198,16 @@ class GatesTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("make test-race", ran)
         self.assertNotIn("make e2e", ran, out)
+
+    def test_only_final_validation_holds_the_branch_to_its_diagrams(self):
+        def doc_args(*flags):
+            self.gates(*flags)
+            log = next(p for p in (self.tmp / "t").rglob("*-doc-checks.log") if p.stat().st_size)
+            text = log.read_text(); log.write_text("")
+            return text
+        self.assertIn("['--skip-diagrams']", doc_args())
+        self.write("docs/note.md", "a docs change, so the next run is not a ledger reuse\n")
+        self.assertIn("doc-checks args []", doc_args("--full-e2e"))
 
     def test_a_red_doc_check_is_a_fast_check(self):
         self.write("plans/t/plan.md", PLAN + "DOCFAIL\n")

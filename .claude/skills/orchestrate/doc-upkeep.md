@@ -3,8 +3,9 @@
 Read from `orchestrate/SKILL.md` § Doc-Upkeep Backstop step 2. Each bullet names a file the
 pipeline may have left stale and what a complete entry looks like.
 
-**The split**: records are yours; the present-tense documents — `docs/features/*/spec.md` and
-`docs/protocol.md` — belong to Step 7's `doc-reconcile`, which runs after review approves
+**The split**: decision and fact records are yours; the present-tense documents —
+`docs/features/*/spec.md`, `docs/protocol.md` and the `docs/diagrams/` records — belong to Step 7's
+`doc-reconcile`, which runs after review approves
 (kb:adr/process-doc-reconcile-after-review).
 
 - **`plans/<plan>/doc-delta.md`** — seed it from the plan's `## Doc Delta`, then for every
@@ -43,10 +44,7 @@ pipeline may have left stale and what a complete entry looks like.
 - **`docs/facts/`** — a new **measured** Claude Code fact (never an assumption) becomes a fact
   record with `verified:` the version measured and `guard:` the test that pins it; a fact
   proved wrong gets its ceiling pinned and a new record linked by `refs`, never a rewrite.
-- **Diagrams** (kb:adr/knowledge-diagrams-are-mermaid-records) — for every file the branch
-  changed, `go tool kb for <path>` names the `kb:diagram/` records depicting it; each is
-  still true of what shipped or you update its fence now. A plan `## Diagrams` entry marked
-  `delta of kb:diagram/<slug>` (or of a feature spec's inline diagram) is applied to that
-  record. A named diagram that is still true gets a line in `doc-delta.md` under `## Diagrams`,
-  `kb:diagram/<slug>: unchanged — <why>`; `doc-checks` fails on one neither changed nor waived.
-  Say "no diagram touched" in the completion summary when none applies.
+- **Diagrams are not yours.** `doc-reconcile` brings every `kb:diagram/` record that depicts a
+  changed file up to date after review, or records it unchanged
+  (kb:adr/process-diagrams-reconciled-after-review); `doc-checks` holds it to that at Final
+  Validation. Say "no diagram touched" in the completion summary when none applied.

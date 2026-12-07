@@ -152,9 +152,8 @@ whose fix is a flake, spawn `e2e-specs` in VALIDATE MODE after green.
 
 1. `.claude/skills/orchestrate/doc-upkeep.md` bullets 3–5: an ADR for every `deviation:` line in
    an impl log (`status: proposed`, `refs: [plan:<sweep>-<n>]` — accepted at step 7), a fact
-   record for any measured Claude Code fact, every diagram `kb for <path>` names for a changed
-   file still true or updated, and every log `doc-delta:` line folded or marked. The gate's
-   `doc-checks` line fails on any left undone and says what to write. `make gen-kb`.
+   record for any measured Claude Code fact, and every log `doc-delta:` line folded or marked. The
+   gate's `doc-checks` line fails on any left undone and says what to write. `make gen-kb`.
 2. The comment pass, exactly as `/orchestrate` Step 6 item 1: `go run ./tools/commentpass strip
    <sweep>-<n> --out $TMPDIR/comment-pass-<sweep>-<n>-c1`, `comment-judge` if candidates > 0,
    `apply`.
@@ -197,7 +196,9 @@ a `docs(<sweep>-<n>)` commit.
 
 ## 6. Reconcile
 
-When `## Doc Delta` is not "No doc change." or any log carries a `doc-delta:` line: seed
+When `## Doc Delta` is not "No doc change.", any log carries a `doc-delta:` line, or
+`python3 .claude/skills/orchestrate/scripts/doc-checks.py <sweep>-<n>` prints a `kb:diagram/` line
+(a diagram depicts a changed file; doc-reconcile owns it): seed
 `plans/<sweep>-<n>/doc-delta.md` from the plan, fold the log lines in, `python3 $S <sweep>-<n>
 start doc-reconcile`, spawn `doc-reconcile` with the plan name and root, require `reconciled`
 (`contradiction` → `reopen review`, one more wave, counts as a cycle). Otherwise record the skip
