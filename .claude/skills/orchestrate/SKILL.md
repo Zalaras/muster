@@ -269,7 +269,9 @@ result.
    checks run first; `NOTE  slow suites not run` means one was red and no suite started
    (kb:adr/process-gates-fast-checks-before-suites). A red that is yours (a glob, an inventory, a
    record) you fix and rerun; one that is an agent's you rerun with `--all`, so the reviewers
-   still read the suites' results.
+   still read the suites' results. `FAIL  behind-main` is yours: `main` gained code since the
+   branch forked, so merge it as the line says and rerun — the suites have not run yet
+   (kb:adr/process-cycle-gate-refuses-branch-behind-main).
    A red line does **not** stop the review — the reviewers report it as a Critical and one fix wave
    answers gate and findings together. Exit **75** is not red: the gate lock is busy (the output
    names the holder) — rerun the same command; never sleep or poll for it. This holds for every

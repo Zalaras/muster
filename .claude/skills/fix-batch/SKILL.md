@@ -165,7 +165,8 @@ whose fix is a flake, spawn `e2e-specs` in VALIDATE MODE after green.
    Scoped e2e per cycle, the whole suite once at step 7
    (kb:adr/process-e2e-full-sweep-once-after-approval). Never `--baseline-only`. If
    the `features` gate widened `**Touches**`, commit `docs(<sweep>-<n>): touch <owner>` before
-   any re-run. Note the summary's `<F> failed`.
+   any re-run. On `FAIL  behind-main` (an earlier batch landed code), merge `main` as the line
+   says and rerun. Note the summary's `<F> failed`.
 
 ## 5. Review — the set the diff needs
 

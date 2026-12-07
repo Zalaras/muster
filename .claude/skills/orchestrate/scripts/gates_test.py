@@ -205,6 +205,32 @@ class GatesTest(unittest.TestCase):
         for cmd in SUITES:
             self.assertNotIn(cmd, ran, out)
 
+    def test_a_cycle_gate_refuses_a_branch_behind_mains_code(self):
+        self.git("checkout", "-q", "-b", "plan/t")
+        self.write("web/src/features/a.ts", "export {}; // the plan's change\n")
+        self.commit()
+        self.git("checkout", "-q", "main")
+        self.write("docs/note.md", "main changed a doc\n")
+        self.commit()
+        self.git("checkout", "-q", "plan/t")
+        code, out, _ = self.gates()
+        self.assertEqual(code, 0, out)
+        self.git("checkout", "-q", "main")
+        self.write("internal/x/x.go", "package x // main changed code\n")
+        self.commit()
+        self.git("checkout", "-q", "plan/t")
+        code, out, ran = self.gates()
+        self.assertEqual(code, 1, out)
+        self.assertIn("FAIL  behind-main", out)
+        self.assertIn("internal/x/x.go", out)
+        self.assertNotIn("make render-test", ran, out)
+        code, out, _ = self.gates("--full-e2e")
+        self.assertNotIn("FAIL  behind-main", out)
+        self.assertIn("NOTE  main has changed code", out)
+        self.git("merge", "-q", "main", "-m", "merge main")
+        code, out, _ = self.gates()
+        self.assertEqual(code, 0, out)
+
     def scope(self, *changed):
         """The spec files a cycle gate would run on a branch that changed the given files."""
         self.git("checkout", "-q", "-b", "plan/t")

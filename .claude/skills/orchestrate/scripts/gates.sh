@@ -439,6 +439,23 @@ renderfix_tag() {
   printf 'built without -tags renderfix (add //go:build renderfix):\n%s\n' "$hits"; return 1
 }
 
+# A branch that forked before `main` gained code proves a tree that will never land: diff-viewer's
+# cycle 2 was a rig flake `main` had already fixed, and three sweep-2026-12-01 reds were `main`'s
+# own state (kb:adr/process-cycle-gate-refuses-branch-behind-main). Docs and tooling on `main` do
+# not count: the suites cannot read them. The argument is `main`'s commit, there only so the
+# ledger never reuses a PASS recorded against an older `main`.
+behind_main() {
+  local base files
+  base="$(git merge-base main HEAD 2>/dev/null)" || return 0
+  [[ -n "$base" && "$base" != "$(git rev-parse main 2>/dev/null)" ]] || return 0
+  files="$(git diff --name-only "$base" main -- . "${SUITE_EXCLUDE[@]}" 2>/dev/null)"
+  [[ -n "$files" ]] || return 0
+  echo "main has changed $(printf '%s\n' "$files" | wc -l | tr -d ' ') code file(s) since this branch forked at $(git rev-parse --short "$base"):"
+  printf '%s\n' "$files" | sed -n '1,10p' | sed 's/^/  /'
+  echo "git merge main -m 'chore($PLAN): merge main' (make gen-kb if a generated file conflicts), then rerun this gate"
+  return 1
+}
+
 features_inventory() {
   local f b c=web/src/features/CLAUDE.md rc=0
   for f in web/src/features/*.ts; do
@@ -587,10 +604,17 @@ if (( RUN_BASELINE )); then
   run_one e2e-honest "! rg -n 'test\\.(skip|fixme|only)\\(' web/e2e"   # a skipped/only spec is a vacuous pass (file-drop-fix E9 class)
   run_one kb-check  "make check-kb"   # records parse, cited kb: ids resolve, generated INDEX/contract/rules/CLAUDE trailers fresh, cited paths / make targets / musterd flags exist (two second review cycles were dead references, 2026-09-10)
   run_one e2e-lint  "make e2e-lint"   # fixtures only via helpers/fixtures.ts, no fixed sleeps (test-strategy)
-  if (( ! ON_MAIN )); then   # these four read the plan branch's diff and logs; `main` after a squash has none
+  if (( ! ON_MAIN )); then   # these read the plan branch's diff and logs; `main` after a squash has none
     run_one features "go tool kb scope --plan $PLAN --touch"   # changed files' owning features all in **Features** or **Touches**, widening the latter itself (frontmatter retro, 2026-09-23)
     run_one comments "python3 .claude/skills/orchestrate/scripts/comment-checks.py --gates"   # plan IDs / review labels in added production lines (settings-update-failures retro, 2026-09-25)
     run_one comment-ledger "go run ./tools/commentpass verify $PLAN"   # every added production comment is a ledger keep (the comment pass ran before these gates)
+    # A cycle gate has not run its suites yet, so merging first costs nothing; Final Validation's
+    # suites are the sweep started at approval, and `/land` gates the merged tree (--main).
+    if (( ! RUN_E2E )) || [[ "$E2E_MODE" == full ]]; then
+      behind_main >/dev/null || echo "NOTE  main has changed code since this branch forked — /land's gate runs on the merged tree"
+    else
+      run_one behind-main "behind_main $(git rev-parse --short main 2>/dev/null)"
+    fi
     run_one doc-checks "python3 .claude/skills/orchestrate/scripts/doc-checks.py $PLAN"   # no deviation at `ADR: pending`, every doc-delta: line disposed of, every kb-named diagram changed or waived (kb:adr/process-gate-doc-checks)
   fi
   run_one suite-docs "suite_docs_guard"   # every document a Go test reads is in the go suite fingerprint
