@@ -137,7 +137,7 @@ unenforced.
 | 9 | Decisions reach agents by file | done 2026-12-07 (kb:adr/process-decisions-reach-agents-by-file): workers read the decision files and the hand-back hook refuses a log that does not name one |
 | 10 | State script proposes the next step and owns the counters | done 2026-12-07 (kb:adr/process-state-script-proposes-next-step): `next`, `close-cycle`, and `done` with a computed next step and a logged override |
 | 11 | Planner lessons land as a check or not at all; skill template de-duplicated | done 2026-12-07 (kb:adr/process-planner-findings-land-in-plan-checks). kb:adr/process-retro-sink-rule already sent findings to checks; this closes its probe-gated prose door for plan shape. `plan-work` went 4,473 → 4,628 words over items 5–7 and 11: three new enforced rules, about ninety words of template duplication removed |
-| 12 | Finding ledger | proposed |
+| 12 | Finding ledger | done 2026-12-07 (kb:adr/process-run-records-findings-and-outcomes): `merge-review` writes `plans/<plan>/findings.jsonl`; `/retro` adds cause and earliest catch point |
 | 13 | Time split per run | proposed |
 | 14 | Fixes after landing | proposed |
 | 15 | Derived numbers on the runs page | proposed |

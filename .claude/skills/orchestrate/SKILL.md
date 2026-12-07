@@ -314,7 +314,7 @@ result.
 4. **Merge and commit.** When the critic has reported:
    ```bash
    python3 $S <plan> merge-review --gates-failed <F>      # writes review.md; prints the verdict and any `WARN scope:` line — touch or promote that feature (Fix Wave Ordering § Rules) before wave 1
-   git add plans/<plan>/review.md plans/<plan>/review.code.md [plans/<plan>/review.browser.md] [plans/<plan>/review.maintainability.md] [plans/<plan>/review.critic.md]
+   git add plans/<plan>/review.md plans/<plan>/findings.jsonl plans/<plan>/review.code.md [plans/<plan>/review.browser.md] [plans/<plan>/review.maintainability.md] [plans/<plan>/review.critic.md]
    git commit -- <those paths> -m "review(<plan>): cycle <N> — <verdict>"    # plus the harness trailers
    python3 $S <plan> reviewed "$(git rev-parse HEAD)"     # review_commits[N], for the next cycle's skip rules
    python3 $S <plan> finish review
@@ -599,7 +599,7 @@ python3 $S <plan> done <step> --next <s> --reason '<why>'   # a different next s
 python3 $S <plan> retry <step>                      # each fix/validate cycle (closes a still-open attempt itself)
 python3 $S <plan> close-cycle                       # Review Retry Logic step 5: archive review.md and its parts, count the cycle
 python3 $S <plan> archive <file>                    # before a re-spawn overwrites one verdict file (a missing or unusable part)
-python3 $S <plan> merge-review --gates-failed <F>   # Step 6 item 4: parts → review.md with one computed **Verdict**
+python3 $S <plan> merge-review --gates-failed <F>   # Step 6 item 4: parts → review.md with one computed **Verdict**, and the cycle's rows of findings.jsonl
 python3 $S <plan> reviewed <sha>                    # Step 6 item 4: the commit carrying this cycle's review.md (review_commits[N])
 python3 $S <plan> closes 2 4                        # Completion step 5: issues /land will close
 python3 $S <plan> status blocked --step <step>      # on exhaustion

@@ -264,6 +264,30 @@ class Flow(unittest.TestCase):
         self.assertIn("follows a needs-changes review.md", err)
         self.assertEqual(self.state()["review_cycle"], 2)
 
+    def test_merge_review_writes_one_ledger_row_per_finding(self):
+        (self.plan / "review.code.md").write_text(PART)
+        (self.plan / "review.critic.md").write_text("## Struck\n\n| id | why |\n|---|---|\n| `web/src/x.ts:setText:duplicate helper` | the diff removes it |\n")
+        self.run_cmd("merge-review", "--gates-failed", "0")
+        rows = orch.read_ledger(self.plan)
+        self.assertEqual([(r["severity"], r["disposition"]) for r in rows],
+                         [("Critical", "routed"), ("Major", "struck"), ("Major", "below-threshold"), ("Major", "orchestrator"),
+                          ("Major", "routed"), ("Minor", "below-threshold")])
+        self.assertEqual((rows[0]["cycle"], rows[0]["part"], rows[0]["tags"], rows[0]["confidence"]), (1, "code", ["daemon-impl"], 95))
+        self.assertTrue((self.plan / "review.md").exists())
+
+    def test_a_second_merge_of_a_cycle_keeps_the_retros_fields_and_adds_no_rows(self):
+        (self.plan / "review.code.md").write_text(PART)
+        self.run_cmd("merge-review")
+        out, err = self.run_cmd("finding", "1", "--cause", "plan", "--earliest", "plan-stop")
+        self.assertIsNone(err, out)
+        self.assertIn("cause=plan", out.splitlines()[0])
+        self.run_cmd("merge-review")
+        rows = orch.read_ledger(self.plan)
+        self.assertEqual(len(rows), 6)
+        self.assertEqual((rows[0]["cause"], rows[0]["earliest"]), ("plan", "plan-stop"))
+        _, err = self.run_cmd("finding", "9", "--cause", "impl")
+        self.assertIn("row number from 1 to 6", err)
+
     def test_close_cycle_refuses_an_approved_review(self):
         (self.plan / "review.md").write_text(REVIEW.replace("needs-changes", "approved"))
         _, err = self.run_cmd("close-cycle")

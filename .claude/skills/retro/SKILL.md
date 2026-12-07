@@ -33,6 +33,15 @@ Read every `review*.md` (all cycles), each `## Fix Attempt` in the implementatio
 `decisions/*/decision.md`. Then add what only you saw: every point in this session where you
 deviated from `orchestrate/SKILL.md`, re-sent a prompt, or were corrected by the developer.
 
+**Classify the finding ledger** (kb:adr/process-run-records-findings-and-outcomes).
+`python3 $S <plan> findings` lists every review finding of the run, numbered. For each `routed`
+Critical and Major, and any other row that forced a wave, record what caused it and the earliest
+point it could have been caught: `python3 $S <plan> finding <n> --cause
+plan|spec|impl|test|review|pipeline --earliest plan-stop|agent-exit|gate|review|emergent`. Open the
+plan section the finding concerns before calling it `plan`; `review` is a finding that was wrong
+or on unchanged code. Commit `plans/<plan>/findings.jsonl` with the retro. A row whose `earliest`
+is before `review` and that no check would have caught is an incident for § 2.
+
 An incident is a **cost with a cause**: a review cycle spent on something an earlier step
 should have caught, a fix that came back, a gate that passed on a broken tree, a step that ran
 twice, a rule you had to improvise, **a review `[note]` on a comment the judge kept** (check the

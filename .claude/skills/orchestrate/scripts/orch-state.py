@@ -26,6 +26,12 @@ Usage (run from the project root):
                                                      merge review.code.md / review.browser.md / review.maintainability.md
                                                      into review.md with one computed **Verdict** (worst of parts + gates)
   orch-state.py <plan> reviewed <sha>                record the commit carrying this cycle's review.md (review_commits[N])
+  orch-state.py <plan> findings                      print plans/<plan>/findings.jsonl, the ledger merge-review writes:
+                                                     one numbered row per review finding
+  orch-state.py <plan> finding <n> --cause C --earliest E
+                                                     the retro's two fields on row <n>: what caused it
+                                                     (plan|spec|impl|test|review|pipeline) and the earliest point it
+                                                     could have been caught (plan-stop|agent-exit|gate|review|emergent)
   orch-state.py <plan> reopen <step>                 resume: status in-progress, retries kept (--reset-retries zeroes),
                                                      remove <step> from completed_steps
   orch-state.py <plan> closes [N ...]                set closes_issues (no N clears it)
@@ -254,6 +260,71 @@ def filter_part(text, strikes):
     flush()
     return "\n".join(out), struck, below, docs
 
+CAUSES = ("plan", "spec", "impl", "test", "review", "pipeline")
+EARLIEST = ("plan-stop", "agent-exit", "gate", "review", "emergent")
+
+def ledger_rows(part, text, strikes, cycle):
+    """One row per numbered Critical/Major/Minor issue of a part, with what merge-review did with it.
+    Why (first-pass review, 2026-12-06): which findings a run produced, who raised them and what
+    caused them had to be rebuilt from the review files of eighteen runs by hand; this keeps the
+    rows as they are made, and the retro adds the two fields only a reader can judge."""
+    rows, sev, block = [], None, []
+    def flush():
+        nonlocal block
+        if not block:
+            return
+        first = block[0].strip()
+        m = next((ID_LINE.match(l) for l in block[1:] if ID_LINE.match(l)), None)
+        fid = m.group("id").strip() if m else None
+        conf = int(m.group("conf")) if m else None
+        head = first.split("**")[1] if first.count("**") >= 2 else ""
+        tags = re.findall(r"\[([a-z:-]+)\]", head)
+        agent = bool(AGENT_TAG.match(first))
+        if fid and fid in strikes:
+            how = "struck"
+        elif fid and is_doc_issue(fid) and agent:
+            how = "doc"
+        elif sev in THRESHOLD and conf is not None and conf < THRESHOLD[sev] and agent:
+            how = "below-threshold"
+        elif agent:
+            how = "routed"
+        else:
+            how = "orchestrator" if any(t.startswith("orchestrator") for t in tags) else "note"
+        rows.append({"cycle": cycle, "part": part, "severity": sev, "tags": tags, "id": fid, "confidence": conf,
+                     "disposition": how, "summary": re.sub(r"^\d+\.\s*", "", first)[:200], "cause": None, "earliest": None})
+        block = []
+    for line in text.splitlines():
+        if line.startswith("### "):
+            flush(); sev = line[4:].strip().split()[0]; continue
+        if line.startswith("## "):
+            flush(); sev = None; continue
+        if sev in ("Critical", "Major", "Minor"):
+            if re.match(r"^\d+\. ", line):
+                flush(); block = [line]; continue
+            if block and (line.startswith("  ") or line.strip() == ""):
+                block.append(line); continue
+            flush()
+    flush()
+    return rows
+
+def read_ledger(plan_dir):
+    f = plan_dir / "findings.jsonl"
+    return [json.loads(l) for l in f.read_text().splitlines() if l.strip()] if f.exists() else []
+
+def write_ledger(plan_dir, rows):
+    (plan_dir / "findings.jsonl").write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in rows))
+
+def record_findings(plan_dir, cycle, new):
+    """Replace this cycle's rows, so a second merge of the same cycle never doubles them; a row the
+    retro already classified keeps its two fields."""
+    old = read_ledger(plan_dir)
+    key = lambda r: (r["part"], r.get("id") or r["summary"])
+    kept = {key(r): r for r in old if r["cycle"] == cycle}
+    for r in new:
+        if (prev := kept.get(key(r))):
+            r["cause"], r["earliest"] = prev.get("cause"), prev.get("earliest")
+    write_ledger(plan_dir, [r for r in old if r["cycle"] != cycle] + new)
+
 def scope_warnings(plan_dir, parts):
     """WARN lines for agent-tagged issues naming a source path owned by a feature outside the plan's
     **Features** and **Touches** — the wave gate's `kb scope --touch` would widen **Touches**
@@ -322,8 +393,10 @@ def merge_review(plan_dir, plan, cycle, gates_failed):
         sys.exit("merge-review needs plans/<plan>/review.code.md — the correctness reviewer's part is never optional")
     strikes = critic_strikes(plan_dir)
     verdicts, blocking, bodies, struck_all, below_all, docs_all = [], False, [], [], [], []
+    ledger = []
     for key, heading, f in parts:
         text = f.read_text()
+        ledger += ledger_rows(key, text, strikes, cycle)
         v = part_verdict(text)
         text, struck, below, docs = filter_part(text, strikes)
         if v == "needs-changes" and docs and not has_blocking_issue(text):
@@ -355,6 +428,7 @@ def merge_review(plan_dir, plan, cycle, gates_failed):
               + "**Part verdicts**: " + ", ".join(f"{k} {v}" for k, v in verdicts) + "\n"
               "\n_Merged by orch-state.py merge-review; the verdict is computed from the parts and the gate run, never edited by hand._\n")
     (plan_dir / "review.md").write_text(header + "".join(bodies))
+    record_findings(plan_dir, cycle, ledger)
     print(f"merged {len(parts)} part(s) -> review.md: **Verdict**: {verdict}"
           + (f"; struck {len(struck_all)}" if struck_all else "") + (f"; below threshold {len(below_all)}" if below_all else ""))
     for w in scope_warnings(plan_dir, parts):
@@ -602,11 +676,13 @@ def main():
     ap.add_argument("plan")
     ap.add_argument("cmd", choices=["init", "start", "finish", "done", "retry", "status", "reopen",
                                    "show", "closes", "timings", "archive", "merge-review", "reviewed",
-                                   "next", "close-cycle"])
+                                   "next", "close-cycle", "findings", "finding"])
     ap.add_argument("arg", nargs="?")
     ap.add_argument("rest", nargs="*", help="closes: any further issue numbers")
     ap.add_argument("--step")
     ap.add_argument("--next")
+    ap.add_argument("--cause", choices=CAUSES, help="finding only: what caused the finding")
+    ap.add_argument("--earliest", choices=EARLIEST, help="finding only: the earliest point it could have been caught")
     ap.add_argument("--reason", help="done only: why --next differs from the pipeline's next step; recorded under overrides")
     ap.add_argument("--reset-retries", action="store_true",
                     help="reopen only: zero the step's retry count (a fresh budget the user granted)")
@@ -643,6 +719,22 @@ def main():
         plan_text = plan_file.read_text() if plan_file.exists() else ""
         if a.cmd == "next":
             print("\n".join(advise(path.parent, s, plan_text))); return
+        if a.cmd in ("findings", "finding"):
+            rows = read_ledger(path.parent)
+            if a.cmd == "finding":
+                if not (a.arg or "").isdigit() or not 1 <= int(a.arg) <= len(rows):
+                    sys.exit(f"finding takes a row number from 1 to {len(rows)} (see `findings`)")
+                if not a.cause and not a.earliest:
+                    sys.exit("finding needs --cause and/or --earliest")
+                row = rows[int(a.arg) - 1]
+                row["cause"], row["earliest"] = a.cause or row.get("cause"), a.earliest or row.get("earliest")
+                write_ledger(path.parent, rows)
+            for i, r in enumerate(rows, 1):
+                print(f"{i:>3}  c{r['cycle']} {r['part']:<15} {r['severity']:<8} {r['disposition']:<15} "
+                      f"cause={r.get('cause') or '-':<8} earliest={r.get('earliest') or '-':<10} {r['summary'][:90]}")
+            if not rows:
+                print("no findings recorded (merge-review writes the ledger)")
+            return
         if a.cmd == "close-cycle":   # Review Retry Logic step 5 as one command
             review = path.parent / "review.md"
             if not review.exists() or part_verdict(review.read_text()) != "needs-changes":
