@@ -1,0 +1,18 @@
+# Standing cases: what every plan must say for each surface it adds or changes (group ui) and for
+# its daemon side (group daemon). plan-proof.py prints these as rows of the plan's
+# `## Standing Cases` table and plan-lint fails a row left unanswered. A case is added here when
+# a run met it undecided; this file, not a sentence in the skill, is where a planner lesson lands
+# (kb:adr/process-plan-standing-cases-and-requirement-proof). Columns: group, key, the question.
+ui	no-data	Before its data arrives: it reads "unknown", never an empty gauge or a zero
+ui	daemon-down	The daemon is down or the socket closed while it is open
+ui	empty	There is nothing to show: no sessions, an empty list
+ui	all-ended	Every session it shows has ended
+ui	emptied	It had content and the last item went away while it was open
+ui	overlay	A dialog, menu or popover is open over it, or it opens over one: which paints on top
+ui	smallest-host	The narrowest and shortest place it can sit: what clips, wraps or gives way
+ui	other-hosts	Each other place it appears (Focus, Tiles, Terminal, a popped-out window): the same, or what differs
+daemon	hook-loss	A hook is lost, duplicated or arrives out of order
+daemon	clear	`/clear` mints a new session_id in the same pane: each event of the pair arriving after the other, and a straggler from the previous turn
+daemon	restart	The daemon restarts mid-session
+daemon	null-yet	A value is null because no response has arrived yet
+daemon	pane-death	The tmux pane dies without a SessionEnd

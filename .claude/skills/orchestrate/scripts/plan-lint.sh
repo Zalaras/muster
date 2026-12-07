@@ -319,5 +319,16 @@ if why="$(python3 .claude/skills/plan-work/scripts/plan-impact.py "$1" --check 2
 elif (( ${FORMAT:-1} >= 2 )); then note "$why"
 else echo "NOTE  $why (not required: this plan predates **Format**: 2)"; fi
 
+# 20. Every requirement names the criteria that prove it and the `## Standing Cases` table answers
+#     every standing case for every surface (kb:adr/process-plan-standing-cases-and-requirement-proof);
+#     plan-proof.py says why and prints one line per gap. Required of a **Format**: 2 plan.
+proof="$(python3 .claude/skills/plan-work/scripts/plan-proof.py "$1" --check 2>&1)" || {
+  if (( ${FORMAT:-1} >= 2 )); then
+    while IFS= read -r l; do [[ -n "$l" ]] && note "$l"; done <<<"$proof"
+  else
+    echo "NOTE  $(wc -l <<<"$proof" | tr -d ' ') requirement or standing-case gap(s) (not required: this plan predates **Format**: 2)"
+  fi
+}
+
 if (( FAILS )); then echo "plan-lint: $FAILS failure(s) in $P"; exit 1; fi
 echo "plan-lint: $P clean"

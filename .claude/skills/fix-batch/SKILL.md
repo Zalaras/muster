@@ -63,7 +63,7 @@ dropped, never renamed (`plan-lint.sh`, `gates.sh` and the agents read these nam
 
 ## Requirements
 ### Must Have
-- **REQ-1**: <observable behaviour after the change> (<id>)      ← at least one per entry
+- **REQ-1**: <observable behaviour after the change> (<id>) → D1      ← at least one per entry, each naming its Proof's check
 
 ## Affected Files
 ### Daemon (daemon-impl)   / ### Web (web-impl)

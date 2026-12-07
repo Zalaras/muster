@@ -109,6 +109,11 @@ Work with the developer to create clear, testable requirements. Each requirement
 - Scoped to a single behavior or outcome
 - Labeled with a priority (must-have, should-have, nice-to-have)
 
+**Each requirement ends with the criteria that prove it** — `→ D3, R2` (written in §9), or
+`→ untested: <why>` — and states one outcome: a requirement with two clauses is two requirements,
+because the second clause is the one no criterion covers. plan-lint refuses a requirement with no
+arrow (kb:adr/process-plan-standing-cases-and-requirement-proof).
+
 Keep **journeys** (what the developer does and then sees, across the live daemon) and
 **properties** (what is true of the display for a given state: layout, token, density, chord) as
 separate requirements rather than one that mixes both — §9 gives each its own test level
@@ -198,7 +203,13 @@ Define the user-facing behavior clearly enough that the web agent can work witho
 - Which views/screens are added or modified
 - The DOM structure E2E tests and the design system rely on (`<template>` elements — no framework)
 - User interaction flows
-- **The three mandatory states for every view**: no data yet ("unknown", no empty gauge — `kb:adr/usage-unknown-renders-word-not-track`), data, daemon-down shown in-view
+- **Every surface under Views answers the standing cases.** `.claude/skills/plan-work/scripts/plan-proof.py <plan-name>`
+  prints the `## Standing Cases` table for the surfaces you named: no data yet ("unknown", no empty
+  gauge — `kb:adr/usage-unknown-renders-word-not-track`), daemon down, nothing to show, emptied while
+  open, an overlay, the smallest host, each other host. Say what the developer sees in each and
+  the criterion that checks it, or `n/a — <why>`; ask the developer where you do not know. These are
+  decisions: an agent that meets one unanswered settles it its own way, and the two implementers
+  settle it differently. plan-lint refuses an unanswered row.
 
 **Design system**: `docs/design/design-system.md` and `docs/design/ux-flows.md` are binding; cite the sections and the mockup that govern every surface this plan touches.
 
@@ -260,11 +271,10 @@ applicability had expired.
 
 ### 8. Edge Cases and Error Handling
 
-Discuss edge cases and failure scenarios on both sides. For Muster, always cover the standing ones
-that apply: hook loss/duplication/reordering, `/clear` minting a new `session_id` in the same pane,
-daemon restart mid-session, no-data-yet nulls, tmux pane death without `SessionEnd`.
-
-**Write the late-arrival cases out:** for every rule keyed on `session_id`, one edge case per event of the `/clear` pair arriving *after* the other was applied, and one for a straggler from the previous turn arriving after the rebind.
+Discuss edge cases and failure scenarios on both sides. The standing ones — hook loss, the
+`/clear` pair and its stragglers, a daemon restart, no-data-yet nulls, pane death — are the
+`daemon` rows of the `## Standing Cases` table (§7); this section holds the cases particular to
+this plan.
 
 **Every numbered edge case ends with the criterion that checks it** — `→ E<n>` / `→ R<n>` / `→ W<n>` / `→ D<n>` (written in §9), or `→ untested: <reason>` when it genuinely cannot be driven. An unpinned edge case is tested by nobody until the reviewer tries it; `plan-lint.sh` refuses the plan.
 
@@ -343,13 +353,13 @@ Write the plan to `plans/<plan-name>/plan.md` using this structure. The template
 ## Requirements
 
 ### Must Have
-- [ ] REQ-1: <requirement description>
+- [ ] REQ-1: <one outcome> → D1
 
 ### Should Have
-- [ ] REQ-2: ...
+- [ ] REQ-2: ... → R1
 
 ### Nice to Have
-- [ ] REQ-3: ...
+- [ ] REQ-3: ... → untested: <why>
 
 ## Protocol Contract
 
@@ -390,15 +400,15 @@ Delta against `docs/protocol.md` (merged there on approval; `docs/features/<f>/c
 ### User Flows
 1. <step-by-step user interaction flow>
 
-### States
-- No data yet: <what "unknown" looks like here>
-- Daemon down: <behaviour>
-
 ### Testable UI Elements
 
 | Element | Role | Name / Text Pattern | Notes |
 |---------|------|---------------------|-------|
 | <element description> | `<role or —>` | `<accessible name or regex>` | <optional notes> |
+
+## Standing Cases
+
+<the table `plan-proof.py <plan-name>` prints, every row answered: what happens, and the criterion that checks it>
 
 ## Affected Files
 
