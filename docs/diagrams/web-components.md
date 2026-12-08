@@ -46,24 +46,24 @@ C4Component
 
     Container_Boundary(dashboard, "Dashboard") {
         Boundary(ctl, "Entries and controllers") {
-            Component(main, "main.ts", "entry", "Dashboard composition root: inits 25 controllers, owns render order")
-            Component(features, "features/", "71 modules", "24 stateful per-feature controllers (the update feature has two: its Settings panel and its restart banner/reload; restart is the Claude-restart panel and dialog), 1 stateless handle (effort: the dismiss call, wired by focus and tiles), 9 sub-controllers handed their elements by their owner (launch: launchresume, launchgroup; groups: groupsselect, groupsdialogs; reader: readerfind, readerscroll; diff: diffviewer, diffcomments, diffreviewui), plus 34 DOM-free helpers (tiles' hideended among them, shared with rail and groups) (reader's scratch re-scan tracker, readerscratch, among them) each owned by one controller, and three notes modules beside notes.ts: notesedit (editing and saving, shared with the note window), noteswindows (window handles, query parse), notespage (the note window's controller)")
+            Component(main, "main.ts", "entry", "Dashboard composition root: inits every controller, owns render order")
+            Component(features, "features/", "modules", "Stateful per-feature controllers (the update feature has two: its Settings panel and its restart banner/reload; restart is the Claude-restart panel and dialog), a stateless handle (effort: the dismiss call, wired by focus and tiles), sub-controllers handed their elements by their owner (launch: launchresume, launchgroup; groups: groupsselect, groupsdialogs; reader: readerfind, readerscroll; diff: diffviewer, diffcomments, diffreviewui), plus DOM-free helpers (tiles' hideended among them, shared with rail and groups) (reader's scratch re-scan tracker, readerscratch, among them) each owned by one controller, and the notes modules beside notes.ts: notesedit (editing and saving, shared with the note window), noteswindows (window handles, query parse), notespage (the note window's controller)")
             Component(doc, "doc.ts", "entry", "Pop-out reader composition root")
             Component(note, "note.ts", "entry", "Note window composition root")
             Component(wsapp, "wsapp.ts", "mapping", "The WS-to-app mapping every entry registers, then layer their own handlers on top of")
         }
         Boundary(rnd, "Render and seam") {
-            Component(render, "render/", "59 modules", "DOM only — view-model in, DOM out; one menu builder serves every menu")
+            Component(render, "render/", "modules", "DOM only — view-model in, DOM out; one menu builder serves every menu")
             Component(app, "app.ts", "seam", "Session store, shared state (incl. ConnectionStatus), typed event bus, render phases")
         }
         Boundary(leaves, "Leaves") {
-            Component(protocol, "protocol/", "15 modules", "Wire types and parsers for protocol version 2, split per concept, no barrel; imported by every layer, wires not drawn")
+            Component(protocol, "protocol/", "modules", "Wire types and parsers for protocol version 2, split per concept, no barrel; imported by every layer, wires not drawn")
             Component(ws, "ws.ts", "WebSocket", "The state socket to musterd, backoff, dispatch")
-            Component(api, "api/", "16 modules", "The only fetch to musterd, one file per endpoint family, no barrel; ApiResult, never throws")
-            Component(terminal, "terminal/", "12 modules", "xterm.js surfaces, the per-terminal socket to musterd, shell key translation, drop wiring, link detection, copy on select, the shell activity reducer and the terminals-list revision a window has seen")
+            Component(api, "api/", "modules", "The only fetch to musterd, one file per endpoint family, no barrel; ApiResult, never throws")
+            Component(terminal, "terminal/", "modules", "xterm.js surfaces, the per-terminal socket to musterd, shell key translation, drop wiring, link detection, copy on select, the shell activity reducer and the terminals-list revision a window has seen")
             Component(dom, "dom.ts", "helpers", "Element lookup")
-            Component(reader, "reader/", "13 modules", "Markdown render, nav tree, per-session memory, find matching, the ?session= parse, claude-section chips and scratch re-scan rules")
-            Component(sessions, "sessions/", "20 modules", "Pure derivation — view-models, sort, rail sections, tile math and tab/grid derivation, the hide-ended rule, formatters, a path basename")
+            Component(reader, "reader/", "modules", "Markdown render, nav tree, per-session memory, find matching, the ?session= parse, claude-section chips and scratch re-scan rules")
+            Component(sessions, "sessions/", "modules", "Pure derivation — view-models, sort, rail sections, tile math and tab/grid derivation, the hide-ended rule, formatters, a path basename")
             Component(theme, "theme.ts", "registry", "Theme choice; first-paint hint")
             Component(shortcuts, "shortcuts.ts", "pure", "Keyboard chord table")
             Component(storage, "storage.ts", "seam", "The one localStorage/sessionStorage read/write-JSON seam")
