@@ -4,10 +4,14 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/Zalaras/muster/internal/atomicfile"
 )
 
 func listFiles(t *testing.T, root string) []string {
@@ -51,15 +55,148 @@ func TestWritePlugin_LeavesOnlyTheEmbeddedFiles(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "settings.json"), []byte("stale"), 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "extra.txt"), []byte("x"), 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "skills", "old", "SKILL.md"), []byte("x"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, ".settings.json.tmp-123"), []byte("x"), 0o600))
 
 	require.NoError(t, WritePlugin(dataDir))
 
 	assert.ElementsMatch(t, []string{".claude-plugin/plugin.json", "settings.json", "skills/cli/SKILL.md"}, listFiles(t, dir))
+	_, err := os.Stat(filepath.Join(dir, "skills", "old"))
+	assert.True(t, os.IsNotExist(err), "the emptied skills/old directory is removed")
 	embedded, err := pluginFS.ReadFile("plugin/settings.json")
 	require.NoError(t, err)
 	got, err := os.ReadFile(PluginSettingsPath(dataDir))
 	require.NoError(t, err)
 	assert.Equal(t, embedded, got, "an older settings.json is replaced")
+}
+
+func TestWritePlugin_ReplacesADirectoryOccupyingAFilePath(t *testing.T) {
+	dataDir := t.TempDir()
+	dir := PluginDir(dataDir)
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "settings.json"), 0o700))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "settings.json", "inner"), []byte("x"), 0o600))
+
+	require.NoError(t, WritePlugin(dataDir))
+
+	assert.True(t, PluginPresent(dataDir))
+	assert.ElementsMatch(t, []string{".claude-plugin/plugin.json", "settings.json", "skills/cli/SKILL.md"}, listFiles(t, dir))
+}
+
+func TestWritePlugin_LeavesAnUnchangedPluginUntouched(t *testing.T) {
+	dataDir := t.TempDir()
+	require.NoError(t, WritePlugin(dataDir))
+	old := time.Now().Add(-time.Hour).Truncate(time.Second)
+	files := listFiles(t, PluginDir(dataDir))
+	for _, name := range files {
+		require.NoError(t, os.Chtimes(filepath.Join(PluginDir(dataDir), filepath.FromSlash(name)), old, old))
+	}
+
+	require.NoError(t, WritePlugin(dataDir))
+
+	for _, name := range files {
+		info, err := os.Stat(filepath.Join(PluginDir(dataDir), filepath.FromSlash(name)))
+		require.NoError(t, err)
+		assert.Equal(t, old, info.ModTime(), name)
+	}
+}
+
+func TestWritePlugin_ConcurrentReaderSeesACompleteFile(t *testing.T) {
+	dataDir := t.TempDir()
+	dir := PluginDir(dataDir)
+	require.NoError(t, WritePlugin(dataDir))
+	files := listFiles(t, dir)
+	embedded := map[string][]byte{}
+	for _, name := range files {
+		b, err := pluginFS.ReadFile("plugin/" + name)
+		require.NoError(t, err)
+		embedded[name] = b
+	}
+	stale := []byte("stale")
+
+	stop := make(chan struct{})
+	var wg sync.WaitGroup
+	var missing, partial int
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		for {
+			select {
+			case <-stop:
+				return
+			default:
+			}
+			for _, name := range files {
+				got, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(name)))
+				switch {
+				case err != nil:
+					missing++
+				case string(got) != string(stale) && string(got) != string(embedded[name]):
+					partial++
+				}
+			}
+		}
+	}()
+
+	for range 200 {
+		for _, name := range files {
+			require.NoError(t, atomicfile.Write(filepath.Join(dir, filepath.FromSlash(name)), stale, 0o600))
+		}
+		require.NoError(t, WritePlugin(dataDir))
+	}
+	close(stop)
+	wg.Wait()
+
+	assert.Zero(t, missing+partial, "missing=%d partial=%d", missing, partial)
+}
+
+func skipUnlessCaseInsensitive(t *testing.T, dir string) {
+	t.Helper()
+	probe := filepath.Join(dir, "caseprobe")
+	require.NoError(t, os.WriteFile(probe, []byte("x"), 0o600))
+	if _, err := os.Stat(filepath.Join(dir, "CASEPROBE")); err != nil {
+		t.Skip("the temp dir's volume is case-sensitive: a case variant is a different path")
+	}
+	require.NoError(t, os.Remove(probe))
+}
+
+func assertEmbeddedFilesReadable(t *testing.T, dataDir string) {
+	t.Helper()
+	for _, name := range []string{".claude-plugin/plugin.json", "settings.json", "skills/cli/SKILL.md"} {
+		embedded, err := pluginFS.ReadFile("plugin/" + name)
+		require.NoError(t, err)
+		got, err := os.ReadFile(filepath.Join(PluginDir(dataDir), filepath.FromSlash(name)))
+		if assert.NoError(t, err, name) {
+			assert.Equal(t, embedded, got, name)
+		}
+	}
+	assert.True(t, PluginPresent(dataDir))
+}
+
+func TestWritePlugin_CaseVariantOnDiskKeepsEmbeddedFilesReadable(t *testing.T) {
+	embeddedSettings, err := pluginFS.ReadFile("plugin/settings.json")
+	require.NoError(t, err)
+	tests := []struct {
+		name  string
+		setup func(t *testing.T, dir string)
+	}{
+		{"directory variant skills/CLI", func(t *testing.T, dir string) {
+			require.NoError(t, os.MkdirAll(filepath.Join(dir, "skills", "CLI"), 0o700))
+		}},
+		{"same-content file variant Settings.json", func(t *testing.T, dir string) {
+			require.NoError(t, os.MkdirAll(dir, 0o700))
+			require.NoError(t, os.WriteFile(filepath.Join(dir, "Settings.json"), embeddedSettings, 0o600))
+		}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			dataDir := t.TempDir()
+			skipUnlessCaseInsensitive(t, dataDir)
+			tc.setup(t, PluginDir(dataDir))
+
+			require.NoError(t, WritePlugin(dataDir))
+
+			assertEmbeddedFilesReadable(t, dataDir)
+		})
+	}
 }
 
 func TestWritePlugin_LeavesTheRestOfTheDataDirAlone(t *testing.T) {

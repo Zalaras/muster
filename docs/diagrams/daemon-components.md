@@ -123,7 +123,7 @@ C4Component
     Rel(bridge, tmuxpkg, "attach argv, resize")
     Rel(reader, evict, "write-log eviction")
     Rel(gitdiff, gitutil, "runs git, lists files")
-    Rel(cc, atomicfile, "wrapper scripts")
+    Rel(cc, atomicfile, "wrapper scripts, plugin")
     Rel(server, atomicfile, "settings write")
     Rel(selfupd, atomicfile, "binary install")
 

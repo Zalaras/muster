@@ -85,7 +85,7 @@ the daemon log names the file and raw error
 (kb:anchor/transport). Muster never touches the user-level settings or `CLAUDE_CONFIG_DIR`
 (kb:adr/launch-project-scoped-settings-not-config-dir, kb:fact/config-dir-breaks-oauth).
 With `plugin` true, `claude` gets `--plugin-dir` and `--settings` into the data dir's `plugin/` folder, which the daemon
-rewrites from the binary on every start (absent: `launch_failed`); panes also carry `MUSTER_DATA_DIR`.
+brings up to date from the binary on every start (absent: `launch_failed`); panes also carry `MUSTER_DATA_DIR`.
 A Tiles launch brings the new session on screen: a free slot in the chosen tab's grid, else the active tile's slot
 (kb:adr/tiles-bring-on-screen-free-slot-else-active-tile). A launch opens the launched session: Focus
 focuses it, both views put keyboard focus in its terminal

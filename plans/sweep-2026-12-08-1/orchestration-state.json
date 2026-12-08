@@ -1,0 +1,116 @@
+{
+  "plan_name": "sweep-2026-12-08-1",
+  "status": "blocked",
+  "current_step": "final-validation",
+  "retry_counts": {
+    "e2e-specs": 0,
+    "daemon-impl": 0,
+    "web-impl": 0,
+    "daemon-tests": 1,
+    "web-tests": 0,
+    "render-tests": 0,
+    "e2e-validate": 0,
+    "review": 1,
+    "doc-reconcile": 0,
+    "decide": 0
+  },
+  "completed_steps": [],
+  "step_started_at": {
+    "review": "2026-12-08T13:32:38Z",
+    "doc-reconcile": "2026-12-08T13:46:23Z"
+  },
+  "step_finished_at": {
+    "review": "2026-12-08T13:46:18Z",
+    "daemon-impl": "2026-12-08T13:32:25Z",
+    "doc-reconcile": "2026-12-08T13:47:21Z"
+  },
+  "step_attempts": {
+    "review": [
+      {
+        "start": "2026-12-08T13:25:36Z",
+        "finish": "2026-12-08T13:28:34Z",
+        "usage_start": 69.0,
+        "usage_finish": 69.0
+      },
+      {
+        "start": "2026-12-08T13:32:38Z",
+        "finish": "2026-12-08T13:46:18Z",
+        "usage_start": 69.0,
+        "usage_finish": 70.0
+      }
+    ],
+    "daemon-impl": [
+      {
+        "start": "2026-12-08T13:29:30Z",
+        "finish": "2026-12-08T13:32:25Z",
+        "usage_finish": 69.0,
+        "usage_start": 69.0
+      }
+    ],
+    "doc-reconcile": [
+      {
+        "start": "2026-12-08T13:46:23Z",
+        "finish": "2026-12-08T13:47:21Z",
+        "usage_start": 70.0,
+        "usage_finish": 70.0
+      }
+    ]
+  },
+  "started_at": "2026-12-08T13:02:21Z",
+  "updated_at": "2026-12-08T14:04:34Z",
+  "gate_runs": [
+    {
+      "at": "2026-12-08T13:13:17Z",
+      "lock_wait": 1,
+      "seconds": 734,
+      "mode": "cycle",
+      "failed": []
+    },
+    {
+      "at": "2026-12-08T13:32:42Z",
+      "lock_wait": 0,
+      "seconds": 733,
+      "mode": "cycle",
+      "failed": []
+    },
+    {
+      "at": "2026-12-08T13:47:36Z",
+      "lock_wait": 1,
+      "seconds": 907,
+      "mode": "final",
+      "failed": [
+        "e2e"
+      ]
+    }
+  ],
+  "review_parts": {
+    "1": [
+      "code"
+    ],
+    "2": [
+      "code"
+    ]
+  },
+  "review_verdicts": {
+    "1": "needs-changes",
+    "2": "approved"
+  },
+  "review_commits": {
+    "1": "00395a44d490757cbe1f01a395f07cda9c38f7bb",
+    "2": "21027ed78bb3e9723a466ab0b9eb78f5dcf69844"
+  },
+  "hook_blocks": [
+    {
+      "at": "2026-12-08T13:32:04Z",
+      "role": "daemon-impl",
+      "checks": [
+        "log"
+      ],
+      "detail": "log: plans/sweep-2026-12-08-1/daemon-implementation.md has no commit since your last change to the files you own (ceaa5bdb fix(sweep-2026-12-08-1): prune keeps case-"
+    }
+  ],
+  "no_new_behaviour": {
+    "1": "the fix only stops the prune deleting case-variant aliases of embedded files inside the plugin folder; daemon-internal, nothing a render or e2e spec observes, and its daemon-tests guard was written red-first"
+  },
+  "review_cycle": 2
+}
