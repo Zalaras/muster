@@ -161,11 +161,6 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   On hold 2026-12-03: not reproduced; the developer is waiting to see whether it recurs before
   going further. Research and open questions: `plans/global-terminal-loss/research/e1.md`.
 
-- [ ] **Plugin folder rewritten on every daemon start** — Every daemon start deletes and rewrites
-  the Claude plugin folder, so a running session that reads it at that moment can see a missing or
-  half-written file. Expected: a running session always sees a complete old or new copy of each
-  file, and an unchanged plugin is not rewritten. From `plans/muster-plugin-harness/`.
-
 ## Tweaks
 
 - [ ] **Models and efforts are not always listed in the same order** — the launch dialog lists

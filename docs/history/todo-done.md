@@ -2800,6 +2800,11 @@ that the dashboard shows.
   Labels: bug, launch, ux.
   ✅ done 2026-12-08 (plan `muster-plugin-harness`, via `/orchestrate`)
 
+- [x] **Plugin folder rewritten on every daemon start** ✅ done 2026-12-08 (plan `sweep-2026-12-08-1`, via `/fix`) — Every daemon start deletes and rewrites
+  the Claude plugin folder, so a running session that reads it at that moment can see a missing or
+  half-written file. Expected: a running session always sees a complete old or new copy of each
+  file, and an unchanged plugin is not rewritten. From `plans/muster-plugin-harness/`.
+
 ## Tweaks
 
 - [x] **Add mark unread right click option** ([#103](https://github.com/Zalaras/muster/issues/103)) ✅ done 2026-10-26 (plan `remove-unread-right-click-1`, via `/fix`) — There
