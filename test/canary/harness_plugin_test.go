@@ -14,12 +14,13 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/Zalaras/muster/internal/claudecode"
 	"github.com/Zalaras/muster/test/rig/failapi"
 )
 
-// The plugin runs. Muster does not yet pass --plugin-dir or --settings at launch, so these
-// append both to a headless argv themselves, with a stub musterd first on PATH
-// (kb:adr/canary-plugin-runs-pass-the-flags-before-production-does):
+// The plugin runs. Their flags come from claudecode.BuildArgv with the plugin on, the argv
+// production builds, and the plugin folder from claudecode.WritePlugin, with a stub musterd
+// first on PATH:
 //
 //	Q  headless, default mode ($MUSTER_SESSION=110): load muster:cli, then one allowed
 //	   musterd command and one the plugin leaves off its allow list         (1 haiku turn)
@@ -27,7 +28,7 @@ import (
 //	S  two resumes of run Q's session against a fail server, with the two flags
 //	   ($MUSTER_SESSION=112) and without them ($MUSTER_SESSION=113)          (0 tokens)
 //
-// The plugin is copied under the space-bearing data dir first: production will hand both
+// The plugin is written under the space-bearing data dir first: production hands both
 // flags a path under "Application Support".
 
 const (
@@ -38,9 +39,6 @@ const (
 
 	pluginName  = "muster"
 	pluginSkill = "muster:cli"
-
-	// pluginSource is internal/claudecode/plugin, from this package's directory.
-	pluginSource = "../../internal/claudecode/plugin"
 
 	// musterdLogEnv names the file the stub musterd appends each call's arguments to.
 	musterdLogEnv = "MUSTER_CANARY_MUSTERD_LOG"
@@ -173,14 +171,11 @@ func (run *pluginRun) readBlocks(ev pluginStreamEvent, skillUse string) string {
 }
 
 // pluginRunOnce runs one headless stream-json turn in the scratch repo with the stub musterd
-// first on PATH. withFlags passes the copied plugin and its permission rules.
-func (f *fixture) pluginRunOnce(ctx context.Context, session int64, prompt string, withFlags bool, flags, extraEnv []string) pluginRun {
-	plugin := filepath.Join(f.dataDir, "plugin")
+// first on PATH. Its claude flags are BuildArgv's for p, so a p with PluginDataDir set passes
+// the plugin and its permission rules exactly as a launch does, and one without passes neither.
+func (f *fixture) pluginRunOnce(ctx context.Context, session int64, prompt string, p claudecode.LaunchParams, extraEnv []string) pluginRun {
 	logPath := filepath.Join(f.root, fmt.Sprintf("musterd-%d.log", session))
-	if withFlags {
-		flags = append(flags, "--plugin-dir", plugin, "--settings", filepath.Join(plugin, "settings.json"))
-	}
-	flags = append(flags, "--output-format", "stream-json", "--verbose")
+	flags := slices.Concat(claudecode.BuildArgv("claude", p)[1:], []string{"--output-format", "stream-json", "--verbose"})
 	env := append([]string{
 		fmt.Sprintf("MUSTER_SESSION=%d", session),
 		"PATH=" + filepath.Join(f.root, "plugin-bin") + string(os.PathListSeparator) + os.Getenv("PATH"),
@@ -198,10 +193,10 @@ func (f *fixture) pluginRunOnce(ctx context.Context, session int64, prompt strin
 	return run
 }
 
-// preparePlugin copies the plugin under the data dir and writes the stub musterd.
+// preparePlugin writes the plugin under the data dir as the daemon does and writes the stub musterd.
 func (f *fixture) preparePlugin() error {
-	if err := os.CopyFS(filepath.Join(f.dataDir, "plugin"), os.DirFS(pluginSource)); err != nil {
-		return fmt.Errorf("copying the plugin: %w", err)
+	if err := claudecode.WritePlugin(f.dataDir); err != nil {
+		return fmt.Errorf("writing the plugin: %w", err)
 	}
 	bin := filepath.Join(f.root, "plugin-bin")
 	if err := os.MkdirAll(bin, 0o700); err != nil {
@@ -215,8 +210,8 @@ func (f *fixture) preparePlugin() error {
 func (f *fixture) runQ(ctx context.Context) {
 	f.plugin.launch.err = f.preparePlugin()
 	if f.plugin.launch.err == nil {
-		f.plugin.launch = f.pluginRunOnce(ctx, sessionPlugin, pluginSkillPrompt, true,
-			[]string{"--permission-mode", "default"}, nil)
+		f.plugin.launch = f.pluginRunOnce(ctx, sessionPlugin, pluginSkillPrompt,
+			claudecode.LaunchParams{PermissionMode: claudecode.PermissionDefault, PluginDataDir: f.dataDir}, nil)
 	}
 }
 
@@ -225,8 +220,8 @@ func (f *fixture) runR(ctx context.Context) {
 		f.plugin.bypass.err = fmt.Errorf("run Q failed first: %w", launchErr)
 		return
 	}
-	f.plugin.bypass = f.pluginRunOnce(ctx, sessionPluginBypass, pluginPrefsPrompt, true,
-		[]string{"--permission-mode", "bypassPermissions"}, nil)
+	f.plugin.bypass = f.pluginRunOnce(ctx, sessionPluginBypass, pluginPrefsPrompt,
+		claudecode.LaunchParams{PermissionMode: claudecode.PermissionBypass, PluginDataDir: f.dataDir}, nil)
 }
 
 // runS resumes run Q's session twice against a fail server: the init event is printed
@@ -240,9 +235,11 @@ func (f *fixture) runS(ctx context.Context) {
 	}
 	srv := httptest.NewServer(failapi.Handler(failapi.Failure{Status: 500, Type: "api_error", Message: "canary-induced failure"}))
 	defer srv.Close()
-	resumeFlags := []string{"--permission-mode", "default", "--resume", id}
-	f.plugin.resume = f.pluginRunOnce(ctx, sessionPluginResume, "hi", true, slices.Clone(resumeFlags), failEnv(srv))
-	f.plugin.resumeBare = f.pluginRunOnce(ctx, sessionPluginResumeBare, "hi", false, slices.Clone(resumeFlags), failEnv(srv))
+	resume := claudecode.LaunchParams{PermissionMode: claudecode.PermissionDefault, ResumeSessionID: id, PluginDataDir: f.dataDir}
+	bare := resume
+	bare.PluginDataDir = ""
+	f.plugin.resume = f.pluginRunOnce(ctx, sessionPluginResume, "hi", resume, failEnv(srv))
+	f.plugin.resumeBare = f.pluginRunOnce(ctx, sessionPluginResumeBare, "hi", bare, failEnv(srv))
 }
 
 var errNoPluginSession = errors.New("no init event carried a session id")

@@ -6,7 +6,7 @@ import {
   type PermissionMode,
   type Session,
 } from "../protocol/session";
-import { isNullableString, isRecord, parseListOf } from "../protocol/decode";
+import { isNullableBoolean, isNullableString, isRecord, parseListOf } from "../protocol/decode";
 import { requestJson, type ApiResult } from "./http";
 
 export interface Repo {
@@ -21,6 +21,7 @@ export interface Repo {
   lastModel: string | null;
   lastPermissionMode: string | null;
   lastEffort: string | null;
+  lastPlugin: boolean | null;
 }
 
 export interface BrowseEntry {
@@ -48,11 +49,13 @@ export interface LaunchRequest extends LaunchGroup {
   model: string;
   permissionMode: PermissionMode;
   effort?: EffortLevel;
+  plugin?: boolean;
 }
 
 export interface ResumeListRequest extends LaunchGroup {
   directory: string;
   resumeSessionId: string;
+  plugin?: boolean;
 }
 
 /** kb:anchor/pastsessions.list: one of a directory's Claude Code sessions, read
@@ -68,6 +71,7 @@ export interface PastSession {
   lastActiveAt: string;
   permissionMode: string | null;
   openSessionId: number | null;
+  plugin: boolean | null;
 }
 
 export interface PastSessionsResult {
@@ -99,6 +103,7 @@ function parseRepo(value: unknown): Repo | null {
   const lastModel = value["lastModel"];
   const lastPermissionMode = value["lastPermissionMode"];
   const lastEffort = value["lastEffort"];
+  const lastPlugin = value["lastPlugin"];
   if (typeof id !== "number") return null;
   if (typeof path !== "string") return null;
   if (typeof name !== "string") return null;
@@ -110,6 +115,7 @@ function parseRepo(value: unknown): Repo | null {
   if (!isNullableString(lastModel)) return null;
   if (!isNullableString(lastPermissionMode)) return null;
   if (!isNullableString(lastEffort)) return null;
+  if (!isNullableBoolean(lastPlugin)) return null;
   return {
     id,
     path,
@@ -122,6 +128,7 @@ function parseRepo(value: unknown): Repo | null {
     lastModel,
     lastPermissionMode,
     lastEffort,
+    lastPlugin,
   };
 }
 
@@ -148,13 +155,23 @@ function parsePastSession(value: unknown): PastSession | null {
   const lastActiveAt = value["lastActiveAt"];
   const permissionMode = value["permissionMode"];
   const openSessionId = value["openSessionId"];
+  const plugin = value["plugin"];
   if (typeof claudeSessionId !== "string") return null;
   if (!isNullableString(title)) return null;
   if (!isNullableString(lastPrompt)) return null;
   if (typeof lastActiveAt !== "string") return null;
   if (!isNullableString(permissionMode)) return null;
   if (openSessionId !== null && typeof openSessionId !== "number") return null;
-  return { claudeSessionId, title, lastPrompt, lastActiveAt, permissionMode, openSessionId };
+  if (!isNullableBoolean(plugin)) return null;
+  return {
+    claudeSessionId,
+    title,
+    lastPrompt,
+    lastActiveAt,
+    permissionMode,
+    openSessionId,
+    plugin,
+  };
 }
 
 /** `GET /api/past-sessions`'s whole body (kb:anchor/pastsessions.list). */

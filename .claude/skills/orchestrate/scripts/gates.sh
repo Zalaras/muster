@@ -182,7 +182,14 @@ if [[ -z "${MUSTER_GATELOCK:-}" ]]; then
   case "$WAVE" in 1) _mode=shared ;; *) _mode=exclusive ;; esac
   go build -o bin/gatelock ./tools/gatelock || exit 2   # built, not `go run`: go run masks exit codes (75 included)
   export GATES_QUEUED_AT="$(date +%s)"   # the wait for the lock, reported and recorded below
-  exec bin/gatelock run --$_mode --wait "${GATES_LOCK_WAIT:-150s}" -- "$0" "${ORIG_ARGS[@]}"
+  bin/gatelock run --$_mode --wait "${GATES_LOCK_WAIT:-150s}" -- "$0" "${ORIG_ARGS[@]}"; _rc=$?
+  # A busy lock never reaches record_run below, so its wait went unrecorded (muster-plugin-harness
+  # retro, 2026-12-08: four busy exits, ~10 minutes the runs page never saw). Record it here.
+  if (( _rc == 75 )); then
+    printf '%s\t%s\t0\t%s\t1\tlock-busy\n' "$GATES_QUEUED_AT" "$(( $(date +%s) - GATES_QUEUED_AT ))" \
+      "$( [[ -n "$WAVE" ]] && echo "wave$WAVE" || echo cycle )" >>"${GATES_RUNS:-${TMPDIR:-/tmp}/muster-gates-runs-$PLAN.tsv}" 2>/dev/null || true
+  fi
+  exit "$_rc"
 fi
 
 LOG_DIR="${GATES_LOG_DIR:-$(mktemp -d "${TMPDIR:-/tmp}/muster-gates-$PLAN.XXXXXX")}"

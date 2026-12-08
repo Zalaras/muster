@@ -21,7 +21,7 @@
 - The canary's settings are production plus exactly one key: `statusLine.refreshInterval`, which `MergeSettings` never writes (kb:adr/canary-refresh-interval-key-canary-only).
 - Run D holds **two** claude sessions — `/clear` mints a second in the same pane — so status-line views filter on `preClearClaudeID()` (kb:adr/canary-run-d-holds-two-claude-sessions).
 - `failproxy` never logs request headers, and `failapi` (which it and the canary's fail server share) never reads them: they carry a live OAuth token.
-- Ten runs depart from production, each under an ADR: G appends `--allowedTools Bash`; N appends `--add-dir` (outside the repo; from 2.1.326 that raises an "Adding a new directory:" prompt the harness answers); I, J, N and P set `ANTHROPIC_BASE_URL` + `CLAUDE_CODE_MAX_RETRIES=0` (P's fail server also holds each reply 30 s so an Esc lands before any output); the capture server holds run H's `PostToolUse` replies 1.5 s; Q–S append `--plugin-dir` and `--settings`, with a stub `musterd` on `PATH`; T is the one session not on Haiku: `sonnet`, never sent a prompt.
+- Ten runs depart from production, each under an ADR: G appends `--allowedTools Bash`; N appends `--add-dir` (outside the repo; from 2.1.326 that raises an "Adding a new directory:" prompt the harness answers); I, J, N and P set `ANTHROPIC_BASE_URL` + `CLAUDE_CODE_MAX_RETRIES=0` (P's fail server also holds each reply 30 s so an Esc lands before any output); the capture server holds run H's `PostToolUse` replies 1.5 s; Q–S put a stub `musterd` on `PATH` (flags from `BuildArgv`); T is the one session not on Haiku: `sonnet`, never sent a prompt.
 
 <!-- kb:trailer -->
 <!-- kb:hash ced6054c614e4754 -->

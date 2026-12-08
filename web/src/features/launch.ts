@@ -45,6 +45,8 @@ import {
 import type { Group } from "../protocol/groups";
 import { splitCrumbs } from "./launchcrumbs";
 import { initLaunchGroup, type LaunchGroupElements } from "./launchgroup";
+import { initLaunchPlugin, type LaunchPluginElements } from "./launchplugin";
+import { pluginForPick } from "./launchpluginchoice";
 import { initLaunchResume, type LaunchResumeElements } from "./launchresume";
 import {
   applyVerdicts,
@@ -106,6 +108,7 @@ export interface LaunchModalElements {
   resume: LaunchResumeElements;
   /** The Group row, shared by both tabs — handed to `./launchgroup.ts`'s `initLaunchGroup`. */
   group: LaunchGroupElements;
+  plugin: LaunchPluginElements;
 }
 
 export interface LaunchModalHandlers {
@@ -152,7 +155,7 @@ function initLaunchModal(
   // only from a real `change`/`input` DOM event below — never by this module's own
   // `setModel`/`setPermissionMode` calls, which assign `.checked`/`.value` directly and so
   // dispatch nothing.
-  let touched: Touched = { model: false, mode: false, effort: false };
+  let touched: Touched = { model: false, mode: false, effort: false, plugin: false };
   // Whether the error currently shown in `#launch-error` is the "repos unavailable"
   // kind. That error has no fix-it action in this dialog (nothing re-fetches repos
   // mid-open), so it must survive the browse-root fallback `initOpen()` issues right
@@ -170,6 +173,7 @@ function initLaunchModal(
   let modelVerdicts: VerdictStore = EMPTY_VERDICT_STORE;
 
   let launchInFlight = false;
+  let appliedPickId: string | null = null;
 
   // The Resume tab's own sub-controller (features/launchresume.ts) — owns the tab pair
   // itself, its fetch/filter/selection state and its own submit call. `onFaceChange`
@@ -183,10 +187,25 @@ function initLaunchModal(
     // `onFaceChange` on purpose — see `LaunchResumeHandlers.onUserAction`'s own doc for
     // why a fetch landing must not also clear it.
     onUserAction: () => clearError(),
+    onPickChange: (pick) => {
+      if (pick && pick.claudeSessionId === appliedPickId) return;
+      if (pick) appliedPickId = pick.claudeSessionId;
+      const choice = pluginForPick(pick, folderLastPlugin());
+      plugin.setResume(choice.checked, choice.kept);
+    },
   });
 
   // The Group row's own sub-controller (features/launchgroup.ts) — the one row both tabs show.
   const group = initLaunchGroup(elements.group);
+
+  const plugin = initLaunchPlugin(elements.plugin);
+
+  function folderLastPlugin(): boolean | null {
+    const path = current?.path;
+    if (!path) return null;
+    const list = reposLoaded ? repos : knownRepos;
+    return list.find((repo) => repo.path === path)?.lastPlugin ?? null;
+  }
 
   function updateCustomModelVisibility(): void {
     const isOther = checkedValue(elements.modelRadios) === "other";
@@ -318,6 +337,7 @@ function initLaunchModal(
         applyModelRestore(values.model);
         setPermissionMode(values.mode);
         setEffort(values.effort);
+        plugin.set(values.plugin);
       }
     })();
   }
@@ -391,6 +411,7 @@ function initLaunchModal(
   function refreshDialogFace(): void {
     const tab = resume.isActive() ? "resume" : "new";
     group.place(tab);
+    plugin.place(tab);
     const mode = selectedPermissionMode();
     const face = launchPrimaryFace(tab, mode, resume.selectedMode());
     renderLaunchButtonFace(elements.launchButton, face);
@@ -480,6 +501,7 @@ function initLaunchModal(
     if (restore.model !== undefined) applyModelRestore(restore.model);
     if (restore.mode !== undefined) setPermissionMode(restore.mode);
     if (restore.effort !== undefined) setEffort(restore.effort);
+    if (restore.plugin !== undefined) plugin.set(restore.plugin);
   }
 
   function restoreFromKnownRepos(): void {
@@ -529,10 +551,11 @@ function initLaunchModal(
     current = null;
     repos = [];
     reposLoaded = false;
-    touched = { model: false, mode: false, effort: false };
+    touched = { model: false, mode: false, effort: false, plugin: false };
     modelVerdicts = resetVerdictStore(modelVerdicts);
     // Every open lands on New, regardless of how the dialog was last left.
     resume.reset();
+    appliedPickId = null;
     elements.titleInput.value = "";
     elements.customModelInput.value = "";
     group.reset(handlers.focusedSession(), handlers.groups());
@@ -542,6 +565,7 @@ function initLaunchModal(
     // `setPermissionMode`.
     setPermissionMode(null);
     setEffort(DEFAULT_EFFORT);
+    plugin.reset();
     restoreFromKnownRepos();
     clearError();
     renderAll();
@@ -565,6 +589,7 @@ function initLaunchModal(
       directory,
       model,
       permissionMode: selectedPermissionMode(),
+      plugin: plugin.checked(),
       ...groupFields,
     };
     const title = elements.titleInput.value.trim();
@@ -624,7 +649,7 @@ function initLaunchModal(
       await submitNew(choice.group);
       return;
     }
-    const result = await resume.submit(choice.group);
+    const result = await resume.submit(choice.group, plugin.checked());
     if (!result.ok) {
       showError(result.error.message);
       return;
@@ -746,6 +771,10 @@ function initLaunchModal(
     });
   }
 
+  elements.plugin.input.addEventListener("change", () => {
+    if (!resume.isActive()) touched.plugin = true;
+  });
+
   elements.cancelButton.addEventListener("click", () => {
     elements.dialog.close();
   });
@@ -811,6 +840,8 @@ export function initLaunch(app: App, deps: LaunchDeps): LaunchHandle {
       tabResumeBtn: requireElement<HTMLButtonElement>("#launch-tab-resume"),
       pickerEl,
       fieldsEl,
+      stackEl: requireElement<HTMLElement>(".form-stack"),
+      errorEl: requireElement<HTMLElement>("#launch-error"),
       pastSection: requireElement<HTMLElement>("#past-sessions"),
       pastHeadEl: requireElement<HTMLElement>("#past-sessions .past-head"),
       pastFilterInput: requireElement<HTMLInputElement>("#past-filter"),
@@ -821,6 +852,13 @@ export function initLaunch(app: App, deps: LaunchDeps): LaunchHandle {
       nameInput: requireElement<HTMLInputElement>("#group-name-input"),
       field: requireElement<HTMLElement>("#launch-group"),
       titleInput: requireElement<HTMLElement>("#title-input"),
+      resumeSlot: requireElement<HTMLElement>("#group-resume-slot"),
+    },
+    plugin: {
+      field: requireElement<HTMLElement>("#launch-plugin"),
+      input: requireElement<HTMLInputElement>("#plugin-switch"),
+      hint: requireElement<HTMLElement>("#plugin-hint"),
+      fields: fieldsEl,
       resumeSlot: requireElement<HTMLElement>("#group-resume-slot"),
     },
   };

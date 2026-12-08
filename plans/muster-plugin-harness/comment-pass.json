@@ -1,0 +1,553 @@
+{
+  "plan": "muster-plugin-harness",
+  "cycles": [
+    {
+      "cycle": 1,
+      "at": "2026-12-08T08:36:35Z",
+      "by": "judge",
+      "counts": {
+        "candidates": 38,
+        "keep": 3,
+        "drop": 35
+      },
+      "keeps": [
+        {
+          "key": "internal/claudecode/settings.go:759f8ebe4f890935",
+          "path": "internal/claudecode/settings.go",
+          "anchor": {
+            "kind": "above",
+            "text": "const MusterSessionEnvVar = \"MUSTER_SESSION\"",
+            "line": 21
+          },
+          "lines": [
+            "// MusterSessionEnvVar is the pane environment variable name every generated wrapper",
+            "// script reads to route a hook to its session (kb:anchor/ingest.envelope) — the one",
+            "// declaration internal/server's session launch (buildLaunchEnv, which sets it in the",
+            "// pane) and this package's generated script body (which reads it) both reference,",
+            "// rather than each spelling \"MUSTER_SESSION\" by hand."
+          ],
+          "reason": "Exists on main as the exported const doc (kb:lesson/comment-pass-reads-rewritten-main-comment-as-added); kept so the doc is not lost — its stale buildLaunchEnv name is left for review to route as a wording fix."
+        },
+        {
+          "key": "internal/server/launcher.go:d58cac166f800ea6",
+          "path": "internal/server/launcher.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func (l *sessionLauncher) launchEnv(sessionID int64) map[string]string {",
+            "line": 233
+          },
+          "lines": [
+            "// launchEnv is the pane environment shared by a launch and a resume: the session id",
+            "// the wrapper scripts envelope every event with, a locale a Go-daemon child does not",
+            "// inherit on its own, and whatever Claude Code's own launch environment adds."
+          ],
+          "reason": "Edited on `main`; still true: `func (l *sessionLauncher) launchEnv(sessionID int64) map[string]string {` builds the session id, the LANG/LC_ALL locale and `claudecode.LaunchEnv()` entries it describes."
+        },
+        {
+          "key": "internal/tmux/tmux.go:e861b4a37f3ad111",
+          "path": "internal/tmux/tmux.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func execSeparated(ctx context.Context, name string, args ...string) (stdout, stderr []byte, err error) {",
+            "line": 787
+          },
+          "lines": [
+            "// execSeparated is the Client.exec production seam: spawns name with args, stdout and",
+            "// stderr captured into separate buffers, bounded by a WaitDelay for a descendant that",
+            "// inherited a pipe (docs/conventions.md §Go). The child gets the daemon's environment",
+            "// minus MusterSessionEnvVar and the data-dir variable: a tmux server inherits the environment of the client that",
+            "// starts it and every pane inherits the server's, so a daemon launched inside a managed",
+            "// pane would otherwise hand its own session id (or data dir) to every shell pane",
+            "// (kb:adr/surfaces-shell-pane-carries-no-session-env)."
+          ],
+          "reason": "Edited on `main`; still true: `execSeparated` strips MUSTER_SESSION and the data-dir variable from the child's environment with `slices.DeleteFunc(os.Environ(), ...)`, as the comment says."
+        }
+      ],
+      "drops": [
+        {
+          "key": "cmd/musterd/main.go:f90214748a1ac6ae",
+          "path": "cmd/musterd/main.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func absDataDir(dataDir string) string {",
+            "line": 579
+          },
+          "lines": [
+            "// absDataDir is dataDir as an absolute path: the plugin flags and every pane's",
+            "// MUSTER_DATA_DIR must name the same directory whatever the daemon's working directory."
+          ]
+        },
+        {
+          "key": "internal/claudecode/launch.go:1fd5749c96e20483",
+          "path": "internal/claudecode/launch.go",
+          "anchor": {
+            "kind": "above",
+            "text": "PluginDataDir string",
+            "line": 58
+          },
+          "lines": [
+            "// PluginDataDir, when non-empty, loads the Muster plugin from that data dir's plugin folder",
+            "// with its permission rules (kb:adr/launch-claude-uses-muster-through-per-launch-plugin); empty",
+            "// passes neither flag."
+          ]
+        },
+        {
+          "key": "internal/claudecode/plugin.go:90487655274956bf",
+          "path": "internal/claudecode/plugin.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func WritePlugin(dataDir string) error {",
+            "line": 28
+          },
+          "lines": [
+            "// WritePlugin replaces \u003cdataDir\u003e/plugin with the plugin this binary embeds, leaving no file",
+            "// an earlier binary wrote (kb:adr/launch-claude-uses-muster-through-per-launch-plugin)."
+          ]
+        },
+        {
+          "key": "internal/cli/call.go:058d372a9b788267",
+          "path": "internal/cli/call.go",
+          "anchor": {
+            "kind": "above",
+            "text": "Version string",
+            "line": 23
+          },
+          "lines": [
+            "// Version is the running binary's version, which musterd version prints."
+          ]
+        },
+        {
+          "key": "internal/cli/call.go:598337d86b7e7df7",
+          "path": "internal/cli/call.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func sessionID(arg string) (int, error) {",
+            "line": 171
+          },
+          "lines": [
+            "// sessionID reads a session id argument: a number, or this, the session the command runs in",
+            "// (kb:adr/cli-this-names-the-current-session)."
+          ]
+        },
+        {
+          "key": "internal/cli/cli.go:a7aeed1ce7e9bc87",
+          "path": "internal/cli/cli.go",
+          "anchor": {
+            "kind": "above",
+            "text": "details string",
+            "line": 16
+          },
+          "lines": [
+            "// details is extra text commandHelp prints after the flags: a shape, an example."
+          ]
+        },
+        {
+          "key": "internal/clientauth/clientauth.go:34a06fadf09df814",
+          "path": "internal/clientauth/clientauth.go",
+          "anchor": {
+            "kind": "above",
+            "text": "const DataDirEnvVar = \"MUSTER_DATA_DIR\"",
+            "line": 5
+          },
+          "lines": [
+            "// DataDirEnvVar names the pane environment variable that carries the daemon's data dir; a",
+            "// client command with no -data-dir reads it, the daemon never does",
+            "// (kb:adr/cli-data-dir-from-pane-env-never-the-daemon)."
+          ]
+        },
+        {
+          "key": "internal/server/launcher.go:16f0f126d24183e1",
+          "path": "internal/server/launcher.go",
+          "anchor": {
+            "kind": "above",
+            "text": "DataDir string",
+            "line": 69
+          },
+          "lines": [
+            "// DataDir is the daemon's absolute data dir: the plugin folder a launch with the plugin on",
+            "// loads lives under it, and every pane carries it as MUSTER_DATA_DIR. Empty (tests) puts",
+            "// no MUSTER_DATA_DIR in a pane and gives the plugin flags nothing to point at."
+          ]
+        },
+        {
+          "key": "internal/server/launcher.go:c32ec80f21d8e9b1",
+          "path": "internal/server/launcher.go",
+          "anchor": {
+            "kind": "above",
+            "text": "Plugin json.RawMessage `json:\"plugin\"`",
+            "line": 91
+          },
+          "lines": [
+            "// Plugin is a json.RawMessage so a non-boolean is told apart from an absent key and",
+            "// refused with its own message (kb:adr/connection-absent-vs-null-json-fields-decode-as-raw-message)."
+          ]
+        },
+        {
+          "key": "internal/server/launcher.go:8bea531565f0ebb7",
+          "path": "internal/server/launcher.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func (req createSessionRequest) pluginOn() (bool, error) {",
+            "line": 96
+          },
+          "lines": [
+            "// pluginOn reads req.Plugin: absent means false. A value that is not a boolean is an error."
+          ]
+        },
+        {
+          "key": "internal/server/launcher.go:1aa3de190e9be3db",
+          "path": "internal/server/launcher.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func pluginMissing() *launchError {",
+            "line": 107
+          },
+          "lines": [
+            "// pluginMissing is the launch_failed answer when the plugin folder a launch needs is not in",
+            "// the data dir (kb:adr/launch-claude-uses-muster-through-per-launch-plugin)."
+          ]
+        },
+        {
+          "key": "internal/server/launcher.go:cfea61c6cbc2b13e",
+          "path": "internal/server/launcher.go",
+          "anchor": {
+            "kind": "above",
+            "text": "dataDir string",
+            "line": 121
+          },
+          "lines": [
+            "// dataDir is LaunchConfig.DataDir."
+          ]
+        },
+        {
+          "key": "internal/server/launcher.go:3eb450636488ee44",
+          "path": "internal/server/launcher.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func (l *sessionLauncher) checkPluginPresent(req createSessionRequest) *launchError {",
+            "line": 319
+          },
+          "lines": [
+            "// checkPluginPresent refuses a request for the plugin while the data dir holds none. req",
+            "// already passed validation, so a malformed plugin value never reaches here."
+          ]
+        },
+        {
+          "key": "internal/server/launcher.go:3c1b03ba564cd373",
+          "path": "internal/server/launcher.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func (l *sessionLauncher) checkResumeInputs(sess *session.Session) *launchError {",
+            "line": 331
+          },
+          "lines": [
+            "// checkResumeInputs is Resume's check of what the spawn needs on disk: the session's launch",
+            "// directory, and the plugin folder when the row was launched with the plugin."
+          ]
+        },
+        {
+          "key": "internal/server/launcher.go:9483b3a335dd617b",
+          "path": "internal/server/launcher.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func (l *sessionLauncher) pluginDataDir(on bool) string {",
+            "line": 338
+          },
+          "lines": [
+            "// pluginDataDir is the data dir to hand BuildArgv for a session launched with the plugin on,",
+            "// and \"\" (no flags) otherwise."
+          ]
+        },
+        {
+          "key": "internal/server/launcherpastlist.go:ca2f07945e4f2001",
+          "path": "internal/server/launcherpastlist.go",
+          "anchor": {
+            "kind": "above",
+            "text": "type claudeSessionLookup interface {",
+            "line": 40
+          },
+          "lines": [
+            "// claudeSessionLookup is pastSessionsFeature's narrow view of *session.Manager — what it",
+            "// needs to mark a row's openSessionId and its plugin."
+          ]
+        },
+        {
+          "key": "internal/server/renderfix.go:93027e93744bf204",
+          "path": "internal/server/renderfix.go",
+          "anchor": {
+            "kind": "above",
+            "text": "plugin bool",
+            "line": 273
+          },
+          "lines": [
+            "// plugin is the request's `plugin` (kb:anchor/sessions.create); false sends nothing."
+          ]
+        },
+        {
+          "key": "internal/server/renderfix_scenarios_launch.go:2b2666c6a4cd23e9",
+          "path": "internal/server/renderfix_scenarios_launch.go",
+          "anchor": {
+            "kind": "above",
+            "text": "renderScenario{\"launch-plugin-remembered\", driveLaunchPluginRemembered},",
+            "line": 26
+          },
+          "lines": [
+            "// Two folders launched once each, the first with the plugin on and the second with it",
+            "// off: the repos list carries lastPlugin true and false for the dialog to restore."
+          ]
+        },
+        {
+          "key": "internal/server/renderfix_scenarios_misc.go:c64c212932167084",
+          "path": "internal/server/renderfix_scenarios_misc.go",
+          "anchor": {
+            "kind": "above",
+            "text": "renderScenario{\"settings-tabs\", withPrefs(func(context.Context, *renderRig) error { return nil }, map[string]any{",
+            "line": 30
+          },
+          "lines": [
+            "// The default prefs with Notifications on and every event on: the Notifications tab at",
+            "// its tallest, for the Settings dialog's one-height rule."
+          ]
+        },
+        {
+          "key": "internal/server/shellregistry.go:29ffe47f2cea3dde",
+          "path": "internal/server/shellregistry.go",
+          "anchor": {
+            "kind": "above",
+            "text": "dataDir string",
+            "line": 63
+          },
+          "lines": [
+            "// dataDir is LaunchConfig.DataDir, set once by New before any request; read-only after."
+          ]
+        },
+        {
+          "key": "internal/server/shellregistry.go:54aa99e91009eeed",
+          "path": "internal/server/shellregistry.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func (r *shellRegistry) shellEnv() map[string]string {",
+            "line": 85
+          },
+          "lines": [
+            "// shellEnv is the environment of every shell pane: the daemon's data dir, so a musterd run",
+            "// in it reaches this daemon, and no MUSTER_SESSION (kb:adr/surfaces-shell-pane-carries-no-session-env).",
+            "// nil with no data dir configured."
+          ]
+        },
+        {
+          "key": "internal/session/manager.go:52570fc07e1ad95e",
+          "path": "internal/session/manager.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func (m *Manager) PluginByClaudeSessionID(claudeSessionID string) (plugin, ok bool) {",
+            "line": 607
+          },
+          "lines": [
+            "// PluginByClaudeSessionID reports the plugin value of the most recently created row bound to",
+            "// claudeSessionID, alive or ended; ok is false when no row is (kb:anchor/pastsessions.list)."
+          ]
+        },
+        {
+          "key": "internal/session/manager_rail.go:f336d90dce3e1761",
+          "path": "internal/session/manager_rail.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func (m *Manager) SetUnread(ctx context.Context, id int64, unread bool) error {",
+            "line": 174
+          },
+          "lines": [
+            "// SetUnread sets or clears id's Unread flag at the developer's request",
+            "// (kb:anchor/sessions.unread) and is what MarkSeen clears through. A request to set the",
+            "// flag on a non-idle session is refused with ErrNotIdle and writes nothing, keeping Unread",
+            "// implies idle where no transition runs setState. Persists and broadcasts one sessionUpsert",
+            "// only when the flag changes; ErrUnknownSession for a missing id."
+          ]
+        },
+        {
+          "key": "internal/session/session.go:8b49317e46dd6436",
+          "path": "internal/session/session.go",
+          "anchor": {
+            "kind": "on",
+            "text": "Plugin bool",
+            "line": 126
+          },
+          "lines": [
+            "// launched with the Muster plugin; fixed for the row's lifetime"
+          ]
+        },
+        {
+          "key": "internal/store/session.go:083a887a984a90e7",
+          "path": "internal/store/session.go",
+          "anchor": {
+            "kind": "above",
+            "text": "Plugin bool",
+            "line": 66
+          },
+          "lines": [
+            "// Plugin is true iff the session was launched with the Muster plugin; written once at",
+            "// insert, never by UpdateSession."
+          ]
+        },
+        {
+          "key": "web/src/features/launch.ts:fa855994fe0427df",
+          "path": "web/src/features/launch.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "plugin: LaunchPluginElements;",
+            "line": 111
+          },
+          "lines": [
+            "/** The Plugin row, shared by both tabs — handed to `./launchplugin.ts`'s `initLaunchPlugin`. */"
+          ]
+        },
+        {
+          "key": "web/src/features/launch.ts:8fc89946ac811314",
+          "path": "web/src/features/launch.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "const plugin = initLaunchPlugin(elements.plugin);",
+            "line": 198
+          },
+          "lines": [
+            "// The Plugin row's own sub-controller (features/launchplugin.ts) — the switch both tabs show."
+          ]
+        },
+        {
+          "key": "web/src/features/launch.ts:d950ddc08a52d1fe",
+          "path": "web/src/features/launch.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "function folderLastPlugin(): boolean | null {",
+            "line": 200
+          },
+          "lines": [
+            "/** The listed folder's remembered plugin choice, read from the served repos (or the last",
+            "* known list before this open's own fetch answers). */"
+          ]
+        },
+        {
+          "key": "web/src/features/launchplugin.ts:6c0c72f33a1904de",
+          "path": "web/src/features/launchplugin.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "import { pluginHint, type PluginTab } from \"./launchpluginchoice\";",
+            "line": 1
+          },
+          "lines": [
+            "// The launch dialog's Plugin row: one switch and its hint. One set of nodes serves both",
+            "// tabs (like features/launchgroup.ts): on New it ends `.fields`, on Resume it sits in the",
+            "// slot under the Group row. It owns the row's two nodes; features/launch.ts decides when to",
+            "// reset it, what a pick or a restore sets, and puts `checked()` into the launch body."
+          ]
+        },
+        {
+          "key": "web/src/features/launchplugin.ts:9f411671d627e83b",
+          "path": "web/src/features/launchplugin.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "set(checked: boolean, kept: boolean): void;",
+            "line": 13
+          },
+          "lines": [
+            "/** Sets the switch from a restore or a pick; `kept` is whether the value came from a past session. */"
+          ]
+        },
+        {
+          "key": "web/src/features/launchpluginchoice.ts:daa0e9fca9abd3f9",
+          "path": "web/src/features/launchpluginchoice.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "import type { PastSession } from \"../api/launch\";",
+            "line": 1
+          },
+          "lines": [
+            "// Pure decisions for the launch dialog's Plugin row, used only by features/launchplugin.ts",
+            "// and features/launch.ts (same shape as launchgroupchoice.ts)."
+          ]
+        },
+        {
+          "key": "web/src/features/launchpluginchoice.ts:40f5aa085074f45c",
+          "path": "web/src/features/launchpluginchoice.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function pluginForPick(",
+            "line": 10
+          },
+          "lines": [
+            "/** What the switch shows once a past session is picked (or none is): the session's own",
+            "* setting when it ran in Muster before, else the folder's last choice, off when none. */"
+          ]
+        },
+        {
+          "key": "web/src/features/launchresume.ts:42f1a4b5323366c9",
+          "path": "web/src/features/launchresume.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "stackEl: HTMLElement;",
+            "line": 35
+          },
+          "lines": [
+            "/** The box holding `fieldsEl` and the Resume pane; kept at New's height while Resume shows. */"
+          ]
+        },
+        {
+          "key": "web/src/features/launchresume.ts:2001ff99b6684ccc",
+          "path": "web/src/features/launchresume.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "errorEl: HTMLElement;",
+            "line": 36
+          },
+          "lines": [
+            "/** `#launch-error`; its height joins the stack's held height so clearing it on the tab switch moves nothing. */"
+          ]
+        },
+        {
+          "key": "web/src/features/launchresume.ts:fceefbfb2c924eb5",
+          "path": "web/src/features/launchresume.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "onPickChange: (pick: PastSession | null) =\u003e void;",
+            "line": 56
+          },
+          "lines": [
+            "/** Fires when the effective pick changes — a row chosen, the list landing on a default",
+            "* row, a refetch or filter dropping the pick (`null`). Not on every face change, so a",
+            "* switch the user flipped is never overwritten by an unrelated update. */"
+          ]
+        }
+      ]
+    },
+    {
+      "cycle": 2,
+      "at": "2026-12-08T10:10:34Z",
+      "by": "judge",
+      "counts": {
+        "candidates": 1,
+        "keep": 1,
+        "drop": 0
+      },
+      "keeps": [
+        {
+          "key": "internal/claudecode/settings.go:c6157d47f379b61e",
+          "path": "internal/claudecode/settings.go",
+          "anchor": {
+            "kind": "above",
+            "text": "const MusterSessionEnvVar = \"MUSTER_SESSION\"",
+            "line": 21
+          },
+          "lines": [
+            "// MusterSessionEnvVar is the pane environment variable name every generated wrapper",
+            "// script reads to route a hook to its session (kb:anchor/ingest.envelope) — the one",
+            "// declaration internal/server's session launch ((*sessionLauncher).launchEnv, which sets it in the",
+            "// pane) and this package's generated script body (which reads it) both reference,",
+            "// rather than each spelling \"MUSTER_SESSION\" by hand."
+          ],
+          "reason": "Edited on `main`; still true: `const MusterSessionEnvVar = \"MUSTER_SESSION\"` is the one declaration the launch path and the generated script body (`writeEnvelopeScript`) both reference."
+        }
+      ],
+      "drops": null
+    }
+  ]
+}

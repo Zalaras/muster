@@ -30,11 +30,19 @@ func validateResumeRequest(req createSessionRequest) *launchError {
 
 // checkResumeRequest is launchResume's prefix before any read or write: validateResumeRequest,
 // then the group the session joins.
-func (l *sessionLauncher) checkResumeRequest(req createSessionRequest) (launchGroup, *launchError) {
+func (l *sessionLauncher) checkResumeRequest(req createSessionRequest) (launchGroup, bool, *launchError) {
 	if lerr := validateResumeRequest(req); lerr != nil {
-		return launchGroup{}, lerr
+		return launchGroup{}, false, lerr
 	}
-	return l.resolveLaunchGroup(req)
+	plugin, lerr := decodePlugin(req.Plugin)
+	if lerr != nil {
+		return launchGroup{}, false, lerr
+	}
+	if lerr = l.requirePlugin(plugin); lerr != nil {
+		return launchGroup{}, false, lerr
+	}
+	grp, lerr := l.resolveLaunchGroup(req)
+	return grp, plugin, lerr
 }
 
 // findPastSession looks id up among sessions — launchResume's "look the id up again"
@@ -57,7 +65,7 @@ func findPastSession(sessions []claudecode.PastSession, id string) (claudecode.P
 // existence (the transcript lookup, 404) before already_open (409)
 // (kb:adr/launch-resume-one-alive-row-per-claude-session).
 func (l *sessionLauncher) launchResume(ctx context.Context, req createSessionRequest) (*session.Session, *launchError) {
-	grp, lerr := l.checkResumeRequest(req)
+	grp, plugin, lerr := l.checkResumeRequest(req)
 	if lerr != nil {
 		return nil, lerr
 	}
@@ -91,7 +99,7 @@ func (l *sessionLauncher) launchResume(ctx context.Context, req createSessionReq
 	// TouchRepo, not UpsertRepo: this form carries no model or Start-in choice of its
 	// own, so the remembered-model/mode-unchanged guarantee (TouchRepo's own doc) needs the sibling call
 	// that never writes those columns.
-	repo, created, err := l.store.TouchRepo(ctx, store.TouchRepoParams{Path: dir, Name: filepath.Base(dir), IsGit: isGit})
+	repo, created, err := l.store.TouchRepo(ctx, store.TouchRepoParams{Path: dir, Name: filepath.Base(dir), IsGit: isGit, Plugin: plugin})
 	if err != nil {
 		l.log.Error().Err(err).Str("directory", dir).Msg("recording repo failed")
 		return nil, launchFailed()
@@ -123,6 +131,7 @@ func (l *sessionLauncher) launchResume(ctx context.Context, req createSessionReq
 		PermissionMode:  permMode,
 		Effort:          effort,
 		ResumeSessionID: claudeSessionID,
+		PluginDataDir:   l.pluginDataDir(plugin),
 	})
 
 	model := ""
@@ -139,6 +148,7 @@ func (l *sessionLauncher) launchResume(ctx context.Context, req createSessionReq
 		PermissionMode:        session.PermissionMode(permMode),
 		Model:                 model,
 		FirstLaunchHere:       created,
+		Plugin:                plugin,
 		ResumeClaudeSessionID: claudeSessionID,
 		EffortSeed:            effort,
 	})

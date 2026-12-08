@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en" data-theme="instrument"><head><meta charset="utf-8">
+<title>Resume tab and fixed size</title>
+<link rel="stylesheet" href="../../../web/src/style.css">
+<link rel="stylesheet" href="mockup.css">
+</head><body><div class="frame">
+<h1>Resume tab, and one size for both tabs (#130)</h1>
+<div class="sub">muster-plugin-harness · mockup 2 of 2 · <span class="sw">&nbsp;dashed&nbsp;</span> = new · shown with control A</div>
+<p><b>Resume.</b> The same control sits under Group in the Resume slot. When the picked past session ran in Muster before, it is set to what that session had and says so; otherwise it takes the folder's remembered choice. It can still be changed.</p>
+<p><b>One size.</b> The dialog keeps the New tab's height on both tabs; on Resume the past-sessions list fills the spare height and scrolls inside itself, so nothing jumps when you switch tabs.</p>
+<h2 class="part">1 · New and Resume side by side, same height</h2><div class="stage pair"><div><div class="stage-cap">New</div><dialog id="launch-dialog" class="modal static fixed" open aria-labelledby="t">
+  <h2 id="t">New session
+    <span class="head-tabs" role="tablist"><button type="button" role="tab" aria-selected="true">New</button><button type="button" role="tab" aria-selected="false">Resume</button></span>
+    <span class="kbd" aria-hidden="true">⌥⌘N</span></h2>
+  <div class="picker-stub">picker — unchanged</div>
+  <form id="launch-form"><div class="fields">
+      <label class="lab" for="ti">Title</label>
+      <input id="ti" type="text" placeholder="optional — Claude Code auto-generates" />
+      <label class="lab" for="gs">Group</label>
+      <div class="group-row"><select id="gs"><option>No group</option></select></div>
+      <fieldset class="seg"><legend>Model</legend><div class="seg-track" role="radiogroup" aria-label="Model"><label><input type="radio" name="mn" checked />sonnet</label><label><input type="radio" name="mn" />opus</label><label><input type="radio" name="mn" />haiku</label><label><input type="radio" name="mn" />fable</label><label><input type="radio" name="mn" />other…</label></div></fieldset>
+      <fieldset class="seg"><legend>Effort</legend><div class="seg-track" role="radiogroup" aria-label="Effort"><label><input type="radio" name="en" checked />default</label><label><input type="radio" name="en" />low</label><label><input type="radio" name="en" />medium</label><label><input type="radio" name="en" />high</label><label><input type="radio" name="en" />xhigh</label><label><input type="radio" name="en" />max</label></div></fieldset>
+      <fieldset class="seg"><legend>Start in</legend><div class="seg-track" role="radiogroup" aria-label="Start in"><label><input type="radio" name="pn" />manual</label><label><input type="radio" name="pn" />accept edits</label><label><input type="radio" name="pn" />plan</label><label><input type="radio" name="pn" checked />auto</label><label class="bypass"><input type="radio" name="pn" />bypass</label></div></fieldset>
+      <span class="lab">Plugin</span>
+      <label class="plugin-row sw"><input type="checkbox" role="switch" class="switch" checked /><span>Include Muster Claude Plugin</span></label>
+      <p class="plugin-hint sw">Claude can read and change this session in Muster (notes, title, groups…) with the musterd command line. Ending or removing sessions still asks.</p>
+    </div>
+    <div class="modal-foot">
+      <span><span class="tlabel">Launch in </span><b>~/code/Projects/muster</b></span>
+      <button type="button" class="btn">Cancel</button>
+      <button type="button" class="btn key">Launch</button>
+    </div>
+  </form></dialog></div><div><div class="stage-cap">Resume · picked session ran in Muster with the plugin</div><dialog id="launch-dialog" class="modal static fixed resume" open aria-labelledby="t">
+  <h2 id="t">Resume session
+    <span class="head-tabs" role="tablist"><button type="button" role="tab" aria-selected="false">New</button><button type="button" role="tab" aria-selected="true">Resume</button></span>
+    <span class="kbd" aria-hidden="true">⌥⌘N</span></h2>
+  <div class="picker-stub">picker — unchanged</div>
+  <form id="launch-form"><section id="past-sessions" aria-label="Past sessions">
+      <div class="past-head">Past sessions · muster</div>
+      <input id="past-filter" type="search" aria-label="Filter sessions" placeholder="filter" />
+      <div class="past-list"><button type="button" class="row"><span class="tw"><span class="t">fix the rail timer flicker</span></span><span class="age">2h</span><span class="lp">the timer now fades white→grey over the cache window</span></button><button type="button" class="row" aria-pressed="true"><span class="tw"><span class="t">plugin evals</span></span><span class="age">1d</span><span class="lp">results.md written; six CLI gaps filed</span></button><button type="button" class="row"><span class="tw"><span class="t">canary 2.1.339</span></span><span class="age">1d</span><span class="lp">run T reads effort.level live</span></button><button type="button" class="row"><span class="tw"><span class="t">notes popout</span></span><span class="age">3d</span><span class="lp">pop-out keeps unsaved text</span></button><button type="button" class="row"><span class="tw"><span class="t">diff viewer review</span></span><span class="age">6d</span><span class="lp">ticks persist across reload</span></button></div></section>
+    <div class="group-slot">
+      <label class="lab">Group</label><div class="group-row"><select><option>No group</option></select></div>
+      <span class="lab">Plugin</span><label class="plugin-row sw"><input type="checkbox" role="switch" class="switch" checked /><span>Include Muster Claude Plugin</span></label>
+      <p class="plugin-hint sw">Kept from this session’s earlier Muster launch (it had the plugin).</p>
+    </div>
+    <div class="modal-foot">
+      <span><span class="tlabel">Launch in </span><b>~/code/Projects/muster</b></span>
+      <button type="button" class="btn">Cancel</button>
+      <button type="button" class="btn key">Launch</button>
+    </div>
+  </form></dialog></div></div><h2 class="part">2 · Resume, picked session never ran in Muster</h2><div class="stage pair"><div><div class="stage-cap">New</div><dialog id="launch-dialog" class="modal static fixed" open aria-labelledby="t">
+  <h2 id="t">New session
+    <span class="head-tabs" role="tablist"><button type="button" role="tab" aria-selected="true">New</button><button type="button" role="tab" aria-selected="false">Resume</button></span>
+    <span class="kbd" aria-hidden="true">⌥⌘N</span></h2>
+  <div class="picker-stub">picker — unchanged</div>
+  <form id="launch-form"><div class="fields">
+      <label class="lab" for="ti">Title</label>
+      <input id="ti" type="text" placeholder="optional — Claude Code auto-generates" />
+      <label class="lab" for="gs">Group</label>
+      <div class="group-row"><select id="gs"><option>No group</option></select></div>
+      <fieldset class="seg"><legend>Model</legend><div class="seg-track" role="radiogroup" aria-label="Model"><label><input type="radio" name="mu" checked />sonnet</label><label><input type="radio" name="mu" />opus</label><label><input type="radio" name="mu" />haiku</label><label><input type="radio" name="mu" />fable</label><label><input type="radio" name="mu" />other…</label></div></fieldset>
+      <fieldset class="seg"><legend>Effort</legend><div class="seg-track" role="radiogroup" aria-label="Effort"><label><input type="radio" name="eu" checked />default</label><label><input type="radio" name="eu" />low</label><label><input type="radio" name="eu" />medium</label><label><input type="radio" name="eu" />high</label><label><input type="radio" name="eu" />xhigh</label><label><input type="radio" name="eu" />max</label></div></fieldset>
+      <fieldset class="seg"><legend>Start in</legend><div class="seg-track" role="radiogroup" aria-label="Start in"><label><input type="radio" name="pu" />manual</label><label><input type="radio" name="pu" />accept edits</label><label><input type="radio" name="pu" />plan</label><label><input type="radio" name="pu" checked />auto</label><label class="bypass"><input type="radio" name="pu" />bypass</label></div></fieldset>
+      <span class="lab">Plugin</span>
+      <label class="plugin-row sw"><input type="checkbox" role="switch" class="switch" /><span>Include Muster Claude Plugin</span></label>
+      <p class="plugin-hint sw">Claude can read and change this session in Muster (notes, title, groups…) with the musterd command line. Ending or removing sessions still asks.</p>
+    </div>
+    <div class="modal-foot">
+      <span><span class="tlabel">Launch in </span><b>~/code/Projects/muster</b></span>
+      <button type="button" class="btn">Cancel</button>
+      <button type="button" class="btn key">Launch</button>
+    </div>
+  </form></dialog></div><div><div class="stage-cap">Resume · unknown past</div><dialog id="launch-dialog" class="modal static fixed resume" open aria-labelledby="t">
+  <h2 id="t">Resume session
+    <span class="head-tabs" role="tablist"><button type="button" role="tab" aria-selected="false">New</button><button type="button" role="tab" aria-selected="true">Resume</button></span>
+    <span class="kbd" aria-hidden="true">⌥⌘N</span></h2>
+  <div class="picker-stub">picker — unchanged</div>
+  <form id="launch-form"><section id="past-sessions" aria-label="Past sessions">
+      <div class="past-head">Past sessions · muster</div>
+      <input id="past-filter" type="search" aria-label="Filter sessions" placeholder="filter" />
+      <div class="past-list"><button type="button" class="row"><span class="tw"><span class="t">fix the rail timer flicker</span></span><span class="age">2h</span><span class="lp">the timer now fades white→grey over the cache window</span></button><button type="button" class="row" aria-pressed="true"><span class="tw"><span class="t">plugin evals</span></span><span class="age">1d</span><span class="lp">results.md written; six CLI gaps filed</span></button><button type="button" class="row"><span class="tw"><span class="t">canary 2.1.339</span></span><span class="age">1d</span><span class="lp">run T reads effort.level live</span></button><button type="button" class="row"><span class="tw"><span class="t">notes popout</span></span><span class="age">3d</span><span class="lp">pop-out keeps unsaved text</span></button><button type="button" class="row"><span class="tw"><span class="t">diff viewer review</span></span><span class="age">6d</span><span class="lp">ticks persist across reload</span></button></div></section>
+    <div class="group-slot">
+      <label class="lab">Group</label><div class="group-row"><select><option>No group</option></select></div>
+      <span class="lab">Plugin</span><label class="plugin-row sw"><input type="checkbox" role="switch" class="switch" /><span>Include Muster Claude Plugin</span></label>
+      <p class="plugin-hint sw">This folder’s last choice.</p>
+    </div>
+    <div class="modal-foot">
+      <span><span class="tlabel">Launch in </span><b>~/code/Projects/muster</b></span>
+      <button type="button" class="btn">Cancel</button>
+      <button type="button" class="btn key">Launch</button>
+    </div>
+  </form></dialog></div></div><h2 class="part">3 · Settings, same rule (also #130)</h2>
+<p>General and Notifications share the taller tab's height; the shorter tab leaves space below rather than shrinking the dialog.</p><div class="stage pair"><div><div class="stage-cap">General</div><dialog class="modal static fixed settings" open><h2>Settings</h2>
+  <div class="settings-tabs" role="tablist"><button type="button" role="tab" aria-selected="true">General</button><button type="button" role="tab" aria-selected="false">Notifications</button></div>
+  <div class="settings-stub">General tab content — unchanged</div>
+  <div class="modal-foot"><button type="button" class="btn">Close</button></div></dialog></div><div><div class="stage-cap">Notifications</div><dialog class="modal static fixed settings" open><h2>Settings</h2>
+  <div class="settings-tabs" role="tablist"><button type="button" role="tab" aria-selected="false">General</button><button type="button" role="tab" aria-selected="true">Notifications</button></div>
+  <div class="settings-stub">Notifications tab content — unchanged</div>
+  <div class="modal-foot"><button type="button" class="btn">Close</button></div></dialog></div></div></div></body></html>

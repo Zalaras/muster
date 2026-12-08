@@ -77,6 +77,51 @@ class LogCheck(unittest.TestCase):
         self.write("internal/server/a.go", "code"); self.commit("code")
         self.assertIsNone(lc.check("review-work"))
 
+    def at(self, when, msg):
+        env = dict(os.environ, GIT_COMMITTER_DATE=when, GIT_AUTHOR_DATE=when)
+        subprocess.run(["git", *ID, "add", "-A"], check=True, capture_output=True)
+        subprocess.run(["git", *ID, "commit", "-q", "-m", msg], check=True, capture_output=True, env=env)
+
+    def fix_attempt_open(self, start="2026-12-08T09:00:00Z"):
+        pathlib.Path("plans/p/orchestration-state.json").write_text(
+            '{"step_attempts": {"daemon-impl": [{"start": "2026-12-08T08:00:00Z", "finish": "2026-12-08T08:30:00Z"},'
+            ' {"start": "%s"}]}}' % start)
+
+    def first_attempt(self):
+        self.write("internal/server/a.go", "code")
+        pathlib.Path("plans/p/daemon-implementation.md").write_text("# log\n\n## Changes\n")
+        self.at("2026-12-08T08:10:00Z", "impl")
+
+    def test_fix_attempt_without_new_heading_blocks(self):
+        # the log was committed after the code, but with a stray paragraph, not a new section
+        self.first_attempt(); self.fix_attempt_open()
+        self.write("internal/server/a.go", "fix"); self.at("2026-12-08T09:10:00Z", "fix")
+        pathlib.Path("plans/p/daemon-implementation.md").write_text("# log\n\n## Changes\n\nusage string\n")
+        self.at("2026-12-08T09:20:00Z", "log line")
+        self.assertIn("no new `## Fix Attempt` section", lc.check("daemon-impl"))
+
+    def test_fix_attempt_with_new_heading_passes(self):
+        self.first_attempt(); self.fix_attempt_open()
+        self.write("internal/server/a.go", "fix")
+        pathlib.Path("plans/p/daemon-implementation.md").write_text("# log\n\n## Fix Attempt 1 (review cycle 1)\n")
+        self.at("2026-12-08T09:10:00Z", "fix and log")
+        self.assertIsNone(lc.check("daemon-impl"))
+
+    def test_first_attempt_needs_no_fix_heading(self):
+        self.first_attempt()
+        pathlib.Path("plans/p/orchestration-state.json").write_text(
+            '{"step_attempts": {"daemon-impl": [{"start": "2026-12-08T08:00:00Z"}]}}')
+        self.assertIsNone(lc.check("daemon-impl"))
+
+    def test_tester_rerun_needs_no_fix_heading(self):
+        self.write("internal/server/a_test.go", "t")
+        pathlib.Path("plans/p/daemon-tests.md").write_text("# tests\n")
+        self.at("2026-12-08T09:10:00Z", "tests")
+        pathlib.Path("plans/p/orchestration-state.json").write_text(
+            '{"step_attempts": {"daemon-tests": [{"start": "2026-12-08T08:00:00Z", "finish": "2026-12-08T08:30:00Z"},'
+            ' {"start": "2026-12-08T09:00:00Z"}]}}')
+        self.assertIsNone(lc.check("daemon-tests"))
+
 
 if __name__ == "__main__":
     unittest.main()

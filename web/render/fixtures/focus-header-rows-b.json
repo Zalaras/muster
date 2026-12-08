@@ -98,6 +98,7 @@
         },
         "pinned": false,
         "plan": null,
+        "plugin": false,
         "railPos": 6,
         "repo": {
           "branch": "long-branch-name-for-wrapping-long-branch-name-for-wrapping-long-branch-name-fox",
@@ -162,6 +163,7 @@
         },
         "pinned": false,
         "plan": null,
+        "plugin": false,
         "railPos": 7,
         "repo": {
           "branch": "long-branch-name-for-wrapping-long-branch-name-for-wrapping-long-branch-name-fox",
@@ -219,6 +221,7 @@
         },
         "pinned": false,
         "plan": null,
+        "plugin": false,
         "railPos": 8,
         "repo": {
           "branch": "long-branch-name-for-wrapping-long-branch-name-for-wrapping-long-branch-name-fox",
@@ -271,6 +274,7 @@
         },
         "pinned": false,
         "plan": null,
+        "plugin": false,
         "railPos": 3,
         "repo": {
           "branch": "long-branch-name-for-wrapping-long-branch-name-for-wrapping-long-branch-name-fox",
@@ -328,6 +332,7 @@
         },
         "pinned": false,
         "plan": null,
+        "plugin": false,
         "railPos": 4,
         "repo": {
           "branch": "long-branch-name-for-wrapping-long-branch-name-for-wrapping-long-branch-name-fox",
@@ -387,6 +392,7 @@
         },
         "pinned": false,
         "plan": null,
+        "plugin": false,
         "railPos": 9,
         "repo": {
           "branch": "main",
@@ -450,6 +456,7 @@
       "lastLaunchedAt": "2026-01-01T00:09:00Z",
       "lastModel": "sonnet",
       "lastPermissionMode": "default",
+      "lastPlugin": false,
       "launchCount": 1,
       "name": "long-folder-name-for-wrapping-long-folder-name-for-wrapping-",
       "path": "/home/bob/projects/long-folder-name-for-wrapping-long-folder-name-for-wrapping-",
@@ -463,6 +470,7 @@
       "lastLaunchedAt": "2026-01-01T00:08:00Z",
       "lastModel": "sonnet",
       "lastPermissionMode": "default",
+      "lastPlugin": false,
       "launchCount": 2,
       "name": "abc123",
       "path": "/home/bob/projects/abc123",
@@ -476,6 +484,7 @@
       "lastLaunchedAt": "2026-01-01T00:04:00Z",
       "lastModel": "sonnet",
       "lastPermissionMode": "bypassPermissions",
+      "lastPlugin": false,
       "launchCount": 3,
       "name": "economic-game-theory-simulation-lab",
       "path": "/home/bob/projects/economic-game-theory-simulation-lab",

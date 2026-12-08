@@ -45,7 +45,8 @@ the card; the text is the timer's accessible description, not a native title.
 An idle session that finished a turn while no window had its terminal open is unread until
 one attaches — the daemon infers this from its terminal registry
 (kb:adr/rail-unread-inferred-from-live-terminal-client), or the developer marked it so
-(kb:adr/rail-unread-also-marked-by-hand). An unread card shows a neutral dot
+(kb:adr/rail-unread-also-marked-by-hand); marking a non-idle session unread is refused `409 not_idle`, and the menu treats it as no change
+(kb:adr/rail-unread-on-busy-session-refused). An unread card shows a neutral dot
 before the title; a read idle title renders muted, on every surface
 (kb:adr/rail-unread-marker-neutral-dot, kb:adr/rail-card-title-foreground-token).
 

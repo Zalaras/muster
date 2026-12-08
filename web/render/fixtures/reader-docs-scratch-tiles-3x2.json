@@ -87,6 +87,7 @@
           "exists": true,
           "path": "/home/bob/projects/_plans/reader-plan-slug.md"
         },
+        "plugin": false,
         "railPos": 0,
         "repo": null,
         "restartPending": false,
@@ -140,6 +141,7 @@
       "lastLaunchedAt": "2026-01-01T00:00:00Z",
       "lastModel": "sonnet",
       "lastPermissionMode": "default",
+      "lastPlugin": false,
       "launchCount": 1,
       "name": "reader-checkout-whose-folder-name-is-long-enough-to-wrap-the-files-header",
       "path": "/home/bob/projects/reader-checkout-whose-folder-name-is-long-enough-to-wrap-the-files-header",

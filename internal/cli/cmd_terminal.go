@@ -52,7 +52,7 @@ func runTerminalList(c *call) error {
 	if err := c.args(1, 1, "<id>"); err != nil {
 		return err
 	}
-	id, err := number(c.p.pos[0], "session id")
+	id, err := sessionID(c.p.pos[0])
 	if err != nil {
 		return err
 	}

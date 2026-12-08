@@ -15,6 +15,7 @@ import (
 
 	"github.com/Zalaras/muster/internal/atomicfile"
 	"github.com/Zalaras/muster/internal/claudecode"
+	"github.com/Zalaras/muster/internal/clientauth"
 	"github.com/Zalaras/muster/internal/gitutil"
 	"github.com/Zalaras/muster/internal/session"
 	"github.com/Zalaras/muster/internal/store"
@@ -64,6 +65,7 @@ type LaunchConfig struct {
 	// -claude-projects-dir): the resume-from-list branch's and GET /api/past-sessions'
 	// one read root, read-only.
 	ProjectsDir string
+	DataDir     string
 }
 
 // createSessionRequest is POST /api/sessions' request body (kb:anchor/sessions.create).
@@ -85,6 +87,18 @@ type createSessionRequest struct {
 	ResumeSessionID *string         `json:"resumeSessionId"`
 	GroupID         json.RawMessage `json:"groupId"`
 	NewGroup        *string         `json:"newGroup"`
+	Plugin          json.RawMessage `json:"plugin"`
+}
+
+func decodePlugin(raw json.RawMessage) (bool, *launchError) {
+	if len(raw) == 0 {
+		return false, nil
+	}
+	on, ok := decodeNullable[bool](raw)
+	if !ok {
+		return false, invalidRequest("plugin must be a boolean")
+	}
+	return on != nil && *on, nil
 }
 
 // sessionLauncher composes store+tmux+claudecode+session.Manager to perform one launch.
@@ -96,6 +110,8 @@ type sessionLauncher struct {
 	log     zerolog.Logger
 
 	claudeBin string
+
+	dataDir string
 
 	// projectsDir is Claude Code's transcript store (LaunchConfig.ProjectsDir) —
 	// launchResume's one read root, read-only.
@@ -145,6 +161,7 @@ func newSessionLauncher(store *store.Store, manager *session.Manager, tmux paneS
 		tmux:             tmux,
 		log:              log,
 		claudeBin:        claudeBin,
+		dataDir:          cfg.DataDir,
 		projectsDir:      cfg.ProjectsDir,
 		hookScript:       cfg.HookScript,
 		statusLineScript: cfg.StatusLineScript,
@@ -203,16 +220,19 @@ func validateLaunchRequest(req createSessionRequest) *launchError {
 	return nil
 }
 
-// buildLaunchEnv is the pane environment shared by a launch and a resume: the session id
+// launchEnv is the pane environment shared by a launch and a resume: the session id
 // the wrapper scripts envelope every event with, a locale a Go-daemon child does not
 // inherit on its own, and whatever Claude Code's own launch environment adds.
-func buildLaunchEnv(sessionID int64) map[string]string {
+func (l *sessionLauncher) launchEnv(sessionID int64) map[string]string {
 	env := map[string]string{
 		claudecode.MusterSessionEnvVar: strconv.FormatInt(sessionID, 10),
 		// A Go-daemon child inherits no LANG/LC_ALL of its own; without them the failure
 		// presents as a broken terminal bridge.
 		"LANG":   "en_US.UTF-8",
 		"LC_ALL": "en_US.UTF-8",
+	}
+	if l.dataDir != "" {
+		env[clientauth.DataDirEnvVar] = l.dataDir
 	}
 	for k, v := range claudecode.LaunchEnv() {
 		env[k] = v
@@ -262,9 +282,16 @@ func (l *sessionLauncher) killSessionAfterRecordFailure(ctx context.Context, id 
 // checkLaunchRequest is Launch's whole prefix before its first write: the pure request
 // rules, then the model check, then the group — in that order, so a request invalid in
 // several ways reports the first. A refusal here leaves nothing to roll back.
-func (l *sessionLauncher) checkLaunchRequest(ctx context.Context, req createSessionRequest) (launchGroup, *launchError) {
+func (l *sessionLauncher) checkLaunchRequest(ctx context.Context, req createSessionRequest) (launchGroup, bool, *launchError) {
 	if lerr := validateLaunchRequest(req); lerr != nil {
-		return launchGroup{}, lerr
+		return launchGroup{}, false, lerr
+	}
+	plugin, lerr := decodePlugin(req.Plugin)
+	if lerr != nil {
+		return launchGroup{}, false, lerr
+	}
+	if lerr = l.requirePlugin(plugin); lerr != nil {
+		return launchGroup{}, false, lerr
 	}
 
 	// checkModel runs after validation and before any write (UpsertRepo is next), so a
@@ -279,11 +306,33 @@ func (l *sessionLauncher) checkLaunchRequest(ctx context.Context, req createSess
 		if err != nil {
 			l.log.Warn().Err(err).Str("directory", req.Directory).Str("model", req.Model).Msg("model-catalog check failed; launch proceeding")
 		} else if verdict == claudecode.ModelUnrecognised {
-			return launchGroup{}, modelUnrecognized(req.Model)
+			return launchGroup{}, false, modelUnrecognized(req.Model)
 		}
 	}
 
-	return l.resolveLaunchGroup(req)
+	grp, lerr := l.resolveLaunchGroup(req)
+	return grp, plugin, lerr
+}
+
+func (l *sessionLauncher) requirePlugin(on bool) *launchError {
+	if on && !claudecode.PluginPresent(l.dataDir) {
+		return pluginMissing()
+	}
+	return nil
+}
+
+func (l *sessionLauncher) checkResumeInputs(sess *session.Session) *launchError {
+	if info, err := os.Stat(sess.Directory); err != nil || !info.IsDir() {
+		return directoryMissing("session directory no longer exists")
+	}
+	return l.requirePlugin(sess.Plugin)
+}
+
+func (l *sessionLauncher) pluginDataDir(on bool) string {
+	if on {
+		return l.dataDir
+	}
+	return ""
 }
 
 // Launch validates req, runs the model check, upserts the repo row, inserts the
@@ -297,7 +346,7 @@ func (l *sessionLauncher) Launch(ctx context.Context, req createSessionRequest) 
 	if req.ResumeSessionID != nil {
 		return l.launchResume(ctx, req)
 	}
-	grp, lerr := l.checkLaunchRequest(ctx, req)
+	grp, plugin, lerr := l.checkLaunchRequest(ctx, req)
 	if lerr != nil {
 		return nil, lerr
 	}
@@ -317,6 +366,7 @@ func (l *sessionLauncher) Launch(ctx context.Context, req createSessionRequest) 
 		Model:          req.Model,
 		PermissionMode: req.PermissionMode,
 		Effort:         req.Effort,
+		Plugin:         plugin,
 	})
 	if err != nil {
 		l.log.Error().Err(err).Str("directory", dir).Msg("recording repo failed")
@@ -340,6 +390,7 @@ func (l *sessionLauncher) Launch(ctx context.Context, req createSessionRequest) 
 		Title:          req.Title,
 		PermissionMode: req.PermissionMode,
 		Effort:         effort,
+		PluginDataDir:  l.pluginDataDir(plugin),
 	})
 
 	return l.createAndSpawn(ctx, dir, argv, grp, session.CreateParams{
@@ -351,6 +402,7 @@ func (l *sessionLauncher) Launch(ctx context.Context, req createSessionRequest) 
 		PermissionMode:  session.PermissionMode(req.PermissionMode),
 		Model:           req.Model,
 		FirstLaunchHere: created,
+		Plugin:          plugin,
 		EffortRequested: effort,
 	})
 }
@@ -449,7 +501,7 @@ func (l *sessionLauncher) spawnAndRecordLaunch(ctx context.Context, id int64, di
 	unlock := l.manager.LockSession(id)
 	defer unlock()
 
-	target, pane, spawnErr := l.spawnSession(ctx, id, dir, buildLaunchEnv(id), argv)
+	target, pane, spawnErr := l.spawnSession(ctx, id, dir, l.launchEnv(id), argv)
 	if spawnErr != nil {
 		l.rollback(ctx, id)
 		if !errors.Is(spawnErr, tmux.ErrSessionExists) {
@@ -536,8 +588,8 @@ func (l *sessionLauncher) ResumeLocked(ctx context.Context, id int64) (*session.
 	if otherID, bound := l.manager.AliveByClaudeSessionID(sess.ClaudeSessionID); bound {
 		return nil, notResumable(fmt.Sprintf("that claude session is already open in Muster session %d", otherID))
 	}
-	if info, err := os.Stat(sess.Directory); err != nil || !info.IsDir() {
-		return nil, directoryMissing("session directory no longer exists")
+	if lerr := l.checkResumeInputs(sess); lerr != nil {
+		return nil, lerr
 	}
 
 	if err := l.writeSettings(sess.Directory); err != nil {
@@ -556,8 +608,9 @@ func (l *sessionLauncher) ResumeLocked(ctx context.Context, id int64) (*session.
 		PermissionMode:  string(sess.PermissionMode),
 		Effort:          sess.EffortLevel(),
 		ResumeSessionID: sess.ClaudeSessionID,
+		PluginDataDir:   l.pluginDataDir(sess.Plugin),
 	})
-	target, pane, err := l.spawnSession(ctx, id, sess.Directory, buildLaunchEnv(id), argv)
+	target, pane, err := l.spawnSession(ctx, id, sess.Directory, l.launchEnv(id), argv)
 	if err == nil && pendingTitle != "" {
 		l.manager.MarkTitleSent(id, pendingTitle)
 	}

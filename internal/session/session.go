@@ -123,6 +123,7 @@ type Session struct {
 	Alive                bool
 	EndedAt              *time.Time
 	FirstLaunchHere      bool
+	Plugin               bool
 	CreatedAt            time.Time
 
 	// LastSnapshot/LastSnapshotAt (kb:anchor/sessions.pane): the last capture-pane text

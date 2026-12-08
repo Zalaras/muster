@@ -6,9 +6,9 @@ date: 2026-09-12
 summary: Launch dialog, repo browse and picker, trust prompt, project-scoped settings write, the claude argv.
 features: [launch]
 tags: [tmux]
-go: [internal/server/browse*.go, internal/server/repos*.go, internal/server/launchcreate*.go, internal/server/launcher.go, internal/server/launcher_*.go, internal/server/launchergroup*.go, internal/server/launchermodels*.go, internal/server/launcherrors*.go, internal/server/main_test.go, internal/server/servertest_test.go, internal/claudecode/launch.go, internal/claudecode/launch_test.go, internal/claudecode/effort*.go, internal/claudecode/modelcheck*.go, internal/gitutil/**, internal/store/repo*.go]
-web: [web/src/features/launch.ts, web/src/features/launchcrumbs*.ts, web/src/features/launchgroup*.ts, web/src/features/launchmodels*.ts, web/src/features/launchrestore*.ts, web/src/render/crumbs*.ts, web/src/render/launch.ts, web/src/render/launch.test.ts, web/src/sessions/permission*.ts, web/render/launch.spec.ts, web/render/helpers/launch.ts]
-e2e: [web/e2e/launch.spec.ts, web/e2e/tiles-launch.spec.ts, web/e2e/permission-mode.spec.ts, web/e2e/helpers/picker.ts, web/e2e/launch-defaults.spec.ts, web/e2e/launch-model-check.spec.ts, web/e2e/launch-opens-session.spec.ts, web/e2e/bypass.spec.ts, web/e2e/effort-launch.spec.ts]
+go: [internal/server/browse*.go, internal/server/repos*.go, internal/server/launchcreate*.go, internal/server/launcher.go, internal/server/launcher_*.go, internal/server/launchergroup*.go, internal/server/launchermodels*.go, internal/server/launcherrors*.go, internal/server/main_test.go, internal/server/servertest_test.go, internal/claudecode/launch.go, internal/claudecode/launch_test.go, internal/claudecode/plugin/**, internal/claudecode/plugin*.go, internal/server/plugin_harness*_test.go, internal/session/plugin_test.go, internal/store/plugin_test.go, internal/claudecode/effort*.go, internal/claudecode/modelcheck*.go, internal/gitutil/**, internal/store/repo*.go]
+web: [web/src/features/launch.ts, web/src/features/launchcrumbs*.ts, web/src/features/launchgroup*.ts, web/src/features/launchmodels*.ts, web/src/features/launchrestore*.ts, web/src/features/launchplugin*.ts, web/src/render/crumbs*.ts, web/src/render/launch.ts, web/src/render/launch.test.ts, web/src/sessions/permission*.ts, web/render/launch.spec.ts, web/render/helpers/launch.ts, web/render/launch-plugin.spec.ts, web/render/helpers/launch-plugin.ts]
+e2e: [web/e2e/launch.spec.ts, web/e2e/tiles-launch.spec.ts, web/e2e/permission-mode.spec.ts, web/e2e/helpers/picker.ts, web/e2e/launch-defaults.spec.ts, web/e2e/launch-model-check.spec.ts, web/e2e/launch-opens-session.spec.ts, web/e2e/bypass.spec.ts, web/e2e/effort-launch.spec.ts, web/e2e/plugin-launch.spec.ts, web/e2e/helpers/plugin-launch.ts]
 protocol: [sessions.create, models.check, repos.list, browse.get]
 refs: [kb:adr/launch-restore-from-last-known-repos-at-open, kb:adr/launch-picker-recent-sidebar-plus-browse-list, kb:adr/launch-browse-via-daemon-not-native-chooser, kb:adr/launch-hybrid-mru-directory-memory, kb:adr/launch-form-seeds-model-and-permission-mode, kb:adr/launch-start-in-explicit-flag-auto-fallback, kb:adr/launch-bypass-and-dontask-unoffered, kb:adr/launch-bypass-offered-with-danger-guardrails, kb:adr/launch-bypass-never-restored-as-default, kb:adr/launch-bypass-warning-surfaced-never-answered, kb:adr/launch-trust-prompt-never-auto-answered, kb:adr/launch-settings-local-json-not-settings-json, kb:adr/launch-project-scoped-settings-not-config-dir, kb:adr/launch-new-session-button-in-masthead, kb:adr/launch-model-check-cached-per-binary-identity, kb:adr/launch-unrecognized-model-marked-blocks-launch, kb:adr/launch-model-refusal-shown-in-field-error-only, kb:adr/launch-opens-launched-session, kb:adr/launch-open-outcome-decided-in-controller, kb:fact/name-flag-reaches-title, kb:fact/permission-mode-flag-on-wire, kb:fact/permission-mode-auto-model-gated, kb:fact/permission-mode-no-flag-follows-configured-default, kb:fact/fable-model-alias, kb:fact/local-settings-honoured, kb:fact/config-dir-breaks-oauth, kb:fact/trust-prompt-preselects-exit, kb:fact/bypass-acceptance-blocks-startup, kb:fact/model-catalog-precheck-zero-token, kb:fact/unknown-model-warning-names-assumed-window, kb:adr/launch-model-check-matches-either-catalog-sentence, kb:fact/unknown-model-fails-first-turn, kb:spec/past-sessions, docs/design/ux-flows.md, kb:adr/launch-group-row-moves-between-tabs, kb:adr/launch-new-group-created-with-the-row-or-not-at-all, kb:adr/tiles-bring-on-screen-free-slot-else-active-tile]
 ---
@@ -53,6 +53,8 @@ the fresh recents; a value changed first is kept
 auto instead (kb:adr/launch-bypass-never-restored-as-default). Group, under Title, offers groups, No
 group and New group… with a name field, defaulting to the focused session's group
 (kb:adr/launch-group-row-moves-between-tabs, kb:adr/launch-new-group-created-with-the-row-or-not-at-all).
+Include Muster Claude Plugin, under Start in, is off for a folder with no remembered choice, else the folder's last one,
+sent as `plugin` (kb:adr/launch-claude-uses-muster-through-per-launch-plugin). The dialog keeps one height across New and Resume.
 
 ## What launch does
 
@@ -82,6 +84,8 @@ environment, spawns `claude` with the assembled argv, and inserts the session ro
 the daemon log names the file and raw error
 (kb:anchor/transport). Muster never touches the user-level settings or `CLAUDE_CONFIG_DIR`
 (kb:adr/launch-project-scoped-settings-not-config-dir, kb:fact/config-dir-breaks-oauth).
+With `plugin` true, `claude` gets `--plugin-dir` and `--settings` into the data dir's `plugin/` folder, which the daemon
+rewrites from the binary on every start (absent: `launch_failed`); panes also carry `MUSTER_DATA_DIR`.
 A Tiles launch brings the new session on screen: a free slot in the chosen tab's grid, else the active tile's slot
 (kb:adr/tiles-bring-on-screen-free-slot-else-active-tile). A launch opens the launched session: Focus
 focuses it, both views put keyboard focus in its terminal

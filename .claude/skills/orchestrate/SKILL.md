@@ -46,7 +46,7 @@ If no plan name was provided, list available plans from the `plans/` directory a
    planning-session edits onto the branch, copying the local files, building), then
    `EnterWorktree` with `path: ../muster-<plan-name>` moves this session into it — never with a
    `name`, which nests a locked tree inside the checkout (kb:fact/worktree-flag-defaults). A plain
-   `cd` is reset after each command (kb:fact/cwd-follows-claude-mid-session). From here on every
+   `cd` is reset after each command (kb:fact/cwd-follows-claude-mid-session), and some git forms are refused there (kb:fact/worktree-session-refuses-git-with-runtime-paths). From here on every
    agent prompt's `Project root:` is the tree and every script is the tree's own copy; `/land`
    runs from the primary, so leave with `ExitWorktree` (`keep`) when the run completes. In the
    tree, `git status --short` shows nothing but untracked strays nothing
@@ -369,7 +369,7 @@ goes back to its agent once; still unsatisfied, to `proposed-backlog.md` with th
      straight to the developer, no debate: first explain both options in plain words — what each
      changes and what it costs — then ask one `AskUserQuestion` with the reviewer's two options quoted
      verbatim. Record the outcome in `plans/<plan>/decisions/<slug>/decision.md` with `Reached by:
-     user decision` **and** a `proposed` ADR (`tags: [user-decision]`, `refs: [plan:<plan>]`), land
+     user decision` and a `**Roles**:` line naming the agents whose files the outcome changes, **and** a `proposed` ADR (`tags: [user-decision]`, `refs: [plan:<plan>]`), land
      the protocol/plan edits yourself (only you may edit the contract), then name that
      `decision.md` in the fix-wave prompt.
    - `[orchestrator:decision]` → run the `decide` skill (`.claude/skills/decide/SKILL.md`) **before** any fix wave: two `debater` agents argue the options to each other, a fresh `judge` breaks a tie, `decisions/<slug>/decision.md` records it.

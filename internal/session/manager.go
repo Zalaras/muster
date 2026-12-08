@@ -55,6 +55,7 @@ type Watcher interface {
 // must inspect a specific error rather than treating every failure alike.
 var (
 	ErrUnknownSession  = errors.New("unknown session")
+	ErrNotIdle         = errors.New("session is not idle")
 	ErrSessionNotAlive = errors.New("session not alive")
 )
 
@@ -338,6 +339,7 @@ type CreateParams struct {
 	PermissionMode  PermissionMode
 	Model           string
 	FirstLaunchHere bool
+	Plugin          bool
 
 	// GroupID is the group the new session joins, nil = Ungrouped; ErrUnknownGroup from
 	// CreateSession when it names none. The session lands at the end of that section.
@@ -407,6 +409,7 @@ func (m *Manager) CreateSession(ctx context.Context, p CreateParams) (*Session, 
 		PermissionMode:               string(p.PermissionMode),
 		Model:                        model,
 		FirstLaunchHere:              p.FirstLaunchHere,
+		Plugin:                       p.Plugin,
 		PendingResumeClaudeSessionID: ptrOrNil(p.ResumeClaudeSessionID),
 		RailPos:                      railPos,
 		GroupID:                      p.GroupID,
@@ -599,6 +602,27 @@ func (m *Manager) AliveByClaudeSessionID(claudeSessionID string) (int64, bool) {
 		}
 	}
 	return 0, false
+}
+
+func (m *Manager) PluginByClaudeSessionID(claudeSessionID string) (plugin, ok bool) {
+	if claudeSessionID == "" {
+		return false, false
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var newest *Session
+	for _, sess := range m.sessions {
+		if sess.ClaudeSessionID != claudeSessionID {
+			continue
+		}
+		if newest == nil || sess.CreatedAt.After(newest.CreatedAt) || (sess.CreatedAt.Equal(newest.CreatedAt) && sess.ID > newest.ID) {
+			newest = sess
+		}
+	}
+	if newest == nil {
+		return false, false
+	}
+	return newest.Plugin, true
 }
 
 // PaneOf returns id's recorded tmux pane, if id is known — the ingest worker's

@@ -13,6 +13,7 @@ type command struct {
 	flags   []flagDef
 	routes  []string
 	run     func(*call) error
+	details string
 }
 
 func (cmd *command) name() string { return strings.Join(cmd.path, " ") }

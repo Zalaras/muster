@@ -22,9 +22,10 @@
 - A tile's rename button and an off-screen chip share an accessible name (the title); `offScreenChip()` excludes `article.tile *`, so scope locators to the host.
 
 <!-- kb:trailer -->
-<!-- kb:hash 48e6b4fa0cee7d4c -->
+<!-- kb:hash 96a07a877973b7ed -->
 - **actions** — Stop, Resume, Remove and Restart a session, the pane snapshot for dead sessions, confirm dialogs. → `docs/features/actions/INDEX.md`
 - **card-location** — The card's launch directory, its branch kept fresh by the repo poll, where Claude works when elsewhere, the directories added to it, and the bind's model name. → `docs/features/card-location/INDEX.md`
+- **cli** — Client commands on the musterd binary that wrap the daemon's HTTP API — one command per dashboard route, run by a person from a shell. → `docs/features/cli/INDEX.md`
 - **connection** — Token and cookie auth, the /ws hello and snapshot, protocol version, connection banner, Claude version readout. → `docs/features/connection/INDEX.md`
 - **diff** — A session's code diff in the dashboard — a size-row button, Unified, Split and Review views, ticks and comments kept with the session. → `docs/features/diff/INDEX.md`
 - **drop** — File drop pastes the original on-disk path into the pane. → `docs/features/drop/INDEX.md`

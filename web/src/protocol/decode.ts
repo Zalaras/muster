@@ -32,6 +32,10 @@ export function isNullableString(value: unknown): value is string | null {
   return value === null || typeof value === "string";
 }
 
+export function isNullableBoolean(value: unknown): value is boolean | null {
+  return value === null || typeof value === "boolean";
+}
+
 export function isBoolean(value: unknown): value is boolean {
   return typeof value === "boolean";
 }

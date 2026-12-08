@@ -51,6 +51,10 @@ type fakeTmux struct {
 	// with no --model and no --name") needs the actual argv, which no other fakeTmux
 	// field captures.
 	newSessionArgvs [][]string
+	// newSessionEnvs and newNamedEnvs record the env map of every NewSession and
+	// NewNamedSession call, in order, for the MUSTER_DATA_DIR assertions.
+	newSessionEnvs []map[string]string
+	newNamedEnvs   []map[string]string
 
 	// maxSessionIDErr/maxSessionIDCalls back MaxSessionID (the
 	// launcher-degrades-to-floor-0 case).
@@ -69,10 +73,11 @@ func newFakeTmux() *fakeTmux {
 	return &fakeTmux{panes: make(map[string]bool)}
 }
 
-func (f *fakeTmux) NewSession(_ context.Context, id int64, _ string, _ map[string]string, command []string) (target, pane string, err error) {
+func (f *fakeTmux) NewSession(_ context.Context, id int64, _ string, env map[string]string, command []string) (target, pane string, err error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.newSessionCalls++
+	f.newSessionEnvs = append(f.newSessionEnvs, env)
 	f.newSessionIDs = append(f.newSessionIDs, id)
 	argv := make([]string, len(command))
 	copy(argv, command)
@@ -120,6 +125,23 @@ func (f *fakeTmux) lastNewSessionArgv() []string {
 	return f.newSessionArgvs[len(f.newSessionArgvs)-1]
 }
 
+// lastNewSessionEnv returns the env passed to the most recent NewSession call.
+func (f *fakeTmux) lastNewSessionEnv() map[string]string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if len(f.newSessionEnvs) == 0 {
+		return nil
+	}
+	return f.newSessionEnvs[len(f.newSessionEnvs)-1]
+}
+
+// namedEnvs returns the env passed to every NewNamedSession call, in order.
+func (f *fakeTmux) namedEnvs() []map[string]string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]map[string]string(nil), f.newNamedEnvs...)
+}
+
 // MaxSessionID is the floor probe. This fake never inspects panes for it — tests set
 // maxSessionIDErr directly to simulate a probe failure (the launcher-degrades-to-floor-0
 // case). Defined so fakeTmux keeps satisfying paneSpawner once daemon-impl widens that
@@ -135,10 +157,11 @@ func (f *fakeTmux) MaxSessionID(_ context.Context) (int64, error) {
 	return 0, nil
 }
 
-func (f *fakeTmux) NewNamedSession(_ context.Context, name, _ string, _ map[string]string, _ []string) (target, pane string, err error) {
+func (f *fakeTmux) NewNamedSession(_ context.Context, name, _ string, env map[string]string, _ []string) (target, pane string, err error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.newNamedSessionCalls++
+	f.newNamedEnvs = append(f.newNamedEnvs, env)
 	if f.newNamedSessionErr != nil {
 		return "", "", f.newNamedSessionErr
 	}

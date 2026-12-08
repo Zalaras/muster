@@ -3306,12 +3306,6 @@ dialog.modal h2 {
   box-shadow: inset 0 -2px 0 var(--amber);
 }
 
-/* The Resume tab's picker is shorter — the past-sessions list below it takes the space
- * the form would otherwise use (UI Specifications: "the picker height drops to 220px"). */
-.picker.resume {
-  height: 220px;
-}
-
 /* ── confirm dialogs (REQ-14, m4-reconcile) — Stop/Remove, modelled on the launch
  * dialog's own `dialog.modal` chrome above; `--danger` for the destructive confirm
  * button (review m4-reconcile cycle-3 Major 2, the developer's option A): a state colour may
@@ -3622,6 +3616,22 @@ dialog.diagram-modal[open] {
   display: none;
 }
 
+/* One dialog height across New and Resume: the stack height is pinned to New's fields height
+ * when Resume opens (features/launchresume.ts), and the Resume pane fills it without adding
+ * height, so the list takes the spare room and scrolls inside itself. */
+.form-stack {
+  display: flex;
+  flex-direction: column;
+}
+
+.resume-pane {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
 /* REQ-9's Settings dialog reuses the same fields/fieldset.seg/seg-track pattern as the
  * launch form's Model/Start-in rows (design-system §5 "Segmented control") — its own
  * grid rule, since #launch-form .fields is scoped to that one dialog. No border-bottom:
@@ -3917,8 +3927,9 @@ fieldset.seg legend {
 #past-sessions {
   display: grid;
   grid-template-columns: 1fr auto;
-  grid-template-rows: auto 1fr;
-  max-height: 260px;
+  grid-template-rows: auto minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
   background: var(--well);
   border-bottom: 1px solid var(--line);
 }
@@ -4953,10 +4964,33 @@ fieldset.seg legend {
   align-items: center;
   padding: 14px 16px;
   border-bottom: 1px solid var(--line);
+  flex: none;
 }
 
 .group-slot:empty {
   display: none;
+}
+
+#launch-plugin {
+  display: contents;
+}
+
+.plugin-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  color: var(--fg);
+}
+
+.plugin-hint {
+  grid-column: 2;
+  margin: -6px 0 0;
+  font-family: var(--mono);
+  font-size: var(--fs-2xs);
+  line-height: 1.5;
+  color: var(--fg-dim);
 }
 
 .group-row {
@@ -6150,8 +6184,32 @@ body[data-rail-density="compact"] .r2 .mk {
   outline-offset: -3px;
 }
 
+/* One dialog height across General and Notifications: both panels share one grid cell and a
+ * hidden one keeps its box (visibility, not display), so the dialog is as tall as the taller. */
+#settings-dialog[open] {
+  display: grid;
+}
+
+#settings-dialog > h2 {
+  grid-area: 1 / 1;
+}
+
+#settings-dialog > .settings-tabs {
+  grid-area: 2 / 1;
+}
+
+#settings-dialog > .modal-foot {
+  grid-area: 4 / 1;
+}
+
+#settings-form,
+#settings-notifications {
+  grid-row: 3;
+  grid-column: 1;
+}
+
 #settings-form[hidden] {
-  display: none;
+  visibility: hidden;
 }
 
 .notify-settings {
@@ -6160,7 +6218,7 @@ body[data-rail-density="compact"] .r2 .mk {
 }
 
 .notify-settings[hidden] {
-  display: none;
+  visibility: hidden;
 }
 
 @container (min-width: 800px) {

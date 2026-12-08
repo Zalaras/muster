@@ -93,6 +93,7 @@ export const validSession = {
   effortWarning: null,
   claudeVersion: null,
   restartPending: false,
+  plugin: false,
   note: null,
   cache: { expiresAt: "2026-08-22T01:00:00Z", ttlSeconds: 3600 },
 };
@@ -135,6 +136,7 @@ export const freshLaunchSession = {
   effortWarning: null,
   claudeVersion: null,
   restartPending: false,
+  plugin: false,
   note: null,
   cache: null,
 };

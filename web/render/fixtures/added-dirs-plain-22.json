@@ -178,6 +178,7 @@
         },
         "pinned": false,
         "plan": null,
+        "plugin": false,
         "railPos": 0,
         "repo": {
           "branch": "main",
@@ -241,6 +242,7 @@
       "lastLaunchedAt": "2026-01-01T00:00:00Z",
       "lastModel": "sonnet",
       "lastPermissionMode": "default",
+      "lastPlugin": false,
       "launchCount": 1,
       "name": "repo",
       "path": "/home/bob/projects/repo",

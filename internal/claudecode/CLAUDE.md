@@ -13,7 +13,7 @@
 **Exemplar**: `status.go` — private wire structs, one `Interpret*` function, neutral exported types.
 
 **Gotchas**:
-- `plugin/` is the Claude Code plugin Muster will ship (kb:adr/launch-claude-uses-muster-through-per-launch-plugin), not yet embedded or loaded; a change to its text is measured with `make plugin-eval`.
+- `plugin/` is the Claude Code plugin Muster ships (kb:adr/launch-claude-uses-muster-through-per-launch-plugin): `plugin.go` embeds it, the daemon rewrites it into `<data-dir>/plugin/` at every start, and `BuildArgv` passes it for a launch with the plugin on; a change to its text is measured with `make plugin-eval`.
 - The status line's model is an object; SessionStart's is a bare string (kb:fact/status-model-is-object, kb:fact/sessionstart-model-optional-string).
 - `rate_limits` is absent and context percentages are null before the first API response: unknown, not zero (kb:fact/unknown-before-first-response).
 - `refreshInterval` is seconds (kb:fact/refresh-interval-seconds).

@@ -60,21 +60,6 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   merge into settings with an atomic write, never an LLM editing settings
   (kb:adr/nongoal-permissions-ui-basic-user-level-only).
 
-- [ ] **Claude uses Muster through a skill plugin** ([#125](https://github.com/Zalaras/muster/issues/125)) — The
-  author wants Claude to interact with Muster, with reading and writing a session's note as the
-  first proof of concept. Expected: Muster ships a Claude Code plugin (a `muster` skill covering
-  everything the `musterd` CLI offers, the note's read, create, edit and delete included) and loads it only into
-  the sessions it launches, with `--plugin-dir`, never into the repo or `~/.claude`. The launch
-  dialog has an opt-in, kept on the session, so resume and restart load it again. The skill stays a
-  short command index that points at `musterd help <command>`, so it grows with the CLI, and its
-  description names Muster so ordinary note-taking does not trigger it.
-  Measured 2026-12-07 (24 fresh `claude -p` runs, Sonnet and Opus, all passed): plain CLI
-  exploration averaged 8.7 s / 5.8 turns on Sonnet, an injected cheat sheet 3.5 s / 2.3 turns, a
-  skill 6.0 s / 4.5 turns, at about the same cost. Trigger test: the skill fired on the three
-  Muster or "session note" prompts and on none of four plain notes prompts.
-  Filed 2026-11-11 from musterd 0.29.1 / Claude Code 2.1.293, focus view, session working.
-  Labels: enhancement, sessions.
-
 - [ ] **Monitor view** — filed by the developer 2026-12-01. A third view beside Focus and Tiles in
   the masthead's view switcher: a dashboard for monitoring every session at once, wanted for
   watching the sessions an agent starts (§ Post v1 "Let an agent drive Muster"; #125 is the first
@@ -91,21 +76,6 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   mode, from the dashboard and from the command line alike (`-model` and `-mode` are required
   here; the developer, 2026-12-01). Expected: either may be left out, and Claude Code then decides
   it, as effort already works. (plan `cli-wrapper` § Out of scope)
-
-- [ ] **Six command-line gaps the Muster plugin's evals found** — filed by the developer
-  2026-12-08, from the 2026-12-07 eval run (`plans/muster-plugin/results.md`, #125).
-  - `musterd session unread <id> on` exits 0 on a session that is not idle and marks nothing.
-    Expected: it says the session was not marked, and exits non-zero.
-  - A command cannot name the session it runs in without that session's id. Expected: a way to
-    say "this session".
-  - `musterd help diff comment` and `musterd help diff tick` show neither the comment's JSON nor
-    what a tick key is. Expected: each shows the shape, with an example.
-  - `musterd version` is not a command; the version is only in `musterd status`. Expected:
-    `musterd version` prints it.
-  - `musterd session note` can only replace the whole note. Expected: a way to add to it.
-  - Under a daemon started with `-data-dir`, a `musterd` command run inside one of its sessions
-    reaches the default data directory's daemon. Expected: it reaches the daemon that launched
-    the session.
 
 - [ ] **Search the directory picker in the launch dialog** — filed by the developer 2026-10-22.
   The launch dialog's Finder-style picker (`docs/features/launch/spec.md`: a Recent sidebar, a
@@ -161,14 +131,6 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   the session's list. Expected: each shape measured with `/interface-probe` and recorded as a fact,
   and the list behaves as measured. From `plans/see-added-dirs/`.
 
-- [ ] **Switching tabs in the launch and settings dialogs changes their size** ([#130](https://github.com/Zalaras/muster/issues/130)) — Changing
-  the launch dialog's tab (New / Resume) changes its height, and changing the Settings dialog's tab
-  (General / Notifications) does the same, which makes the surrounding content jump around.
-  Expected: both dialogs keep one size across their tabs so nothing jumps around.
-  Filed 2026-11-20 from musterd 0.30.3 / Claude Code 2.1.329, focus view, session idle; Settings
-  dialog added 2026-12-06.
-  Labels: bug, launch, ux.
-
 - [ ] **The diff viewer's change map draws blank and unreachable above about 530 changes** — in
   review view, a diff with more than about 530 changes shows an empty change map, and the marks for
   later changes sit below the map box, reachable only by wheel-scrolling a map with no visible
@@ -198,6 +160,11 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   Labels: bug, process, sessions.
   On hold 2026-12-03: not reproduced; the developer is waiting to see whether it recurs before
   going further. Research and open questions: `plans/global-terminal-loss/research/e1.md`.
+
+- [ ] **Plugin folder rewritten on every daemon start** — Every daemon start deletes and rewrites
+  the Claude plugin folder, so a running session that reads it at that moment can see a missing or
+  half-written file. Expected: a running session always sees a complete old or new copy of each
+  file, and an unchanged plugin is not rewritten. From `plans/muster-plugin-harness/`.
 
 ## Tweaks
 

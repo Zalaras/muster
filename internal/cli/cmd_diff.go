@@ -36,8 +36,9 @@ var diffCommands = []*command{
 		flags: []flagDef{
 			{name: "file", kind: kindString, arg: "PATH", usage: "read the comment JSON from this file"},
 		},
-		routes: []string{"PUT /api/sessions/{id}/diff/comments/{commentId}"},
-		run:    runDiffComment,
+		routes:  []string{"PUT /api/sessions/{id}/diff/comments/{commentId}"},
+		run:     runDiffComment,
+		details: diffCommentDetails,
 	},
 	{
 		path:    []string{"diff", "uncomment"},
@@ -54,10 +55,32 @@ var diffCommands = []*command{
 			{name: "add", kind: kindList, arg: "KEY", usage: "a tick key to add; repeatable"},
 			{name: "remove", kind: kindList, arg: "KEY", usage: "a tick key to remove; repeatable"},
 		},
-		routes: []string{"POST /api/sessions/{id}/diff/ticks"},
-		run:    runDiffTick,
+		routes:  []string{"POST /api/sessions/{id}/diff/ticks"},
+		run:     runDiffTick,
+		details: diffTickDetails,
 	},
 }
+
+const diffCommentDetails = `The comment JSON (every key required; <commentId> is 1-64 of A-Z a-z 0-9 _ -):
+  path      string   the file's path as the diff lists it
+  start     object   {"side": "new" or "old", "line": integer >= 1}; new for an added or context line, old for a removed one
+  end       object   the same shape; equal to start for a single line
+  quote     string[] 1-500 entries: the text of every displayed row of the range, top to bottom
+  body      string   the comment, not blank
+  resolved  boolean
+
+Example:
+  musterd diff comment 12 c-fix1 '{"path":"web/src/game/engine.ts","start":{"side":"new","line":93},"end":{"side":"new","line":96},"quote":["  let lastPraise","","  function pickPraise","    return PRAISE"],"body":"Should this fall back to the previous word?","resolved":false}'
+`
+
+const diffTickDetails = `A tick key marks one change of the diff as reviewed. The dashboard mints the keys from the
+change's content, so a key is opaque text of 1-256 characters: copy keys from the ticks list of
+"musterd diff review <id>" rather than making them up. Adding a key already ticked, or removing one
+that is not, changes nothing.
+
+Example:
+  musterd diff tick 12 -add k1:9e1f -remove k1:03ab
+`
 
 func runDiffGet(tail string) func(*call) error {
 	return func(c *call) error {

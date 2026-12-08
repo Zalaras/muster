@@ -54,6 +54,8 @@ type LaunchParams struct {
 	Effort         string
 
 	ResumeSessionID string
+
+	PluginDataDir string
 }
 
 // BuildArgv returns the full argv (binary included) for launching `claude` with p.
@@ -84,6 +86,9 @@ func BuildArgv(binary string, p LaunchParams) []string {
 	}
 	if p.Effort != "" {
 		args = append(args, "--effort", p.Effort)
+	}
+	if p.PluginDataDir != "" {
+		args = append(args, "--plugin-dir", PluginDir(p.PluginDataDir), "--settings", PluginSettingsPath(p.PluginDataDir))
 	}
 	return args
 }

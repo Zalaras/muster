@@ -28,6 +28,7 @@ type pastSessionWire struct {
 	LastActiveAt    string  `json:"lastActiveAt"`
 	PermissionMode  *string `json:"permissionMode"`
 	OpenSessionID   *int64  `json:"openSessionId"`
+	Plugin          *bool   `json:"plugin"`
 }
 
 // pastSessionsResponse is GET /api/past-sessions' 200 body (kb:anchor/pastsessions.list).
@@ -36,21 +37,20 @@ type pastSessionsResponse struct {
 	Truncated bool              `json:"truncated"`
 }
 
-// aliveClaudeSessionLookup is pastSessionsFeature's narrow view of *session.Manager —
-// the one method it needs to mark a row's openSessionId.
-type aliveClaudeSessionLookup interface {
+type claudeSessionLookup interface {
 	AliveByClaudeSessionID(claudeSessionID string) (int64, bool)
+	PluginByClaudeSessionID(claudeSessionID string) (plugin, ok bool)
 }
 
 // pastSessionsFeature owns GET /api/past-sessions — the Resume tab's list
 // (kb:adr/launch-resume-listed-from-transcripts-by-cwd).
 type pastSessionsFeature struct {
 	projectsDir string
-	manager     aliveClaudeSessionLookup
+	manager     claudeSessionLookup
 	log         zerolog.Logger
 }
 
-func newPastSessionsFeature(projectsDir string, manager aliveClaudeSessionLookup, log zerolog.Logger) *pastSessionsFeature {
+func newPastSessionsFeature(projectsDir string, manager claudeSessionLookup, log zerolog.Logger) *pastSessionsFeature {
 	return &pastSessionsFeature{projectsDir: projectsDir, manager: manager, log: log}
 }
 
@@ -96,7 +96,7 @@ func (f *pastSessionsFeature) handleListPastSessions(w http.ResponseWriter, r *h
 // Muster session (if any) holding it, and applies the wire lastPrompt cut. readErr is
 // claudecode.PastSessions' own error, if any; the response returned alongside it is
 // still a valid (empty) list — the caller decides whether and how to log it.
-func listPastSessions(projectsDir, dir string, manager aliveClaudeSessionLookup) (resp pastSessionsResponse, readErr error) {
+func listPastSessions(projectsDir, dir string, manager claudeSessionLookup) (resp pastSessionsResponse, readErr error) {
 	sessions, err := claudecode.PastSessions(projectsDir, dir)
 	if err != nil {
 		readErr = err
@@ -115,6 +115,10 @@ func listPastSessions(projectsDir, dir string, manager aliveClaudeSessionLookup)
 		if id, ok := manager.AliveByClaudeSessionID(s.ClaudeSessionID); ok {
 			openID = &id
 		}
+		var plugin *bool
+		if on, ok := manager.PluginByClaudeSessionID(s.ClaudeSessionID); ok {
+			plugin = &on
+		}
 		out = append(out, pastSessionWire{
 			ClaudeSessionID: s.ClaudeSessionID,
 			Title:           s.Title,
@@ -122,6 +126,7 @@ func listPastSessions(projectsDir, dir string, manager aliveClaudeSessionLookup)
 			LastActiveAt:    wireTime(s.LastActiveAt),
 			PermissionMode:  s.PermissionMode,
 			OpenSessionID:   openID,
+			Plugin:          plugin,
 		})
 	}
 

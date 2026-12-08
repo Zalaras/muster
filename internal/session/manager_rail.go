@@ -171,11 +171,6 @@ func (m *Manager) MarkSeen(ctx context.Context, id int64) error {
 	return m.SetUnread(ctx, id, false)
 }
 
-// SetUnread sets or clears id's Unread flag at the developer's request
-// (kb:anchor/sessions.unread) and is what MarkSeen clears through. A request to set the
-// flag on a non-idle session is treated as a clear, keeping Unread implies idle where no
-// transition runs setState. Persists and broadcasts one sessionUpsert only when the flag
-// changes; ErrUnknownSession for a missing id.
 func (m *Manager) SetUnread(ctx context.Context, id int64, unread bool) error {
 	m.mu.Lock()
 	sess, ok := m.sessions[id]
@@ -184,7 +179,8 @@ func (m *Manager) SetUnread(ctx context.Context, id int64, unread bool) error {
 		return ErrUnknownSession
 	}
 	if unread && sess.State != StateIdle {
-		unread = false
+		m.mu.Unlock()
+		return ErrNotIdle
 	}
 	if sess.Unread == unread {
 		m.mu.Unlock()

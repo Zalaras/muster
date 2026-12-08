@@ -217,6 +217,7 @@ func New(cfg Config) *Server {
 	models := register(s, newModelsFeature(defaultClaudeBin(cfg.Launch.ClaudeBin), cfg.Logger))
 	terminalNames := newTerminalNames()
 	shells := newShellRegistry(spawner, terminalNames, cfg.Logger)
+	shells.dataDir = cfg.Launch.DataDir
 	shellActivity := newShellActivityFeature(shells.HasAny, tmuxClient.ListPaneActivity, terminalNames, s.hub, cfg.Logger)
 	launcher := newSessionLauncher(cfg.Store, s.manager, spawner, cfg.Launch, models, cfg.Logger)
 

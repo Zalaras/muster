@@ -41,6 +41,7 @@ export function makeSession(overrides: Partial<Session> & { id: number }): Sessi
     note: null,
     cache: null,
     scratchpadDir: null,
+    plugin: false,
     ...overrides,
   };
 }

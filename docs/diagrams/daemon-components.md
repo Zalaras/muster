@@ -91,7 +91,9 @@ C4Component
     Rel(cmd, atomicfile, "saved port")
     Rel(cmd, cli, "runs a command word, default data dir")
     Rel(cmd, clientauth, "writes the tokens file")
-    Rel(cli, clientauth, "reads the tokens file, names the cookie")
+    Rel(cli, clientauth, "reads the tokens file, names the cookie, reads the data-dir env var")
+    Rel(cli, cc, "MUSTER_SESSION env var name")
+    Rel(tmuxpkg, clientauth, "MUSTER_DATA_DIR env var name")
 
     Rel(server, session, "applies inputs")
     Rel(server, usage, "records samples")
@@ -110,7 +112,7 @@ C4Component
     Rel(server, boundedwait, "shutdown wait tails")
     Rel(server, keyedlock, "shell, terminal locks")
     Rel(server, evict, "issue-capture eviction")
-    Rel(server, clientauth, "names the auth cookie")
+    Rel(server, clientauth, "names the auth cookie and the data-dir env var")
 
     Rel(session, store, "persists rows")
     Rel(session, tmuxpkg, "liveness, kill")

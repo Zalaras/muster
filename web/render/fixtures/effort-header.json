@@ -84,6 +84,7 @@
         },
         "pinned": false,
         "plan": null,
+        "plugin": false,
         "railPos": 0,
         "repo": {
           "branch": "main",
@@ -136,6 +137,7 @@
         },
         "pinned": false,
         "plan": null,
+        "plugin": false,
         "railPos": 1,
         "repo": {
           "branch": "main",
@@ -188,6 +190,7 @@
         },
         "pinned": false,
         "plan": null,
+        "plugin": false,
         "railPos": 2,
         "repo": {
           "branch": "main",
@@ -249,6 +252,7 @@
         },
         "pinned": false,
         "plan": null,
+        "plugin": false,
         "railPos": 3,
         "repo": {
           "branch": "main",
@@ -310,6 +314,7 @@
         },
         "pinned": false,
         "plan": null,
+        "plugin": false,
         "railPos": 4,
         "repo": {
           "branch": "main",
@@ -371,6 +376,7 @@
         },
         "pinned": false,
         "plan": null,
+        "plugin": false,
         "railPos": 5,
         "repo": {
           "branch": "main",
@@ -434,6 +440,7 @@
       "lastLaunchedAt": "2026-01-01T00:06:00Z",
       "lastModel": "opus",
       "lastPermissionMode": "default",
+      "lastPlugin": false,
       "launchCount": 6,
       "name": "rota",
       "path": "/home/bob/projects/rota",

@@ -235,6 +235,7 @@ describe("launch — fetchRepos (GET /api/repos)", () => {
         lastModel: "opus",
         lastPermissionMode: "acceptEdits",
         lastEffort: "high",
+        lastPlugin: true,
       },
       {
         id: 2,
@@ -248,6 +249,7 @@ describe("launch — fetchRepos (GET /api/repos)", () => {
         lastModel: null,
         lastPermissionMode: null,
         lastEffort: null,
+        lastPlugin: null,
       },
     ];
     fetchMock.mockResolvedValue(fakeResponse(true, repos));
@@ -303,6 +305,7 @@ describe("launch — fetchRepos (GET /api/repos)", () => {
         lastModel: "sonnet",
         lastPermissionMode: "auto",
         lastEffort: null,
+        lastPlugin: null,
       },
     ];
     fetchMock.mockResolvedValue(fakeResponse(true, repos));
@@ -325,6 +328,7 @@ describe("launch — fetchRepos lastEffort (plan effort)", () => {
     launchCount: 1,
     lastModel: null,
     lastPermissionMode: null,
+    lastPlugin: null,
   };
 
   beforeEach(() => {
@@ -614,6 +618,7 @@ describe("launch — fetchPastSessions (GET /api/past-sessions, kb:anchor/pastse
     lastActiveAt: "2026-09-27T00:00:00Z",
     permissionMode: "acceptEdits",
     openSessionId: 7,
+    plugin: true,
   };
 
   it("URL-encodes the directory query parameter", async () => {
@@ -642,6 +647,7 @@ describe("launch — fetchPastSessions (GET /api/past-sessions, kb:anchor/pastse
       lastActiveAt: "2026-09-27T00:00:00Z",
       permissionMode: null,
       openSessionId: null,
+      plugin: null,
     };
     fetchMock.mockResolvedValue(fakeResponse(true, { sessions: [bare], truncated: false }));
     const result = await fetchPastSessions("/Users/bob/code/muster");
@@ -990,5 +996,99 @@ describe("launch — the Group fields on both POST /api/sessions forms (plan gro
     fetchMock.mockResolvedValue(fakeResponse(true, noGroup));
     const result = await launchSession(launch);
     expect(result.ok).toBe(false);
+  });
+});
+
+// The launch request carries `plugin` exactly as the caller's switch state, on both
+// the New form and the Resume forms.
+describe("launch — plugin on the request body (W1, REQ-11)", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn());
+    vi.mocked(fetch).mockResolvedValue(fakeResponse(true, validSession));
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function sentBody(): Record<string, unknown> {
+    const call = vi.mocked(fetch).mock.calls[0] as unknown as [string, { body: string }];
+    return JSON.parse(call[1].body) as Record<string, unknown>;
+  }
+
+  it.each([true, false])("launchSession sends plugin: %s", async (plugin) => {
+    await launchSession({ directory: "/tmp", model: "sonnet", permissionMode: "plan", plugin });
+    expect(sentBody()["plugin"]).toBe(plugin);
+  });
+
+  it.each([true, false])("resumeFromList sends plugin: %s", async (plugin) => {
+    await resumeFromList({ directory: "/tmp", resumeSessionId: "3f2a-abc", plugin });
+    expect(sentBody()).toEqual({
+      directory: "/tmp",
+      resumeSessionId: "3f2a-abc",
+      plugin,
+    });
+  });
+});
+
+// lastPlugin and plugin are boolean-or-null on the wire; anything else rejects the row.
+describe("launch — lastPlugin and PastSession.plugin decoding (REQ-15)", () => {
+  const repo = {
+    id: 1,
+    path: "/x",
+    name: "x",
+    isGit: true,
+    branch: null,
+    pinned: false,
+    lastLaunchedAt: "t",
+    launchCount: 1,
+    lastModel: null,
+    lastPermissionMode: null,
+    lastEffort: null,
+  };
+  const past = {
+    claudeSessionId: "a",
+    title: null,
+    lastPrompt: null,
+    lastActiveAt: "2026-09-27T00:00:00Z",
+    permissionMode: null,
+    openSessionId: null,
+  };
+
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn());
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it.each([true, false, null])("decodes lastPlugin %p", async (lastPlugin) => {
+    vi.mocked(fetch).mockResolvedValue(fakeResponse(true, [{ ...repo, lastPlugin }]));
+    expect(await fetchRepos()).toEqual({ ok: true, value: [{ ...repo, lastPlugin }] });
+  });
+
+  it.each([
+    ["missing", undefined],
+    ["a string", "yes"],
+    ["a number", 1],
+  ])("rejects the repo list when lastPlugin is %s", async (_label, lastPlugin) => {
+    vi.mocked(fetch).mockResolvedValue(fakeResponse(true, [{ ...repo, lastPlugin }]));
+    expect((await fetchRepos()).ok).toBe(false);
+  });
+
+  it.each([true, false, null])("decodes a past session with plugin %p", async (plugin) => {
+    const body = { sessions: [{ ...past, plugin }], truncated: false };
+    vi.mocked(fetch).mockResolvedValue(fakeResponse(true, body));
+    expect(await fetchPastSessions("/x")).toEqual({ ok: true, value: body });
+  });
+
+  it.each([
+    ["missing", undefined],
+    ["a string", "yes"],
+    ["a number", 1],
+  ])("rejects the past-session list when plugin is %s", async (_label, plugin) => {
+    vi.mocked(fetch).mockResolvedValue(
+      fakeResponse(true, { sessions: [{ ...past, plugin }], truncated: false }),
+    );
+    expect((await fetchPastSessions("/x")).ok).toBe(false);
   });
 });

@@ -19,10 +19,11 @@ type Repo struct {
 	LastModel          *string
 	LastPermissionMode *string
 	LastEffort         *string
+	LastPlugin         *bool
 	CreatedAt          time.Time
 }
 
-const repoColumns = `id, path, name, is_git, pinned, last_launched_at, launch_count, last_model, last_permission_mode, last_effort, created_at`
+const repoColumns = `id, path, name, is_git, pinned, last_launched_at, launch_count, last_model, last_permission_mode, last_effort, last_plugin, created_at`
 
 // UpsertRepoParams are the values a launch records on the repo row.
 type UpsertRepoParams struct {
@@ -32,6 +33,7 @@ type UpsertRepoParams struct {
 	Model          string
 	PermissionMode string
 	Effort         *string
+	Plugin         bool
 }
 
 // UpsertRepo creates the repo row for p.Path if absent (launch_count starts at 1) or
@@ -56,8 +58,8 @@ func (s *Store) UpsertRepo(ctx context.Context, p UpsertRepoParams) (Repo, bool,
 	now := encodeTime(time.Now())
 
 	row := s.db.QueryRowContext(ctx, `
-		INSERT INTO repo (path, name, is_git, pinned, last_launched_at, launch_count, last_model, last_permission_mode, last_effort, created_at)
-		VALUES (?, ?, ?, 0, ?, 1, ?, ?, ?, ?)
+		INSERT INTO repo (path, name, is_git, pinned, last_launched_at, launch_count, last_model, last_permission_mode, last_effort, last_plugin, created_at)
+		VALUES (?, ?, ?, 0, ?, 1, ?, ?, ?, ?, ?)
 		ON CONFLICT(path) DO UPDATE SET
 			name = excluded.name,
 			is_git = excluded.is_git,
@@ -65,9 +67,10 @@ func (s *Store) UpsertRepo(ctx context.Context, p UpsertRepoParams) (Repo, bool,
 			launch_count = repo.launch_count + 1,
 			last_model = excluded.last_model,
 			last_permission_mode = excluded.last_permission_mode,
-			last_effort = excluded.last_effort
+			last_effort = excluded.last_effort,
+			last_plugin = excluded.last_plugin
 		RETURNING `+repoColumns+`
-	`, p.Path, p.Name, boolToInt(p.IsGit), now, p.Model, p.PermissionMode, p.Effort, now)
+	`, p.Path, p.Name, boolToInt(p.IsGit), now, p.Model, p.PermissionMode, p.Effort, boolToInt(p.Plugin), now)
 
 	r, err := scanRepo(row)
 	if err != nil {
@@ -79,9 +82,10 @@ func (s *Store) UpsertRepo(ctx context.Context, p UpsertRepoParams) (Repo, bool,
 // TouchRepoParams are the values a resume-from-list launch records on the repo row —
 // MRU and launch count only.
 type TouchRepoParams struct {
-	Path  string
-	Name  string
-	IsGit bool
+	Path   string
+	Name   string
+	IsGit  bool
+	Plugin bool
 }
 
 // TouchRepo is UpsertRepo's sibling for a resume-from-list launch: it advances launch_count and
@@ -96,15 +100,16 @@ func (s *Store) TouchRepo(ctx context.Context, p TouchRepoParams) (Repo, bool, e
 	now := encodeTime(time.Now())
 
 	row := s.db.QueryRowContext(ctx, `
-		INSERT INTO repo (path, name, is_git, pinned, last_launched_at, launch_count, last_model, last_permission_mode, last_effort, created_at)
-		VALUES (?, ?, ?, 0, ?, 1, NULL, NULL, NULL, ?)
+		INSERT INTO repo (path, name, is_git, pinned, last_launched_at, launch_count, last_model, last_permission_mode, last_effort, last_plugin, created_at)
+		VALUES (?, ?, ?, 0, ?, 1, NULL, NULL, NULL, ?, ?)
 		ON CONFLICT(path) DO UPDATE SET
 			name = excluded.name,
 			is_git = excluded.is_git,
 			last_launched_at = excluded.last_launched_at,
-			launch_count = repo.launch_count + 1
+			launch_count = repo.launch_count + 1,
+			last_plugin = excluded.last_plugin
 		RETURNING `+repoColumns+`
-	`, p.Path, p.Name, boolToInt(p.IsGit), now, now)
+	`, p.Path, p.Name, boolToInt(p.IsGit), now, boolToInt(p.Plugin), now)
 
 	r, err := scanRepo(row)
 	if err != nil {
@@ -166,12 +171,17 @@ func scanRepo(row rowScanner) (Repo, error) {
 		isGit, pinned  int
 		lastLaunchedAt string
 		createdAt      string
+		lastPlugin     *int
 	)
-	if err := row.Scan(&r.ID, &r.Path, &r.Name, &isGit, &pinned, &lastLaunchedAt, &r.LaunchCount, &r.LastModel, &r.LastPermissionMode, &r.LastEffort, &createdAt); err != nil {
+	if err := row.Scan(&r.ID, &r.Path, &r.Name, &isGit, &pinned, &lastLaunchedAt, &r.LaunchCount, &r.LastModel, &r.LastPermissionMode, &r.LastEffort, &lastPlugin, &createdAt); err != nil {
 		return Repo{}, err
 	}
 	r.IsGit = isGit != 0
 	r.Pinned = pinned != 0
+	if lastPlugin != nil {
+		v := *lastPlugin != 0
+		r.LastPlugin = &v
+	}
 	var err error
 	if r.LastLaunchedAt, err = decodeTime(lastLaunchedAt); err != nil {
 		return Repo{}, fmt.Errorf("scanning repo %d: last_launched_at: %w", r.ID, err)

@@ -41,6 +41,7 @@ const (
 	msgEndFailed        = "couldn't end the session — tmux reported an error; see the daemon log"
 	msgRemoveFailed     = "couldn't remove the session — tmux reported an error; see the daemon log"
 	msgLaunchFailed     = "couldn't launch — see the daemon log"
+	msgPluginMissing    = "the Muster plugin is missing from the data directory; restart musterd to write it"
 	msgShellSpawnFailed = "couldn't open a shell — tmux reported an error; see the daemon log"
 )
 
@@ -52,6 +53,10 @@ func invalidRequest(message string) *launchError {
 // — the caller logs the raw error itself at the site.
 func launchFailed() *launchError {
 	return &launchError{status: http.StatusInternalServerError, code: "launch_failed", message: msgLaunchFailed}
+}
+
+func pluginMissing() *launchError {
+	return &launchError{status: http.StatusInternalServerError, code: "launch_failed", message: msgPluginMissing}
 }
 
 // notFound, notResumable and directoryMissing are Resume's own error codes

@@ -309,6 +309,16 @@ class Flow(unittest.TestCase):
         self.run_cmd("closes")
         got = self.state()["hook_blocks"]
         self.assertEqual([(b["role"], b["checks"]) for b in got], [("daemon-tests", ["log", "criteria"])])
+        self.assertNotIn("detail", got[0])
+
+    def test_hook_block_detail_is_kept(self):
+        import os, time
+        blocks = pathlib.Path(self.dir.name) / "hook-blocks.tsv"
+        blocks.write_text(f"{int(time.time()) + 60}\tweb-impl\tdecisions\tdecisions: note-append-separator is in force\n")
+        os.environ["HOOK_BLOCKS"] = str(blocks)
+        self.addCleanup(os.environ.pop, "HOOK_BLOCKS")
+        self.run_cmd("closes")
+        self.assertEqual(self.state()["hook_blocks"][0]["detail"], "decisions: note-append-separator is in force")
 
     def test_close_cycle_refuses_an_approved_review(self):
         (self.plan / "review.md").write_text(REVIEW.replace("needs-changes", "approved"))

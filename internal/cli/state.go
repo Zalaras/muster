@@ -66,7 +66,7 @@ func (s *stateBody) sectionsByPos() []stateGroup {
 }
 
 func (c *call) sessionFromState(arg string) (*reply, stateSession, error) {
-	id, err := number(arg, "session id")
+	id, err := sessionID(arg)
 	if err != nil {
 		return nil, stateSession{}, err
 	}

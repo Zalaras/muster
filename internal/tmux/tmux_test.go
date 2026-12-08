@@ -114,6 +114,34 @@ func TestNewSession_PaneNeverInheritsMusterSessionFromTheClientEnvironment(t *te
 	assert.Equal(t, "[]\n", string(got))
 }
 
+func TestNewSession_PaneNeverInheritsDataDirFromTheClientEnvironmentButTakesTheLaunchEnv(t *testing.T) {
+	t.Setenv("MUSTER_DATA_DIR", "leaked")
+	c := New(newTestSocket(t))
+	dir := t.TempDir()
+	leakFile := filepath.Join(dir, "leak.txt")
+	givenFile := filepath.Join(dir, "given.txt")
+
+	_, _, err := c.NewSession(context.Background(), nextID(t), dir, nil,
+		[]string{"/bin/sh", "-c", `echo "[$MUSTER_DATA_DIR]" > ` + leakFile + "; sleep 60"})
+	require.NoError(t, err)
+	_, _, err = c.NewSession(context.Background(), nextID(t), dir, map[string]string{"MUSTER_DATA_DIR": "/given dir"},
+		[]string{"/bin/sh", "-c", `echo "[$MUSTER_DATA_DIR]" > ` + givenFile + "; sleep 60"})
+	require.NoError(t, err)
+
+	for _, f := range []string{leakFile, givenFile} {
+		require.Eventually(t, func() bool {
+			b, readErr := os.ReadFile(f)
+			return readErr == nil && len(b) > 0
+		}, 5*time.Second, 50*time.Millisecond)
+	}
+	leaked, err := os.ReadFile(leakFile)
+	require.NoError(t, err)
+	assert.Equal(t, "[]\n", string(leaked), "the client's own env is scrubbed")
+	given, err := os.ReadFile(givenFile)
+	require.NoError(t, err)
+	assert.Equal(t, "[/given dir]\n", string(given), "the launch env still reaches the pane, with the other session unaffected")
+}
+
 func TestNewSession_SpawnsInTheGivenDirectory(t *testing.T) {
 	c := New(newTestSocket(t))
 	dir := t.TempDir()

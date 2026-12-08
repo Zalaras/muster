@@ -84,6 +84,7 @@
         },
         "pinned": false,
         "plan": null,
+        "plugin": false,
         "railPos": 0,
         "repo": {
           "branch": "main",
@@ -136,6 +137,7 @@
         },
         "pinned": false,
         "plan": null,
+        "plugin": false,
         "railPos": 1,
         "repo": {
           "branch": "main",
@@ -193,6 +195,7 @@
       "lastLaunchedAt": "2026-01-01T00:02:00Z",
       "lastModel": "sonnet",
       "lastPermissionMode": "default",
+      "lastPlugin": false,
       "launchCount": 1,
       "name": "find-b",
       "path": "/home/bob/projects/find-b",
@@ -206,6 +209,7 @@
       "lastLaunchedAt": "2026-01-01T00:00:00Z",
       "lastModel": "sonnet",
       "lastPermissionMode": "default",
+      "lastPlugin": false,
       "launchCount": 1,
       "name": "find-a",
       "path": "/home/bob/projects/find-a",

@@ -131,6 +131,10 @@ func newRenderRig() (*renderRig, error) {
 		_ = os.RemoveAll(root)
 		return nil, err
 	}
+	if err = claudecode.WritePlugin(root); err != nil {
+		_ = os.RemoveAll(root)
+		return nil, err
+	}
 	srv := New(Config{
 		Store:         st,
 		Logger:        zerolog.Nop(),
@@ -141,6 +145,7 @@ func newRenderRig() (*renderRig, error) {
 		TmuxClient:    newRenderTmux(),
 		Launch: LaunchConfig{
 			ClaudeBin:        "/bin/true",
+			DataDir:          root,
 			HookScript:       "/bin/true",
 			StatusLineScript: "/bin/true",
 			BrowseRoot:       root,
@@ -265,6 +270,7 @@ type launchOpts struct {
 	permissionMode string
 	// effort, when non-empty, is the request's `effort` (kb:anchor/sessions.create).
 	effort string
+	plugin bool
 }
 
 // freshSecond makes the step that follows run in a wall-clock second no earlier step
@@ -307,6 +313,9 @@ func (r *renderRig) launch(ctx context.Context, dir string, opts launchOpts) (re
 	}
 	if opts.effort != "" {
 		body["effort"] = opts.effort
+	}
+	if opts.plugin {
+		body["plugin"] = true
 	}
 	raw, err := r.apiRaw(ctx, http.MethodPost, "/api/sessions", body)
 	if err != nil {

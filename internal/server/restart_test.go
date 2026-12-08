@@ -100,10 +100,16 @@ var restartStateSetters = map[string][]claudecode.StateInput{
 // launchBound creates a launched session bound to claude-<id>, in display state state, with no
 // version reported.
 func (h *restartHarness) launchBound(state string) int64 {
+	return h.launchBoundPlugin(state, false)
+}
+
+// launchBoundPlugin is launchBound for a row launched with the Muster plugin on or off.
+func (h *restartHarness) launchBoundPlugin(state string, plugin bool) int64 {
 	h.t.Helper()
 	ctx := h.t.Context()
 	sess, err := h.mgr.CreateSession(ctx, session.CreateParams{
 		RepoID: h.repoID, Directory: h.dir, PermissionMode: session.PermissionDefault, Model: "sonnet", FirstLaunchHere: true,
+		Plugin: plugin,
 	})
 	require.NoError(h.t, err)
 	_, err = h.mgr.RecordLaunch(ctx, sess.ID, fmt.Sprintf("muster-%d:@1", sess.ID), "%1")

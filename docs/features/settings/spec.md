@@ -31,7 +31,8 @@ running and available versions, a Check now button beside a "Check for updates d
 toggle that governs automatic checking only, and Update and Update-and-restart buttons
 (kb:adr/update-check-pref-governs-automatic-checking-only, kb:spec/update). Changes apply
 immediately; there is no Save. Notifications holds the notification preferences
-(kb:spec/notifications); it lays out two columns when the dialog is at least 800px wide.
+(kb:spec/notifications); it lays out two columns when the dialog is at least 800px wide. The dialog keeps the taller tab's height on both tabs
+(kb:adr/settings-and-launch-dialogs-one-height-across-tabs).
 
 The other preferences are edited where they are used: the rail sort toggle and the rail
 density control in the rail head (kb:adr/rail-user-owned-manual-order-default,

@@ -350,7 +350,7 @@ func runDaemon(args []string, stdin *os.File, stdout, stderr io.Writer) error {
 }
 
 func runClient(args []string, stdin *os.File, stdout, stderr io.Writer) error {
-	code := cli.Run(context.Background(), args, cli.Streams{In: stdin, Out: stdout, Err: stderr})
+	code := cli.Run(context.Background(), args, cli.Streams{In: stdin, Out: stdout, Err: stderr, Version: version})
 	if code == cli.ExitOK {
 		return nil
 	}
@@ -442,6 +442,9 @@ func prepareServing(ctx context.Context, f *cliFlags, st *store.Store, log zerol
 	if err != nil {
 		return nil, fmt.Errorf("writing hook wrapper scripts: %w", err)
 	}
+	if err = claudecode.WritePlugin(f.dataDir); err != nil {
+		log.Warn().Err(err).Str("data_dir", f.dataDir).Msg("writing the Muster plugin failed; a launch with the plugin on will be refused")
+	}
 	// Paths only, never the token or URL either script embeds (never log hook payloads
 	// or credentials, CLAUDE.md).
 	log.Info().Str("hook_script", hookScript).Str("status_line_script", statusLineScript).
@@ -479,6 +482,7 @@ func buildServerConfig(f *cliFlags, st *store.Store, log zerolog.Logger, serving
 
 		Launch: server.LaunchConfig{
 			ClaudeBin:        f.claudeBin,
+			DataDir:          absDataDir(f.dataDir),
 			BrowseRoot:       f.browseRoot,
 			ProjectsDir:      f.claudeProjectsDir,
 			HookScript:       serving.hookScript,
@@ -570,4 +574,12 @@ func keychainUser() string {
 		return ""
 	}
 	return u.Username
+}
+
+func absDataDir(dataDir string) string {
+	abs, err := filepath.Abs(dataDir)
+	if err != nil {
+		return dataDir
+	}
+	return abs
 }

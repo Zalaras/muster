@@ -9,7 +9,8 @@ its running daemon.
 
 - **This session's id is !`printenv MUSTER_SESSION`** (the value of `$MUSTER_SESSION`).
   "This session", "my note", "my title" mean that id. Write the number itself in commands, never
-  the variable: a command with a variable in it is not pre-approved. Other ids come from
+  the variable: a command with a variable in it is not pre-approved. The word `this` stands for it
+  where a command takes an id (`musterd session note this`). Other ids come from
   `musterd session list`. Check the id before any command that changes a session.
 - **This is an index, not a manual.** For a command's arguments and flags, run
   `musterd help <command>` (for example `musterd help session note`) before first use. Never guess a flag.
@@ -19,10 +20,10 @@ its running daemon.
 ## Sessions
 - `session list` — id, state, title and directory of every session
 - `session note <id> [<text>]` — print the note, or replace it. Setting replaces the whole note:
-  to edit, print it, then set the full new text. Clearing is a flag.
+  to edit, print it, then set the full new text. `-append <text>` adds a paragraph instead. Clearing is a flag.
 - `session title <id> [<text>]` — print or set the title
-- `session pin <id> on|off` · `session unread <id> on|off` (unread sticks only to an idle session,
-  so never to this one while you are working)
+- `session pin <id> on|off` · `session unread <id> on|off` (marking unread is refused for a session
+  that is not idle, so never for this one while you are working)
 - `session pane <id>` — the last screen captured from a session
 - `session launch <dir>` · `session resume <id>` · `past <dir>` · `repos` · `models <model>...`
   — start or resume a session, and what to start it with
@@ -44,7 +45,7 @@ its running daemon.
 - `diff comment` · `diff uncomment` · `diff tick` — review comments and ticks
 
 ## Daemon and usage
-- `status` — version and address · `state` — everything as JSON, large (pins, unread marks,
+- `status` — version and address · `version` — this binary's version, no daemon needed · `state` — everything as JSON, large (pins, unread marks,
   groups, notes)
 - `usage` · `usage refresh` — account usage
 - `prefs` is closed to sessions. Don't work around it.

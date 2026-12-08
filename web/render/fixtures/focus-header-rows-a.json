@@ -91,6 +91,7 @@
         },
         "pinned": false,
         "plan": null,
+        "plugin": false,
         "railPos": 14,
         "repo": {
           "branch": "main",
@@ -150,6 +151,7 @@
         },
         "pinned": false,
         "plan": null,
+        "plugin": false,
         "railPos": 15,
         "repo": {
           "branch": "main",
@@ -202,6 +204,7 @@
         },
         "pinned": false,
         "plan": null,
+        "plugin": false,
         "railPos": 16,
         "repo": {
           "branch": "main",
@@ -259,6 +262,7 @@
         },
         "pinned": false,
         "plan": null,
+        "plugin": false,
         "railPos": 17,
         "repo": {
           "branch": "main",
@@ -316,6 +320,7 @@
         },
         "pinned": false,
         "plan": null,
+        "plugin": false,
         "railPos": 4,
         "repo": {
           "branch": "main",
@@ -368,6 +373,7 @@
         },
         "pinned": false,
         "plan": null,
+        "plugin": false,
         "railPos": 5,
         "repo": {
           "branch": "main",
@@ -420,6 +426,7 @@
         },
         "pinned": false,
         "plan": null,
+        "plugin": false,
         "railPos": 18,
         "repo": {
           "branch": "main",
@@ -472,6 +479,7 @@
         },
         "pinned": false,
         "plan": null,
+        "plugin": false,
         "railPos": 19,
         "repo": {
           "branch": "main",
@@ -524,6 +532,7 @@
         },
         "pinned": false,
         "plan": null,
+        "plugin": false,
         "railPos": 20,
         "repo": {
           "branch": "main",
@@ -576,6 +585,7 @@
         },
         "pinned": false,
         "plan": null,
+        "plugin": false,
         "railPos": 21,
         "repo": {
           "branch": "main",
@@ -633,6 +643,7 @@
         },
         "pinned": false,
         "plan": null,
+        "plugin": false,
         "railPos": 10,
         "repo": {
           "branch": "main",
@@ -697,6 +708,7 @@
         },
         "pinned": false,
         "plan": null,
+        "plugin": false,
         "railPos": 22,
         "repo": {
           "branch": "long-branch-name-for-wrapping-long-branch-name-for-wrapping-long-branch-name-fox",
@@ -749,6 +761,7 @@
         },
         "pinned": false,
         "plan": null,
+        "plugin": false,
         "railPos": 23,
         "repo": {
           "branch": "long-branch-name-for-wrapping-long-branch-name-for-wrapping-long-branch-name-fox",
@@ -801,6 +814,7 @@
         },
         "pinned": false,
         "plan": null,
+        "plugin": false,
         "railPos": 13,
         "repo": {
           "branch": "main",
@@ -864,6 +878,7 @@
       "lastLaunchedAt": "2026-01-01T00:21:00Z",
       "lastModel": "sonnet",
       "lastPermissionMode": "default",
+      "lastPlugin": false,
       "launchCount": 1,
       "name": "abc123",
       "path": "/home/bob/projects/abc123",
@@ -877,6 +892,7 @@
       "lastLaunchedAt": "2026-01-01T00:19:00Z",
       "lastModel": "sonnet",
       "lastPermissionMode": "default",
+      "lastPlugin": false,
       "launchCount": 2,
       "name": "long-folder-name-for-wrapping-long-folder-name-for-wrapping-",
       "path": "/home/bob/projects/long-folder-name-for-wrapping-long-folder-name-for-wrapping-",
@@ -890,6 +906,7 @@
       "lastLaunchedAt": "2026-01-01T00:15:00Z",
       "lastModel": "sonnet",
       "lastPermissionMode": "default",
+      "lastPlugin": false,
       "launchCount": 11,
       "name": "economic-game-theory-simulation-lab",
       "path": "/home/bob/projects/economic-game-theory-simulation-lab",

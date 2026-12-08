@@ -89,6 +89,7 @@
         },
         "pinned": false,
         "plan": null,
+        "plugin": false,
         "railPos": 0,
         "repo": {
           "branch": "main",
@@ -146,6 +147,7 @@
         },
         "pinned": false,
         "plan": null,
+        "plugin": false,
         "railPos": 1,
         "repo": {
           "branch": "main",
@@ -209,6 +211,7 @@
       "lastLaunchedAt": "2026-01-01T00:02:00Z",
       "lastModel": "sonnet",
       "lastPermissionMode": "default",
+      "lastPlugin": false,
       "launchCount": 1,
       "name": "queue-two",
       "path": "/home/bob/projects/queue-two",
@@ -222,6 +225,7 @@
       "lastLaunchedAt": "2026-01-01T00:00:00Z",
       "lastModel": "sonnet",
       "lastPermissionMode": "default",
+      "lastPlugin": false,
       "launchCount": 1,
       "name": "queue-one",
       "path": "/home/bob/projects/queue-one",

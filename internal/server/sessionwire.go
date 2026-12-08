@@ -35,6 +35,7 @@ type sessionWire struct {
 	ClaudeSessionID *string                   `json:"claudeSessionId"`
 	TmuxTarget      string                    `json:"tmuxTarget"`
 	FirstLaunchHere bool                      `json:"firstLaunchHere"`
+	Plugin          bool                      `json:"plugin"`
 	CreatedAt       string                    `json:"createdAt"`
 	Pinned          bool                      `json:"pinned"`
 	RailPos         int64                     `json:"railPos"`
@@ -170,6 +171,7 @@ func toWireSession(s *session.Session) sessionWire {
 		LastActivity:    s.LastActivity,
 		TmuxTarget:      s.TmuxTarget,
 		FirstLaunchHere: s.FirstLaunchHere,
+		Plugin:          s.Plugin,
 		CreatedAt:       wireTime(s.CreatedAt),
 		Pinned:          s.Pinned,
 		RailPos:         s.RailPos,

@@ -11,7 +11,7 @@ files: [internal/store/migrations/*.sql, internal/store/*.go]
 tests: [TestMigrate_AppliesInitSchema, TestMigrate_CreatesSchemaMigrationsTableIfAbsent]
 refs: [kb:ref/data-model, kb:adr/notifications-memory-recorded-per-transition, kb:spec/rail, kb:adr/rail-groups-daemon-rows-whole-list-broadcast, kb:adr/rail-ungrouped-is-section-zero-on-the-wire, kb:adr/lifecycle-session-identity-is-tmux-target, kb:adr/ingest-seq-assigned-at-ingest, kb:adr/ingest-envelope-binds-never-cwd, plans/_audit/diagrams-from-code.md]
 ---
-Final shape, with the additive `ALTER TABLE`s of 0003-0021 folded into `session`; 0022 adds `notify_session`. Migrations are
+Final shape, with the additive `ALTER TABLE`s of 0003-0021 and 0023 folded into `session` and `repo`; 0022 adds `notify_session`. Migrations are
 forward-only and purely additive: no migration has ever changed or dropped a column, and the one
 data statement is 0006's `rail_pos` backfill.
 
@@ -74,6 +74,7 @@ erDiagram
         TEXT last_model "per-directory launch default"
         TEXT last_permission_mode "per-directory launch default"
         TEXT last_effort "0016, per-directory launch default, NULL = default"
+        INTEGER last_plugin "0023, per-directory launch default, NULL before any launch since the plugin shipped"
         TEXT created_at "NOT NULL"
     }
 
@@ -135,6 +136,8 @@ erDiagram
         TEXT note "0018, the developer's note, NULL = none"
         TEXT claude_version "0019, running Claude Code major.minor.patch from the status line, NULL = none reported since launch or resume"
         INTEGER restart_pending "0019, NOT NULL DEFAULT 0, a confirmed restart waiting for the session to be free"
+        INTEGER plugin "0023, NOT NULL DEFAULT 0, launched with the Muster plugin; resume and restart pass its flags iff 1"
+        INTEGER plugin "0023, NOT NULL DEFAULT 0, launched with the Muster plugin; resume and restart pass its flags iff 1"
         TEXT scratchpad_dir "0020, the scratchpad folder the current Claude session id's hooks named, NULL until well-formed, never cleared"
         TEXT diff_review "0021, JSON comments and ticks, NULL = none, Muster-owned"
     }

@@ -100,7 +100,36 @@ def strip_literals(cmd):
     cmd = HEREDOC.sub(lambda m: m.group(0).split("\n", 1)[0], cmd)
     return QUOTED.sub("''", cmd)
 
-def check_bash(cmd, agent):
+REDIRECT = re.compile(r"(?<![0-9&<>])>>?\|?\s*([^\s;&|<>()]+)")
+WRAPPERS = {"sudo", "command", "env", "nohup", "time", "xargs"}
+
+def write_targets(cmd):
+    """Files a shell command writes, by its common forms: a `>`/`>>` redirection, `sed -i` and
+    `perl -i` file arguments, `tee` arguments, and `cp`/`mv`/`install`'s destination. Quoted
+    strings were already dropped, so a quoted path is missed — best effort, never a false deny.
+    Why (muster-plugin-harness retro, 2026-12-08): e2e-specs rewrote web/src/features/launch.ts
+    from the shell to prove a test red, while the Edit/Write ownership check could not see it."""
+    out = [t for t in REDIRECT.findall(cmd) if t and not t.startswith(("&", "/dev/"))]
+    for seg in re.split(r"[;&|\n]+", REDIRECT.sub(" ", cmd)):
+        toks = seg.split()
+        while toks and (toks[0] in WRAPPERS or re.match(r"^\w+=", toks[0])):
+            toks.pop(0)
+        if not toks:
+            continue
+        name, args = os.path.basename(toks[0]), toks[1:]
+        pos = [a for a in args if not a.startswith("-") and a != "''"]
+        if name in ("sed", "perl") and any(re.match(r"^-[a-zA-Z]*i", a) for a in args):
+            # a quoted script is now '' and already gone from pos; an unquoted one is pos[0]
+            scripted = any(a.startswith("-e") or a == "--expression" for a in args) or \
+                [a for a in args if not a.startswith("-")][-len(pos) - 1:][:1] == ["''"]
+            out += pos if scripted else pos[1:]
+        elif name == "tee":
+            out += pos
+        elif name in ("cp", "mv", "install") and len(pos) >= 2:
+            out.append(pos[-1])
+    return out
+
+def check_bash(cmd, agent, cwd=""):
     cmd = strip_literals(cmd)
     for pat, why in BASH_DENY_ALL:
         if re.search(pat, cmd):
@@ -109,6 +138,11 @@ def check_bash(cmd, agent):
         for pat, why in BASH_DENY_AGENT:
             if re.search(pat, cmd):
                 return why
+        base = cwd or os.getcwd()
+        for t in write_targets(cmd):
+            why = check_write(os.path.normpath(os.path.join(base, t)), agent, base)
+            if why:
+                return why + " (written from the shell; a red proof runs in a throwaway copy, never this tree)"
     return None
 
 def check_write(path, agent, cwd):
@@ -135,7 +169,7 @@ def main():
     cwd = d.get("cwd") or ""
     why = None
     if tool == "Bash":
-        why = check_bash(inp.get("command") or "", agent)
+        why = check_bash(inp.get("command") or "", agent, cwd)
     elif tool in ("Edit", "Write", "MultiEdit", "NotebookEdit"):
         why = check_write(inp.get("file_path") or inp.get("notebook_path") or "", agent, cwd)
     if why:

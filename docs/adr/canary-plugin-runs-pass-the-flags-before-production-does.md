@@ -1,7 +1,7 @@
 ---
 id: canary-plugin-runs-pass-the-flags-before-production-does
 type: decision
-status: accepted
+status: superseded
 date: 2026-12-08
 summary: Canary runs Q to S append --plugin-dir and --settings themselves, with a stub musterd on PATH, guarding the plugin's facts before Muster passes the flags.
 features: [canary, launch, cli]

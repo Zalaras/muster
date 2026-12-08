@@ -4,6 +4,7 @@
       "Bash(printenv MUSTER_SESSION)",
       "Bash(musterd help:*)",
       "Bash(musterd status:*)",
+      "Bash(musterd version:*)",
       "Bash(musterd state:*)",
       "Bash(musterd past:*)",
       "Bash(musterd repos:*)",

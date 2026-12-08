@@ -64,7 +64,9 @@ func TestEveryCommandRowIsWellFormed(t *testing.T) {
 		key := cmd.name() + " " + cmd.use
 		assert.False(t, seen[key], "duplicate %s", key)
 		seen[key] = true
-		assert.NotEmpty(t, cmd.routes, cmd.name())
+		if cmd.name() != "version" {
+			assert.NotEmpty(t, cmd.routes, cmd.name())
+		}
 		assert.NotNil(t, cmd.run, cmd.name())
 		assert.NotContains(t, cmd.summary, "\n", cmd.name())
 	}

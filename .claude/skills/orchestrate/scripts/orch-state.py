@@ -185,7 +185,8 @@ def fold_hook_blocks(s, plan):
         if len(c) < 3 or not c[0].isdigit() or int(c[0]) < since:
             continue
         at = datetime.datetime.fromtimestamp(int(c[0]), datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        blocks.append({"at": at, "role": c[1], "checks": [x for x in c[2].split(",") if x]})
+        blocks.append({"at": at, "role": c[1], "checks": [x for x in c[2].split(",") if x]}
+                      | ({"detail": c[3]} if len(c) > 3 and c[3] else {}))
     if blocks:
         s["hook_blocks"] = blocks
 

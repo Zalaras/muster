@@ -1,0 +1,531 @@
+{
+  "plan_name": "muster-plugin-harness",
+  "status": "completed",
+  "current_step": "completed",
+  "retry_counts": {
+    "e2e-specs": 0,
+    "daemon-impl": 0,
+    "web-impl": 0,
+    "daemon-tests": 0,
+    "web-tests": 0,
+    "render-tests": 2,
+    "e2e-validate": 1,
+    "review": 1,
+    "doc-reconcile": 0,
+    "decide": 0
+  },
+  "completed_steps": [
+    "e2e-specs",
+    "daemon-impl",
+    "web-impl",
+    "daemon-tests",
+    "web-tests",
+    "render-tests",
+    "e2e-validate",
+    "review"
+  ],
+  "step_started_at": {
+    "e2e-specs": "2026-12-08T09:49:57Z",
+    "daemon-impl": "2026-12-08T09:06:05Z",
+    "web-impl": "2026-12-08T10:20:40Z",
+    "web-tests": "2026-12-08T07:15:31Z",
+    "render-tests": "2026-12-08T10:30:40Z",
+    "daemon-tests": "2026-12-08T09:19:19Z",
+    "e2e-validate": "2026-12-08T08:31:17Z",
+    "review": "2026-12-08T10:10:16Z",
+    "doc-reconcile": "2026-12-08T10:46:45Z"
+  },
+  "step_finished_at": {
+    "e2e-specs": "2026-12-08T09:56:01Z",
+    "web-impl": "2026-12-08T10:28:47Z",
+    "web-tests": "2026-12-08T07:49:29Z",
+    "daemon-impl": "2026-12-08T09:17:24Z",
+    "render-tests": "2026-12-08T10:35:34Z",
+    "daemon-tests": "2026-12-08T09:26:05Z",
+    "e2e-validate": "2026-12-08T08:35:03Z",
+    "review": "2026-12-08T10:45:55Z"
+  },
+  "step_attempts": {
+    "e2e-specs": [
+      {
+        "start": "2026-12-08T06:50:12Z",
+        "finish": "2026-12-08T07:04:29Z",
+        "usage_start": 59.0,
+        "usage_finish": 59.0
+      },
+      {
+        "start": "2026-12-08T09:49:57Z",
+        "finish": "2026-12-08T09:56:01Z",
+        "usage_start": 62.0,
+        "usage_finish": 63.0
+      }
+    ],
+    "daemon-impl": [
+      {
+        "start": "2026-12-08T07:05:07Z",
+        "finish": "2026-12-08T07:20:23Z",
+        "usage_start": 59.0,
+        "usage_finish": 60.0
+      },
+      {
+        "start": "2026-12-08T09:06:05Z",
+        "finish": "2026-12-08T09:17:24Z",
+        "usage_start": 61.0,
+        "usage_finish": 61.0
+      }
+    ],
+    "web-impl": [
+      {
+        "start": "2026-12-08T07:05:08Z",
+        "finish": "2026-12-08T07:15:31Z",
+        "usage_start": 59.0,
+        "usage_finish": 59.0
+      },
+      {
+        "start": "2026-12-08T07:29:25Z",
+        "finish": "2026-12-08T07:40:51Z",
+        "usage_start": 60.0,
+        "usage_finish": 60.0
+      },
+      {
+        "start": "2026-12-08T07:58:18Z",
+        "finish": "2026-12-08T09:05:12Z",
+        "usage_start": 60.0,
+        "usage_finish": 61.0
+      },
+      {
+        "start": "2026-12-08T09:06:05Z",
+        "finish": "2026-12-08T09:10:26Z",
+        "usage_start": 61.0,
+        "usage_finish": 62.0
+      },
+      {
+        "start": "2026-12-08T09:28:01Z",
+        "finish": "2026-12-08T10:20:40Z",
+        "usage_start": 62.0,
+        "usage_finish": 64.0
+      },
+      {
+        "start": "2026-12-08T10:20:40Z",
+        "finish": "2026-12-08T10:28:47Z",
+        "usage_start": 64.0,
+        "usage_finish": 64.0
+      }
+    ],
+    "web-tests": [
+      {
+        "start": "2026-12-08T07:15:31Z",
+        "finish": "2026-12-08T07:19:01Z",
+        "usage_start": 59.0,
+        "usage_finish": 60.0
+      }
+    ],
+    "render-tests": [
+      {
+        "start": "2026-12-08T07:15:31Z",
+        "finish": "2026-12-08T07:29:24Z",
+        "usage_start": 59.0,
+        "usage_finish": 60.0
+      },
+      {
+        "start": "2026-12-08T07:41:02Z",
+        "finish": "2026-12-08T07:49:25Z",
+        "usage_start": 60.0,
+        "usage_finish": 60.0
+      },
+      {
+        "start": "2026-12-08T08:08:49Z",
+        "finish": "2026-12-08T08:20:09Z",
+        "usage_start": 60.0,
+        "usage_finish": 60.0
+      },
+      {
+        "start": "2026-12-08T09:19:19Z",
+        "finish": "2026-12-08T09:28:01Z",
+        "usage_start": 61.0,
+        "usage_finish": 62.0
+      },
+      {
+        "start": "2026-12-08T09:35:50Z",
+        "finish": "2026-12-08T09:40:40Z",
+        "usage_start": 62.0,
+        "usage_finish": 62.0
+      },
+      {
+        "start": "2026-12-08T10:30:40Z",
+        "finish": "2026-12-08T10:35:34Z",
+        "usage_start": 64.0,
+        "usage_finish": 65.0
+      }
+    ],
+    "daemon-tests": [
+      {
+        "start": "2026-12-08T07:25:43Z",
+        "finish": "2026-12-08T07:46:26Z",
+        "usage_start": 59.0,
+        "usage_finish": 60.0
+      },
+      {
+        "start": "2026-12-08T09:19:19Z",
+        "finish": "2026-12-08T09:26:05Z",
+        "usage_start": 61.0,
+        "usage_finish": 62.0
+      }
+    ],
+    "e2e-validate": [
+      {
+        "start": "2026-12-08T07:49:33Z",
+        "finish": "2026-12-08T07:58:18Z",
+        "usage_start": 60.0,
+        "usage_finish": 60.0
+      },
+      {
+        "start": "2026-12-08T08:31:17Z",
+        "finish": "2026-12-08T08:35:03Z",
+        "usage_start": 60.0,
+        "usage_finish": 60.0
+      }
+    ],
+    "review": [
+      {
+        "start": "2026-12-08T08:35:03Z",
+        "finish": "2026-12-08T09:05:07Z",
+        "usage_start": 60.0,
+        "usage_finish": 61.0
+      },
+      {
+        "start": "2026-12-08T10:10:16Z",
+        "finish": "2026-12-08T10:20:27Z",
+        "usage_start": 63.0,
+        "usage_finish": 65.0
+      }
+    ],
+    "doc-reconcile": [
+      {
+        "start": "2026-12-08T10:46:45Z",
+        "finish": null,
+        "usage_start": 65.0
+      }
+    ]
+  },
+  "started_at": "2026-12-08T06:49:55Z",
+  "updated_at": "2026-12-08T11:17:52Z",
+  "hook_blocks": [
+    {
+      "at": "2026-12-08T07:04:31Z",
+      "role": "e2e-specs",
+      "checks": [
+        "comments"
+      ]
+    },
+    {
+      "at": "2026-12-08T07:15:24Z",
+      "role": "web-impl",
+      "checks": [
+        "handback"
+      ]
+    },
+    {
+      "at": "2026-12-08T07:19:07Z",
+      "role": "web-tests",
+      "checks": [
+        "comments",
+        "handback"
+      ]
+    },
+    {
+      "at": "2026-12-08T07:21:05Z",
+      "role": "daemon-impl",
+      "checks": [
+        "handback"
+      ]
+    },
+    {
+      "at": "2026-12-08T07:22:10Z",
+      "role": "daemon-impl",
+      "checks": [
+        "log",
+        "handback"
+      ]
+    },
+    {
+      "at": "2026-12-08T07:29:31Z",
+      "role": "render-tests",
+      "checks": [
+        "comments"
+      ]
+    },
+    {
+      "at": "2026-12-08T07:41:16Z",
+      "role": "web-impl",
+      "checks": [
+        "handback"
+      ]
+    },
+    {
+      "at": "2026-12-08T07:41:51Z",
+      "role": "web-tests",
+      "checks": [
+        "comments",
+        "log"
+      ]
+    },
+    {
+      "at": "2026-12-08T07:47:05Z",
+      "role": "daemon-tests",
+      "checks": [
+        "comments"
+      ]
+    },
+    {
+      "at": "2026-12-08T07:49:36Z",
+      "role": "render-tests",
+      "checks": [
+        "comments"
+      ]
+    },
+    {
+      "at": "2026-12-08T07:58:24Z",
+      "role": "e2e-specs",
+      "checks": [
+        "comments"
+      ]
+    },
+    {
+      "at": "2026-12-08T08:05:58Z",
+      "role": "web-impl",
+      "checks": [
+        "log",
+        "handback"
+      ]
+    },
+    {
+      "at": "2026-12-08T08:06:52Z",
+      "role": "web-impl",
+      "checks": [
+        "handback"
+      ]
+    },
+    {
+      "at": "2026-12-08T08:20:19Z",
+      "role": "render-tests",
+      "checks": [
+        "comments"
+      ]
+    },
+    {
+      "at": "2026-12-08T08:35:10Z",
+      "role": "e2e-specs",
+      "checks": [
+        "comments"
+      ]
+    },
+    {
+      "at": "2026-12-08T09:10:36Z",
+      "role": "web-impl",
+      "checks": [
+        "decisions"
+      ]
+    },
+    {
+      "at": "2026-12-08T09:17:01Z",
+      "role": "daemon-impl",
+      "checks": [
+        "log",
+        "decisions"
+      ]
+    },
+    {
+      "at": "2026-12-08T09:17:41Z",
+      "role": "daemon-impl",
+      "checks": [
+        "log",
+        "decisions"
+      ]
+    },
+    {
+      "at": "2026-12-08T09:26:11Z",
+      "role": "daemon-tests",
+      "checks": [
+        "comments"
+      ]
+    },
+    {
+      "at": "2026-12-08T09:28:06Z",
+      "role": "render-tests",
+      "checks": [
+        "comments",
+        "decisions"
+      ]
+    },
+    {
+      "at": "2026-12-08T09:33:11Z",
+      "role": "web-impl",
+      "checks": [
+        "log",
+        "decisions"
+      ]
+    },
+    {
+      "at": "2026-12-08T09:35:29Z",
+      "role": "web-impl",
+      "checks": [
+        "decisions"
+      ]
+    },
+    {
+      "at": "2026-12-08T09:40:48Z",
+      "role": "render-tests",
+      "checks": [
+        "comments",
+        "decisions"
+      ]
+    },
+    {
+      "at": "2026-12-08T09:56:09Z",
+      "role": "e2e-specs",
+      "checks": [
+        "comments"
+      ]
+    },
+    {
+      "at": "2026-12-08T10:35:42Z",
+      "role": "render-tests",
+      "checks": [
+        "comments",
+        "decisions"
+      ]
+    }
+  ],
+  "gate_runs": [
+    {
+      "at": "2026-12-08T08:05:51Z",
+      "lock_wait": 1,
+      "seconds": 25,
+      "mode": "wave1",
+      "failed": [
+        "features-inventory"
+      ]
+    },
+    {
+      "at": "2026-12-08T08:06:45Z",
+      "lock_wait": 1,
+      "seconds": 9,
+      "mode": "wave1",
+      "failed": [
+        "features-inventory"
+      ]
+    },
+    {
+      "at": "2026-12-08T08:07:09Z",
+      "lock_wait": 0,
+      "seconds": 96,
+      "mode": "wave1",
+      "failed": []
+    },
+    {
+      "at": "2026-12-08T08:20:10Z",
+      "lock_wait": 1,
+      "seconds": 663,
+      "mode": "wave2",
+      "failed": []
+    },
+    {
+      "at": "2026-12-08T08:36:41Z",
+      "lock_wait": 1,
+      "seconds": 1024,
+      "mode": "cycle",
+      "failed": []
+    },
+    {
+      "at": "2026-12-08T09:17:33Z",
+      "lock_wait": 1,
+      "seconds": 102,
+      "mode": "wave1",
+      "failed": []
+    },
+    {
+      "at": "2026-12-08T09:33:11Z",
+      "lock_wait": 1,
+      "seconds": 104,
+      "mode": "wave1",
+      "failed": []
+    },
+    {
+      "at": "2026-12-08T09:40:42Z",
+      "lock_wait": 1,
+      "seconds": 545,
+      "mode": "wave2",
+      "failed": []
+    },
+    {
+      "at": "2026-12-08T09:56:02Z",
+      "lock_wait": 0,
+      "seconds": 835,
+      "mode": "wave3",
+      "failed": []
+    },
+    {
+      "at": "2026-12-08T10:10:36Z",
+      "lock_wait": 0,
+      "seconds": 199,
+      "mode": "cycle",
+      "failed": []
+    },
+    {
+      "at": "2026-12-08T10:28:49Z",
+      "lock_wait": 1,
+      "seconds": 104,
+      "mode": "wave1",
+      "failed": []
+    },
+    {
+      "at": "2026-12-08T10:35:35Z",
+      "lock_wait": 0,
+      "seconds": 613,
+      "mode": "wave2",
+      "failed": []
+    },
+    {
+      "at": "2026-12-08T10:55:49Z",
+      "lock_wait": 106,
+      "seconds": 974,
+      "mode": "final",
+      "failed": [
+        "test"
+      ]
+    },
+    {
+      "at": "2026-12-08T11:12:43Z",
+      "lock_wait": 0,
+      "seconds": 295,
+      "mode": "final",
+      "failed": []
+    }
+  ],
+  "review_parts": {
+    "1": [
+      "code",
+      "browser",
+      "maintainability"
+    ],
+    "2": [
+      "code",
+      "browser",
+      "maintainability"
+    ]
+  },
+  "review_verdicts": {
+    "1": "needs-changes",
+    "2": "approved"
+  },
+  "review_commits": {
+    "1": "bdce2f3fca9d50ee9d83b1bacaecc741bafffba8",
+    "2": "615d98bcbcc18534cf2957a1b9b40ea4be3f44fa"
+  },
+  "review_cycle": 2,
+  "closes_issues": [
+    125,
+    130
+  ]
+}

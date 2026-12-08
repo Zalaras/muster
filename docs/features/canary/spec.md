@@ -34,7 +34,8 @@ unauthenticated run and resume a real session through the production argv
 (kb:adr/canary-permission-mode-sweep-on-unauthenticated-path,
 kb:adr/canary-resume-run-through-production-argv); a live tier that runs the production
 Keychain, usage and theme readers and fails rather than skips when a credential is missing
-(kb:adr/canary-live-tier-fails-never-skips); and a static tier that scans the installed
+(kb:adr/canary-live-tier-fails-never-skips); runs Q–S, which take `--plugin-dir` and `--settings` from `BuildArgv` with the
+plugin on and write the plugin with `WritePlugin` (kb:adr/canary-plugin-runs-take-argv-from-buildargv); and a static tier that scans the installed
 bundle for interface strings Muster cannot drive (kb:adr/canary-static-tier-asserts-bundle-strings).
 After the first turn the harness tier asserts that the status line's `prompt_cache` carries a `ttl`
 Muster can read and an `expires_at` of the turn's end plus that TTL (kb:fact/prompt-cache-status-shape).

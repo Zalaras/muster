@@ -236,11 +236,18 @@ func TestSetUnread_FromEveryReachableState(t *testing.T) {
 			t.Run(name, func(t *testing.T) {
 				mgr, rec, before := setUnreadRig(t, sd.state, sd.unread)
 				broadcastsBefore := len(rec.all())
+				refused := want && sd.state != StateIdle
 				wantUnread := want && sd.state == StateIdle
 				changes := wantUnread != sd.unread
 
 				err := mgr.SetUnread(context.Background(), before.ID, want)
-				require.NoError(t, err)
+				if refused {
+					require.ErrorIs(t, err, ErrNotIdle, "D15: true on a non-idle session is refused")
+					changes = false
+					wantUnread = sd.unread
+				} else {
+					require.NoError(t, err)
+				}
 
 				got, ok := mgr.Get(before.ID)
 				require.True(t, ok)

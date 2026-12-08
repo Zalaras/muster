@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -75,4 +76,25 @@ func TestUsageTextMentionsCommands(t *testing.T) {
 	_, err := parseFlags([]string{"-h"}, &errb)
 	require.Error(t, err)
 	assert.Contains(t, errb.String(), "musterd <command>")
+}
+
+func TestDaemonDataDirIgnoresMusterDataDirEnv(t *testing.T) {
+	t.Setenv("MUSTER_DATA_DIR", t.TempDir())
+	var errb bytes.Buffer
+
+	f, err := parseFlags(nil, &errb)
+	require.NoError(t, err)
+	assert.Equal(t, cli.DefaultDataDir(), f.dataDir, "D14: the default, never the env")
+
+	flagDir := t.TempDir()
+	f, err = parseFlags([]string{"-data-dir", flagDir}, &errb)
+	require.NoError(t, err)
+	assert.Equal(t, flagDir, f.dataDir, "the flag is the daemon's data dir")
+}
+
+func TestAbsDataDir(t *testing.T) {
+	assert.Equal(t, "/abs/dir", absDataDir("/abs/dir"))
+	got := absDataDir("rel/dir")
+	assert.True(t, filepath.IsAbs(got), got)
+	assert.True(t, strings.HasSuffix(got, "/rel/dir"), got)
 }

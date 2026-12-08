@@ -15,7 +15,9 @@ refs: [kb:spec/launch, kb:adr/launch-resume-listed-from-transcripts-by-cwd, kb:a
 The launch dialog's head carries New and Resume tabs (`kb:spec/launch`); the Resume tab lists a
 directory's own Claude Code sessions and resumes one Muster never started (issue #62). It carries
 the New tab's Group row under the list, and the resumed session joins the chosen group
-(kb:adr/launch-group-row-moves-between-tabs).
+(kb:adr/launch-group-row-moves-between-tabs). Under Group it carries the Include Muster Claude Plugin switch: a picked
+session that ran in Muster takes its earlier setting, with a hint saying so; otherwise the folder's last choice
+(kb:adr/launch-plugin-switch-off-then-folder-choice-resume-keeps-past).
 
 ## The list
 
@@ -26,7 +28,7 @@ runs long — and returns every session whose transcript records that directory 
 last prompt, permission mode and model come from each transcript's last ~64 KB
 (kb:fact/transcript-session-lines): title is the last custom-title, else the last ai-title, else
 none. Rows sort newest `lastActiveAt` (the transcript file's own mtime) first, capped at 200 with
-`truncated` and a "Showing the newest 200" line. A directory Claude Code never ran in, or an
+`truncated` and a "Showing the newest 200" line. Each entry carries `plugin`, from the most recent Muster row bound to it, or null. A directory Claude Code never ran in, or an
 unreadable projects directory, reads as an empty list, never an error; the daemon only ever reads
 there, never writes. The filter box matches title and last prompt case-insensitively; a selection
 the filter hides is dropped.

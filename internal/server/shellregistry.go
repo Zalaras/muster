@@ -10,6 +10,7 @@ import (
 
 	"github.com/rs/zerolog"
 
+	"github.com/Zalaras/muster/internal/clientauth"
 	"github.com/Zalaras/muster/internal/keyedlock"
 	"github.com/Zalaras/muster/internal/tmux"
 )
@@ -58,6 +59,8 @@ type shellRegistry struct {
 	// HasAny's gate, the poller's own optimisation for the common case of a session with
 	// no terminal ever opened.
 	activeIDs map[int64]struct{}
+
+	dataDir string
 }
 
 // newShellRegistry builds a shellRegistry bound to tmuxClient.
@@ -77,6 +80,13 @@ func (r *shellRegistry) PaneExists(ctx context.Context, name string) (bool, erro
 	checkCtx, cancel := context.WithTimeout(ctx, shellTmuxTimeout)
 	defer cancel()
 	return r.tmux.PaneExists(checkCtx, name)
+}
+
+func (r *shellRegistry) shellEnv() map[string]string {
+	if r.dataDir == "" {
+		return nil
+	}
+	return map[string]string{clientauth.DataDirEnvVar: r.dataDir}
 }
 
 // interactiveShellArgv returns the argv for the user's interactive shell: $SHELL if set
@@ -126,7 +136,7 @@ func (r *shellRegistry) spawn(ctx context.Context, id int64, n int, dir string) 
 	name := tmux.TerminalSessionName(id, n)
 	spawnCtx, cancel := context.WithTimeout(ctx, shellTmuxTimeout)
 	defer cancel()
-	if _, _, err = r.tmux.NewNamedSession(spawnCtx, name, dir, nil, interactiveShellArgv()); err != nil {
+	if _, _, err = r.tmux.NewNamedSession(spawnCtx, name, dir, r.shellEnv(), interactiveShellArgv()); err != nil {
 		return "", fmt.Errorf("spawning shell: %w", err)
 	}
 	r.names.forget(id, n)
@@ -163,7 +173,7 @@ func (r *shellRegistry) EnsureGlobal(ctx context.Context, dir string) (created b
 	}
 	spawnCtx, cancel := context.WithTimeout(ctx, shellTmuxTimeout)
 	defer cancel()
-	if _, _, err := r.tmux.NewNamedSession(spawnCtx, tmux.GlobalShellSessionName, dir, nil, interactiveShellArgv()); err != nil {
+	if _, _, err := r.tmux.NewNamedSession(spawnCtx, tmux.GlobalShellSessionName, dir, r.shellEnv(), interactiveShellArgv()); err != nil {
 		return false, fmt.Errorf("spawning global shell: %w", err)
 	}
 	return true, nil

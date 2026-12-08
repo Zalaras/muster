@@ -9,6 +9,7 @@ function makeSession(overrides: Partial<PastSession> & { claudeSessionId: string
     lastActiveAt: "2026-09-27T00:00:00Z",
     permissionMode: null,
     openSessionId: null,
+    plugin: null,
     ...overrides,
   };
 }

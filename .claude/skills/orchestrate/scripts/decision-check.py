@@ -27,6 +27,16 @@ def in_force(plan_dir):
                   if "**Outcome**:" in d.read_text())
 
 
+def roles(plan_dir, slug):
+    """The roles a decision binds: its `**Roles**:` line, or every worker when it has none. Why
+    (muster-plugin-harness retro, 2026-12-08): a decision changing only the command-line client
+    blocked web-impl and render-tests six times, a turn each, for a file they had no reason to read."""
+    for line in (plan_dir / "decisions" / slug / "decision.md").read_text().splitlines():
+        if line.startswith("**Roles**:"):
+            return {r.strip(" `.") for r in line.split(":", 1)[1].split(",") if r.strip(" `.")}
+    return set(LOGS)
+
+
 def check(plan, role):
     plan_dir = pathlib.Path("plans", plan)
     log = plan_dir / LOGS.get(role, "")
@@ -36,7 +46,7 @@ def check(plan, role):
     return [f"{plan_dir}/decisions/{slug}/decision.md is in force and {log} does not name it — read the file, "
             f"check your work against its Outcome and its Dissent to honour, then add `{slug}` to a "
             f"`**Decisions read**:` line in your log"
-            for slug in in_force(plan_dir) if slug not in text]
+            for slug in in_force(plan_dir) if slug not in text and role in roles(plan_dir, slug)]
 
 
 if __name__ == "__main__":

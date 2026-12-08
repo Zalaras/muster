@@ -80,6 +80,9 @@ func commandHelp(cmd *command) string {
 			fmt.Fprintf(&b, "  %s  %s\n", strings.TrimSpace(sub.name()+" "+sub.use), sub.summary)
 		}
 	}
+	if cmd.details != "" {
+		b.WriteString("\n" + cmd.details)
+	}
 	b.WriteString("\n" + exitCodesText)
 	return b.String()
 }

@@ -1,0 +1,54 @@
+/* Mockup-only styles. Every page links the shipped web/src/style.css first, so the dialog
+ * chrome, segmented controls, selects, buttons and the Focus header are the real ones; this
+ * file only adds the page frame and the NEW components each option introduces (marked "new:"). */
+
+body { overflow: auto; padding: 28px 36px 90px; line-height: 1.55; background: var(--bg); color: var(--fg); }
+.frame { max-width: 1340px; margin: 0 auto; }
+.frame > h1 { font-size: 21px; letter-spacing: -.02em; margin: 0 0 2px; }
+.frame > .sub { font-family: var(--mono); font-size: var(--fs-2xs); color: var(--fg-dim);
+  letter-spacing: .1em; text-transform: uppercase; margin-bottom: 18px; }
+.frame > p, .notes li { color: var(--fg-muted); font-size: var(--fs-md); max-width: 840px; }
+.notes { padding-left: 20px; }
+.notes b, .frame > p b { color: var(--fg); }
+.frame code { font-family: var(--mono); font-size: .8em; color: var(--teal); }
+.frame h2.part { font-size: var(--fs-md); margin: 30px 0 4px; color: var(--fg); }
+.stage { display: flex; gap: 28px; align-items: flex-start; margin: 14px 0 22px; flex-wrap: wrap; }
+.stage-cap { font-family: var(--mono); font-size: var(--fs-2xs); color: var(--fg-dim);
+  letter-spacing: .08em; text-transform: uppercase; margin: 0 0 6px; }
+.sw { outline: 2px dashed var(--amber); outline-offset: 2px; }
+
+/* The real dialog, shown statically instead of via showModal(); picker omitted. */
+dialog.modal.static { position: static; display: block; margin: 0; width: 640px;
+  box-shadow: 0 18px 60px rgba(0,0,0,.45); }
+.picker-stub { height: 150px; border: 1px dashed var(--line-control); margin: 0 18px 4px;
+  display: flex; align-items: center; justify-content: center; font-family: var(--mono);
+  font-size: var(--fs-2xs); color: var(--fg-dim); letter-spacing: .08em; text-transform: uppercase; }
+
+
+/* new: fixed-size dialog (#130) — both tabs share one height; Resume's list fills it */
+/* pair: two dialogs side by side stretched to the taller one, standing in for "one height across tabs" */
+.stage.pair { display: grid; grid-template-columns: repeat(2, 640px); align-items: stretch; }
+.stage.pair > div { display: flex; flex-direction: column; }
+dialog.modal.static.fixed { flex: 1; display: flex; flex-direction: column; }
+dialog.modal.static.fixed form { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+dialog.modal.static.fixed .modal-foot { margin-top: auto; }
+dialog.modal.static.fixed #past-sessions { flex: 1; min-height: 0; display: grid;
+  grid-template-columns: 1fr auto; grid-template-rows: auto 1fr; }
+.resume .picker-stub { height: 96px; }
+
+/* new: plugin row */
+.plugin-row { display: flex; align-items: center; gap: 10px; font-family: var(--mono);
+  font-size: var(--fs-sm); color: var(--fg); }
+.plugin-hint { grid-column: 2; margin: -6px 0 0; font-family: var(--mono); font-size: var(--fs-2xs);
+  color: var(--fg-dim); }
+.group-slot .plugin-hint { grid-column: 2; }
+.foot-check { margin-right: auto; display: inline-flex; gap: 6px; align-items: center;
+  font-family: var(--mono); font-size: var(--fs-xs); color: var(--fg-muted); }
+.settings-stub { flex: 1; margin: 12px 16px; border: 1px dashed var(--line-control); display: flex;
+  align-items: center; justify-content: center; font-family: var(--mono); font-size: var(--fs-2xs);
+  color: var(--fg-dim); letter-spacing: .08em; text-transform: uppercase; }
+dialog.modal.static.fixed.settings { width: 560px; min-height: 420px; }
+
+dialog.modal.static { max-width: 640px; min-width: 0; overflow: hidden; }
+dialog.modal.static.settings { max-width: 560px; }
+.stage.pair:has(.settings) { grid-template-columns: repeat(2, 560px); }

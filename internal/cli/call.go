@@ -10,12 +10,17 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"github.com/Zalaras/muster/internal/claudecode"
+	"github.com/Zalaras/muster/internal/clientauth"
 )
 
 type Streams struct {
 	In  io.Reader
 	Out io.Writer
 	Err io.Writer
+
+	Version string
 }
 
 type call struct {
@@ -41,6 +46,9 @@ func (c *call) daemon() (*daemon, error) {
 		return c.d, nil
 	}
 	dir := c.p.str("data-dir")
+	if dir == "" {
+		dir = os.Getenv(clientauth.DataDirEnvVar)
+	}
 	if dir == "" {
 		dir = DefaultDataDir()
 	}
@@ -127,16 +135,20 @@ func number(s, what string) (int, error) {
 	return n, nil
 }
 
-func numbers(list []string, what string) ([]int, error) {
+func parseList(list []string, parse func(string) (int, error)) ([]int, error) {
 	out := make([]int, 0, len(list))
 	for _, s := range list {
-		n, err := number(s, what)
+		n, err := parse(s)
 		if err != nil {
 			return nil, err
 		}
 		out = append(out, n)
 	}
 	return out, nil
+}
+
+func numbers(list []string, what string) ([]int, error) {
+	return parseList(list, func(s string) (int, error) { return number(s, what) })
 }
 
 func onOff(s string) (bool, error) {
@@ -156,8 +168,25 @@ func groupRef(s string, allowNone bool) (any, error) {
 	return number(s, "group id")
 }
 
+const thisSession = "this"
+
+func sessionID(arg string) (int, error) {
+	if arg != thisSession {
+		return number(arg, "session id")
+	}
+	env := os.Getenv(claudecode.MusterSessionEnvVar)
+	if env == "" {
+		return 0, usagef("%q needs a Muster session, but this command is not running inside one (%s is not set)", thisSession, claudecode.MusterSessionEnvVar)
+	}
+	return number(env, claudecode.MusterSessionEnvVar)
+}
+
+func sessionIDs(list []string) ([]int, error) {
+	return parseList(list, sessionID)
+}
+
 func sessionPath(id, tail string) (string, error) {
-	n, err := number(id, "session id")
+	n, err := sessionID(id)
 	if err != nil {
 		return "", err
 	}

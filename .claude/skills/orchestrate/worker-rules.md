@@ -17,6 +17,9 @@ own files, your `plans/<plan-name>/` log included:
 - Commit even when your gate is red for a defect you may not fix, adding one body line
   `gate red: <what fails, whose defect>` — the one body `docs/conventions.md` §Commits allows here.
   Uncommitted work beside other agents' is the hazard, not a red commit.
+- In a worktree session a Bash command naming git beside `-C <dir>`, `$(git …)` or `$TMPDIR` is
+  refused and none of it runs (kb:fact/worktree-session-refuses-git-with-runtime-paths): read each
+  result, write logs with the Edit tool, and run git as its own command.
 - To look at earlier state use `git diff` / `git show HEAD:<path>`; to undo your own edit, edit it
   back. `git stash`, `checkout -- <path>`, `reset`, `clean` and `rebase` all touch files other
   agents hold.

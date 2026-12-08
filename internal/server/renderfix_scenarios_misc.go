@@ -27,6 +27,15 @@ func init() {
 		renderScenario{"claude-version-above", driveClaudeVersion("2.1.301", claudecode.StatusAbove)},
 		renderScenario{"claude-version-unknown", driveClaudeVersion("", claudecode.StatusUnknown)},
 		renderScenario{"long-title", driveLongTitle},
+		renderScenario{"settings-tabs", withPrefs(func(context.Context, *renderRig) error { return nil }, map[string]any{
+			"notifications": map[string]any{
+				"enabled": true,
+				"events": map[string]any{
+					"permission": true, "turnFinished": true, "turnFailed": true, "sessionEnded": true,
+					"fiveHour": true, "sevenDay": true, "limitReset": true, "claudeUpdated": true,
+				},
+			},
+		})},
 		// Theme variants: the dashboard adopts `theme` only from the prefs broadcast
 		// (web/src/features/theme.ts), never from the Settings radio, so each theme is its
 		// own fixture. Instrument is `follow` with the family unknown, the default.

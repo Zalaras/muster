@@ -63,6 +63,7 @@ type SessionRow struct {
 	Alive                        bool
 	EndedAt                      *time.Time
 	FirstLaunchHere              bool
+	Plugin                       bool
 	CreatedAt                    time.Time
 
 	// Context gauge (kb:adr/usage-context-gauge-shows-tokens-and-compactions): always
@@ -159,6 +160,7 @@ type InsertSessionParams struct {
 	PermissionMode  string
 	Model           *string
 	FirstLaunchHere bool
+	Plugin          bool
 
 	// PendingResumeClaudeSessionID is the Claude session id a resume-from-list spawn was
 	// launched to resume; nil for an ordinary launch.
@@ -227,19 +229,19 @@ func (s *Store) InsertSession(ctx context.Context, p InsertSessionParams) (Sessi
 			compactions, attention_reason, attention_since, failure_error, failure_message,
 			last_activity, alive, ended_at, first_launch_here, created_at, pinned, rail_pos,
 			unread, last_prompt, pending_resume_claude_session_id, group_id,
-			effort_known, effort_level, effort_requested
+			effort_known, effort_level, effort_requested, plugin
 		) VALUES (
 			?, '', NULL, NULL, ?, ?, ?, ?,
 			?, 'started', ?, ?, 'seed', ?,
 			0, NULL, NULL, NULL, NULL,
 			NULL, 1, NULL, ?, ?, 0, ?,
 			0, NULL, ?, ?,
-			?, ?, ?
+			?, ?, ?, ?
 		)
 	`, id, p.RepoID, p.Directory, p.Branch, boolToInt(p.IsWorktree),
 		p.Title, now, p.PermissionMode, p.Model,
 		boolToInt(p.FirstLaunchHere), now, p.RailPos, p.PendingResumeClaudeSessionID, p.GroupID,
-		boolToInt(p.EffortSeed != nil), p.EffortSeed, p.EffortRequested,
+		boolToInt(p.EffortSeed != nil), p.EffortSeed, p.EffortRequested, boolToInt(p.Plugin),
 	); err != nil {
 		return SessionRow{}, fmt.Errorf("inserting session for %q: %w", p.Directory, err)
 	}
@@ -386,7 +388,7 @@ const sessionColumns = `
 	cache_expires_at, cache_ttl_seconds, cache_requests, cache_reported_expires_at,
 	effort_known, effort_level, effort_requested,
 	effort_warning_requested, effort_warning_actual, effort_warning_model,
-	claude_version, restart_pending, scratchpad_dir, diff_review
+	claude_version, restart_pending, scratchpad_dir, diff_review, plugin
 `
 
 func (s *Store) GetSession(ctx context.Context, id int64) (SessionRow, error) {
@@ -488,6 +490,7 @@ func (s *Store) scanSession(row rowScanner) (SessionRow, error) {
 		cacheReportedExpiresAt       *string
 		addedDirs                    *string
 		restartPending               int
+		plugin                       int
 	)
 	if err := row.Scan(
 		&r.ID, &r.TmuxTarget, &r.TmuxPane, &r.ClaudeSessionID, &r.RepoID, &r.Directory, &r.Branch, &isWorktree,
@@ -501,7 +504,7 @@ func (s *Store) scanSession(row rowScanner) (SessionRow, error) {
 		&cacheExpiresAt, &r.CacheTTLSeconds, &r.CacheRequests, &cacheReportedExpiresAt,
 		&effortKnown, &r.EffortLevel, &r.EffortRequested,
 		&r.EffortWarningRequested, &r.EffortWarningActual, &r.EffortWarningModel,
-		&r.ClaudeVersion, &restartPending, &r.ScratchpadDir, &r.DiffReview,
+		&r.ClaudeVersion, &restartPending, &r.ScratchpadDir, &r.DiffReview, &plugin,
 	); err != nil {
 		return SessionRow{}, err
 	}
@@ -513,6 +516,7 @@ func (s *Store) scanSession(row rowScanner) (SessionRow, error) {
 	r.PlanExists = planExists != 0
 	r.Unread = unread != 0
 	r.RestartPending = restartPending != 0
+	r.Plugin = plugin != 0
 	r.AddedDirs = s.decodeAddedDirs(r.ID, addedDirs)
 	r.StateSince = s.decodeRowTime("session", r.ID, "state_since", stateSince)
 	r.CreatedAt = s.decodeRowTime("session", r.ID, "created_at", createdAt)

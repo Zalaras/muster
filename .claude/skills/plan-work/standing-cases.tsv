@@ -11,6 +11,7 @@ ui	emptied	It had content and the last item went away while it was open
 ui	overlay	Everything already painted where it can reach — dialogs, menus, popovers, banners, positioned or not: which draws on top
 ui	smallest-host	The narrowest and shortest place it can sit, and the width range any "never clips" rule holds over: what clips, wraps or gives way
 ui	other-hosts	Each other place it appears (Focus, Tiles, Terminal, a popped-out window): the same, or what differs
+ui	carry-over	A control or value shown in more than one place (two tabs of a dialog, Focus and Tiles): what each shows after the user visits the other, and whether a change made in one reaches the other
 daemon	hook-loss	A hook is lost, duplicated or arrives out of order
 daemon	clear	`/clear` mints a new session_id in the same pane: each event of the pair arriving after the other, and a straggler from the previous turn
 daemon	restart	The daemon restarts mid-session

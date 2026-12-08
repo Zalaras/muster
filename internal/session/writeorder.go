@@ -300,7 +300,7 @@ var restoredSessionFields = []string{
 }
 
 var immutableSessionFields = []string{
-	"ID", "RepoID", "Directory", "FirstLaunchHere", "CreatedAt",
+	"ID", "RepoID", "Directory", "FirstLaunchHere", "Plugin", "CreatedAt",
 }
 
 // CheckSessionFieldCoverage reports every Session field name that restoredSessionFields

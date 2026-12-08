@@ -31,6 +31,16 @@ class DecisionCheck(unittest.TestCase):
         self.write("web-tests.md", "**Decisions read**: empty-grid-message\n")
         self.assertEqual(dc.check("p", "web-tests"), [])
 
+    def test_a_decision_binds_only_the_roles_it_names(self):
+        self.write("decisions/note-append-separator/decision.md",
+                   "# Decision\n\n**Outcome**: A\n**Roles**: daemon-impl, daemon-tests, e2e-specs\n")
+        self.write("web-implementation.md", "**Decisions read**: empty-grid-message\n")
+        self.assertEqual(dc.check("p", "web-impl"), [])
+        self.write("daemon-implementation.md", "**Decisions read**: empty-grid-message\n")
+        lines = dc.check("p", "daemon-impl")
+        self.assertEqual(len(lines), 1)
+        self.assertIn("note-append-separator", lines[0])
+
     def test_an_aborted_debate_is_not_in_force(self):
         self.assertEqual(dc.in_force(pathlib.Path("plans/p")), ["empty-grid-message"])
 

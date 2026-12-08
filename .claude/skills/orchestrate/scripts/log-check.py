@@ -5,12 +5,12 @@ commit on this plan branch newer than its last commit to its log must record tha
 Why (notifications retro, 2026-12-02): in two runs the same day (global-terminal, notifications) a
 fix-wave agent reported a `## Fix Attempt` it never wrote — daemon-impl both times, daemon-tests once —
 and the orchestrator rebuilt the entries from the diff. The rule was in the agent files; nothing
-checked it. This checks that the log was touched after the code, not that the entry is complete.
+checked it. It checks the log was touched after the code and, for an impl fix attempt, that it gained a heading.
 
 Exits 0 when nothing applies: no `plan/<name>` branch, no `plans/<name>/` directory, no commit of
 the role's files on the branch. Usage: log-check.py <role> (run from the tree's root).
 """
-import subprocess, sys, pathlib
+import json, subprocess, sys, pathlib
 
 # role -> (log file in plans/<plan>/, git pathspecs for the files the role owns)
 ROLES = {
@@ -28,6 +28,37 @@ def git(*args, ok=False):
     if ok:
         return r.returncode == 0
     return r.stdout.strip() if r.returncode == 0 else ""
+
+
+FIX_ROLES = ("daemon-impl", "web-impl")
+
+
+def fix_sections(rev, log_path):
+    text = git("show", f"{rev}:{log_path}") if rev else ""
+    return sum(1 for line in text.splitlines() if line.startswith("## Fix Attempt"))
+
+
+def fix_section_missing(role, plan, log_path):
+    """An impl role's fix attempt (any attempt after its first, per orchestration-state.json) must
+    add a `## Fix Attempt` heading. Why (muster-plugin-harness retro, 2026-12-08): three fix
+    attempts in one run reported a section never written, the write refused by the shell; one
+    passed the touched-after-code check above on a commit that added a stray paragraph instead."""
+    if role not in FIX_ROLES:
+        return None
+    try:
+        state = json.loads(pathlib.Path("plans", plan, "orchestration-state.json").read_text())
+    except (OSError, ValueError):
+        return None
+    attempts = (state.get("step_attempts") or {}).get(role) or []
+    if len(attempts) < 2 or attempts[-1].get("finish") or not attempts[-1].get("start"):
+        return None
+    before = git("rev-list", "-1", f"--before={attempts[-1]['start']}", "HEAD")
+    if fix_sections("HEAD", log_path) > fix_sections(before, log_path):
+        return None
+    return (f"{log_path} has no new `## Fix Attempt` section since this {role} attempt started "
+            f"({attempts[-1]['start']}). Add it with the Edit tool (what changed, why, every "
+            f"`design:`/`size:`/`doc-delta:` line), commit it by pathspec, check it with "
+            f"`grep -n '^## Fix Attempt' {log_path}`, then finish.")
 
 
 def check(role):
@@ -49,7 +80,7 @@ def check(role):
         return None
     last_log = git("log", "-1", "--format=%H", rng, "--", log_path)
     if last_log and git("merge-base", "--is-ancestor", src, last_log, ok=True):
-        return None
+        return fix_section_missing(role, plan, log_path)
     subject = git("log", "-1", "--format=%h %s", src)
     return (f"{log_path} has no commit since your last change to the files you own ({subject}). "
             f"Record that change in your log (a `## Fix Attempt <N>` section in fix mode: what changed, "

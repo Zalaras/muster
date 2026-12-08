@@ -142,6 +142,12 @@ only client→server WS traffic in v1 is terminal input/resize on the terminal s
                                                        // (kb:fact/effort-flag-values) and recorded as the repo row's lastEffort (null for absent/null); the
                                                        // session's effort starts null and its first status-line report is checked against it (effortWarning,
                                                        // kb:anchor/ws.session).
+  "plugin": true                                       // optional boolean, absent = false; allowed in both request forms. True loads the Muster plugin:
+                                                       // claude gets `--plugin-dir <data-dir>/plugin --settings <data-dir>/plugin/settings.json`
+                                                       // (kb:adr/launch-claude-uses-muster-through-per-launch-plugin). Stored on the row as the Session's
+                                                       // `plugin` and as the repo row's lastPlugin (false when absent), in both forms. Not a boolean →
+                                                       // 400 invalid_request "plugin must be a boolean", checked after effort. With plugin true and
+                                                       // <data-dir>/plugin missing → 500 launch_failed naming the plugin, nothing written.
 }
 // response: 201 + the Session object (kb:anchor/ws.session), state "started"
 ```
@@ -166,7 +172,7 @@ The row is seeded from the listing: `title` is the past session's title (null wi
 when none was passed, and `effortWarning` is null with no check pending. `claudeSessionId` stays null
 until the enveloped `SessionStart{source:"resume"}` binds it. The repo row's MRU position and
 launch count advance; its `lastModel`/`lastPermissionMode`/`lastEffort` are left as they were (a new repo row
-gets all three null). Checked in the order directory → combination → existence → already open:
+gets all three null), and its `lastPlugin` becomes the request's `plugin`. Checked in the order directory → combination → existence → already open:
 
 - `400 invalid_request` — `resumeSessionId` with `title`, `model`, `permissionMode` or a non-null `effort`:
   `{"error": {"code": "invalid_request", "message": "resumeSessionId cannot be combined with title, model, permissionMode or effort"}}`;
@@ -278,7 +284,8 @@ cache, and concurrent lookups of one model share one run
    "pinned": false, "lastLaunchedAt": "2026-08-20T08:01:00Z", "launchCount": 12,
    "lastModel": "opus",                        // model value of the last launch here; null before any
    "lastPermissionMode": "acceptEdits",        // starting mode of the last launch here ("default" | "plan" | "acceptEdits" | "auto"); null likewise
-   "lastEffort": "high" }]                     // effort of the last launch here; null before any and after a launch with Claude Code's default
+   "lastEffort": "high",                       // effort of the last launch here; null before any and after a launch with Claude Code's default
+   "lastPlugin": true }]                       // the plugin value of the last launch here (either form); null before any since the plugin shipped
 ```
 
 `lastModel`/`lastPermissionMode`/`lastEffort` are the per-directory launch defaults (ux-flows §1.2
@@ -393,7 +400,8 @@ No body. Rewrites the directory's `.claude/settings.local.json` (`kb:anchor/inge
 `claude --model <model.id> --resume <claudeSessionId> [--name <titleOverride>] [--permission-mode <latched>] [--effort <effort.level>]` in a
 new tmux session named `muster-<id>` (`--name` only when the override is set, not yet sent and differs
 from Claude Code's last-known name; `--effort` only when `effort` and its `level` are non-null,
-kb:adr/launch-resume-passes-past-effort) with the same
+kb:adr/launch-resume-passes-past-effort), plus `--plugin-dir` and `--settings` iff the row's `plugin` is
+true (kb:fact/resume-needs-plugin-and-settings-flags-again; a restart is this path, so it follows the same rule), with the same
 pane environment as a launch. The row keeps its Muster `id`; `tmuxTarget`/`tmuxPane` are
 the new pane's, `alive:true`, `endedAt:null`, the snapshot is cleared, and a
 `sessionUpsert` is broadcast. `effort` and `effortWarning` are unchanged and no effort check becomes
@@ -454,7 +462,8 @@ home).
     "lastPrompt": "the shell spec still fails…", // string | null — latest prompt, first line, truncated to 200 chars
     "lastActiveAt": "2026-09-27T09:12:00Z",      // the transcript file's modification time
     "permissionMode": "plan",                    // string | null — last recorded mode, verbatim (open string); null when none
-    "openSessionId": null } ],                   // number | null — id of an alive Muster session bound to, or pending a resume of, this claudeSessionId
+    "openSessionId": null,                       // number | null — id of an alive Muster session bound to, or pending a resume of, this claudeSessionId
+    "plugin": null } ],                          // boolean | null — the plugin value of the most recently created Muster row (alive or ended) bound to this claudeSessionId; null when none is
   "truncated": false }                           // true iff more than 200 matched and only the newest 200 are listed
 ```
 
@@ -536,13 +545,15 @@ JSON / `pinned` missing or not boolean), `404 unknown_session`.
 **Auth**: UI cookie (401 `unauthorized`). **Request:** `{ "unread": true }` (`unread`
 required, boolean). → `204`, no body. `unread:true` sets the session's `unread` flag iff its
 `state` is `idle` (`kb:anchor/ws.session`'s invariant `unread ⇒ state == "idle"`); `unread:false` clears it in any
-state. A request that changes nothing — the flag already has the requested value, or `true` on a
-non-idle session — is `204` with no write and no broadcast. A change is persisted like the
+state. A request that changes nothing — the flag already has the requested value — is `204` with
+no write and no broadcast. `true` on a session that is not `idle` (and not already unread) is
+refused, with nothing written or broadcast:
+`{"error": {"code": "not_idle", "message": "only an idle session can be marked unread"}}` (`409`). A change is persisted like the
 daemon-set flag and broadcast as exactly one `sessionUpsert`. The flag set here lasts until the
 next attach on either terminal surface (`kb:anchor/terminal.ws`, `kb:anchor/terminal.shell-ws`) or
 the session leaves `idle`, as for the daemon-set flag; being focused does not clear it.
 Errors: `400 invalid_request` (body not JSON / `unread` missing or not boolean),
-`404 unknown_session`.
+`404 unknown_session`, `409 not_idle` (above, checked after `404`).
 
 <!-- kb:anchor sessions.order -->
 ### `PUT /api/sessions/order`
@@ -1590,6 +1601,9 @@ this, because a command hook runs inside the session's environment:
 
 - The daemon spawns every pane with `MUSTER_SESSION=<muster session id>` in the pane
   environment (`tmux new-window -e`); tmux itself provides `TMUX_PANE`.
+- Every Claude pane and every shell terminal (a session's and the global one) also carries
+  `MUSTER_DATA_DIR`, the daemon's data dir as an absolute path; a `musterd` client command with no
+  `-data-dir` uses it (kb:spec/cli). Shell terminals carry no `MUSTER_SESSION`.
 - The `SessionStart` wrapper and the status-line script POST an **envelope**:
 
 ```jsonc
@@ -1736,6 +1750,9 @@ is complexity with no payoff, and whole-object replacement is naturally loss-tol
                                     //   Never touched by rebinds, resume or reconcile; a status post clears it once it has reached
                                     //   Claude Code and Claude Code reports a different name. INV: title == titleOverride
                                     //   whenever titleOverride is non-null.
+  "plugin": false,                  // boolean, required key — true iff launched with the Muster plugin (kb:anchor/sessions.create); set when the row
+                                    //   is created and never changed after: no hook, resume, restart, /clear rebind or reconcile writes it. Resume and restart
+                                    //   pass the plugin flags iff it is true. Rows created before the plugin shipped are false.
   "note": null,                     // string | null, required key — the developer's note, as last saved via kb:anchor/sessions.note;
                                     //   null = no note (never an empty or whitespace-only string). Muster-owned, display-only: never read
                                     //   or written by the state machine, the status path, ingest, rebinds (/clear), resume, reconcile or

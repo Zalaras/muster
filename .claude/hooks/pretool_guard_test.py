@@ -88,5 +88,33 @@ class Writes(unittest.TestCase):
             self.assertIsNone(self.w("e2e-specs", helper, cwd=sub))
             self.assertIsNotNone(self.w("web-impl", helper, cwd=sub))
 
+class ShellWrites(unittest.TestCase):
+    def b(self, agent, cmd, cwd="/repo"):
+        return run({"tool_name": "Bash", "agent_type": agent, "cwd": cwd, "tool_input": {"command": cmd}})
+    def test_a_tester_cannot_rewrite_implementation_from_the_shell(self):
+        for c in ("sed -i '' 's/a/b/' web/src/features/launch.ts",
+                  "sed -i.bak -e 's/a/b/' web/src/features/launch.ts",
+                  "perl -pi -e 's/a/b/' web/src/features/launch.ts",
+                  "echo x > web/src/features/launch.ts",
+                  "cat web/e2e/a.ts >> web/src/x.ts",
+                  "printf x | tee -a web/src/features/launch.ts",
+                  "cp /tmp/launch.ts web/src/features/launch.ts",
+                  "git show HEAD:web/src/a.ts > web/src/a.ts && npm test"):
+            self.assertIsNotNone(self.b("e2e-specs", c), c)
+    def test_relative_to_a_subdirectory(self):
+        self.assertIsNotNone(self.b("e2e-specs", "sed -i '' 's/a/b/' src/features/launch.ts", cwd="/repo/web"))
+    def test_own_files_scratch_and_reads_allowed(self):
+        for c in ("sed -i '' 's/a/b/' web/e2e/plugin-launch.spec.ts",
+                  "npx playwright test > /tmp/run.log 2>&1",
+                  "make e2e 2>&1 | tee /tmp/e.log",
+                  "cp web/src/a.ts /tmp/scratch/a.ts",
+                  "sed -n '1,5p' web/src/a.ts",
+                  "go test ./... >/dev/null",
+                  "echo '> web/src/a.ts'"):
+            self.assertIsNone(self.b("e2e-specs", c), c)
+    def test_impl_cannot_write_tests_from_the_shell_main_session_can(self):
+        self.assertIsNotNone(self.b("web-impl", "sed -i '' 's/a/b/' web/src/a.test.ts"))
+        self.assertIsNone(self.b("", "sed -i '' 's/a/b/' web/src/a.test.ts"))
+
 if __name__ == "__main__":
     unittest.main()

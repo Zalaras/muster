@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"io"
 	"strings"
 )
 
@@ -10,6 +11,11 @@ var miscCommands = []*command{
 		summary: "print the running daemon's version and address",
 		routes:  []string{"GET /healthz"},
 		run:     runStatus,
+	},
+	{
+		path:    []string{"version"},
+		summary: "print this binary's version; needs no running daemon",
+		run:     runVersion,
 	},
 	{
 		path:    []string{"state"},
@@ -83,6 +89,14 @@ func runStatus(c *call) error {
 		return err
 	}
 	return c.emit(rep, "musterd "+field(health.Version)+" at "+d.host+"\n")
+}
+
+func runVersion(c *call) error {
+	if err := c.args(0, 0, ""); err != nil {
+		return err
+	}
+	_, err := io.WriteString(c.io.Out, "musterd "+field(c.io.Version)+"\n")
+	return err
 }
 
 func runState(c *call) error {

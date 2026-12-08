@@ -84,6 +84,7 @@
         },
         "pinned": false,
         "plan": null,
+        "plugin": false,
         "railPos": 0,
         "repo": {
           "branch": "main",
@@ -136,6 +137,7 @@
         },
         "pinned": false,
         "plan": null,
+        "plugin": false,
         "railPos": 1,
         "repo": {
           "branch": "main",
@@ -188,6 +190,7 @@
         },
         "pinned": false,
         "plan": null,
+        "plugin": false,
         "railPos": 2,
         "repo": {
           "branch": "main",
@@ -240,6 +243,7 @@
         },
         "pinned": false,
         "plan": null,
+        "plugin": false,
         "railPos": 3,
         "repo": {
           "branch": "main",
@@ -297,6 +301,7 @@
       "lastLaunchedAt": "2026-01-01T00:03:00Z",
       "lastModel": "sonnet",
       "lastPermissionMode": "default",
+      "lastPlugin": false,
       "launchCount": 4,
       "name": "theta",
       "path": "/home/bob/projects/theta",

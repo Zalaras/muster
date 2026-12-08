@@ -19,6 +19,7 @@ export interface Touched {
   model: boolean;
   mode: boolean;
   effort: boolean;
+  plugin: boolean;
 }
 
 /** The field(s) the initial restore should apply. A key is present only when its field is
@@ -28,6 +29,7 @@ export interface Restore {
   model?: string;
   mode?: PermissionMode;
   effort?: EffortChoice;
+  plugin?: boolean;
 }
 
 /** A repo's restore values, unfiltered by `touched` — the one owner of "what would this
@@ -37,11 +39,13 @@ export function repoRestore(repo: Repo): {
   model: string;
   mode: PermissionMode;
   effort: EffortChoice;
+  plugin: boolean;
 } {
   return {
     model: repo.lastModel ?? DEFAULT_MODEL,
     mode: permissionModeToCheck(repo.lastPermissionMode),
     effort: effortToCheck(repo.lastEffort),
+    plugin: repo.lastPlugin ?? false,
   };
 }
 
@@ -52,6 +56,7 @@ function untouchedOnly(touched: Touched, values: RestoreValues): Restore {
   if (!touched.model) restore.model = values.model;
   if (!touched.mode) restore.mode = values.mode;
   if (!touched.effort) restore.effort = values.effort;
+  if (!touched.plugin) restore.plugin = values.plugin;
   return restore;
 }
 
@@ -64,5 +69,6 @@ export function defaultRestore(touched: Touched): Restore {
     model: DEFAULT_MODEL,
     mode: permissionModeToCheck(null),
     effort: DEFAULT_EFFORT,
+    plugin: false,
   });
 }

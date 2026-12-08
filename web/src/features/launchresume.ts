@@ -32,6 +32,8 @@ export interface LaunchResumeElements {
   tabResumeBtn: HTMLButtonElement;
   pickerEl: HTMLElement;
   fieldsEl: HTMLElement;
+  stackEl: HTMLElement;
+  errorEl: HTMLElement;
   pastSection: HTMLElement;
   pastHeadEl: HTMLElement;
   pastFilterInput: HTMLInputElement;
@@ -51,6 +53,7 @@ export interface LaunchResumeHandlers {
    * fixture deleted after listing" test resumes, gets a 404, and its own error handling
    * triggers a refetch that must NOT wipe the very message it's about to show. */
   onUserAction: () => void;
+  onPickChange: (pick: PastSession | null) => void;
 }
 
 export interface LaunchResumeHandle {
@@ -75,7 +78,7 @@ export interface LaunchResumeHandle {
   onDirectoryChanged(path: string | null): void;
   /** The Resume tab's own submit — `features/launch.ts`'s `submit()` calls this instead
    * of its own POST when `isActive()`, with the Group row's choice (shared by both tabs). */
-  submit(group: LaunchGroup): Promise<ApiResult<Session>>;
+  submit(group: LaunchGroup, plugin: boolean): Promise<ApiResult<Session>>;
 }
 
 type ListState =
@@ -90,10 +93,12 @@ export function initLaunchResume(
   handlers: LaunchResumeHandlers,
 ): LaunchResumeHandle {
   let active = false;
+  let heldTotal: number | null = null;
   let directory: string | null = null;
   let filterQuery = "";
   let selectedId: string | null = null;
   let requestId = 0;
+  let pickedId: string | null = null;
   let listState: ListState = { status: "ready", sessions: [], truncated: false };
 
   // Searches the *visible* (filtered) set, not the full fetched list — a selection the
@@ -107,9 +112,18 @@ export function initLaunchResume(
     return listState.status === "ready" ? filterPastSessions(listState.sessions, filterQuery) : [];
   }
 
+  function notifyPick(): void {
+    const pick = findSelected();
+    const id = pick?.claudeSessionId ?? null;
+    if (id === pickedId) return;
+    pickedId = id;
+    handlers.onPickChange(pick);
+  }
+
   function selectRow(session: PastSession): void {
     selectedId = session.claudeSessionId;
     render();
+    notifyPick();
     handlers.onFaceChange();
     handlers.onUserAction();
   }
@@ -153,6 +167,7 @@ export function initLaunchResume(
     listState = { status: "loading" };
     selectedId = null;
     render();
+    notifyPick();
     handlers.onFaceChange();
     const id = ++requestId;
     void (async () => {
@@ -169,12 +184,28 @@ export function initLaunchResume(
         selectedId = defaultSelection(result.value.sessions)?.claudeSessionId ?? null;
       }
       render();
+      notifyPick();
       handlers.onFaceChange();
     })();
   }
 
+  function errorHeight(): number {
+    return elements.errorEl.hidden ? 0 : elements.errorEl.getBoundingClientRect().height;
+  }
+
+  function applyHold(): void {
+    if (heldTotal === null) return;
+    const held = `${Math.max(0, heldTotal - errorHeight())}px`;
+    elements.stackEl.style.minHeight = held;
+    elements.stackEl.style.height = active ? held : "";
+  }
+
+  new ResizeObserver(applyHold).observe(elements.errorEl);
+
   function activate(): void {
     active = true;
+    heldTotal = elements.fieldsEl.getBoundingClientRect().height + errorHeight();
+    applyHold();
     elements.tabNewBtn.setAttribute("aria-selected", "false");
     elements.tabResumeBtn.setAttribute("aria-selected", "true");
     elements.pickerEl.classList.add("resume");
@@ -185,6 +216,7 @@ export function initLaunchResume(
 
   function deactivate(): void {
     active = false;
+    applyHold();
     elements.tabNewBtn.setAttribute("aria-selected", "true");
     elements.tabResumeBtn.setAttribute("aria-selected", "false");
     elements.pickerEl.classList.remove("resume");
@@ -227,13 +259,18 @@ export function initLaunchResume(
   elements.pastFilterInput.addEventListener("input", () => {
     filterQuery = elements.pastFilterInput.value;
     render();
+    notifyPick();
     handlers.onFaceChange();
   });
 
   function reset(): void {
+    heldTotal = null;
+    elements.stackEl.style.height = "";
+    elements.stackEl.style.minHeight = "";
     directory = null;
     filterQuery = "";
     selectedId = null;
+    pickedId = null;
     listState = { status: "ready", sessions: [], truncated: false };
     elements.pastFilterInput.value = "";
     deactivate();
@@ -244,7 +281,7 @@ export function initLaunchResume(
     if (active) fetchList();
   }
 
-  async function submit(group: LaunchGroup): Promise<ApiResult<Session>> {
+  async function submit(group: LaunchGroup, plugin: boolean): Promise<ApiResult<Session>> {
     const dir = directory;
     const session = findSelected();
     if (!dir || !session) {
@@ -256,6 +293,7 @@ export function initLaunchResume(
     const result = await resumeFromList({
       directory: dir,
       resumeSessionId: session.claudeSessionId,
+      plugin,
       ...group,
     });
     // A transcript deleted between list and POST refetches, so the list drops the

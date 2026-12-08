@@ -362,7 +362,8 @@ func TestHandleUnreadSession_UnknownSessionIs404(t *testing.T) {
 // TestHandleUnreadSession_Is204AndBroadcastsOnlyAChange crosses the request against
 // idle and working rows: a change persists and broadcasts exactly one sessionUpsert
 // carrying the new flag; every no-op (already in that state, or true on a non-idle
-// session) is a bare 204 with nothing broadcast.
+// session) is a bare 204 with nothing broadcast, and true on a non-idle session is
+// 409 not_idle with nothing written or broadcast.
 func TestHandleUnreadSession_Is204AndBroadcastsOnlyAChange(t *testing.T) {
 	tests := []struct {
 		name       string
@@ -371,14 +372,17 @@ func TestHandleUnreadSession_Is204AndBroadcastsOnlyAChange(t *testing.T) {
 		body       string
 		wantUnread bool
 		changes    bool
+		notIdle    bool
 	}{
-		{"idle read marked unread", "idle", false, `{"unread":true}`, true, true},
-		{"idle unread marked read", "idle", true, `{"unread":false}`, false, true},
-		{"idle unread marked unread again", "idle", true, `{"unread":true}`, true, false},
-		{"idle read marked read again", "idle", false, `{"unread":false}`, false, false},
-		{"working marked unread is a no-op", "working", false, `{"unread":true}`, false, false},
-		{"working marked read is a no-op", "working", false, `{"unread":false}`, false, false},
-		{"needs_input marked unread is a no-op", "needs_input", false, `{"unread":true}`, false, false},
+		{"idle read marked unread", "idle", false, `{"unread":true}`, true, true, false},
+		{"idle unread marked read", "idle", true, `{"unread":false}`, false, true, false},
+		{"idle unread marked unread again", "idle", true, `{"unread":true}`, true, false, false},
+		{"idle read marked read again", "idle", false, `{"unread":false}`, false, false, false},
+		{"working marked unread is 409 not_idle", "working", false, `{"unread":true}`, false, false, true},
+		{"started marked unread is 409 not_idle", "started", false, `{"unread":true}`, false, false, true},
+		{"failed marked unread is 409 not_idle", "failed", false, `{"unread":true}`, false, false, true},
+		{"working marked read is a no-op", "working", false, `{"unread":false}`, false, false, false},
+		{"needs_input marked unread is 409 not_idle", "needs_input", false, `{"unread":true}`, false, false, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -396,8 +400,12 @@ func TestHandleUnreadSession_Is204AndBroadcastsOnlyAChange(t *testing.T) {
 
 			rec := putSessionUnreadRequest(t, srv, id, tt.body)
 
-			assert.Equal(t, http.StatusNoContent, rec.Code)
-			assert.Empty(t, rec.Body.Bytes())
+			if tt.notIdle {
+				assertErrorResponse(t, rec, http.StatusConflict, "not_idle", "only an idle session can be marked unread")
+			} else {
+				assert.Equal(t, http.StatusNoContent, rec.Code)
+				assert.Empty(t, rec.Body.Bytes())
+			}
 			if tt.changes {
 				var upsert struct {
 					Session struct {

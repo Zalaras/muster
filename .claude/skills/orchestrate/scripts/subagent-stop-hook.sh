@@ -51,9 +51,13 @@ fi
 root="${CLAUDE_PROJECT_DIR:-.}"
 [[ "$cwd" != "-" && -d "$cwd" ]] && root="$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null || echo "$root")"
 cd "$root" || exit 0
-msg=""; fired=""
+msg=""; fired=""; detail=""
+# The first line of each fired check, kept with the block record: a count alone cannot tell a true
+# block from a false one (muster-plugin-harness retro, 2026-12-08: 25 blocks, none judgeable).
+note() { detail="${detail:+$detail | }$1: $(printf '%s' "$2" | head -1 | tr '\t' ' ' | cut -c1-160)"; }
 if ! out="$(python3 .claude/skills/orchestrate/scripts/comment-checks.py "$role" 2>&1)"; then
   fired="comments"
+  note comments "$out"
   msg="Finish blocked by the comment check for $role. Fix each line below, commit by pathspec, then finish:
 $out"
 fi
@@ -61,6 +65,7 @@ fi
 # (log-check.py says why). Both checks report in one block, since a retry always passes.
 if ! out="$(python3 .claude/skills/orchestrate/scripts/log-check.py "$role" 2>&1)"; then
   fired="${fired:+$fired,}log"
+  note log "$out"
   msg="${msg:+$msg
 
 }Finish blocked by the run-log check for $role: $out"
@@ -75,6 +80,7 @@ fi
 PATH="$(go env GOPATH 2>/dev/null || echo "$HOME/go")/bin:$PATH"
 if ! out="$(python3 .claude/skills/orchestrate/scripts/handback-checks.py "$role" 2>&1)"; then
   fired="${fired:+$fired,}handback"
+  note handback "$out"
   msg="${msg:+$msg
 
 }Finish blocked by the hand-back checks for $role. Every line below is in a file you own: fix it, re-run your own gate, commit by pathspec, then finish:
@@ -85,12 +91,14 @@ fi
 plan="$(git rev-parse --abbrev-ref HEAD 2>/dev/null)"
 if [[ "$plan" == plan/* ]] && ! out="$(python3 .claude/skills/orchestrate/scripts/criteria-check.py "${plan#plan/}" "$role" 2>&1)"; then
   fired="${fired:+$fired,}criteria"
+  note criteria "$out"
   msg="${msg:+$msg
 
 }Finish blocked by the criterion check for $role: $out"
 fi
 if [[ "$plan" == plan/* ]] && ! out="$(python3 .claude/skills/orchestrate/scripts/decision-check.py "${plan#plan/}" "$role" 2>&1)"; then
   fired="${fired:+$fired,}decisions"
+  note decisions "$out"
   msg="${msg:+$msg
 
 }Finish blocked by the decision check for $role: $out"
@@ -101,7 +109,7 @@ if [[ -z "$msg" ]]; then
 fi
 # One line per block — when, who, which checks — which orch-state.py folds into the plan's state:
 # how often each check fires is what says whether it earns its place.
-[[ "$plan" == plan/* ]] && printf '%s\t%s\t%s\n' "$(date +%s)" "$role" "$fired" \
+[[ "$plan" == plan/* ]] && printf '%s\t%s\t%s\t%s\n' "$(date +%s)" "$role" "$fired" "$detail" \
   >>"${HOOK_BLOCKS:-${TMPDIR:-/tmp}/muster-hook-blocks-${plan#plan/}.tsv}" 2>/dev/null
 if $call; then
   echo blocked >"$marker"

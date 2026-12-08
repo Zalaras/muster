@@ -2,6 +2,7 @@ package cli
 
 import (
 	"strconv"
+	"strings"
 )
 
 const routeState = "GET /api/state"
@@ -25,6 +26,7 @@ var sessionCommands = []*command{
 			{name: "resume", kind: kindString, arg: "CLAUDE-SESSION-ID", usage: "resume this past Claude Code session (see: musterd past) instead of starting a new one"},
 			{name: "group", kind: kindString, arg: "ID", usage: "put the session in this group"},
 			{name: "new-group", kind: kindString, arg: "NAME", usage: "create a group with this name and put the session in it"},
+			{name: "plugin", kind: kindBool, usage: "load the Muster Claude plugin into the session, so Claude can use musterd from inside it"},
 		},
 		routes: []string{"POST /api/sessions"},
 		run:    runSessionLaunch,
@@ -75,6 +77,7 @@ var sessionCommands = []*command{
 		flags: []flagDef{
 			{name: "file", kind: kindString, arg: "PATH", usage: "read the new note from this file"},
 			{name: "clear", kind: kindBool, usage: "clear the note"},
+			{name: "append", kind: kindString, arg: "TEXT", usage: "add TEXT to the end of the note after a blank line (- reads it from standard input)"},
 		},
 		routes: []string{routeState, "PUT /api/sessions/{id}/note"},
 		run:    runTextField("note"),
@@ -167,6 +170,9 @@ func runSessionLaunch(c *call) error {
 			}
 		}
 	}
+	if c.p.flag("plugin") {
+		body["plugin"] = true
+	}
 	if c.p.has("group") {
 		gid, gidErr := number(c.p.str("group"), "group id")
 		if gidErr != nil {
@@ -214,7 +220,7 @@ func runSessionBatch(c *call, tail, singleMethod, batchPath string) error {
 	if err := c.args(1, -1, "<id>"); err != nil {
 		return err
 	}
-	ids, err := numbers(c.p.pos, "session id")
+	ids, err := sessionIDs(c.p.pos)
 	if err != nil {
 		return err
 	}
@@ -236,7 +242,7 @@ func runSessionRestart(c *call) error {
 	if err := c.args(1, -1, "<id>"); err != nil {
 		return err
 	}
-	ids, err := numbers(c.p.pos, "session id")
+	ids, err := sessionIDs(c.p.pos)
 	if err != nil {
 		return err
 	}
@@ -255,6 +261,9 @@ func runTextField(name string) func(*call) error {
 		text, given, err := c.textArg(1, name)
 		if err != nil {
 			return err
+		}
+		if c.p.has("append") {
+			return appendNote(c, given)
 		}
 		clearing := c.p.flag("clear")
 		switch {
@@ -277,6 +286,42 @@ func runTextField(name string) func(*call) error {
 		}
 		return c.emit(rep, "")
 	}
+}
+
+func appendNote(c *call, textGiven bool) error {
+	if textGiven || c.p.flag("clear") {
+		return usagef("-append cannot be combined with a note text, -file or -clear")
+	}
+	addition, err := c.flagText("append")
+	if err != nil {
+		return err
+	}
+	_, sess, err := c.sessionFromState(c.p.pos[0])
+	if err != nil {
+		return err
+	}
+	path, err := sessionPath(c.p.pos[0], "/note")
+	if err != nil {
+		return err
+	}
+	put, err := c.send("PUT", path, nil, map[string]any{"note": joinNote(sess.Note, addition)})
+	if err != nil {
+		return err
+	}
+	return c.emit(put, "")
+}
+
+func joinNote(existing *string, addition string) string {
+	if existing == nil || strings.TrimSpace(*existing) == "" {
+		return addition
+	}
+	if strings.HasSuffix(*existing, "\n\n") {
+		return *existing + addition
+	}
+	if strings.HasSuffix(*existing, "\n") {
+		return *existing + "\n" + addition
+	}
+	return *existing + "\n\n" + addition
 }
 
 func showTextField(c *call, name string) error {
@@ -325,7 +370,7 @@ func runSessionGroup(c *call) error {
 	if err != nil {
 		return err
 	}
-	ids, err := numbers(c.p.pos[1:], "session id")
+	ids, err := sessionIDs(c.p.pos[1:])
 	if err != nil {
 		return err
 	}
@@ -340,7 +385,7 @@ func runSessionOrder(c *call) error {
 	if err := c.args(0, -1, ""); err != nil {
 		return err
 	}
-	ids, err := numbers(c.p.pos, "session id")
+	ids, err := sessionIDs(c.p.pos)
 	if err != nil {
 		return err
 	}

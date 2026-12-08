@@ -207,6 +207,7 @@ export interface Session {
   effortWarning: EffortWarning | null;
   claudeVersion: SessionClaudeVersion | null;
   restartPending: boolean;
+  plugin: boolean;
 }
 
 function isSessionState(value: unknown): value is SessionState {
@@ -382,6 +383,7 @@ export function parseSession(value: unknown): Session | null {
   const rawEffortWarning = value["effortWarning"];
   const rawClaudeVersion = value["claudeVersion"];
   const restartPending = value["restartPending"];
+  const plugin = value["plugin"];
 
   if (typeof id !== "number") return null;
   if (!isNullableString(title)) return null;
@@ -453,6 +455,7 @@ export function parseSession(value: unknown): Session | null {
   const claudeVersion = parseNullable(rawClaudeVersion, parseSessionClaudeVersion);
   if (claudeVersion === undefined) return null;
   if (typeof restartPending !== "boolean") return null;
+  if (typeof plugin !== "boolean") return null;
 
   return {
     id,
@@ -490,5 +493,6 @@ export function parseSession(value: unknown): Session | null {
     effortWarning,
     claudeVersion,
     restartPending,
+    plugin,
   };
 }

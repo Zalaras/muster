@@ -73,7 +73,7 @@ func runGroupCreate(c *call) error {
 	}
 	body := map[string]any{"name": c.p.pos[0]}
 	if len(c.p.pos) > 1 {
-		ids, err := numbers(c.p.pos[1:], "session id")
+		ids, err := sessionIDs(c.p.pos[1:])
 		if err != nil {
 			return err
 		}

@@ -8,7 +8,7 @@ features: [cli]
 tags: [ux, auth]
 go: [internal/cli/**]
 web: []
-e2e: []
+e2e: [web/e2e/cli-plugin.spec.ts]
 protocol: []
 refs: [plan:cli-wrapper, kb:adr/cli-commands-are-musterd-subcommands, kb:adr/cli-authenticates-with-ui-token-from-tokens-file, kb:adr/cli-every-ui-route-has-a-command-or-a-reason, kb:adr/cli-output-kinds-and-exit-codes, kb:adr/cli-validates-nothing-the-daemon-validates, kb:adr/cli-bypass-is-the-plain-mode-flag, kb:adr/cli-diff-prints-daemon-json]
 ---
@@ -27,6 +27,13 @@ Output is one of: lines with the id first, raw text, the daemon's JSON, a bare n
 not reachable. Exit 3 names its cause: no `tokens.json` (Muster has not run with that data
 directory), a `tokens.json` that cannot be read, or a daemon that does not answer (with the address
 tried).
+
+With no `-data-dir`, the client uses `MUSTER_DATA_DIR` when set; the daemon itself never reads it
+(kb:adr/cli-data-dir-from-pane-env-never-the-daemon). An `<id>` argument accepts `this`, the session the command runs in
+(`MUSTER_SESSION`); outside a Muster session it is a usage error (kb:adr/cli-this-names-the-current-session).
+`musterd version` prints the binary's version without a daemon (kb:adr/cli-version-needs-no-daemon-so-has-no-routes).
+`session note -append` adds the text after a blank line, so each append is its own paragraph, read and written by the client
+(kb:adr/cli-note-append-separated-by-blank-line).
 
 The client does not attach to a terminal, wait on a session's state, validate values (the daemon
 does), or keep any state.

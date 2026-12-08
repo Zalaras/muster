@@ -115,6 +115,14 @@ class PlanProof(unittest.TestCase):
         self.assertEqual({g for g, _, _ in cases}, {"ui", "daemon"})
         self.assertEqual(len({k for g, k, _ in cases if g == "ui"}), len([1 for g, _, _ in cases if g == "ui"]))
 
+    def test_a_ui_surface_is_asked_about_carry_over(self):
+        # muster-plugin-harness: one switch on two tabs of the launch dialog, and the plan said
+        # nothing about what New showed after a Resume visit; three review findings followed.
+        cases = pp.standing_cases()
+        self.assertIn(("ui", "carry-over"), {(g, k) for g, k, _ in cases})
+        out = pp.skeleton(PLAN, cases)
+        self.assertIn("| Settings dialog | carry-over | ? |  |", out)
+
 
 if __name__ == "__main__":
     unittest.main()

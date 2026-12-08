@@ -21,10 +21,10 @@ server on the dedicated `muster` socket. The dashboard, compiled into the binary
 to the default browser, which musterd opens at startup; it holds a cookie exchanged for the
 UI token and speaks HTTP for commands, one WebSocket for the state stream and one per live
 terminal. The SQLite file. And the data directory beside it, holding the tokens file,
-the hook wrapper scripts and any saved port.
+the wrapper scripts, the plugin folder and any saved port.
 
 Claude Code never addresses musterd itself. musterd launches it inside a new tmux session
-with the Muster session id in the pane environment; on every hook and status-line refresh
+with its ids in the pane environment; on every hook and status-line refresh
 Claude Code runs a wrapper script from the data directory, and that script posts the JSON
 to the ingest endpoints with curl, the ingest token in the URL path. musterd scans Claude
 Code's transcript for the plan file and, while a turn is open, the interrupt line no hook
@@ -58,7 +58,7 @@ C4Container
         Container(cli, "musterd client commands", "Go, the same binary run with a command word", "One HTTP request per command to a running daemon; prints the answer and exits")
         Container(musterd, "musterd", "Go, net/http", "Daemon on 127.0.0.1: routes, state machine, ingest queue, PTY bridge, pollers")
         ContainerDb(sqlite, "SQLite", "muster.db, pure-Go driver, WAL", "event, session, repo, kv and usage tables")
-        ContainerDb(datadir, "Data directory", "Files", "tokens.json and the wrapper scripts (hook, status line, legacy), written by musterd at startup; the saved port file")
+        ContainerDb(datadir, "Data directory", "Files", "tokens.json, the wrapper scripts (hook, status line, legacy) and the Claude plugin folder, written by musterd at startup; the saved port file")
     }
 
     Boundary(agent, "Where sessions run") {

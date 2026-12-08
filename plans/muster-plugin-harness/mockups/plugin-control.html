@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en" data-theme="instrument"><head><meta charset="utf-8">
+<title>Plugin control — options</title>
+<link rel="stylesheet" href="../../../web/src/style.css">
+<link rel="stylesheet" href="mockup.css">
+</head><body><div class="frame">
+<h1>Include Muster Claude Plugin — where the control sits</h1>
+<div class="sub">muster-plugin-harness · mockup 1 of 2 · <span class="sw">&nbsp;dashed&nbsp;</span> = new</div>
+<p>One new control on the New tab. It is <b>off</b> for a folder never launched with it, then remembers the last choice per folder, like Model and Start in. Turning it on passes the plugin and its permissions file to Claude Code at launch, and again on every resume and restart. Pick one of the four; the hint line is the same in each.</p>
+<h2 class="part">A · a switch row under Start in (same switch as Settings → Notifications)</h2><div class="stage"><div><div class="stage-cap">A · switch</div><dialog id="launch-dialog" class="modal static" open aria-labelledby="t">
+  <h2 id="t">New session
+    <span class="head-tabs" role="tablist"><button type="button" role="tab" aria-selected="true">New</button><button type="button" role="tab" aria-selected="false">Resume</button></span>
+    <span class="kbd" aria-hidden="true">⌥⌘N</span></h2>
+  <div class="picker-stub">picker — unchanged</div>
+  <form id="launch-form"><div class="fields">
+      <label class="lab" for="ti">Title</label>
+      <input id="ti" type="text" placeholder="optional — Claude Code auto-generates" />
+      <label class="lab" for="gs">Group</label>
+      <div class="group-row"><select id="gs"><option>No group</option></select></div>
+      <fieldset class="seg"><legend>Model</legend><div class="seg-track" role="radiogroup" aria-label="Model"><label><input type="radio" name="ma" checked />sonnet</label><label><input type="radio" name="ma" />opus</label><label><input type="radio" name="ma" />haiku</label><label><input type="radio" name="ma" />fable</label><label><input type="radio" name="ma" />other…</label></div></fieldset>
+      <fieldset class="seg"><legend>Effort</legend><div class="seg-track" role="radiogroup" aria-label="Effort"><label><input type="radio" name="ea" checked />default</label><label><input type="radio" name="ea" />low</label><label><input type="radio" name="ea" />medium</label><label><input type="radio" name="ea" />high</label><label><input type="radio" name="ea" />xhigh</label><label><input type="radio" name="ea" />max</label></div></fieldset>
+      <fieldset class="seg"><legend>Start in</legend><div class="seg-track" role="radiogroup" aria-label="Start in"><label><input type="radio" name="pa" />manual</label><label><input type="radio" name="pa" />accept edits</label><label><input type="radio" name="pa" />plan</label><label><input type="radio" name="pa" checked />auto</label><label class="bypass"><input type="radio" name="pa" />bypass</label></div></fieldset>
+      <span class="lab">Plugin</span>
+      <label class="plugin-row sw"><input type="checkbox" role="switch" class="switch" checked /><span>Include Muster Claude Plugin</span></label>
+      <p class="plugin-hint sw">Claude can read and change this session in Muster (notes, title, groups…) with the musterd command line. Ending or removing sessions still asks.</p>
+    </div>
+    <div class="modal-foot">
+      <span><span class="tlabel">Launch in </span><b>~/code/Projects/muster</b></span>
+      <button type="button" class="btn">Cancel</button>
+      <button type="button" class="btn key">Launch</button>
+    </div>
+  </form></dialog></div></div><h2 class="part">B · a checkbox row under Start in (same checkbox as Settings → Check for updates)</h2><div class="stage"><div><div class="stage-cap">B · checkbox</div><dialog id="launch-dialog" class="modal static" open aria-labelledby="t">
+  <h2 id="t">New session
+    <span class="head-tabs" role="tablist"><button type="button" role="tab" aria-selected="true">New</button><button type="button" role="tab" aria-selected="false">Resume</button></span>
+    <span class="kbd" aria-hidden="true">⌥⌘N</span></h2>
+  <div class="picker-stub">picker — unchanged</div>
+  <form id="launch-form"><div class="fields">
+      <label class="lab" for="ti">Title</label>
+      <input id="ti" type="text" placeholder="optional — Claude Code auto-generates" />
+      <label class="lab" for="gs">Group</label>
+      <div class="group-row"><select id="gs"><option>No group</option></select></div>
+      <fieldset class="seg"><legend>Model</legend><div class="seg-track" role="radiogroup" aria-label="Model"><label><input type="radio" name="mb" checked />sonnet</label><label><input type="radio" name="mb" />opus</label><label><input type="radio" name="mb" />haiku</label><label><input type="radio" name="mb" />fable</label><label><input type="radio" name="mb" />other…</label></div></fieldset>
+      <fieldset class="seg"><legend>Effort</legend><div class="seg-track" role="radiogroup" aria-label="Effort"><label><input type="radio" name="eb" checked />default</label><label><input type="radio" name="eb" />low</label><label><input type="radio" name="eb" />medium</label><label><input type="radio" name="eb" />high</label><label><input type="radio" name="eb" />xhigh</label><label><input type="radio" name="eb" />max</label></div></fieldset>
+      <fieldset class="seg"><legend>Start in</legend><div class="seg-track" role="radiogroup" aria-label="Start in"><label><input type="radio" name="pb" />manual</label><label><input type="radio" name="pb" />accept edits</label><label><input type="radio" name="pb" />plan</label><label><input type="radio" name="pb" checked />auto</label><label class="bypass"><input type="radio" name="pb" />bypass</label></div></fieldset>
+      <span class="lab">Plugin</span>
+      <label class="check sw"><input type="checkbox" checked /> Include Muster Claude Plugin</label>
+      <p class="plugin-hint sw">Claude can read and change this session in Muster (notes, title, groups…) with the musterd command line. Ending or removing sessions still asks.</p>
+    </div>
+    <div class="modal-foot">
+      <span><span class="tlabel">Launch in </span><b>~/code/Projects/muster</b></span>
+      <button type="button" class="btn">Cancel</button>
+      <button type="button" class="btn key">Launch</button>
+    </div>
+  </form></dialog></div></div><h2 class="part">C · a segmented row like Model and Start in</h2><div class="stage"><div><div class="stage-cap">C · segmented</div><dialog id="launch-dialog" class="modal static" open aria-labelledby="t">
+  <h2 id="t">New session
+    <span class="head-tabs" role="tablist"><button type="button" role="tab" aria-selected="true">New</button><button type="button" role="tab" aria-selected="false">Resume</button></span>
+    <span class="kbd" aria-hidden="true">⌥⌘N</span></h2>
+  <div class="picker-stub">picker — unchanged</div>
+  <form id="launch-form"><div class="fields">
+      <label class="lab" for="ti">Title</label>
+      <input id="ti" type="text" placeholder="optional — Claude Code auto-generates" />
+      <label class="lab" for="gs">Group</label>
+      <div class="group-row"><select id="gs"><option>No group</option></select></div>
+      <fieldset class="seg"><legend>Model</legend><div class="seg-track" role="radiogroup" aria-label="Model"><label><input type="radio" name="mc" checked />sonnet</label><label><input type="radio" name="mc" />opus</label><label><input type="radio" name="mc" />haiku</label><label><input type="radio" name="mc" />fable</label><label><input type="radio" name="mc" />other…</label></div></fieldset>
+      <fieldset class="seg"><legend>Effort</legend><div class="seg-track" role="radiogroup" aria-label="Effort"><label><input type="radio" name="ec" checked />default</label><label><input type="radio" name="ec" />low</label><label><input type="radio" name="ec" />medium</label><label><input type="radio" name="ec" />high</label><label><input type="radio" name="ec" />xhigh</label><label><input type="radio" name="ec" />max</label></div></fieldset>
+      <fieldset class="seg"><legend>Start in</legend><div class="seg-track" role="radiogroup" aria-label="Start in"><label><input type="radio" name="pc" />manual</label><label><input type="radio" name="pc" />accept edits</label><label><input type="radio" name="pc" />plan</label><label><input type="radio" name="pc" checked />auto</label><label class="bypass"><input type="radio" name="pc" />bypass</label></div></fieldset>
+      <fieldset class="seg sw"><legend>Plugin</legend><div class="seg-track" role="radiogroup" aria-label="Include Muster Claude Plugin"><label><input type="radio" name="gc" />off</label><label><input type="radio" name="gc" checked />include</label></div></fieldset>
+      <p class="plugin-hint sw">Claude can read and change this session in Muster (notes, title, groups…) with the musterd command line. Ending or removing sessions still asks.</p>
+    </div>
+    <div class="modal-foot">
+      <span><span class="tlabel">Launch in </span><b>~/code/Projects/muster</b></span>
+      <button type="button" class="btn">Cancel</button>
+      <button type="button" class="btn key">Launch</button>
+    </div>
+  </form></dialog></div></div><h2 class="part">D · a checkbox in the footer, no new row</h2><div class="stage"><div><div class="stage-cap">D · footer</div><dialog id="launch-dialog" class="modal static" open aria-labelledby="t">
+  <h2 id="t">New session
+    <span class="head-tabs" role="tablist"><button type="button" role="tab" aria-selected="true">New</button><button type="button" role="tab" aria-selected="false">Resume</button></span>
+    <span class="kbd" aria-hidden="true">⌥⌘N</span></h2>
+  <div class="picker-stub">picker — unchanged</div>
+  <form id="launch-form"><div class="fields">
+      <label class="lab" for="ti">Title</label>
+      <input id="ti" type="text" placeholder="optional — Claude Code auto-generates" />
+      <label class="lab" for="gs">Group</label>
+      <div class="group-row"><select id="gs"><option>No group</option></select></div>
+      <fieldset class="seg"><legend>Model</legend><div class="seg-track" role="radiogroup" aria-label="Model"><label><input type="radio" name="md" checked />sonnet</label><label><input type="radio" name="md" />opus</label><label><input type="radio" name="md" />haiku</label><label><input type="radio" name="md" />fable</label><label><input type="radio" name="md" />other…</label></div></fieldset>
+      <fieldset class="seg"><legend>Effort</legend><div class="seg-track" role="radiogroup" aria-label="Effort"><label><input type="radio" name="ed" checked />default</label><label><input type="radio" name="ed" />low</label><label><input type="radio" name="ed" />medium</label><label><input type="radio" name="ed" />high</label><label><input type="radio" name="ed" />xhigh</label><label><input type="radio" name="ed" />max</label></div></fieldset>
+      <fieldset class="seg"><legend>Start in</legend><div class="seg-track" role="radiogroup" aria-label="Start in"><label><input type="radio" name="pd" />manual</label><label><input type="radio" name="pd" />accept edits</label><label><input type="radio" name="pd" />plan</label><label><input type="radio" name="pd" checked />auto</label><label class="bypass"><input type="radio" name="pd" />bypass</label></div></fieldset>
+      
+    </div>
+    <div class="modal-foot"><label class="foot-check sw"><input type="checkbox" checked /> Include Muster Claude Plugin</label>
+      <span><span class="tlabel">Launch in </span><b>~/code/Projects/muster</b></span>
+      <button type="button" class="btn">Cancel</button>
+      <button type="button" class="btn key">Launch</button>
+    </div>
+  </form></dialog></div></div></div></body></html>

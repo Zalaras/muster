@@ -22,6 +22,7 @@ type repoWire struct {
 	LastModel          *string `json:"lastModel"`
 	LastPermissionMode *string `json:"lastPermissionMode"`
 	LastEffort         *string `json:"lastEffort"`
+	LastPlugin         *bool   `json:"lastPlugin"`
 }
 
 // reposFeature owns GET /api/repos.
@@ -67,6 +68,7 @@ func (f *reposFeature) handleListRepos(w http.ResponseWriter, r *http.Request) {
 			LastModel:          repo.LastModel,
 			LastPermissionMode: repo.LastPermissionMode,
 			LastEffort:         repo.LastEffort,
+			LastPlugin:         repo.LastPlugin,
 		})
 	}
 

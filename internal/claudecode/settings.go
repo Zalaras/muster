@@ -20,7 +20,7 @@ const hookTimeoutSeconds = 2
 
 // MusterSessionEnvVar is the pane environment variable name every generated wrapper
 // script reads to route a hook to its session (kb:anchor/ingest.envelope) — the one
-// declaration internal/server's session launch (buildLaunchEnv, which sets it in the
+// declaration internal/server's session launch ((*sessionLauncher).launchEnv, which sets it in the
 // pane) and this package's generated script body (which reads it) both reference,
 // rather than each spelling "MUSTER_SESSION" by hand.
 const MusterSessionEnvVar = "MUSTER_SESSION"

@@ -112,6 +112,7 @@ Write `decision.md`:
 **Decisive argument**: <one paragraph, quoting the turn>
 **Dissent to honour**: <from the concession or ruling.md; "None" allowed>
 **Landed in**: <files edited below>
+**Roles**: <the agents whose files the outcome changes, e.g. web-impl, render-tests; omit for all>
 ```
 
 Then land it where it belongs — you are the only party allowed to edit these:

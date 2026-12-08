@@ -2791,6 +2791,15 @@ that the dashboard shows.
   and branch names show in full whenever the header has room for them, and are cut only when space
   truly runs out.
 
+- [x] **Switching tabs in the launch and settings dialogs changes their size** ([#130](https://github.com/Zalaras/muster/issues/130)) — Changing
+  the launch dialog's tab (New / Resume) changes its height, and changing the Settings dialog's tab
+  (General / Notifications) does the same, which makes the surrounding content jump around.
+  Expected: both dialogs keep one size across their tabs so nothing jumps around.
+  Filed 2026-11-20 from musterd 0.30.3 / Claude Code 2.1.329, focus view, session idle; Settings
+  dialog added 2026-12-06.
+  Labels: bug, launch, ux.
+  ✅ done 2026-12-08 (plan `muster-plugin-harness`, via `/orchestrate`)
+
 ## Tweaks
 
 - [x] **Add mark unread right click option** ([#103](https://github.com/Zalaras/muster/issues/103)) ✅ done 2026-10-26 (plan `remove-unread-right-click-1`, via `/fix`) — There
@@ -2859,6 +2868,22 @@ that the dashboard shows.
   Filed 2026-11-20 from musterd 0.30.3 / Claude Code 2.1.329, focus view, session working.
   Labels: enhancement, process.
 
+- [x] **Claude uses Muster through a skill plugin** ([#125](https://github.com/Zalaras/muster/issues/125)) — The
+  author wants Claude to interact with Muster, with reading and writing a session's note as the
+  first proof of concept. Expected: Muster ships a Claude Code plugin (a `muster` skill covering
+  everything the `musterd` CLI offers, the note's read, create, edit and delete included) and loads it only into
+  the sessions it launches, with `--plugin-dir`, never into the repo or `~/.claude`. The launch
+  dialog has an opt-in, kept on the session, so resume and restart load it again. The skill stays a
+  short command index that points at `musterd help <command>`, so it grows with the CLI, and its
+  description names Muster so ordinary note-taking does not trigger it.
+  Measured 2026-12-07 (24 fresh `claude -p` runs, Sonnet and Opus, all passed): plain CLI
+  exploration averaged 8.7 s / 5.8 turns on Sonnet, an injected cheat sheet 3.5 s / 2.3 turns, a
+  skill 6.0 s / 4.5 turns, at about the same cost. Trigger test: the skill fired on the three
+  Muster or "session note" prompts and on none of four plain notes prompts.
+  Filed 2026-11-11 from musterd 0.29.1 / Claude Code 2.1.293, focus view, session working.
+  Labels: enhancement, sessions.
+  ✅ done 2026-12-08 (plan `muster-plugin-harness`, via `/orchestrate`)
+
 ## Enhancements
 
 - [x] **Tiles per group** ✅ done 2026-12-04 (plan `grouped-tile-view`, via `/orchestrate`; approved review cycle 4) — a Tiles view scoped to one group (the grid holds that group's live sessions, the strip the rest of it), reached from the group's ⋯ menu. The grid and strip ignore groups today. The tile footer's live (Stop) versus ended (age, Resume, Remove) row shapes, and the layout shift between them, are reworked here too, matching the Focus header's single Stop/Resume button (plan `title-crop-stop-resume-button` left the footer alone, 2026-10-13).
@@ -2888,3 +2913,19 @@ that the dashboard shows.
   across daemon restarts instead of reconcile killing orphans; a real tab strip rather than
   a single toggle; a rail-card marker so a shell
   running in a session you aren't viewing is visible in Focus view. Wants a `/spec` pass.
+
+- [x] **Six command-line gaps the Muster plugin's evals found** — filed by the developer
+  2026-12-08, from the 2026-12-07 eval run (`plans/muster-plugin/results.md`, #125).
+  - `musterd session unread <id> on` exits 0 on a session that is not idle and marks nothing.
+    Expected: it says the session was not marked, and exits non-zero.
+  - A command cannot name the session it runs in without that session's id. Expected: a way to
+    say "this session".
+  - `musterd help diff comment` and `musterd help diff tick` show neither the comment's JSON nor
+    what a tick key is. Expected: each shows the shape, with an example.
+  - `musterd version` is not a command; the version is only in `musterd status`. Expected:
+    `musterd version` prints it.
+  - `musterd session note` can only replace the whole note. Expected: a way to add to it.
+  - Under a daemon started with `-data-dir`, a `musterd` command run inside one of its sessions
+    reaches the default data directory's daemon. Expected: it reaches the daemon that launched
+    the session.
+  ✅ done 2026-12-08 (plan `muster-plugin-harness`, via `/orchestrate`)

@@ -2,6 +2,8 @@ package clientauth
 
 import "net"
 
+const DataDirEnvVar = "MUSTER_DATA_DIR"
+
 const (
 	TokensFileName = "tokens.json"
 	CookieBaseName = "muster_auth"

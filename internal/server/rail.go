@@ -86,6 +86,8 @@ func (f *railFeature) handleUnreadSession(w http.ResponseWriter, r *http.Request
 		switch {
 		case errors.Is(err, session.ErrUnknownSession):
 			writeUnknownSession(w)
+		case errors.Is(err, session.ErrNotIdle):
+			writeJSONError(w, http.StatusConflict, "not_idle", "only an idle session can be marked unread")
 		default:
 			f.log.Error().Err(err).Int64("session_id", id).Msg("setting session unread failed")
 			writeJSONError(w, http.StatusInternalServerError, "internal_error", msgInternalError)

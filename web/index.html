@@ -193,12 +193,7 @@
       </div>
 
       <form id="launch-form">
-        <section id="past-sessions" hidden aria-label="Past sessions">
-          <div class="past-head"></div>
-          <input id="past-filter" type="search" aria-label="Filter sessions" />
-          <div id="past-list" class="past-list"></div>
-        </section>
-
+        <div class="form-stack">
         <div class="fields">
           <label class="lab" for="title-input">Title</label>
           <input id="title-input" type="text" autocomplete="off" placeholder="optional — Claude Code auto-generates" />
@@ -250,9 +245,22 @@
             </div>
           </fieldset>
           <p id="bypass-warning" class="bypass-warn" hidden><b>Bypass permissions</b> — every tool call runs without asking: edits, shell commands, network. Nothing stops a bad command.</p>
+          <div id="launch-plugin" class="plugin-field">
+            <span class="lab">Plugin</span>
+            <label class="plugin-row"><input id="plugin-switch" type="checkbox" role="switch" class="switch" /><span>Include Muster Claude Plugin</span></label>
+            <p id="plugin-hint" class="plugin-hint"></p>
+          </div>
         </div>
 
-        <div id="group-resume-slot" class="group-slot"></div>
+        <div class="resume-pane">
+          <section id="past-sessions" hidden aria-label="Past sessions">
+            <div class="past-head"></div>
+            <input id="past-filter" type="search" aria-label="Filter sessions" />
+            <div id="past-list" class="past-list"></div>
+          </section>
+          <div id="group-resume-slot" class="group-slot"></div>
+        </div>
+        </div>
 
         <p id="launch-error" class="launch-error" role="alert" hidden></p>
 

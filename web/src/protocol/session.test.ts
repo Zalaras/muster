@@ -92,6 +92,22 @@ describe("parseSession — full kb:anchor/ws.session shape", () => {
     });
   });
 
+  // kb:anchor/ws.session plugin: required boolean; never null, so the card has no "unknown".
+  describe("plugin", () => {
+    it.each([true, false])("carries %s through verbatim", (plugin) => {
+      expect(parseSession({ ...validSession, plugin })?.plugin).toBe(plugin);
+    });
+
+    it.each([
+      ["undefined", undefined],
+      ["null", null],
+      ["a string", "true"],
+      ["a number", 1],
+    ])("rejects %s", (_name, plugin) => {
+      expect(parseSession({ ...validSession, plugin })).toBeNull();
+    });
+  });
+
   // kb:anchor/ws.session claudeLocation: null while Claude is in the launch checkout.
   describe("claudeLocation", () => {
     const worktree = {

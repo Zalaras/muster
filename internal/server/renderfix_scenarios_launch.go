@@ -23,6 +23,7 @@ func init() {
 		// trust-then-bypass-warning note.
 		renderScenario{"bypass-launch", driveBypassLaunch},
 		renderScenario{"bypass-launch-tiles", withPrefs(driveBypassLaunch, tilesView)},
+		renderScenario{"launch-plugin-remembered", driveLaunchPluginRemembered},
 	)
 }
 
@@ -45,4 +46,20 @@ func driveBypassLaunch(ctx context.Context, r *renderRig) error {
 	}
 	_, err = r.launch(ctx, dir, launchOpts{title: "bypass-chip-e2", permissionMode: claudecode.PermissionBypass})
 	return err
+}
+
+func driveLaunchPluginRemembered(ctx context.Context, r *renderRig) error {
+	for _, f := range []struct {
+		name   string
+		plugin bool
+	}{{"plugin-on", true}, {"plugin-off", false}} {
+		dir, err := r.dir(ctx, f.name, "")
+		if err != nil {
+			return err
+		}
+		if _, err = r.launch(ctx, dir, launchOpts{title: f.name, plugin: f.plugin}); err != nil {
+			return err
+		}
+	}
+	return nil
 }

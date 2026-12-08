@@ -23,7 +23,13 @@ import (
 // map, so handleListPastSessions' openSessionId marking can be tested without a real
 // session.Manager (the "mock the layer below via its consumer-side interface" pattern).
 type fakeAliveLookup struct {
-	open map[string]int64
+	open   map[string]int64
+	plugin map[string]bool
+}
+
+func (f fakeAliveLookup) PluginByClaudeSessionID(claudeSessionID string) (plugin, ok bool) {
+	v, ok := f.plugin[claudeSessionID]
+	return v, ok
 }
 
 func (f fakeAliveLookup) AliveByClaudeSessionID(claudeSessionID string) (int64, bool) {
@@ -297,4 +303,31 @@ func TestHandleListPastSessions_NeverSeenDirectoryIs200EmptyNotFound(t *testing.
 	out := decodePastSessions(t, rec)
 	assert.Empty(t, out.Sessions)
 	assert.False(t, out.Truncated)
+}
+
+// TestHandleListPastSessions_PluginPerEntry covers D10 at the wire: an entry's plugin is
+// the lookup's value (true or false) and JSON null with no Muster row bound to it.
+func TestHandleListPastSessions_PluginPerEntry(t *testing.T) {
+	root := t.TempDir()
+	dir := t.TempDir()
+	cwd := resolvedCwd(t, dir)
+	for _, id := range []string{"claude-on", "claude-off", "claude-none"} {
+		claudecodetest.WriteTranscript(t, root, dir, id, claudecodetest.CwdLine(cwd))
+	}
+	f := newPastSessionsFeature(root, fakeAliveLookup{plugin: map[string]bool{"claude-on": true, "claude-off": false}}, zerolog.Nop())
+
+	rec := listPastSessionsRequest(t, f, dir)
+
+	require.Equal(t, http.StatusOK, rec.Code)
+	var raw struct {
+		Sessions []map[string]any `json:"sessions"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &raw))
+	got := map[string]any{}
+	for _, s := range raw.Sessions {
+		v, present := s["plugin"]
+		require.True(t, present, "plugin key must always be present: %v", s)
+		got[s["claudeSessionId"].(string)] = v
+	}
+	assert.Equal(t, map[string]any{"claude-on": true, "claude-off": false, "claude-none": nil}, got)
 }
