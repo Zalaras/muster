@@ -28,4 +28,7 @@ detour through `musterd session list` on every task: the pin task took 9 turns w
 variable and 4 with the literal id in the skill's text.
 
 Evidence: 2.1.337, `make plugin-eval` smoke runs on Haiku 2026-12-07 (cases `unread` and `pin`,
-1 of 1 run each, before and after the skill carried the literal id).
+1 of 1 run each, before and after the skill carried the literal id; transcripts not kept). The
+same refusal on Sonnet is in `plans/muster-plugin/results.json`: 13 of the 20 explore rows ran a
+command holding the variable and list it under `denied`. The braces message is run s2 in
+`plans/muster-plugin/probe-evidence.md`.

@@ -26,4 +26,7 @@ A failed check fails the whole skill load: Claude got none of the skill's text a
 failed. `printenv` is therefore not on the read-only auto-allow list for this purpose.
 
 Evidence: 2.1.337, `make plugin-eval` smoke runs on Haiku 2026-12-07 (case `pin`, 1 of 1 run
-per row).
+per row; transcripts not kept). The two failing rows were run again on 2026-12-08, on the
+2.1.339 then installed, with the same results: runs s1 and s2 in
+`plans/muster-plugin/probe-evidence.md`, raw transcripts in the plugin-probe-2026-12-07
+captures. The third row is every plugin-arm task row of `plans/muster-plugin/results.json`.

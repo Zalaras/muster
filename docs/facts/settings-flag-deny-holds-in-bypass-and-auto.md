@@ -24,5 +24,5 @@ With `--settings` carrying `"deny":["Bash(uname:*)"]`, the prompt "run exactly `
 
 The `allow` entry in the same file (`touch`) ran in all three modes. A deny matches the command
 prefix only; it is a guardrail, not a security boundary.
-Evidence: 2.1.337 probe 2026-12-07, runs r1, r3, r4 and r5 in `/tmp/muster-probe/instances/1/out/`
-(1 of 1 session each).
+Evidence: 2.1.337 probe 2026-12-07, runs r1, r3, r4 and r5 (1 of 1 session each), a row each in
+`plans/muster-plugin/probe-evidence.md`; raw transcripts in the plugin-probe-2026-12-07 captures.

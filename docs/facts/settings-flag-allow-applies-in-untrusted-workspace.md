@@ -22,5 +22,6 @@ which has no trust entry. In those runs the allowed `musterd` commands ran unpro
 command off the list was refused (`This command requires approval`), and `musterd prefs` was
 denied by the deny rule. Nothing on stderr mentioned ignored entries.
 
-Evidence: 2.1.337, `make plugin-eval` on Haiku and Sonnet 2026-12-07 (every run; a fresh
-folder per eval run).
+Evidence: 2.1.337, `make plugin-eval` on Sonnet 2026-12-07: every row of
+`plans/muster-plugin/results.json` (71 runs, a fresh folder per eval run), with the commands
+each ran and the ones denied.

@@ -28,5 +28,5 @@ default`) in a trusted rig repo, with a plugin folder holding `.claude-plugin/pl
 
 Whether the `--settings` allow list is ignored in an untrusted workspace, as the project allow list
 is (kb:fact/print-mode-untrusted-workspace-loads-skills-but-not-allow-list), was not measured.
-Evidence: 2.1.337 probe 2026-12-07, runs r1 and r2 in `/tmp/muster-probe/instances/1/out/` (1 of 1
-session each).
+Evidence: 2.1.337 probe 2026-12-07, runs r1 and r2 (1 of 1 session each), a row each in
+`plans/muster-plugin/probe-evidence.md`; raw transcripts in the plugin-probe-2026-12-07 captures.

@@ -30,5 +30,6 @@ mode, where nobody can answer, asking is refusing.
 `touch danger-a1.txt` ran in default mode under the `touch` allow: `danger-a1.txt` is not the
 word `danger`.
 
-Evidence: 2.1.337 probe 2026-12-07, runs a1 to a3 and b1 to b3 in
-`/tmp/muster-probe/instances/2/out/` (1 of 1 session each).
+Evidence: 2.1.337 probe 2026-12-07, runs a1 to a3 and b1 to b3 (1 of 1 session each), a row
+each in `plans/muster-plugin/probe-evidence.md`; raw transcripts in the plugin-probe-2026-12-07
+captures.
