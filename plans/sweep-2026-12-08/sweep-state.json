@@ -1,0 +1,28 @@
+{
+  "sweep": "sweep-2026-12-08",
+  "parallel": 1,
+  "started_at": "2026-12-08T13:00:59Z",
+  "updated_at": "2026-12-08T14:04:49Z",
+  "batches": [
+    {
+      "n": 1,
+      "name": "sweep-2026-12-08-1",
+      "entries": [
+        "e1"
+      ],
+      "work_type": "daemon",
+      "status": "landed",
+      "worktree": "/Users/damian/Documents/code/Projects/muster-sweep-2026-12-08-1",
+      "branch": "plan/sweep-2026-12-08-1",
+      "pid": 24250,
+      "log": "plans/sweep-2026-12-08/batch-1.log",
+      "started_at": "2026-12-08T13:01:18Z",
+      "finished_at": "2026-12-08T14:04:49Z",
+      "subject": null,
+      "closes": [],
+      "landed_sha": "049313ba",
+      "error": "landed by hand at the developer's request (subject shortened to 72 chars); Final Validation was red only on e2e/tiles-controls.spec.ts:399, inherited from main's 89790a1f (test model Haiku 5.5 vs modelshapes.json Haiku 4.5), handed to the session that landed it",
+      "question": null
+    }
+  ]
+}
