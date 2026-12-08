@@ -92,6 +92,21 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   here; the developer, 2026-12-01). Expected: either may be left out, and Claude Code then decides
   it, as effort already works. (plan `cli-wrapper` § Out of scope)
 
+- [ ] **Six command-line gaps the Muster plugin's evals found** — filed by the developer
+  2026-12-08, from the 2026-12-07 eval run (`plans/muster-plugin/results.md`, #125).
+  - `musterd session unread <id> on` exits 0 on a session that is not idle and marks nothing.
+    Expected: it says the session was not marked, and exits non-zero.
+  - A command cannot name the session it runs in without that session's id. Expected: a way to
+    say "this session".
+  - `musterd help diff comment` and `musterd help diff tick` show neither the comment's JSON nor
+    what a tick key is. Expected: each shows the shape, with an example.
+  - `musterd version` is not a command; the version is only in `musterd status`. Expected:
+    `musterd version` prints it.
+  - `musterd session note` can only replace the whole note. Expected: a way to add to it.
+  - Under a daemon started with `-data-dir`, a `musterd` command run inside one of its sessions
+    reaches the default data directory's daemon. Expected: it reaches the daemon that launched
+    the session.
+
 - [ ] **Search the directory picker in the launch dialog** — filed by the developer 2026-10-22.
   The launch dialog's Finder-style picker (`docs/features/launch/spec.md`: a Recent sidebar, a
   breadcrumb and one child listing) only lets you descend one directory at a time. Typing in the
