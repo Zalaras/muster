@@ -496,13 +496,35 @@ function row(r) {
   </div>`;
 }
 
+/* Re-renders touch only the rows whose markup changed, so unchanged rows keep their hover and
+   their running animations instead of being rebuilt on every push. */
+function patch(list, items) {
+  const have = new Map([...list.children].map(el => [el.dataset.name, el]));
+  let at = list.firstElementChild;
+  for (const [name, html] of items) {
+    let el = have.get(name);
+    if (!el || el._html !== html) {
+      const t = document.createElement("template");
+      t.innerHTML = html;
+      const fresh = t.content.firstElementChild;
+      fresh._html = html;
+      if (el) el.replaceWith(fresh);
+      el = fresh;
+    }
+    have.delete(name);
+    if (el !== at) list.insertBefore(el, at); else at = at.nextElementSibling;
+  }
+  for (const el of have.values()) el.remove();
+}
+function setHTML(el, html) { if (el._html !== html) { el.innerHTML = html; el._html = html; } }
+
 function render() {
   if (!snap) return;
-  const lists = { active: "", attn: "", done: "" };
-  for (const r of snap.runs) lists[r.group] += row(r);
+  const lists = { active: [], attn: [], done: [] };
+  for (const r of snap.runs) lists[r.group].push([r.name, row(r)]);
   for (const k in lists) {
-    document.getElementById(k).innerHTML = lists[k];
-    document.getElementById("sec-" + k).hidden = !lists[k];
+    patch(document.getElementById(k), lists[k]);
+    document.getElementById("sec-" + k).hidden = !lists[k].length;
   }
   document.getElementById("empty").hidden = snap.runs.length > 0;
   const live = snap.runs.filter(r => r.group !== "done").length;
@@ -573,16 +595,16 @@ function pipelineCard(p) {
 function renderStats() {
   const el = document.getElementById("stats"), s = snap.stats;
   el.hidden = !s && !snap.pipeline;
-  if (!s) { el.innerHTML = pipelineCard(snap.pipeline); return; }
+  if (!s) { setHTML(el, pipelineCard(snap.pipeline)); return; }
   const since = s.since ? ` since ${day(ms(s.since))}` : "";
   const rows = statsTab === "fixes" ? s.fixSteps : s.featureSteps;
   const tab = (id, label) => `<button type="button" data-tab="${id}" aria-pressed="${statsTab === id}">${label}</button>`;
-  el.innerHTML = `<h2>Averages</h2>
+  setHTML(el, `<h2>Averages</h2>
     <p class="basis">Finished work${since} whose transcripts are still on disk · list-price estimates</p>
     ${kpiCard("Feature", s.features, s.features.n === 1 ? "run" : "runs")}
     ${kpiCard("Fix", s.fixes, s.fixes.n === 1 ? "batch" : "batches")}
     ${pipelineCard(snap.pipeline)}
-    <div class="card"><h3>Per step<span class="tabs">${tab("features", "features")}${tab("fixes", "fixes")}</span></h3>${stepTable(rows)}</div>`;
+    <div class="card"><h3>Per step<span class="tabs">${tab("features", "features")}${tab("fixes", "fixes")}</span></h3>${stepTable(rows)}</div>`);
 }
 
 document.addEventListener("click", e => {
@@ -608,8 +630,8 @@ function receive(data) {
   const next = JSON.parse(data);
   offset = ms(next.now) - Date.now();
   // A row flashes when its state changes, not when its running cost ticks up.
-  const key = r => JSON.stringify({ ...r, activity: "", tokens: null, stepTokens: null,
-    batches: (r.batches || []).map(b => ({ ...b, tokens: null })) });
+  const key = r => JSON.stringify([r.group, r.status, r.currentStep, r.alert, r.question, r.outcome,
+    Object.keys(r.steps || {}), (r.batches || []).map(b => [b.n, b.status, b.step])]);
   const keys = new Map(next.runs.map(r => [r.name, key(r)]));
   if (snap) for (const [k, v] of keys) if (prevKeys.get(k) !== v) changed.add(k);
   prevKeys = keys;
