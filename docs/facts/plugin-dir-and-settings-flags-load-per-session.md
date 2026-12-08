@@ -10,7 +10,7 @@ files: []
 tests: []
 refs: [kb:fact/settings-flag-deny-holds-in-bypass-and-auto, kb:fact/resume-needs-plugin-and-settings-flags-again, kb:fact/print-mode-untrusted-workspace-loads-skills-but-not-allow-list]
 verified: 2.1.337..2.1.337
-guard: none
+guard: TestPluginLoadsPerLaunch
 ---
 Measured headless (`claude -p … --output-format stream-json --verbose`, Haiku, `--permission-mode
 default`) in a trusted rig repo, with a plugin folder holding `.claude-plugin/plugin.json` (`name:

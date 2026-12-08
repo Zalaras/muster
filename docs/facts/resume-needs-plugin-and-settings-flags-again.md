@@ -10,7 +10,7 @@ files: []
 tests: []
 refs: [kb:fact/plugin-dir-and-settings-flags-load-per-session, kb:fact/resume-keeps-session-identity, kb:fact/resume-restores-model-and-mode-except-plan]
 verified: 2.1.337..2.1.337
-guard: none
+guard: TestPluginNeedsItsFlagsAgainOnResume
 ---
 A session launched with `--plugin-dir` and `--settings` (run r1), then resumed headless with
 `--resume <id>` (same `session_id` in both `init` events):

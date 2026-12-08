@@ -21,10 +21,10 @@
 - The canary's settings are production plus exactly one key: `statusLine.refreshInterval`, which `MergeSettings` never writes (kb:adr/canary-refresh-interval-key-canary-only).
 - Run D holds **two** claude sessions — `/clear` mints a second in the same pane — so status-line views filter on `preClearClaudeID()` (kb:adr/canary-run-d-holds-two-claude-sessions).
 - `failproxy` never logs request headers, and `failapi` (which it and the canary's fail server share) never reads them: they carry a live OAuth token.
-- Six runs depart from production, each covered by an ADR: G appends `--allowedTools Bash` to the argv and N appends `--add-dir` (outside the repo; from 2.1.326 that raises an "Adding a new directory:" prompt the harness answers), I, J, N and P set `ANTHROPIC_BASE_URL` + `CLAUDE_CODE_MAX_RETRIES=0` (P's fail server also holds each reply 30 s so an Esc lands before any output), and the capture server holds run H's `PostToolUse` replies for 1.5 s.
+- Nine runs depart from production, each covered by an ADR: G appends `--allowedTools Bash` to the argv and N appends `--add-dir` (outside the repo; from 2.1.326 that raises an "Adding a new directory:" prompt the harness answers), I, J, N and P set `ANTHROPIC_BASE_URL` + `CLAUDE_CODE_MAX_RETRIES=0` (P's fail server also holds each reply 30 s so an Esc lands before any output), the capture server holds run H's `PostToolUse` replies for 1.5 s, and the plugin runs Q–S append `--plugin-dir` and `--settings` with a stub `musterd` on `PATH` (kb:adr/canary-plugin-runs-pass-the-flags-before-production-does).
 
 <!-- kb:trailer -->
-<!-- kb:hash 307d82bee0fccf70 -->
+<!-- kb:hash 771c6a549068b118 -->
 - **canary** — The verified Claude Code version range, canary tiers, and the fragments tools/versions regenerates. → `docs/features/canary/INDEX.md`
-- 23 records name files in this directory: `go tool kb for <path>` lists them for one file.
+- 24 records name files in this directory: `go tool kb for <path>` lists them for one file.
 <!-- /kb:trailer -->

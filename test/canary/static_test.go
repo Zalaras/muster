@@ -96,6 +96,11 @@ func TestInstalledBinaryCarriesInterfaceStrings(t *testing.T) {
 	needles["shell cwd reset message"] = "Shell cwd was reset to"
 	// kb:fact/added-dirs-in-status-line: the hook /add-dir fires, which production does not
 	// register, and the status-line key TestAddedDirsInStatusLine reads live.
+	// The two flags a session with the Muster plugin is launched and resumed with
+	// (kb:fact/plugin-dir-and-settings-flags-load-per-session). Runs Q to S drive them; these
+	// name a rename or removal directly instead of through five failing plugin tests.
+	needles["--plugin-dir flag"] = "--plugin-dir"
+	needles["--settings flag"] = "--settings"
 	needles["DirectoryAdded hook event"] = "DirectoryAdded"
 	needles["status-line added_dirs field"] = "added_dirs"
 

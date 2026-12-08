@@ -7,7 +7,7 @@ summary: The plugin's --settings file allows non-destructive musterd commands by
 features: [launch, cli]
 tags: [claude-code-format, user-decision]
 files: [internal/claudecode/plugin/settings.json, internal/claudecode/plugin/skills/cli/SKILL.md]
-tests: [TestEveryCommandHasOnePermissionDecision]
+tests: [TestEveryCommandHasOnePermissionDecision, TestPluginAllowsNamedCommandsAndAsksForTheRest]
 refs: [kb:fact/settings-flag-ask-holds-in-bypass-and-auto, kb:fact/allow-rule-does-not-cover-a-command-with-a-variable, kb:fact/skill-shell-injection-runs-through-permission-check, kb:fact/settings-flag-deny-holds-in-bypass-and-auto, kb:adr/launch-claude-uses-muster-through-per-launch-plugin]
 supersedes: [launch-plugin-permissions-allow-musterd-deny-prefs]
 ---

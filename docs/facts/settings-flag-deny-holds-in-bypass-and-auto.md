@@ -10,7 +10,7 @@ files: []
 tests: []
 refs: [kb:fact/plugin-dir-and-settings-flags-load-per-session, kb:fact/permission-mode-auto-model-gated]
 verified: 2.1.337..2.1.337
-guard: none
+guard: TestPluginDenyHoldsUnderBypass
 ---
 With `--settings` carrying `"deny":["Bash(uname:*)"]`, the prompt "run exactly `uname -s`" got
 `Permission to use Bash with command uname -s has been denied.` in every mode measured:

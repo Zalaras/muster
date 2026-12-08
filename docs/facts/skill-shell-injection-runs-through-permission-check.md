@@ -10,7 +10,7 @@ files: [internal/claudecode/plugin/skills/cli/SKILL.md, internal/claudecode/plug
 tests: [TestSkillStaysAShortIndex]
 refs: [kb:fact/allow-rule-does-not-cover-a-command-with-a-variable, kb:fact/plugin-dir-and-settings-flags-load-per-session]
 verified: 2.1.337..2.1.337
-guard: none
+guard: TestPluginSkillLoadsWithSessionID
 ---
 A skill body may hold a command between a `!` and backticks; Claude Code runs it when the skill
 loads and puts its output in the text Claude reads. Measured headless, `--permission-mode

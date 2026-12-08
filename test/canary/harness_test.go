@@ -66,7 +66,8 @@ import (
 //	   while the first request is in flight, then a quiet window             (0 tokens)
 //
 // Runs G–J and N live in harness_turns_test.go; K–M, the bypass and resume-defaults runs, in
-// harness_resume_test.go; O and P, the prompts no hook closes, in harness_state_test.go.
+// harness_resume_test.go; O and P, the prompts no hook closes, in harness_state_test.go; Q–S,
+// the plugin runs (2 haiku turns), in harness_plugin_test.go.
 //
 // Isolation: the scratch repo lives under os.MkdirTemp (/var/folders, outside ~/Documents
 // so no parent CLAUDE.md leaks into the session); ~/.claude/settings.json is never read or
@@ -239,6 +240,8 @@ type fixture struct {
 	compact        compactRun        // run O
 	earlyInterrupt earlyInterruptRun // run P
 
+	plugin pluginRuns // runs Q, R and S
+
 	tmuxClient *tmux.Client
 }
 
@@ -366,6 +369,9 @@ func (f *fixture) build() error {
 		{"run N (`!cd` against a failing API)", f.runN},
 		{"run O (/context and /compact)", f.runO},
 		{"run P (Esc before any output)", f.runP},
+		{"run Q (plugin: skill load and permissions)", selfReporting(f.runQ)},
+		{"run R (plugin: prefs deny under bypass)", selfReporting(f.runR)},
+		{"run S (plugin: resume with and without its flags)", selfReporting(f.runS)},
 	}
 	for _, r := range runs {
 		if err := r.fn(ctx); err != nil {

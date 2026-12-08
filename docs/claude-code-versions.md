@@ -224,6 +224,9 @@ Run H's `PostToolUse` replies are held for 1.5 s by the capture server, not by t
 | H | headless, four parallel `Read` calls in one message, one of a missing file, `--output-format stream-json`; the capture server holds each `PostToolUse` reply 1.5 s | 1 haiku turn | the next `PreToolUse` does not wait on a `PostToolUse` hook (kb:fact/hook-await-per-event); a failed tool emits no `PostToolUse` (kb:fact/tool-failure-hook-events) |
 | I ×8 | headless against an in-test fail server, one run per injected status/message | 0 tokens | the `StopFailure.error` mapping: 429 `rate_limit`, 500/529 `server_error`, 404 `model_not_found`, 401 `authentication_failed`, 400 by message `billing_error`/`invalid_request`/`unknown` (kb:fact/stopfailure-error-by-status) |
 | J | a fourth tmux session against a fail server answering 429 with `anthropic-ratelimit-unified-*` headers, one prompt | 0 tokens | an all-failing session's status line: null context, zero cost, `rate_limits` taken from the error response's headers, no usage change across the failed turn (kb:fact/status-line-around-failed-turns) |
+| Q | headless in default mode with `--plugin-dir` and `--settings` appended (the plugin copied under the space-bearing data dir) and a stub `musterd` first on `PATH`: load `muster:cli`, then `musterd session pin <id> on` and `musterd session end <id>` | 1 haiku turn | the plugin and its skill are listed at launch and the project's hooks still post; the skill's injected command passes the permission check, so the command carries the literal session id; an allowed command runs and one off the allow list needs approval (kb:adr/canary-plugin-runs-pass-the-flags-before-production-does) |
+| R | the same flags under `bypassPermissions`, one `musterd prefs` | 1 haiku turn | the `prefs` deny holds when permissions are bypassed (kb:fact/settings-flag-deny-holds-in-bypass-and-auto) |
+| S ×2 | resumes of run Q's session against a fail server, with the two flags and without | 0 tokens | a resume lists the plugin only when both flags are passed again (kb:fact/resume-needs-plugin-and-settings-flags-again) |
 
 **Static tier** (`test/canary/static_test.go`, `TestInstalledBinaryCarriesInterfaceStrings`):
 resolves the `claude` on `PATH` through `EvalSymlinks` to the Mach-O bundle and scans it in
@@ -232,8 +235,8 @@ launching a session — every `claudecode.LaunchEnv()` key (today
 `CLAUDE_CODE_SCROLL_SPEED`, read from the map so the assertion follows production rather
 than spelling the variable), the theme enum members, the usage endpoint path and beta
 header, the credential JSON key, the Keychain mechanism, the `permission-mode` flag
-name, and the model-catalog pre-check's catalog sentence and its `--bare` and
-`--no-session-persistence` flags. It runs under `MUSTER_CANARY_OFFLINE=1` (no session, no network) and reports misses
+name, the `--plugin-dir` and `--settings` flags, and the model-catalog pre-check's catalog
+sentence and its `--bare` and `--no-session-persistence` flags. It runs under `MUSTER_CANARY_OFFLINE=1` (no session, no network) and reports misses
 by name and resolved path. A string surviving in the binary does not prove its semantics
 are unchanged — it catches rename or removal, the silent-degrade failure class
 `CLAUDE_CODE_SCROLL_SPEED` was named for.
