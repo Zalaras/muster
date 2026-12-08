@@ -111,6 +111,13 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   login. The Wails app (kb:adr/stack-wails-desktop-shell-deferred) would later sit on top of this,
   not replace it.
 
+- [ ] **Zoom into note** ([#136](https://github.com/Zalaras/muster/issues/136)) — The note and docs
+  views have no zoom control, so the author must use browser zoom, which also scales every other
+  page. Expected: The note and docs renderer should support zooming in and out on its own without
+  affecting other pages.
+  Filed 2026-12-03 from musterd 0.35.2 / Claude Code 2.1.322, focus view, session idle.
+  Labels: enhancement, documents, ux.
+
 ## Bugs
 
 - [ ] **Review how menus behave while the daemon is down** — an open card right-click menu
@@ -160,6 +167,13 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   Labels: bug, process, sessions.
   On hold 2026-12-03: not reproduced; the developer is waiting to see whether it recurs before
   going further. Research and open questions: `plans/global-terminal-loss/research/e1.md`.
+
+- [ ] **Branch diff should show diff to base branch** ([#138](https://github.com/Zalaras/muster/issues/138)) — The
+  branch diff view shows only uncommitted changes instead of the difference between the branch and
+  its base branch. Expected: The branch diff should show the changes between the current branch and
+  its base branch.
+  Filed 2026-12-08 from musterd 0.36.1 / Claude Code 2.1.339, focus view, session working.
+  Labels: bug, documents.
 
 ## Tweaks
 
@@ -257,6 +271,12 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
 - [ ] **Send test notification reports "off" when the outbox is full** — the test button answers
   `reason: "off"` when the chosen socket's outbox is full, which the contract has no reason for.
   Expected: a full outbox is reported as its own reason. From `plans/notifications/`.
+
+- [ ] **Use proper pin icon** ([#137](https://github.com/Zalaras/muster/issues/137)) — The rail card
+  shows a pin icon that is not the standard pin icon. Expected: The rail card should use the
+  standard pin icon.
+  Filed 2026-12-03 from musterd 0.35.2 / Claude Code 2.1.322, focus view, session idle.
+  Labels: enhancement, rail, ux.
 
 ## Tooling and docs
 
