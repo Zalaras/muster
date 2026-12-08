@@ -1,0 +1,8 @@
+{
+  "noEffort": {
+    "id": "claude-haiku-4-5-20251001",
+    "displayName": "Haiku 4.5",
+    "measured": "kb:fact/effort-levels-per-model"
+  },
+  "longId": "claude-haiku-4-5-20251001"
+}

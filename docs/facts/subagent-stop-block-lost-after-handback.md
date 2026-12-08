@@ -32,7 +32,11 @@ list has no `SubagentHandback`, it ends in plain text, the exit 2 keeps it runni
 the retry carries `stop_hook_active: true`. A fourth session with the subagent on Haiku 5.5 had no
 such tool either. Captures: `test/rig/captures/handback-probe-2026-12-08/`.
 
-Not measured: what gives a subagent the tool (absent under a Haiku 4.5 main session and in the
-`claude -p` sweep batches whose transcripts survive), and whether a `PreToolUse` deny on the call
-keeps the agent running as it does for `Edit`. The first pipeline run after 2026-12-08 shows the
-second: a `hook_blocks` row with the deny reason in that agent's transcript.
+**A `PreToolUse` deny on the call keeps the agent running.** Probe, 2026-12-08, 2.1.339, one
+interactive Haiku 5.5 main session, one background subagent, which held the tool (it had not
+under Haiku 4.5). The deny (exit 2) reached its transcript as an errored tool result with the
+hook's stderr. The agent called `SubagentHandback` again, and its delivered report quotes the
+reason, but it skipped the command the reason asked for. Captures: `test/rig/captures/handback-probe-2026-12-08b/`.
+
+Not measured: what besides the main session's model gives a subagent the tool, and the
+`claude -p` sweep batches.

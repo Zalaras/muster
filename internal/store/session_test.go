@@ -8,6 +8,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/Zalaras/muster/internal/claudecode/claudecodetest"
 )
 
 // seedTestRepo inserts a minimal repo row so InsertSession's repo_id foreign key has
@@ -193,7 +195,7 @@ func TestUpdateSession_RoundTripsEveryField(t *testing.T) {
 	title := "Renamed"
 	branch := "feature/x"
 	model := "haiku"
-	modelDisplayName := "Haiku 4.5"
+	modelDisplayName := claudecodetest.TestModel.DisplayName
 	attentionReason := "permission"
 	attentionSince := time.Date(2026, 8, 22, 12, 0, 0, 0, time.UTC)
 	failureError := "server_error"
@@ -264,7 +266,7 @@ func TestUpdateSession_RoundTripsEveryField(t *testing.T) {
 	require.NotNil(t, got.Model)
 	assert.Equal(t, "haiku", *got.Model)
 	require.NotNil(t, got.ModelDisplayName)
-	assert.Equal(t, "Haiku 4.5", *got.ModelDisplayName)
+	assert.Equal(t, claudecodetest.TestModel.DisplayName, *got.ModelDisplayName)
 	assert.Equal(t, 4, got.Compactions)
 	require.NotNil(t, got.ContextUsedPct)
 	assert.Equal(t, 42.0, *got.ContextUsedPct)

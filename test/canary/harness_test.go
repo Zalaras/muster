@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/Zalaras/muster/internal/claudecode"
+	"github.com/Zalaras/muster/internal/claudecode/claudecodetest"
 	"github.com/Zalaras/muster/internal/tmux"
 )
 
@@ -67,17 +68,20 @@ import (
 //
 // Runs G–J and N live in harness_turns_test.go; K–M, the bypass and resume-defaults runs, in
 // harness_resume_test.go; O and P, the prompts no hook closes, in harness_state_test.go; Q–S,
-// the plugin runs (2 haiku turns), in harness_plugin_test.go; T, the one run on an
-// effort-capable model, never sent a prompt (0 tokens), in harness_effort_test.go.
+// the plugin runs (2 haiku turns), in harness_plugin_test.go; T, on an effort-capable model,
+// and U, on a model without effort, both never sent a prompt (0 tokens), in
+// harness_effort_test.go.
 //
 // Isolation: the scratch repo lives under os.MkdirTemp (/var/folders, outside ~/Documents
 // so no parent CLAUDE.md leaks into the session); ~/.claude/settings.json is never read or
 // written; tmux only on the harness's own socket. Payload bodies stay in memory and are
 // never printed — failure messages carry event names and key lists only.
 
+// testModel is the pinned test model every haiku run launches (claudecodetest.TestModel).
+var testModel = claudecodetest.TestModel.ID
+
 const (
-	haikuModel = "claude-haiku-4-5-20251001"
-	testToken  = "canary-token"
+	testToken = "canary-token"
 
 	sessionManaged        int64 = 42
 	sessionUnauth         int64 = 43 // unauthenticated, no --permission-mode flag
@@ -241,8 +245,9 @@ type fixture struct {
 	compact        compactRun        // run O
 	earlyInterrupt earlyInterruptRun // run P
 
-	plugin pluginRuns // runs Q, R and S
-	effort effortRun  // run T
+	plugin   pluginRuns // runs Q, R and S
+	effort   effortRun  // run T
+	noEffort effortRun  // run U
 
 	tmuxClient *tmux.Client
 }
@@ -375,6 +380,7 @@ func (f *fixture) build() error {
 		{"run R (plugin: prefs deny under bypass)", selfReporting(f.runR)},
 		{"run S (plugin: resume with and without its flags)", selfReporting(f.runS)},
 		{"run T (effort key on an effort-capable model, no prompt)", selfReporting(f.runT)},
+		{"run U (no effort key on a model without effort, no prompt)", selfReporting(f.runU)},
 	}
 	for _, r := range runs {
 		if err := r.fn(ctx); err != nil {
@@ -524,7 +530,7 @@ func (f *fixture) headless(ctx context.Context, permissionMode string, extraEnv 
 func (f *fixture) headlessRun(ctx context.Context, prompt string, flags, extraEnv []string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 90*time.Second)
 	defer cancel()
-	args := append([]string{"-p", prompt, "--model", haikuModel}, flags...)
+	args := append([]string{"-p", prompt, "--model", testModel}, flags...)
 	cmd := exec.CommandContext(ctx, claudeBin, args...)
 	cmd.Dir = f.repo
 	cmd.Env = append(baseEnv(), extraEnv...)
@@ -605,7 +611,7 @@ func (f *fixture) runD(ctx context.Context) error {
 	// sweep in runC reflects the flag, since the flag→wire mapping was measured
 	// authenticated only (plan Carried-over measurements).
 	argv := claudecode.BuildArgv(claudeBin, claudecode.LaunchParams{
-		Model:          haikuModel,
+		Model:          testModel,
 		Title:          "Muster Canary",
 		PermissionMode: "plan",
 	})
@@ -806,7 +812,7 @@ func (f *fixture) runE(ctx context.Context) error {
 	}
 
 	argv := claudecode.BuildArgv(claudeBin, claudecode.LaunchParams{
-		Model:           haikuModel,
+		Model:           testModel,
 		PermissionMode:  "plan",
 		ResumeSessionID: f.interactive.claudeSessionID,
 	})
@@ -836,7 +842,7 @@ func (f *fixture) runE(ctx context.Context) error {
 
 // runF is the zero-token production check: it calls the exact claudecode.CheckModel
 // internal/server wires up, against the installed `claude` binary, for a model string the
-// catalog cannot know (unrecognizedCanaryModel) and one it must (haikuModel — the same
+// catalog cannot know (unrecognizedCanaryModel) and one it must (testModel — the same
 // preset every other run in this harness already launches successfully). No tmux, no
 // hooks, no tokens (kb:fact/model-catalog-precheck-zero-token). A run error here — the
 // binary couldn't start, or hung past CheckModel's own 5 s bound (applied inside
@@ -851,9 +857,9 @@ func (f *fixture) runF(ctx context.Context) error {
 	}
 	f.modelCheck.unrecognisedVerdict = unrec
 
-	rec, err := claudecode.CheckModel(ctx, claudeBin, f.repo, haikuModel)
+	rec, err := claudecode.CheckModel(ctx, claudeBin, f.repo, testModel)
 	if err != nil {
-		return fmt.Errorf("CheckModel(%q): %w", haikuModel, err)
+		return fmt.Errorf("CheckModel(%q): %w", testModel, err)
 	}
 	f.modelCheck.recognisedVerdict = rec
 	return nil
@@ -1141,7 +1147,7 @@ func (f *fixture) teardown() {
 		// Each KillSession is a no-op error if that session already exited (e.g. the build
 		// failed before runE ever created muster-98) — ignored the same way run D's kill
 		// always was.
-		for _, id := range []int64{interactiveTmuxID, interactiveResumeTmuxID, interruptTmuxID, failedTurnTmuxID, bypassWarningTmuxID, resumeBareTmuxID, bangCdTmuxID, compactTmuxID, earlyInterruptTmuxID, effortTmuxID} {
+		for _, id := range []int64{interactiveTmuxID, interactiveResumeTmuxID, interruptTmuxID, failedTurnTmuxID, bypassWarningTmuxID, resumeBareTmuxID, bangCdTmuxID, compactTmuxID, earlyInterruptTmuxID, effortTmuxID, noEffortTmuxID} {
 			_ = f.tmuxClient.KillSession(ctx, fmt.Sprintf("muster-%d", id))
 		}
 		args := []string{"kill-server"}

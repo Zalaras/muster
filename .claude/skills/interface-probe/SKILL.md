@@ -29,8 +29,8 @@ settle: **$ARGUMENTS**
    yields a config dir with no credentials and dies with `Not logged in`; leave it unset
    rather than attempting to log in. (Its one legitimate use: zero-token `StopFailure` induction,
    below.)
-3. **Real sessions burn the developer's subscription.** Always `--model
-   claude-haiku-4-5-20251001`, trivial prompts ("say hi"), and tear down when done —
+3. **Real sessions burn the developer's subscription.** Always `--model "$PROBE_MODEL"` (the
+   pinned test model, set by `env.sh`), trivial prompts ("say hi"), and tear down when done —
    an orphan keeps burning. Prefer the zero-token inductions wherever they answer
    the question.
 4. **tmux only via the instance's private socket** (`tmux -S "$PROBE_SOCKET"` — env.sh exports a socket *path*, so `-S`, never `-L`),
@@ -86,7 +86,7 @@ curl -s http://127.0.0.1:$PROBE_PORT/health   # -> ok
 
 ```bash
 cd $PROBE_REPO && /Users/damian/.local/bin/claude -p "say hi" \
-  --model claude-haiku-4-5-20251001 </dev/null
+  --model "$PROBE_MODEL" </dev/null
 ```
 
 **Interactive** (TUI/status-line/mode questions):
@@ -98,7 +98,7 @@ tmux -S "$PROBE_SOCKET" set-option -g escape-time 0
 tmux -S "$PROBE_SOCKET" set-option -g status off
 tmux -S "$PROBE_SOCKET" set-option -g focus-events on
 tmux -S "$PROBE_SOCKET" send-keys -t s1 \
-  'export LANG=en_US.UTF-8 TERM=xterm-256color; cd '"$PROBE_REPO"'; unset CLAUDE_CONFIG_DIR; /Users/damian/.local/bin/claude --model claude-haiku-4-5-20251001' Enter
+  'export LANG=en_US.UTF-8 TERM=xterm-256color; cd '"$PROBE_REPO"'; unset CLAUDE_CONFIG_DIR; /Users/damian/.local/bin/claude --model '"$PROBE_MODEL" Enter
 ```
 
 - `-x 200 -y 50` is load-bearing (default 80x24 wraps the TUI into garbage);
@@ -125,7 +125,7 @@ sequence for free:
 ```bash
 cd $PROBE_REPO
 CLAUDE_CONFIG_DIR=/tmp/muster-probe/instances/$PROBE_IDX/claude-config \
-  /Users/damian/.local/bin/claude -p "hi" --model claude-haiku-4-5-20251001 </dev/null
+  /Users/damian/.local/bin/claude -p "hi" --model "$PROBE_MODEL" </dev/null
 ```
 
 (Only this flavour fails before the API; other `error` values need the proxy.)
@@ -141,7 +141,7 @@ bin/probe-failproxy -port 879$PROBE_IDX -status 500 &            # every call fa
 # response headers, e.g. anthropic-ratelimit-unified-status:rejected on a 429
 # or: bin/probe-failproxy -port 879$PROBE_IDX -upstream https://api.anthropic.com -fail-after 1 &
 cd $PROBE_REPO && ANTHROPIC_BASE_URL=http://127.0.0.1:879$PROBE_IDX \
-  /Users/damian/.local/bin/claude -p "say hi" --model claude-haiku-4-5-20251001 </dev/null
+  /Users/damian/.local/bin/claude -p "say hi" --model "$PROBE_MODEL" </dev/null
 ```
 
 `CLAUDE_CODE_MAX_RETRIES=0` skips the ~90 s retry backoff on 429/5xx, so each induction takes

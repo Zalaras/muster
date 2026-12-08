@@ -273,9 +273,9 @@
         },
         "context": {
           "compactions": 0,
-          "totalInputTokens": 84000,
+          "totalInputTokens": 420000,
           "usedPct": 42,
-          "windowSize": 200000
+          "windowSize": 1000000
         },
         "createdAt": "2026-01-01T00:07:00Z",
         "directory": "/home/bob/projects/density-e3-known",
@@ -291,7 +291,7 @@
         "lastActivity": null,
         "lastPrompt": null,
         "model": {
-          "displayName": "Haiku 4.5",
+          "displayName": "Haiku 5.5",
           "id": "claude-sonnet-4-5-20250929"
         },
         "note": null,

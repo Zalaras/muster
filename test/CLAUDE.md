@@ -3,7 +3,7 @@
 **Owns**: `test/canary/`, the build-tagged suite driving the installed real `claude` through the production settings, shell, wrapper and enveloped-POST chain; `test/rig/`, the interface-probe rig (`capture` server, `failproxy` and its `failapi` response, `newprobe.sh`, captures). Unit and E2E tests live elsewhere. **Features**: canary.
 
 **Invariants** (violations are review-Critical):
-- Haiku only, trivial prompts, session killed on exit; `harness_test.go` and `harness_turns_test.go` perform runs A–J once per process and every test is a view over them (kb:adr/canary-drives-installed-claude-through-production-chain).
+- Test model only, trivial prompts, session killed on exit; `harness_test.go` and `harness_turns_test.go` perform runs A–J once per process and every test is a view over them (kb:adr/canary-drives-installed-claude-through-production-chain).
 - Payload bodies stay in memory; failure messages carry event names and key lists only.
 - `~/.claude/settings.json` is never read or written; the scratch repo lives under `os.MkdirTemp`, outside `~/Documents`.
 - tmux only on the harness's own socket path, killed on exit (kb:lesson/probe-tmux-sockets-left-in-shared-dir).
@@ -21,10 +21,10 @@
 - The canary's settings are production plus exactly one key: `statusLine.refreshInterval`, which `MergeSettings` never writes (kb:adr/canary-refresh-interval-key-canary-only).
 - Run D holds **two** claude sessions — `/clear` mints a second in the same pane — so status-line views filter on `preClearClaudeID()` (kb:adr/canary-run-d-holds-two-claude-sessions).
 - `failproxy` never logs request headers, and `failapi` (which it and the canary's fail server share) never reads them: they carry a live OAuth token.
-- Ten runs depart from production, each under an ADR: G appends `--allowedTools Bash`; N appends `--add-dir` (outside the repo; from 2.1.326 that raises an "Adding a new directory:" prompt the harness answers); I, J, N and P set `ANTHROPIC_BASE_URL` + `CLAUDE_CODE_MAX_RETRIES=0` (P's fail server also holds each reply 30 s so an Esc lands before any output); the capture server holds run H's `PostToolUse` replies 1.5 s; Q–S put a stub `musterd` on `PATH` (flags from `BuildArgv`); T is the one session not on Haiku: `sonnet`, never sent a prompt.
+- Ten runs depart from production, each under an ADR: G appends `--allowedTools Bash`; N appends `--add-dir` (outside the repo; from 2.1.326 that raises an "Adding a new directory:" prompt the harness answers); I, J, N and P set `ANTHROPIC_BASE_URL` + `CLAUDE_CODE_MAX_RETRIES=0` (P's fail server also holds each reply 30 s so an Esc lands before any output); the capture server holds run H's `PostToolUse` replies 1.5 s; Q–S put a stub `musterd` on `PATH` (flags from `BuildArgv`); T (`sonnet`) and U (the no-effort sample) are never prompted.
 
 <!-- kb:trailer -->
-<!-- kb:hash ced6054c614e4754 -->
+<!-- kb:hash 54cb6d19ef561897 -->
 - **canary** — The verified Claude Code version range, canary tiers, and the fragments tools/versions regenerates. → `docs/features/canary/INDEX.md`
-- 26 records name files in this directory: `go tool kb for <path>` lists them for one file.
+- 28 records name files in this directory: `go tool kb for <path>` lists them for one file.
 <!-- /kb:trailer -->

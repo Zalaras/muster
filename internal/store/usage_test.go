@@ -7,6 +7,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/Zalaras/muster/internal/claudecode/claudecodetest"
 )
 
 // TestInsertUsageSample_PersistsConvertedValues covers the usage_sample row: the
@@ -20,8 +22,8 @@ func TestInsertUsageSample_PersistsConvertedValues(t *testing.T) {
 	sevenDayResetsAt := time.Date(2026, 8, 25, 6, 0, 0, 0, time.UTC)
 
 	require.NoError(t, st.InsertUsageSample(ctx, UsageSampleRow{
-		ModelID:          "claude-haiku-4-5-20251001",
-		ModelDisplayName: "Haiku 4.5",
+		ModelID:          claudecodetest.TestModel.ID,
+		ModelDisplayName: claudecodetest.TestModel.DisplayName,
 		FiveHourPct:      61,
 		FiveHourResetsAt: fiveHourResetsAt,
 		SevenDayPct:      23,
@@ -39,8 +41,8 @@ func TestInsertUsageSample_PersistsConvertedValues(t *testing.T) {
 		FROM usage_sample
 	`).Scan(&at, &modelID, &modelDisplayName, &fiveHourPct, &fiveHourResetsAtCol, &sevenDayPct, &sevenDayResetsAtCol, &source))
 
-	assert.Equal(t, "claude-haiku-4-5-20251001", modelID)
-	assert.Equal(t, "Haiku 4.5", modelDisplayName)
+	assert.Equal(t, claudecodetest.TestModel.ID, modelID)
+	assert.Equal(t, claudecodetest.TestModel.DisplayName, modelDisplayName)
 	assert.Equal(t, 61.0, fiveHourPct)
 	assert.Equal(t, "2026-08-23T11:00:00Z", fiveHourResetsAtCol)
 	assert.Equal(t, 23.0, sevenDayPct)
@@ -59,7 +61,7 @@ func TestInsertUsageSample_EachCallInsertsARow(t *testing.T) {
 	ctx := context.Background()
 
 	row := UsageSampleRow{
-		ModelID: "claude-haiku-4-5-20251001", ModelDisplayName: "Haiku 4.5",
+		ModelID: claudecodetest.TestModel.ID, ModelDisplayName: claudecodetest.TestModel.DisplayName,
 		FiveHourPct: 61, FiveHourResetsAt: time.Now().UTC(),
 		SevenDayPct: 23, SevenDayResetsAt: time.Now().UTC(),
 		Source: "subscription",

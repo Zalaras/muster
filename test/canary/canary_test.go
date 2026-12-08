@@ -305,7 +305,7 @@ func TestModelCatalogPrecheck(t *testing.T) {
 
 	t.Run("the launched haiku preset comes back ModelRecognised", func(t *testing.T) {
 		assert.Equal(t, claudecode.ModelRecognised, f.modelCheck.recognisedVerdict,
-			"%q must be recognised — every other run in this harness launches it successfully", haikuModel)
+			"%q must be recognised — every other run in this harness launches it successfully", testModel)
 	})
 }
 
@@ -391,23 +391,25 @@ func TestStatusLineFields(t *testing.T) {
 	}
 	// permission_mode is NOT in the status line — read it from hooks instead.
 	assert.NotContains(t, keys(last), "permission_mode")
-	// effort appears only while the model supports it (kb:fact/status-line-effort-key), and
-	// Haiku 4.5 does not, so no Haiku post from any run may carry it.
-	haikuPosts := 0
+	// The test model supports effort and posts its level on every status post
+	// (kb:fact/haiku-5-5-posts-effort-by-default); the absent half is run U's.
+	testModelPosts := 0
 	for _, c := range f.all() {
 		if c.kind != claudecode.KindStatus {
 			continue
 		}
-		if m, _ := c.payload["model"].(map[string]any); m["id"] != haikuModel {
+		if m, _ := c.payload["model"].(map[string]any); m["id"] != testModel {
 			continue
 		}
-		haikuPosts++
-		if _, ok := c.payload["effort"]; ok {
-			t.Errorf("a Haiku status post carries effort %v; the key is model-gated", c.payload["effort"])
+		testModelPosts++
+		effort, _ := c.payload["effort"].(map[string]any)
+		if level, _ := effort["level"].(string); level == "" {
+			t.Errorf("a status post of the test model carries no effort.level (effort %v)", c.payload["effort"])
 			break
 		}
 	}
-	t.Logf("checked %d Haiku status posts for effort", haikuPosts)
+	require.Positive(t, testModelPosts, "no status post named the test model")
+	t.Logf("checked %d test-model status posts for effort", testModelPosts)
 
 	rl, _ := last["rate_limits"].(map[string]any)
 	require.NotNil(t, rl, "rate_limits absent on the post-turn status line (%d posts captured)", len(posts))
@@ -429,12 +431,12 @@ func TestStatusLineFields(t *testing.T) {
 
 	model, _ := last["model"].(map[string]any)
 	require.NotNil(t, model, "status-line model must be an {id, display_name} object")
-	assert.Equal(t, haikuModel, model["id"])
+	assert.Equal(t, testModel, model["id"])
 	assert.Contains(t, keys(model), "display_name")
 
 	// The adapter must read all of the above the same way.
 	upd := claudecode.InterpretStatus(posts[len(posts)-1].ev.Payload)
-	assert.Equal(t, haikuModel, upd.Model.ID)
+	assert.Equal(t, testModel, upd.Model.ID)
 
 	// Run E (the resume) was launched without --name, so whether session_name
 	// still persists across a resume is a fact the next pin bump should learn — logged,

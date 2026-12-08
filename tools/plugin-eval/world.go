@@ -21,14 +21,15 @@ import (
 )
 
 const (
-	throwawayTitle = "plugin-eval (throwaway)"
-	otherTitle     = "plugin-eval other (throwaway)"
-	// The stub never reaches a model; the name only has to pass the launch form.
-	stubModel       = "claude-haiku-4-5-20251001"
+	throwawayTitle  = "plugin-eval (throwaway)"
+	otherTitle      = "plugin-eval other (throwaway)"
 	fakeLatestTag   = "v99.1.0"
 	fakeSevenDayPct = 61
 	diffAddedLines  = 13
 )
+
+// The stub never reaches a model; the name only has to pass the launch form.
+var stubModel = claudecodetest.TestModel.ID
 
 const stubClaude = `#!/bin/sh
 if [ "$1" = "--version" ]; then echo "2.1.337 (Claude Code)"; exit 0; fi

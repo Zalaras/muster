@@ -55,6 +55,7 @@ import {
   tilesInbox,
 } from "./helpers/tiles-tabs";
 import { openSettingsDialog, settingsCloseButton } from "./helpers/theme";
+import { TEST_MODEL } from "../testdata/models";
 
 // What a tile carries from Focus (plan grouped-tile-view): the note panel opened from its glyph,
 // the diff chip and the viewer inside it, the model click that dismisses the effort warning,
@@ -420,7 +421,7 @@ test("a tile's header controls keep focus and their node through activation and 
   await expectFocusAndNodeSurviveTick(page, tileSessionActions(tile), "Enter", closeMenu);
   await expectFocusAndNodeSurviveTick(page, tileGroupControl(tile), "Enter", closeMenu);
   // No warning stands, so activating the model changes nothing.
-  await expectFocusAndNodeSurviveTick(page, tileModel(tile, "Haiku 4.5"), "Enter");
+  await expectFocusAndNodeSurviveTick(page, tileModel(tile, TEST_MODEL.displayName), "Enter");
   await expectFocusAndNodeSurviveTick(page, tileMaximise(tile), "Enter", async () => {
     await expect(gridTiles(page)).toHaveCount(1);
   });

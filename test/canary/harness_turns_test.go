@@ -129,7 +129,7 @@ func failEnv(srv *httptest.Server) []string {
 // global allowlist says (kb:adr/canary-interrupt-run-preallows-bash).
 func (f *fixture) runG(ctx context.Context) error {
 	argv := append(claudecode.BuildArgv(claudeBin, claudecode.LaunchParams{
-		Model:          haikuModel,
+		Model:          testModel,
 		PermissionMode: "default",
 	}), "--allowedTools", "Bash")
 	target, started, _, err := f.startInteractive(ctx, interruptTmuxID, sessionInterrupt, argv, nil)
@@ -245,7 +245,7 @@ func (f *fixture) runJ(ctx context.Context) error {
 	}))
 	defer srv.Close()
 
-	argv := claudecode.BuildArgv(claudeBin, claudecode.LaunchParams{Model: haikuModel, PermissionMode: "default"})
+	argv := claudecode.BuildArgv(claudeBin, claudecode.LaunchParams{Model: testModel, PermissionMode: "default"})
 	target, started, _, err := f.startInteractive(ctx, failedTurnTmuxID, sessionFailedTurn, argv, failEnv(srv))
 	if err != nil {
 		return err
@@ -307,7 +307,7 @@ func (f *fixture) runN(ctx context.Context) error {
 	}))
 	defer srv.Close()
 
-	argv := claudecode.BuildArgv(claudeBin, claudecode.LaunchParams{Model: haikuModel, PermissionMode: "default"})
+	argv := claudecode.BuildArgv(claudeBin, claudecode.LaunchParams{Model: testModel, PermissionMode: "default"})
 	argv = append(argv, "--add-dir", f.bangCd.addedDir)
 	target, started, prompts, err := f.startInteractive(ctx, bangCdTmuxID, sessionBangCd, argv, failEnv(srv))
 	f.bangCd.addedFolderSeen = prompts.addedFolder

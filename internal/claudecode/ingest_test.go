@@ -2,10 +2,13 @@ package claudecode
 
 import (
 	"encoding/json"
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/Zalaras/muster/internal/claudecode/claudecodetest"
 )
 
 func ptr[T any](v T) *T { return &v }
@@ -28,7 +31,7 @@ func TestParseIngestBody_EnvelopedVsRaw(t *testing.T) {
 			// kb:anchor/ingest.envelope). SessionStart carries no prompt_id (canary-fields.md
 			// "common set").
 			name: "enveloped SessionStart with musterSession and tmuxPane",
-			body: `{"musterSession":1,"tmuxPane":"%12","payload":{"hook_event_name":"SessionStart","session_id":"e2e-s1","transcript_path":"/tmp/t.jsonl","cwd":"/tmp","source":"startup","model":{"id":"claude-haiku-4-5-20251001","display_name":"Haiku 4.5"}}}`,
+			body: fmt.Sprintf(`{"musterSession":1,"tmuxPane":"%%12","payload":{"hook_event_name":"SessionStart","session_id":"e2e-s1","transcript_path":"/tmp/t.jsonl","cwd":"/tmp","source":"startup","model":{"id":%q,"display_name":%q}}}`, claudecodetest.TestModel.ID, claudecodetest.TestModel.DisplayName),
 			kind: KindHook,
 
 			wantSessionID:     "e2e-s1",

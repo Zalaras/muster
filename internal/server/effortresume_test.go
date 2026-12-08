@@ -129,7 +129,7 @@ func TestLauncher_LaunchResume_Effort(t *testing.T) {
 	}{
 		{name: "the last recorded level wins", assistant: []string{claudecodetest.AssistantEffortLine("claude-opus-4-5", "high"), claudecodetest.AssistantEffortLine("claude-opus-4-5", "medium")}, wantFlag: "medium", wantEffort: ptrTo("medium")},
 		{name: "a session with no completed turn records none", assistant: nil},
-		{name: "assistant lines without the key record none", assistant: []string{claudecodetest.AssistantModelLine("claude-haiku-4-5")}},
+		{name: "assistant lines without the key record none", assistant: []string{claudecodetest.AssistantModelLine(claudecodetest.NoEffortModel.ID)}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

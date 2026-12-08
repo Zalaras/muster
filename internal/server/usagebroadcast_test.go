@@ -117,7 +117,7 @@ func TestIngestStatusLine_ModelOnlyChangeRecordsRowCarryingModel(t *testing.T) {
 	}
 	require.NoError(t, rows.Err())
 	assert.Equal(t, [][2]string{
-		{"claude-haiku-4-5-20251001", "Haiku 4.5"},
+		{claudecodetest.TestModel.ID, claudecodetest.TestModel.DisplayName},
 		{"claude-opus-5", "Opus 5"},
 	}, got, "history keeps recording the model even though the wire dropped it")
 }

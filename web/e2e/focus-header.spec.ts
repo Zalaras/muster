@@ -75,10 +75,11 @@ import {
   type SessionObject,
 } from "./helpers/session";
 import { mainheadSurfaceButton, mainheadSurfaceGroup } from "./helpers/shell";
+import { LONG_MODEL_ID } from "../testdata/models";
 
 test.use({ daemonOptions: { repoPoll: "200ms" } });
 
-const FULL_MODEL_ID = "claude-haiku-4-5-20251001";
+const FULL_MODEL_ID = LONG_MODEL_ID;
 
 /** `text` cut to exactly `n` characters, the last one never a space. */
 function exactly(text: string, n: number): string {

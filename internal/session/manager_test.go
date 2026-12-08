@@ -21,6 +21,8 @@ import (
 	"github.com/Zalaras/muster/internal/tmux/tmuxtest"
 
 	_ "modernc.org/sqlite"
+
+	"github.com/Zalaras/muster/internal/claudecode/claudecodetest"
 )
 
 // sleepCommand is the long-running dummy command the real-tmux
@@ -1218,7 +1220,7 @@ func TestApplyStatus_ModelDisplayNamePersistsAcrossARestart(t *testing.T) {
 	_, err = mgr1.RecordLaunch(context.Background(), sess.ID, "muster:@1", "%1")
 	require.NoError(t, err)
 	_, err = mgr1.ApplyStatus(context.Background(), sess.ID, claudecode.StatusUpdate{
-		Model: &claudecode.StatusModel{ID: "claude-haiku-4-5-20251001", DisplayName: "Haiku 4.5"},
+		Model: &claudecode.StatusModel{ID: claudecodetest.TestModel.ID, DisplayName: claudecodetest.TestModel.DisplayName},
 	})
 	require.NoError(t, err)
 
@@ -1228,8 +1230,8 @@ func TestApplyStatus_ModelDisplayNamePersistsAcrossARestart(t *testing.T) {
 	got, ok := mgr2.Get(sess.ID)
 	require.True(t, ok)
 	require.NotNil(t, got.Model)
-	assert.Equal(t, "claude-haiku-4-5-20251001", got.Model.ID)
-	assert.Equal(t, "Haiku 4.5", got.Model.DisplayName, "REQ-16: the real display name must survive a restart, not be re-derived from the id")
+	assert.Equal(t, claudecodetest.TestModel.ID, got.Model.ID)
+	assert.Equal(t, claudecodetest.TestModel.DisplayName, got.Model.DisplayName, "REQ-16: the real display name must survive a restart, not be re-derived from the id")
 }
 
 // TestRowToSession_ModelDisplayNameFallsBackToIDForPreM3Rows: a row no status post has

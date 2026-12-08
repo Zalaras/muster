@@ -441,9 +441,9 @@
         },
         "context": {
           "compactions": 0,
-          "totalInputTokens": 84000,
+          "totalInputTokens": 420000,
           "usedPct": 42,
-          "windowSize": 200000
+          "windowSize": 1000000
         },
         "createdAt": "2026-01-01T00:15:00Z",
         "directory": "/home/bob/projects/known-started",
@@ -459,8 +459,8 @@
         "lastActivity": null,
         "lastPrompt": null,
         "model": {
-          "displayName": "Haiku 4.5",
-          "id": "claude-haiku-4-5-20251001"
+          "displayName": "Haiku 5.5",
+          "id": "claude-haiku-5-5"
         },
         "note": null,
         "permissionMode": {
@@ -502,9 +502,9 @@
         },
         "context": {
           "compactions": 0,
-          "totalInputTokens": 84000,
+          "totalInputTokens": 420000,
           "usedPct": 42,
-          "windowSize": 200000
+          "windowSize": 1000000
         },
         "createdAt": "2026-01-01T00:17:00Z",
         "directory": "/home/bob/projects/known-planning",
@@ -520,8 +520,8 @@
         "lastActivity": null,
         "lastPrompt": null,
         "model": {
-          "displayName": "Haiku 4.5",
-          "id": "claude-haiku-4-5-20251001"
+          "displayName": "Haiku 5.5",
+          "id": "claude-haiku-5-5"
         },
         "note": null,
         "permissionMode": {
@@ -563,9 +563,9 @@
         },
         "context": {
           "compactions": 0,
-          "totalInputTokens": 84000,
+          "totalInputTokens": 420000,
           "usedPct": 42,
-          "windowSize": 200000
+          "windowSize": 1000000
         },
         "createdAt": "2026-01-01T00:20:00Z",
         "directory": "/home/bob/projects/known-working",
@@ -581,8 +581,8 @@
         "lastActivity": null,
         "lastPrompt": null,
         "model": {
-          "displayName": "Haiku 4.5",
-          "id": "claude-haiku-4-5-20251001"
+          "displayName": "Haiku 5.5",
+          "id": "claude-haiku-5-5"
         },
         "note": null,
         "permissionMode": {
@@ -627,9 +627,9 @@
         },
         "context": {
           "compactions": 0,
-          "totalInputTokens": 84000,
+          "totalInputTokens": 420000,
           "usedPct": 42,
-          "windowSize": 200000
+          "windowSize": 1000000
         },
         "createdAt": "2026-01-01T00:24:00Z",
         "directory": "/home/bob/projects/known-needs",
@@ -645,8 +645,8 @@
         "lastActivity": null,
         "lastPrompt": null,
         "model": {
-          "displayName": "Haiku 4.5",
-          "id": "claude-haiku-4-5-20251001"
+          "displayName": "Haiku 5.5",
+          "id": "claude-haiku-5-5"
         },
         "note": null,
         "permissionMode": {
@@ -688,9 +688,9 @@
         },
         "context": {
           "compactions": 0,
-          "totalInputTokens": 84000,
+          "totalInputTokens": 420000,
           "usedPct": 42,
-          "windowSize": 200000
+          "windowSize": 1000000
         },
         "createdAt": "2026-01-01T00:26:00Z",
         "directory": "/home/bob/projects/known-failed",
@@ -709,8 +709,8 @@
         "lastActivity": null,
         "lastPrompt": null,
         "model": {
-          "displayName": "Haiku 4.5",
-          "id": "claude-haiku-4-5-20251001"
+          "displayName": "Haiku 5.5",
+          "id": "claude-haiku-5-5"
         },
         "note": null,
         "permissionMode": {
@@ -752,9 +752,9 @@
         },
         "context": {
           "compactions": 0,
-          "totalInputTokens": 84000,
+          "totalInputTokens": 420000,
           "usedPct": 42,
-          "windowSize": 200000
+          "windowSize": 1000000
         },
         "createdAt": "2026-01-01T00:29:00Z",
         "directory": "/home/bob/projects/known-idle",
@@ -770,8 +770,8 @@
         "lastActivity": "hi",
         "lastPrompt": null,
         "model": {
-          "displayName": "Haiku 4.5",
-          "id": "claude-haiku-4-5-20251001"
+          "displayName": "Haiku 5.5",
+          "id": "claude-haiku-5-5"
         },
         "note": null,
         "permissionMode": {
@@ -813,9 +813,9 @@
         },
         "context": {
           "compactions": 0,
-          "totalInputTokens": 84000,
+          "totalInputTokens": 420000,
           "usedPct": 42,
-          "windowSize": 200000
+          "windowSize": 1000000
         },
         "createdAt": "2026-01-01T00:32:00Z",
         "directory": "/home/bob/projects/known-ended",
@@ -831,8 +831,8 @@
         "lastActivity": "hi",
         "lastPrompt": null,
         "model": {
-          "displayName": "Haiku 4.5",
-          "id": "claude-haiku-4-5-20251001"
+          "displayName": "Haiku 5.5",
+          "id": "claude-haiku-5-5"
         },
         "note": null,
         "permissionMode": {
@@ -874,9 +874,9 @@
         },
         "context": {
           "compactions": 0,
-          "totalInputTokens": 84000,
+          "totalInputTokens": 420000,
           "usedPct": 42,
-          "windowSize": 200000
+          "windowSize": 1000000
         },
         "createdAt": "2026-01-01T00:35:00Z",
         "directory": "/home/bob/projects/fade-cold",
@@ -892,8 +892,8 @@
         "lastActivity": "hi",
         "lastPrompt": null,
         "model": {
-          "displayName": "Haiku 4.5",
-          "id": "claude-haiku-4-5-20251001"
+          "displayName": "Haiku 5.5",
+          "id": "claude-haiku-5-5"
         },
         "note": null,
         "permissionMode": {
@@ -935,9 +935,9 @@
         },
         "context": {
           "compactions": 0,
-          "totalInputTokens": 84000,
+          "totalInputTokens": 420000,
           "usedPct": 42,
-          "windowSize": 200000
+          "windowSize": 1000000
         },
         "createdAt": "2026-01-01T00:38:00Z",
         "directory": "/home/bob/projects/bound-short",
@@ -953,8 +953,8 @@
         "lastActivity": "hi",
         "lastPrompt": null,
         "model": {
-          "displayName": "Haiku 4.5",
-          "id": "claude-haiku-4-5-20251001"
+          "displayName": "Haiku 5.5",
+          "id": "claude-haiku-5-5"
         },
         "note": null,
         "permissionMode": {
@@ -996,9 +996,9 @@
         },
         "context": {
           "compactions": 0,
-          "totalInputTokens": 84000,
+          "totalInputTokens": 420000,
           "usedPct": 42,
-          "windowSize": 200000
+          "windowSize": 1000000
         },
         "createdAt": "2026-01-01T00:41:00Z",
         "directory": "/home/bob/projects/bound-hour",
@@ -1014,8 +1014,8 @@
         "lastActivity": "hi",
         "lastPrompt": null,
         "model": {
-          "displayName": "Haiku 4.5",
-          "id": "claude-haiku-4-5-20251001"
+          "displayName": "Haiku 5.5",
+          "id": "claude-haiku-5-5"
         },
         "note": null,
         "permissionMode": {

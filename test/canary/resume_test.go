@@ -81,7 +81,7 @@ func TestResumeRestoresModelAndMode(t *testing.T) {
 		require.NotNil(t, run.firstStatus)
 		model, _ := run.firstStatus.payload["model"].(map[string]any)
 		require.NotNil(t, model, "first status post carries no model object")
-		assert.Equalf(t, haikuModel, model["id"],
+		assert.Equalf(t, testModel, model["id"],
 			"the transcript's model must win over the project setting %q", resumeBareSettingsModel)
 		assert.Equal(t, "Muster Canary", run.sessionName, "session_name must be run D's original --name")
 	})
@@ -138,7 +138,7 @@ func TestTranscriptSessionLines(t *testing.T) {
 	require.NotNil(t, got.Title, "no title read from run D's transcript")
 	assert.Equal(t, "Muster Canary", *got.Title, "--name must reach the transcript's custom-title line")
 	require.NotNil(t, got.Model, "no assistant model read from run D's transcript")
-	assert.Equal(t, haikuModel, *got.Model)
+	assert.Equal(t, testModel, *got.Model)
 	// Run D's Shift+Tab step and the later resumes rewrite the mode line, so only its shape is judged.
 	if got.PermissionMode != nil {
 		assert.NotEmpty(t, *got.PermissionMode)

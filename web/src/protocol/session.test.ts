@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseSession } from "./session";
 import { freshLaunchSession, validSession } from "./wirefixtures";
+import { NO_EFFORT_MODEL } from "../../testdata/models";
 
 describe("parseSession — full kb:anchor/ws.session shape", () => {
   it("parses a fully-populated session", () => {
@@ -533,7 +534,10 @@ describe("parseSession — effort / effortWarning (plan effort)", () => {
 
   it.each([
     ["a clamp to a lower level", { requested: "max", actual: "high", model: "Opus 4.5" }],
-    ["a model with no effort setting", { requested: "max", actual: null, model: "Haiku 4.5" }],
+    [
+      "a model with no effort setting",
+      { requested: "max", actual: null, model: NO_EFFORT_MODEL.displayName },
+    ],
     ["an unnamed model", { requested: "max", actual: "high", model: null }],
   ])("decodes an effortWarning for %s", (_label, effortWarning) => {
     const session = { ...validSession, effortWarning };

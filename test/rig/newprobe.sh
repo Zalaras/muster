@@ -15,7 +15,8 @@
 #   statusline.sh                 status-line script that POSTs its stdin JSON to the capture server
 #   hook-cmd.sh                   command-hook wrapper (SessionStart never fires over http)
 #   repo/                         scratch git repo with junk files and one commit
-#   env.sh                        source this to get the instance's env + helper vars
+#   env.sh                        source this to get the instance's env + helper vars,
+#                                 PROBE_MODEL among them (the pinned test model)
 #
 # Port is 878<index>; the tmux socket is a path inside the instance's own scratch dir
 # (m2-terminal REQ-5: -tmux-socket accepts a filesystem path, so probe sockets live and
@@ -44,6 +45,8 @@ CAPTURE_DIR="$RIG_ROOT/captures"
 CONFIG_DIR="$INST/claude-config"
 REPO="$INST/repo"
 BASE="http://127.0.0.1:$PORT"
+# The pinned test model (kb:adr/process-test-model-pinned-in-one-file): read, never written here.
+MODEL="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["id"])' "$RIG_ROOT/../../internal/claudecode/claudecodetest/testmodel.json")"
 
 mkdir -p "$CONFIG_DIR" "$CAPTURE_DIR" "$REPO/.claude"
 
@@ -85,9 +88,9 @@ chmod +x "$INST/hook-cmd.sh"
 # by its timeout, additively). The SessionStart command wrapper keeps 10 s — it
 # fires once at startup, not per turn.
 write_settings() {
-python3 - "$1" "$BASE" "$INST/statusline.sh" "$INST/hook-cmd.sh" "${MUSTER_PROBE_WORKTREE_HOOK:-}" <<'PY'
+python3 - "$1" "$BASE" "$INST/statusline.sh" "$INST/hook-cmd.sh" "${MUSTER_PROBE_WORKTREE_HOOK:-}" "$MODEL" <<'PY'
 import json, sys
-out, base, statusline, hookcmd, worktree_hook = sys.argv[1:6]
+out, base, statusline, hookcmd, worktree_hook, model = sys.argv[1:7]
 
 # The original list: http only, at /hook/<event>.
 events = [
@@ -124,7 +127,7 @@ hooks["SessionStart"] = [{"hooks": [
 ]}]
 
 settings = {
-    "model": "claude-haiku-4-5-20251001",
+    "model": model,
     "allowedHttpHookUrls": [base + "/*"],
     # refreshInterval is in SECONDS (proven not milliseconds). The status line is
     # event-driven regardless; this only covers idle gaps between turns.
@@ -167,6 +170,7 @@ export PROBE_BASE=$BASE
 export PROBE_SOCKET=$SOCKET
 export PROBE_REPO=$REPO
 export PROBE_CAPTURE=$CAPTURE_DIR/capture-$IDX.jsonl
+export PROBE_MODEL=$MODEL
 export LANG=en_US.UTF-8
 export TERM=xterm-256color
 
@@ -184,4 +188,5 @@ echo "  repo       : $REPO"
 echo "  port       : $PORT"
 echo "  tmux socket: $SOCKET"
 echo "  capture    : $CAPTURE_DIR/capture-$IDX.jsonl"
+echo "  model      : $MODEL (\$PROBE_MODEL)"
 echo "  env        : . $INST/env.sh"

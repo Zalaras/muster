@@ -63,7 +63,7 @@
           "compactions": 0,
           "totalInputTokens": 122000,
           "usedPct": 61,
-          "windowSize": 200000
+          "windowSize": 1000000
         },
         "createdAt": "2026-01-01T00:00:00Z",
         "directory": "/home/bob/projects/theta",

@@ -101,7 +101,7 @@ func TestPastSessions_Effort(t *testing.T) {
 		},
 		{
 			name:  "an assistant line without the key after one with it reads none",
-			lines: []string{assistantEffortLine("claude-opus-4-5", "high"), assistantModelLine("claude-haiku-4-5")},
+			lines: []string{assistantEffortLine("claude-opus-4-5", "high"), assistantModelLine(claudecodetest.NoEffortModel.ID)},
 			want:  nil,
 		},
 		{

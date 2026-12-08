@@ -7,6 +7,7 @@ import {
   effortStripParts,
   effortToCheck,
 } from "./effort";
+import { NO_EFFORT_MODEL } from "../../testdata/models";
 
 // The Effort radio value for a repo's stored lastEffort: a known level is checked, anything
 // else (null, "", a level this build has no radio for) falls back to the `default` radio.
@@ -63,11 +64,14 @@ describe("effort — effortStripParts", () => {
   });
 
   it("words a model with no effort setting, bolding only the requested level", () => {
-    const warning = { requested: "max", actual: null, model: "Haiku 4.5" };
+    const warning = { requested: "max", actual: null, model: NO_EFFORT_MODEL.displayName };
     expect(effortStripParts(warning)).toEqual([
       { text: "Asked for ", bold: false },
       { text: "max", bold: true },
-      { text: " — Haiku 4.5 has no effort setting, so it started without one.", bold: false },
+      {
+        text: ` — ${NO_EFFORT_MODEL.displayName} has no effort setting, so it started without one.`,
+        bold: false,
+      },
     ]);
   });
 

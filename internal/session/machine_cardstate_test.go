@@ -8,6 +8,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/Zalaras/muster/internal/claudecode"
+
+	"github.com/Zalaras/muster/internal/claudecode/claudecodetest"
 )
 
 // waitKind names the three needs_input shapes the card-state rules tell apart: a permission
@@ -303,7 +305,7 @@ func TestApplyInput_CompactionEnded(t *testing.T) {
 			sess.Compactions = 2
 			sess.Context = &Context{UsedPct: 40, TotalInputTokens: 80000, WindowSize: 200000}
 			sess.Model = &Model{ID: "sonnet", DisplayName: "Sonnet"}
-			other := "claude-haiku-4-5-20251001"
+			other := claudecodetest.TestModel.ID
 			in := claudecode.StateInput{Kind: claudecode.KindCompactionEnded, Model: &other}
 			before := *sess
 
@@ -319,7 +321,7 @@ func TestApplyInput_CompactionEnded(t *testing.T) {
 	t.Run("the model a compact SessionStart names binds as any SessionStart does", func(t *testing.T) {
 		sess := cardSession(cardSources[3])
 		sess.Model = &Model{ID: "sonnet", DisplayName: "Sonnet"}
-		same, other := "sonnet", "claude-haiku-4-5-20251001"
+		same, other := "sonnet", claudecodetest.TestModel.ID
 
 		applyInput(sess, "c1", nil, claudecode.StateInput{Kind: claudecode.KindCompactionEnded, Model: &same}, laterNow())
 		assert.Equal(t, &Model{ID: "sonnet", DisplayName: "Sonnet"}, sess.Model, "the same id keeps the confirmed display name")

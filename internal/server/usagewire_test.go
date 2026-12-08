@@ -10,6 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/Zalaras/muster/internal/usage"
+
+	"github.com/Zalaras/muster/internal/claudecode/claudecodetest"
 )
 
 // TestToWireUsage_ZeroSnapshotRendersEveryFieldNullExceptSource covers the boot
@@ -35,7 +37,7 @@ func TestToWireUsage_ZeroSnapshotRendersEveryFieldNullExceptSource(t *testing.T)
 func TestToWireUsage_PopulatedSnapshotFormatsEveryFieldPerTheProtocol(t *testing.T) {
 	fiveHour := usage.Bucket{UsedPct: 61, ResetsAt: time.Date(2026, 8, 23, 11, 0, 0, 0, time.UTC)}
 	sevenDay := usage.Bucket{UsedPct: 23, ResetsAt: time.Date(2026, 8, 25, 6, 0, 0, 0, time.UTC)}
-	model := usage.Model{ID: "claude-haiku-4-5-20251001", DisplayName: "Haiku 4.5"}
+	model := usage.Model{ID: claudecodetest.TestModel.ID, DisplayName: claudecodetest.TestModel.DisplayName}
 	sampledAt := time.Date(2026, 8, 23, 9, 15, 31, 0, time.UTC)
 
 	got := toWireUsage(usage.Snapshot{
@@ -172,7 +174,7 @@ func TestToWireUsage_StatusLineAndModelScopedHalvesAreIndependent(t *testing.T) 
 func TestToWireUsage_NeverCarriesAModelKey(t *testing.T) {
 	at := time.Date(2026, 8, 30, 10, 0, 0, 0, time.UTC)
 	bucket := usage.Bucket{UsedPct: 61, ResetsAt: time.Date(2026, 8, 23, 11, 0, 0, 0, time.UTC)}
-	model := usage.Model{ID: "claude-haiku-4-5-20251001", DisplayName: "Haiku 4.5"}
+	model := usage.Model{ID: claudecodetest.TestModel.ID, DisplayName: claudecodetest.TestModel.DisplayName}
 	errKind := "unauthorized"
 	windows := []usage.ModelWindow{{DisplayName: "Fable", UsedPct: 61, ResetsAt: at}}
 
@@ -216,7 +218,7 @@ func TestToWireUsage_NeverCarriesAModelKey(t *testing.T) {
 func TestToWireUsage_ModelOnlyChangeIsIdenticalOnTheWire(t *testing.T) {
 	bucket := usage.Bucket{UsedPct: 61, ResetsAt: time.Date(2026, 8, 23, 11, 0, 0, 0, time.UTC)}
 	at := time.Date(2026, 8, 23, 9, 15, 31, 0, time.UTC)
-	haiku := usage.Model{ID: "claude-haiku-4-5-20251001", DisplayName: "Haiku 4.5"}
+	haiku := usage.Model{ID: claudecodetest.TestModel.ID, DisplayName: claudecodetest.TestModel.DisplayName}
 	opus := usage.Model{ID: "claude-opus-5", DisplayName: "Opus 5"}
 	ms := usage.ModelSnapshot{Source: "subscription-api"}
 

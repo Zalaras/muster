@@ -38,6 +38,7 @@ import {
   tilesIn,
   tileTitles,
 } from "./helpers/tiles-groups";
+import { TEST_MODEL } from "../testdata/models";
 
 function titled(fixture: RenderFixture, title: string): Session {
   const s = fixture.snapshot.sessions.find((x) => x.title === title);
@@ -316,7 +317,9 @@ test("a tile's header reads the REQ-24 items in order, its second line the REQ-2
   const line2 = [".model", ".ingroup", ".tstate"];
   const xs = await Promise.all(line2.map(async (s) => (await boxOf(tile.locator(`.tl2 ${s}`))).x));
   expect(xs).toEqual([...xs].sort((a, b) => a - b));
-  await expect(tile.locator(".tl2 .model")).toHaveText(/^Haiku 4\.5/);
+  await expect(tile.locator(".tl2 .model")).toHaveText(
+    new RegExp(`^${TEST_MODEL.displayName.replace(/\./g, "\\.")}`),
+  );
   await expect(tile.getByRole("button", { name: /^(.+|No group) ▾$/ })).toHaveText(/^Charlie ▾$/);
   await expect(tile.locator(".tstate")).toHaveText("idle");
 

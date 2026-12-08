@@ -89,7 +89,7 @@ func driveLongTitle(ctx context.Context, r *renderRig) error {
 	if err != nil {
 		return err
 	}
-	s, err := r.bind(ctx, dir, "cs-long-title", renderModelHaiku, launchOpts{})
+	s, err := r.bind(ctx, dir, "cs-long-title", renderModelLong, launchOpts{})
 	if err != nil {
 		return err
 	}

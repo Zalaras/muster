@@ -23,7 +23,7 @@ func TestInterpretStatus_PreFirstResponse(t *testing.T) {
 	assert.Nil(t, got.Account, "D8: rate_limits is entirely absent before the first API response")
 	assert.Nil(t, got.Title, "no session_name was given")
 	require.NotNil(t, got.Model, "the fixture still carries a model object even pre-first-response")
-	assert.Equal(t, "claude-haiku-4-5-20251001", got.Model.ID)
+	assert.Equal(t, claudecodetest.TestModel.ID, got.Model.ID)
 }
 
 func TestInterpretStatus_PreFirstResponse_SessionNameSurfacesAsTitle(t *testing.T) {
@@ -53,19 +53,19 @@ func TestInterpretStatus_FullPost(t *testing.T) {
 	assert.Equal(t, "My Session", *got.Title)
 
 	require.NotNil(t, got.Model)
-	assert.Equal(t, "claude-haiku-4-5-20251001", got.Model.ID)
-	assert.Equal(t, "Haiku 4.5", got.Model.DisplayName)
+	assert.Equal(t, claudecodetest.TestModel.ID, got.Model.ID)
+	assert.Equal(t, claudecodetest.TestModel.DisplayName, got.Model.DisplayName)
 
 	require.NotNil(t, got.Context)
 	assert.Equal(t, 42.0, got.Context.UsedPct)
-	assert.Equal(t, int64(84000), got.Context.TotalInputTokens)
-	assert.Equal(t, int64(200000), got.Context.WindowSize)
+	assert.Equal(t, claudecodetest.DefaultFullInputTokens(claudecodetest.TestModel.ContextWindow), got.Context.TotalInputTokens)
+	assert.Equal(t, claudecodetest.TestModel.ContextWindow, got.Context.WindowSize)
 
 	require.NotNil(t, got.Account)
 	assert.Equal(t, 61.0, got.Account.FiveHour.UsedPct)
 	assert.Equal(t, 23.0, got.Account.SevenDay.UsedPct)
-	assert.Equal(t, "claude-haiku-4-5-20251001", got.Account.Model.ID)
-	assert.Equal(t, "Haiku 4.5", got.Account.Model.DisplayName)
+	assert.Equal(t, claudecodetest.TestModel.ID, got.Account.Model.ID)
+	assert.Equal(t, claudecodetest.TestModel.DisplayName, got.Account.Model.DisplayName)
 }
 
 // TestInterpretStatus_ResetsAtConvertsEpochToUTC covers canary-fields.md correction #2:

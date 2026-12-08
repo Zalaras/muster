@@ -3,8 +3,8 @@
 //
 // The status line's `effort` is synthesized from kb:fact/status-line-effort-key (2.1.286, re-checked
 // 2.1.300): a top-level `effort: {"level": "<level>"}` present only while the model supports effort,
-// absent on every post of a model without it (Haiku 4.5, Sonnet 4.5 — kb:fact/effort-levels-per-model).
-// An effort-less post therefore pairs with Haiku 4.5 and a post carrying a level with Opus 4.5, the
+// absent on every post of a model without it (kb:fact/effort-levels-per-model).
+// An effort-less post therefore pairs with NO_EFFORT_MODEL and a post carrying a level with Opus 4.5, the
 // two shapes the facts measured; neither is a field the real status line never sends. Status posts
 // arrive in close pairs (kb:fact/status-posts-arrive-in-pairs), so every post here is sent twice.
 //
@@ -49,6 +49,7 @@ export {
   effortSegment,
   pickEffort,
 } from "../../render/helpers/launch";
+import { NO_EFFORT_MODEL } from "../../testdata/models";
 
 /** The status line's `model` for a model that offers effort and clamps `xhigh`/`max` to `high`
  * (kb:fact/effort-levels-per-model, Opus 4.5). */
@@ -58,16 +59,12 @@ export const OPUS_4_5 = { id: "claude-opus-4-5-20251101", displayName: "Opus 4.5
  * (kb:fact/effort-levels-per-model: `opus` resolves to `claude-opus-5-5`). */
 export const OPUS_5_5 = { id: "claude-opus-5-5", displayName: "Opus 5.5" };
 
-/** The status line's `model` for a model with no effort setting: its key is absent on every post
- * (kb:fact/status-line-effort-key, kb:fact/effort-levels-per-model). */
-export const HAIKU_4_5 = { id: "claude-haiku-4-5-20251001", displayName: "Haiku 4.5" };
-
 // --- payloads ---
 
 export interface EffortPost {
   /** `effort.level` to carry; `null` omits the `effort` key entirely (a model without effort). */
   level: string | null;
-  /** Defaults to Opus 4.5 for a level and Haiku 4.5 for `null`, the shapes the facts measured. */
+  /** Defaults to Opus 4.5 for a level and NO_EFFORT_MODEL for `null`, the shapes the facts measured. */
   model?: { id: string; displayName: string };
 }
 
@@ -82,7 +79,7 @@ export async function postEffort(
   claudeId: string,
   post: EffortPost,
 ): Promise<void> {
-  const model = post.model ?? (post.level === null ? HAIKU_4_5 : OPUS_4_5);
+  const model = post.model ?? (post.level === null ? NO_EFFORT_MODEL : OPUS_4_5);
   const body = envelopedStatusLineFull(claudeId, {
     ...(await envelopeOpts(session, daemon)),
     model,

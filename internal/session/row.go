@@ -28,7 +28,7 @@ func ptrOrNil[T comparable](v T) *T {
 
 // modelFromRow builds *Model from the row's model id/display-name columns, or nil when no
 // status-line post has ever set one. model_display_name falls back to the id itself so a
-// restart shows "Haiku 4.5" rather than re-deriving it, once a display name has actually
+// restart shows the recorded display name rather than re-deriving it, once one has actually
 // been recorded; a row no status post has reached has a null display-name column.
 func modelFromRow(row store.SessionRow) *Model {
 	if row.Model == nil {

@@ -251,9 +251,9 @@
         },
         "context": {
           "compactions": 0,
-          "totalInputTokens": 84000,
+          "totalInputTokens": 420000,
           "usedPct": 42,
-          "windowSize": 200000
+          "windowSize": 1000000
         },
         "createdAt": "2026-01-01T00:06:00Z",
         "directory": "/home/bob/projects/hover-cld-a",
@@ -269,8 +269,8 @@
         "lastActivity": "hi",
         "lastPrompt": null,
         "model": {
-          "displayName": "Haiku 4.5",
-          "id": "claude-haiku-4-5-20251001"
+          "displayName": "Haiku 5.5",
+          "id": "claude-haiku-5-5"
         },
         "note": null,
         "permissionMode": {
@@ -315,9 +315,9 @@
         },
         "context": {
           "compactions": 0,
-          "totalInputTokens": 84000,
+          "totalInputTokens": 420000,
           "usedPct": 42,
-          "windowSize": 200000
+          "windowSize": 1000000
         },
         "createdAt": "2026-01-01T00:09:00Z",
         "directory": "/home/bob/projects/hover-cld-b",
@@ -333,8 +333,8 @@
         "lastActivity": null,
         "lastPrompt": null,
         "model": {
-          "displayName": "Haiku 4.5",
-          "id": "claude-haiku-4-5-20251001"
+          "displayName": "Haiku 5.5",
+          "id": "claude-haiku-5-5"
         },
         "note": null,
         "permissionMode": {
@@ -482,9 +482,9 @@
         },
         "context": {
           "compactions": 0,
-          "totalInputTokens": 84000,
+          "totalInputTokens": 420000,
           "usedPct": 42,
-          "windowSize": 200000
+          "windowSize": 1000000
         },
         "createdAt": "2026-01-01T00:14:00Z",
         "directory": "/home/bob/projects/hover-wrm-a",
@@ -500,8 +500,8 @@
         "lastActivity": "hi",
         "lastPrompt": null,
         "model": {
-          "displayName": "Haiku 4.5",
-          "id": "claude-haiku-4-5-20251001"
+          "displayName": "Haiku 5.5",
+          "id": "claude-haiku-5-5"
         },
         "note": null,
         "permissionMode": {
@@ -543,9 +543,9 @@
         },
         "context": {
           "compactions": 0,
-          "totalInputTokens": 84000,
+          "totalInputTokens": 420000,
           "usedPct": 42,
-          "windowSize": 200000
+          "windowSize": 1000000
         },
         "createdAt": "2026-01-01T00:17:00Z",
         "directory": "/home/bob/projects/hover-wrm-b",
@@ -564,8 +564,8 @@
         "lastActivity": null,
         "lastPrompt": null,
         "model": {
-          "displayName": "Haiku 4.5",
-          "id": "claude-haiku-4-5-20251001"
+          "displayName": "Haiku 5.5",
+          "id": "claude-haiku-5-5"
         },
         "note": null,
         "permissionMode": {
@@ -607,9 +607,9 @@
         },
         "context": {
           "compactions": 0,
-          "totalInputTokens": 84000,
+          "totalInputTokens": 420000,
           "usedPct": 42,
-          "windowSize": 200000
+          "windowSize": 1000000
         },
         "createdAt": "2026-01-01T00:20:00Z",
         "directory": "/home/bob/projects/pop-warm",
@@ -625,8 +625,8 @@
         "lastActivity": "hi",
         "lastPrompt": null,
         "model": {
-          "displayName": "Haiku 4.5",
-          "id": "claude-haiku-4-5-20251001"
+          "displayName": "Haiku 5.5",
+          "id": "claude-haiku-5-5"
         },
         "note": null,
         "permissionMode": {
@@ -668,9 +668,9 @@
         },
         "context": {
           "compactions": 0,
-          "totalInputTokens": 84000,
+          "totalInputTokens": 420000,
           "usedPct": 42,
-          "windowSize": 200000
+          "windowSize": 1000000
         },
         "createdAt": "2026-01-01T00:23:00Z",
         "directory": "/home/bob/projects/pop-cooling",
@@ -686,8 +686,8 @@
         "lastActivity": "hi",
         "lastPrompt": null,
         "model": {
-          "displayName": "Haiku 4.5",
-          "id": "claude-haiku-4-5-20251001"
+          "displayName": "Haiku 5.5",
+          "id": "claude-haiku-5-5"
         },
         "note": null,
         "permissionMode": {

@@ -6,6 +6,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/Zalaras/muster/internal/claudecode/claudecodetest"
 )
 
 // TestInsertSession_EffortSeeding covers the insert shape: a launch's requested level is
@@ -63,7 +65,7 @@ func TestUpdateSession_EffortNullBearingShapesRoundTrip(t *testing.T) {
 
 	row.EffortKnown = true
 	row.EffortWarningRequested = ptr("high")
-	row.EffortWarningModel = ptr("Haiku 4.5")
+	row.EffortWarningModel = ptr(claudecodetest.NoEffortModel.DisplayName)
 	require.NoError(t, st.UpdateSession(ctx, row))
 	got, err := st.GetSession(ctx, row.ID)
 	require.NoError(t, err)
@@ -71,7 +73,7 @@ func TestUpdateSession_EffortNullBearingShapesRoundTrip(t *testing.T) {
 	assert.Nil(t, got.EffortLevel, "known with a NULL level is reported-with-no-effort")
 	assert.Equal(t, ptr("high"), got.EffortWarningRequested)
 	assert.Nil(t, got.EffortWarningActual)
-	assert.Equal(t, ptr("Haiku 4.5"), got.EffortWarningModel)
+	assert.Equal(t, ptr(claudecodetest.NoEffortModel.DisplayName), got.EffortWarningModel)
 
 	got.EffortWarningRequested, got.EffortWarningModel = nil, nil
 	require.NoError(t, st.UpdateSession(ctx, got))

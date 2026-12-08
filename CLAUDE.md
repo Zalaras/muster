@@ -107,8 +107,9 @@ Testable UI Elements table; every other change to the shipped artifact (`docs/co
   `.claude/settings.json` in a scratch repo. `CLAUDE_CONFIG_DIR` breaks subscription
   OAuth — do not use it.
 - Any test or spike that launches a real `claude` burns the developer's real subscription:
-  always pass `--model claude-haiku-4-5-20251001`, keep prompts trivial ("say hi"), and
-  kill the session when done — an orphan keeps burning.
+  always pass the pinned test model, `--model "$(make -s test-model)"` (one file holds it,
+  `internal/claudecode/claudecodetest/testmodel.json`; never write the id out), keep prompts
+  trivial ("say hi"), and kill the session when done — an orphan keeps burning.
 - Never log hook payloads (they contain prompt text) anywhere world-readable.
 - Never `git config user.*` in this repo **or any worktree of it** — worktrees share
   `.git/config`. Scratch repos are `git init` in a

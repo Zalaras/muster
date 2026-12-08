@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { parseDocChanged, parseMessage } from "./messages";
 import { validSnapshot } from "./wirefixtures";
 import { freshLaunchSession, validSession, validUpdateInfo } from "./wirefixtures";
+import { TEST_MODEL } from "../../testdata/models";
 
 describe("parseMessage — snapshot", () => {
   it("parses the empty-sessions, null-usage snapshot", () => {
@@ -30,7 +31,7 @@ describe("parseMessage — snapshot", () => {
     };
     const snapshot = {
       ...validSnapshot,
-      usage: { ...usage, model: { id: "claude-haiku-4-5", displayName: "Haiku 4.5" } },
+      usage: { ...usage, model: { id: TEST_MODEL.id, displayName: TEST_MODEL.displayName } },
     };
     expect(parseMessage(snapshot)).toEqual({ ...validSnapshot, usage });
   });

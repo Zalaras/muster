@@ -27,6 +27,7 @@ import { resumeFromCardMenu } from "./helpers/rail-menu";
 import { envelopeOpts, findSession, getState, sessionCard } from "./helpers/session";
 import { mainheadSurfaceButton } from "./helpers/shell";
 import { activeElementInsideTerminal, terminalRegion } from "./helpers/terminal";
+import { NO_EFFORT_MODEL } from "../testdata/models";
 
 // Effort, the header half: the bracketed effort after the model, the launch-mismatch warning
 // strip, its Dismiss, and a card-menu Resume's effort.
@@ -44,7 +45,7 @@ import { activeElementInsideTerminal, terminalRegion } from "./helpers/terminal"
 //
 // Claude Code is faked: the status line's `effort.level` is synthesized (helpers/effort.ts) from
 // kb:fact/status-line-effort-key, as a close pair per kb:fact/status-posts-arrive-in-pairs. Models
-// follow kb:fact/effort-levels-per-model: Opus 4.5 clamps `max` to `high`, Haiku 4.5 posts no key.
+// follow kb:fact/effort-levels-per-model: Opus 4.5 clamps `max` to `high`, NO_EFFORT_MODEL posts no key.
 
 const clamped = (requested: string, model: string, actual: string) =>
   `Asked for ${requested} — ${model} started at ${actual}.`;
@@ -86,7 +87,7 @@ test("a later post with another level changes the header to it with no strip, an
 
   // /model to a model without effort: the key is absent, so the brackets go.
   await postEffort(request, daemon, s.session, s.claudeId, { level: null });
-  await expect(headerModel(page)).toHaveText("Haiku 4.5");
+  await expect(headerModel(page)).toHaveText(NO_EFFORT_MODEL.displayName);
   await expect(headerEff(page)).toHaveCount(0);
   expect((await wireEffort(page, daemon, s.session.id)).effort).toEqual({ level: null });
 
@@ -109,7 +110,7 @@ test("a status post that changes only the effort never changes state, stateSince
   await postEffort(request, daemon, s.session, s.claudeId, { level: "xhigh" });
   await expect(headerModel(page)).toHaveText("Opus 4.5 (xhigh)");
   await postEffort(request, daemon, s.session, s.claudeId, { level: null });
-  await expect(headerModel(page)).toHaveText("Haiku 4.5");
+  await expect(headerModel(page)).toHaveText(NO_EFFORT_MODEL.displayName);
 
   expect(untouchedByStatus(findSession(await getState(page, daemon), s.session.id))).toEqual(
     before,
@@ -862,13 +863,13 @@ test("Resume from the card menu passes no --effort for a session that never repo
     model: "haiku",
   });
   await postEffort(request, daemon, bare.session, bare.claudeId, { level: null });
-  await expect(headerModel(page)).toHaveText("Haiku 4.5");
+  await expect(headerModel(page)).toHaveText(NO_EFFORT_MODEL.displayName);
   await endSession(page, daemon, bare.session.id);
   await resumeFromCardMenu(page, sessionCard(page, "effort-resume-bare"));
   const bareResumed = findSession(await getState(page, daemon), bare.session.id);
   expect(await daemon.paneStartCommand(bareResumed.tmuxTarget)).not.toContain("--effort");
   expect((await wireEffort(page, daemon, bare.session.id)).effort).toEqual({ level: null });
-  await expect(headerModel(page)).toHaveText("Haiku 4.5");
+  await expect(headerModel(page)).toHaveText(NO_EFFORT_MODEL.displayName);
   await expect(headerEff(page)).toHaveCount(0);
 });
 

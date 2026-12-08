@@ -61,7 +61,7 @@ type earlyInterruptRun struct {
 // SessionStart it ends with and the idle_prompt after that. The status posts it captures through
 // that idle stretch carry the turn's idle cache behaviour (TestPromptCacheIdleFollowsRegime).
 func (f *fixture) runO(ctx context.Context) error {
-	argv := claudecode.BuildArgv(claudeBin, claudecode.LaunchParams{Model: haikuModel, PermissionMode: "default"})
+	argv := claudecode.BuildArgv(claudeBin, claudecode.LaunchParams{Model: testModel, PermissionMode: "default"})
 	target, started, _, err := f.startInteractive(ctx, compactTmuxID, sessionCompact, argv, nil)
 	if err != nil {
 		return err
@@ -130,7 +130,7 @@ func (f *fixture) runP(ctx context.Context) error {
 	}))
 	defer srv.Close()
 
-	argv := claudecode.BuildArgv(claudeBin, claudecode.LaunchParams{Model: haikuModel, PermissionMode: "default"})
+	argv := claudecode.BuildArgv(claudeBin, claudecode.LaunchParams{Model: testModel, PermissionMode: "default"})
 	target, started, _, err := f.startInteractive(ctx, earlyInterruptTmuxID, sessionEarlyInterrupt, argv, failEnv(srv))
 	if err != nil {
 		return err

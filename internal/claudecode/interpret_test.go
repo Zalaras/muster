@@ -2,6 +2,7 @@ package claudecode
 
 import (
 	"encoding/json"
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -45,14 +46,14 @@ func TestInterpret_SessionStart(t *testing.T) {
 
 	t.Run("model present as a plain string extracts it (measured shape, docs/history/spikes/canary-fields.md)", func(t *testing.T) {
 		body := claudecodetest.EnvelopedSessionStart("claude-1", claudecodetest.SessionStartOpts{
-			Source: "startup", ModelID: "claude-haiku-4-5-20251001",
+			Source: "startup", ModelID: claudecodetest.TestModel.ID,
 		})
 		payload := innerPayload(t, body)
 
 		in := Interpret("SessionStart", payload)
 
 		require.NotNil(t, in.Model)
-		assert.Equal(t, "claude-haiku-4-5-20251001", *in.Model)
+		assert.Equal(t, claudecodetest.TestModel.ID, *in.Model)
 	})
 
 	t.Run("model present as a plain string via a raw (non-enveloped) payload extracts it too", func(t *testing.T) {
@@ -69,7 +70,7 @@ func TestInterpret_SessionStart(t *testing.T) {
 	// model as a plain string only — the status line is the one place that shape is
 	// real. A payload carrying it here must now be treated as absent, not extracted.
 	t.Run("model present as an {id, display_name} object (the status-line shape) is not extracted here", func(t *testing.T) {
-		payload := []byte(`{"hook_event_name":"SessionStart","session_id":"claude-1","source":"startup","model":{"id":"claude-haiku-4-5-20251001","display_name":"Haiku 4.5"}}`)
+		payload := []byte(fmt.Sprintf(`{"hook_event_name":"SessionStart","session_id":"claude-1","source":"startup","model":{"id":%q,"display_name":%q}}`, claudecodetest.TestModel.ID, claudecodetest.TestModel.DisplayName))
 
 		in := Interpret("SessionStart", payload)
 
@@ -105,12 +106,12 @@ func TestInterpret_SessionStartCompactAndUnknownSource(t *testing.T) {
 	})
 
 	t.Run("compact source still extracts the optional model", func(t *testing.T) {
-		body := claudecodetest.EnvelopedSessionStart("claude-1", claudecodetest.SessionStartOpts{Source: "compact", ModelID: "claude-haiku-4-5-20251001"})
+		body := claudecodetest.EnvelopedSessionStart("claude-1", claudecodetest.SessionStartOpts{Source: "compact", ModelID: claudecodetest.TestModel.ID})
 
 		in := Interpret("SessionStart", innerPayload(t, body))
 
 		require.NotNil(t, in.Model)
-		assert.Equal(t, "claude-haiku-4-5-20251001", *in.Model)
+		assert.Equal(t, claudecodetest.TestModel.ID, *in.Model)
 	})
 
 	t.Run("a missing or unrecognised source binds as startup does (REQ-10)", func(t *testing.T) {

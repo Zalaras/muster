@@ -16,6 +16,8 @@
 // one, but a hard-coded `/tmp` sits outside every scratch launch directory, so the daemon
 // would mark every E2E session "Claude is elsewhere" (kb:fact/cwd-follows-claude-mid-session);
 // omission changes nothing on the daemon's side (an absent working directory is ignored).
+import { TEST_MODEL } from "../../testdata/models";
+
 function withCwd(
   payload: Record<string, unknown>,
   cwd: string | undefined,
@@ -68,7 +70,7 @@ export function unboundSessionStart(
     cwd,
   );
   if (model !== null) {
-    payload.model = model ?? "claude-haiku-4-5-20251001";
+    payload.model = model ?? TEST_MODEL.id;
   }
   return envelope(payload, {});
 }
@@ -139,7 +141,7 @@ export function envelopedSessionStart(
   );
   if (promptId !== undefined) payload.prompt_id = promptId;
   if (model !== null) {
-    payload.model = model ?? "claude-haiku-4-5-20251001";
+    payload.model = model ?? TEST_MODEL.id;
   }
   return envelope(payload, { musterSession, tmuxPane });
 }
@@ -652,7 +654,7 @@ export function envelopedStatusLinePreFirstResponse(
     transcript_path: "/tmp/t.jsonl",
     ...(cwd !== undefined ? { cwd } : {}),
     version: "2.1.233",
-    model: { id: "claude-haiku-4-5-20251001", display_name: "Haiku 4.5" },
+    model: { id: TEST_MODEL.id, display_name: TEST_MODEL.displayName },
     workspace: {
       ...(cwd !== undefined ? { current_dir: cwd } : {}),
       project_dir: "/tmp",
@@ -663,7 +665,7 @@ export function envelopedStatusLinePreFirstResponse(
     fast_mode: false,
     exceeds_200k_tokens: false,
     context_window: {
-      context_window_size: 200000,
+      context_window_size: TEST_MODEL.contextWindow,
       used_percentage: null,
       remaining_percentage: null,
       total_input_tokens: 0,
@@ -726,10 +728,11 @@ export function envelopedStatusLineFull(
     musterSession = 1,
     tmuxPane,
     sessionName,
-    model = { id: "claude-haiku-4-5-20251001", displayName: "Haiku 4.5" },
+    model = { id: TEST_MODEL.id, displayName: TEST_MODEL.displayName },
     contextUsedPct = 42,
-    totalInputTokens = 84000,
-    windowSize = 200000,
+    windowSize = TEST_MODEL.contextWindow,
+    // 42% of the window by default, matching contextUsedPct's default.
+    totalInputTokens = Math.floor((windowSize * 42) / 100),
     fiveHourPct = 61,
     fiveHourResetsAt = 4070908800, // 2099-01-01T00:00:00Z — fixed, always future
     sevenDayPct = 23,

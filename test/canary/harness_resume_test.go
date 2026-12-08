@@ -66,7 +66,7 @@ type resumeBareRun struct {
 // is ever typed at it, so no acceptance reaches the developer's user-level Claude Code state.
 func (f *fixture) runK(ctx context.Context) error {
 	argv := claudecode.BuildArgv(claudeBin, claudecode.LaunchParams{
-		Model:          haikuModel,
+		Model:          testModel,
 		PermissionMode: claudecode.PermissionBypass,
 	})
 	target, err := f.launchPane(ctx, bypassWarningTmuxID, sessionBypassWarning, argv, nil)
@@ -122,7 +122,7 @@ func (f *fixture) runL(ctx context.Context) error {
 	run.id = id
 	cctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(cctx, claudeBin, "-p", "hi", "--model", haikuModel, "--resume", id)
+	cmd := exec.CommandContext(cctx, claudeBin, "-p", "hi", "--model", testModel, "--resume", id)
 	cmd.Dir = f.repo
 	cmd.Env = append(baseEnv(), fmt.Sprintf("MUSTER_SESSION=%d", sessionResumeUnknown))
 	out, err := cmd.CombinedOutput()

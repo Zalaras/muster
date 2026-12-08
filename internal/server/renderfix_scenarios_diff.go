@@ -352,7 +352,7 @@ func driveDiffLongHeader(ctx context.Context, r *renderRig) error {
 	if err != nil {
 		return err
 	}
-	s, err := r.bind(ctx, dir, "cs-fit-diff", renderModelHaiku, launchOpts{title: renderFitTitle})
+	s, err := r.bind(ctx, dir, "cs-fit-diff", renderModelLong, launchOpts{title: renderFitTitle})
 	if err != nil {
 		return err
 	}

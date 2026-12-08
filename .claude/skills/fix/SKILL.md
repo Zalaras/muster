@@ -46,7 +46,7 @@ verbatim; the hard rules; **no edits, no commits** — research only; write
 
 - **Reproduced** — the command and its pasted output (a unit test run, a `curl` against a scratch
   daemon via the `dev-loop` skill, an E2E spec, a `tmux capture-pane`; a real `claude` only with
-  `--model claude-haiku-4-5-20251001`, a trivial prompt, killed after).
+  the pinned test model (`--model "$(make -s test-model)"`), a trivial prompt, killed after).
 - **Holds** — the claim held as written; held with a different cause or scope; did not hold.
 - **Cause** — `file:line`, in one paragraph.
 - **Files** — every file the fix touches, and `go tool kb for <path>` for each (its features,

@@ -69,10 +69,11 @@ const (
 	// renderFitTitle is 65 characters: ellipsized beside the model, the repo block, the
 	// surface switch and the actions in a 1024 px window, which the fit tests prove.
 	renderFitTitle = "rework shift-swap approval for the weekend rostering rule changes"
-	// renderModelHaiku stays the header's model text whole: the bind names it and no status
-	// line confirms a display name, so the full id is what must never clip.
-	renderModelHaiku = "claude-haiku-4-5-20251001"
 )
+
+// renderModelLong stays the header's model text whole: the bind names it and no status line
+// confirms a display name, so the full id is what must never clip.
+var renderModelLong = claudecodetest.LongModelID
 
 func driveFocusHeaderFit(names focusHeaderNames) func(context.Context, *renderRig) error {
 	return func(ctx context.Context, r *renderRig) error {
@@ -85,14 +86,14 @@ func driveFocusHeaderFit(names focusHeaderNames) func(context.Context, *renderRi
 			return err
 		}
 		title := launchOpts{title: renderFitTitle}
-		if _, err = r.bind(ctx, dir, "cs-fit-unmoved", renderModelHaiku, title); err != nil {
+		if _, err = r.bind(ctx, dir, "cs-fit-unmoved", renderModelLong, title); err != nil {
 			return err
 		}
-		moved, err := r.bind(ctx, dir, "cs-fit-moved", renderModelHaiku, title)
+		moved, err := r.bind(ctx, dir, "cs-fit-moved", renderModelLong, title)
 		if err != nil {
 			return err
 		}
-		ended, err := r.bind(ctx, dir, "cs-fit-ended", renderModelHaiku, title)
+		ended, err := r.bind(ctx, dir, "cs-fit-ended", renderModelLong, title)
 		if err != nil {
 			return err
 		}

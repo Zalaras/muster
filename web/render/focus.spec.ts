@@ -51,6 +51,7 @@ import {
 } from "./helpers/harness";
 import { cardMenu, menuItemLabels, openCardMenu } from "./helpers/rail";
 import { tokenColor } from "./helpers/style";
+import { LONG_MODEL_ID, NO_EFFORT_MODEL } from "../testdata/models";
 
 /** The one fixture session titled `title`. */
 function sessionTitled(fixture: RenderFixture, title: string): Session {
@@ -70,7 +71,7 @@ function cardOf(page: Page, session: Session): Locator {
 // Plan effort — the header half: the bracketed effort after the model and the
 // launch-mismatch warning strip (web/e2e/effort-header.spec.ts). Claude Code is faked in
 // the scenario: the status line's `effort.level` from kb:fact/status-line-effort-key, Opus
-// 4.5 clamping `max` to `high` and Haiku 4.5 posting no key (kb:fact/effort-levels-per-model).
+// 4.5 clamping `max` to `high` and NO_EFFORT_MODEL posting no key (kb:fact/effort-levels-per-model).
 // =======================================================================================
 
 const clamped = (requested: string, model: string, actual: string) =>
@@ -184,12 +185,12 @@ test("a launch with high whose first post carries no effort key shows the strip 
   const none = sessionTitled(fixture, "effort-none");
   await focusSession(page, "effort-none");
 
-  await expect(headerModel(page)).toHaveText("Haiku 4.5");
+  await expect(headerModel(page)).toHaveText(NO_EFFORT_MODEL.displayName);
   await expect(headerEff(page)).toHaveCount(0);
-  await expect.poll(() => stripSentence(page)).toBe(noEffort("high", "Haiku 4.5"));
+  await expect.poll(() => stripSentence(page)).toBe(noEffort("high", NO_EFFORT_MODEL.displayName));
   expect({ effort: none.effort, effortWarning: none.effortWarning }).toEqual({
     effort: { level: null },
-    effortWarning: { requested: "high", actual: null, model: "Haiku 4.5" },
+    effortWarning: { requested: "high", actual: null, model: NO_EFFORT_MODEL.displayName },
   });
 });
 
@@ -302,7 +303,7 @@ for (const [label, data] of [
 // segment selected stays E2E: selecting it spawns a shell over the API.
 // =======================================================================================
 
-const FULL_MODEL_ID = "claude-haiku-4-5-20251001";
+const FULL_MODEL_ID = LONG_MODEL_ID;
 
 /** `text` cut to exactly `n` characters, the last one never a space. */
 function exactly(text: string, n: number): string {

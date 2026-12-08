@@ -14,10 +14,14 @@ const (
 	defaultCWD            = "/tmp"
 	defaultPromptID       = "p1"
 	defaultPermissionMode = "default"
-	defaultModelID        = "claude-haiku-4-5-20251001"
-	defaultModelDisplay   = "Haiku 4.5"
 	defaultClaudeVersion  = "2.1.233"
-	defaultContextWindow  = 200000
+)
+
+// The model defaults are the pinned test model's (testmodel.json).
+var (
+	defaultModelID       = TestModel.ID
+	defaultModelDisplay  = TestModel.DisplayName
+	defaultContextWindow = TestModel.ContextWindow
 )
 
 // orDefault returns s, or def when s is empty.

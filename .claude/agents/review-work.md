@@ -126,7 +126,7 @@ Check every reviewed file against CLAUDE.md's hard rules — the defects this pi
 6. **Empty-gauge dishonesty** — a code path rendering `0%`/empty instead of "unknown" when data is absent (`review-browser` measures the rendered result; you read the branch).
 7. **Session identity on `session_id`** — identity must key on the tmux target.
 8. **Settings trespass** — anything reading or writing `~/.claude/settings.json` / `settings.local.json`, or using `CLAUDE_CONFIG_DIR`.
-9. **Real `claude` outside canary/probes** — any test or fixture invoking the real binary, or one invoking it without `--model claude-haiku-4-5-20251001`.
+9. **Real `claude` outside canary/probes** — any test or fixture invoking the real binary, or one invoking it without the pinned test model (`claudecodetest.TestModel`, `make test-model`), or writing a model id out instead of reading it.
 
 ### 5. Code Review Against the Plan
 

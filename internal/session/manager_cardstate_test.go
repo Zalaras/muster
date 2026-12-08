@@ -9,6 +9,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/Zalaras/muster/internal/claudecode"
+
+	"github.com/Zalaras/muster/internal/claudecode/claudecodetest"
 )
 
 // TestApply_CardStateUnread covers the manager half of the unread rule: Apply sets unread
@@ -181,7 +183,7 @@ func TestApply_CompactionEndedFromALeftIdIsAStraggler(t *testing.T) {
 			before := mustGet(t, mgr, sess.ID)
 			require.Equal(t, "claude-b", before.ClaudeSessionID)
 			require.Equal(t, 1, before.Compactions)
-			haiku := "claude-haiku-4-5-20251001"
+			haiku := claudecodetest.TestModel.ID
 			in := claudecode.StateInput{Kind: claudecode.KindCompactionEnded, Model: &haiku}
 
 			got, err := mgr.Apply(ctx, sess.ID, "claude-a", strp("p-left"), in, true)

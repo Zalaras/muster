@@ -66,7 +66,7 @@
           "compactions": 0,
           "totalInputTokens": 75000,
           "usedPct": 37.5,
-          "windowSize": 200000
+          "windowSize": 1000000
         },
         "createdAt": "2026-01-01T00:01:00Z",
         "directory": "/home/bob/projects/zeta",

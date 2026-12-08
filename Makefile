@@ -121,6 +121,14 @@ canary: $(GATELOCK) ## Drive the real claude (10 haiku turns incl. resume and th
 	  MUSTER_CANARY_CLAUDE_BIN="$$bin" $(GATELOCK) run --exclusive -- go test -tags=canary -count=1 -timeout 30m -v ./test/canary/... && \
 	  go run ./tools/versions bump -claude-bin "$$bin"
 
+.PHONY: test-model
+test-model: ## Print the pinned test model id every real claude launch in tests, the canary and probes passes as --model (one file: internal/claudecode/claudecodetest/testmodel.json)
+	@python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["id"])' internal/claudecode/claudecodetest/testmodel.json
+
+.PHONY: check-model-literals
+check-model-literals: ## Fail naming any Haiku model id or display name written outside the test model and shape files, history and the allowlist (run by make check)
+	scripts/check-model-literals.sh
+
 .PHONY: gen-versions
 gen-versions: ## Regenerate the Claude Code version-range fragments in README.md and docs/claude-code-versions.md
 	go run ./tools/versions gen
@@ -169,14 +177,14 @@ render-test-run: ## The render tests alone, no build (make render-test runs this
 	cd web && npm run -s render-test
 
 .PHONY: check
-check: lint test web-lint web-test contrast e2e-lint render-lint check-versions check-render-fixtures check-kb hooks-test ## Lint + test + web-lint + web-test + contrast + e2e-lint + render-lint + check-versions + check-render-fixtures + check-kb (which covers refs) + hooks-test
+check: lint test web-lint web-test contrast e2e-lint render-lint check-versions check-model-literals check-render-fixtures check-kb hooks-test ## Lint + test + web-lint + web-test + contrast + e2e-lint + render-lint + check-versions + check-model-literals + check-render-fixtures + check-kb (which covers refs) + hooks-test
 
 # The members of check that share no port, socket or lock run together under -j; test and
 # check-render-fixtures follow (test holds the shared gate lock; renderfix drives the server
 # in process). Same verdict as check, shorter wall-clock (kb:adr/process-cycle-gates-affected-only).
 .PHONY: check-fast
 check-fast: ## check with its independent members in parallel (make -j), then test and check-render-fixtures
-	$(MAKE) -j4 lint web-lint web-test contrast e2e-lint render-lint check-versions check-kb hooks-test
+	$(MAKE) -j4 lint web-lint web-test contrast e2e-lint render-lint check-versions check-model-literals check-kb hooks-test
 	$(MAKE) test check-render-fixtures
 
 .PHONY: hooks-test

@@ -17,7 +17,8 @@
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
     "noEmit": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "resolveJsonModule": true
   },
   "include": [
     "src",
@@ -25,6 +26,7 @@
     "playwright.config.ts",
     "playwright.render.config.ts",
     "e2e",
-    "render"
+    "render",
+    "testdata"
   ]
 }

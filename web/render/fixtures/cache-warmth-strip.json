@@ -64,9 +64,9 @@
         },
         "context": {
           "compactions": 0,
-          "totalInputTokens": 84000,
+          "totalInputTokens": 420000,
           "usedPct": 42,
-          "windowSize": 200000
+          "windowSize": 1000000
         },
         "createdAt": "2026-01-01T00:01:00Z",
         "directory": "/home/bob/projects/strip-warm-0",
@@ -82,8 +82,8 @@
         "lastActivity": "hi",
         "lastPrompt": null,
         "model": {
-          "displayName": "Haiku 4.5",
-          "id": "claude-haiku-4-5-20251001"
+          "displayName": "Haiku 5.5",
+          "id": "claude-haiku-5-5"
         },
         "note": null,
         "permissionMode": {
@@ -125,9 +125,9 @@
         },
         "context": {
           "compactions": 0,
-          "totalInputTokens": 84000,
+          "totalInputTokens": 420000,
           "usedPct": 42,
-          "windowSize": 200000
+          "windowSize": 1000000
         },
         "createdAt": "2026-01-01T00:04:00Z",
         "directory": "/home/bob/projects/strip-warm-1",
@@ -143,8 +143,8 @@
         "lastActivity": "hi",
         "lastPrompt": null,
         "model": {
-          "displayName": "Haiku 4.5",
-          "id": "claude-haiku-4-5-20251001"
+          "displayName": "Haiku 5.5",
+          "id": "claude-haiku-5-5"
         },
         "note": null,
         "permissionMode": {
@@ -186,9 +186,9 @@
         },
         "context": {
           "compactions": 0,
-          "totalInputTokens": 84000,
+          "totalInputTokens": 420000,
           "usedPct": 42,
-          "windowSize": 200000
+          "windowSize": 1000000
         },
         "createdAt": "2026-01-01T00:07:00Z",
         "directory": "/home/bob/projects/strip-warm-2",
@@ -204,8 +204,8 @@
         "lastActivity": "hi",
         "lastPrompt": null,
         "model": {
-          "displayName": "Haiku 4.5",
-          "id": "claude-haiku-4-5-20251001"
+          "displayName": "Haiku 5.5",
+          "id": "claude-haiku-5-5"
         },
         "note": null,
         "permissionMode": {
@@ -247,9 +247,9 @@
         },
         "context": {
           "compactions": 0,
-          "totalInputTokens": 84000,
+          "totalInputTokens": 420000,
           "usedPct": 42,
-          "windowSize": 200000
+          "windowSize": 1000000
         },
         "createdAt": "2026-01-01T00:10:00Z",
         "directory": "/home/bob/projects/strip-warm-3",
@@ -265,8 +265,8 @@
         "lastActivity": "hi",
         "lastPrompt": null,
         "model": {
-          "displayName": "Haiku 4.5",
-          "id": "claude-haiku-4-5-20251001"
+          "displayName": "Haiku 5.5",
+          "id": "claude-haiku-5-5"
         },
         "note": null,
         "permissionMode": {
@@ -308,9 +308,9 @@
         },
         "context": {
           "compactions": 0,
-          "totalInputTokens": 84000,
+          "totalInputTokens": 420000,
           "usedPct": 42,
-          "windowSize": 200000
+          "windowSize": 1000000
         },
         "createdAt": "2026-01-01T00:13:00Z",
         "directory": "/home/bob/projects/strip-warm-4",
@@ -326,8 +326,8 @@
         "lastActivity": "hi",
         "lastPrompt": null,
         "model": {
-          "displayName": "Haiku 4.5",
-          "id": "claude-haiku-4-5-20251001"
+          "displayName": "Haiku 5.5",
+          "id": "claude-haiku-5-5"
         },
         "note": null,
         "permissionMode": {

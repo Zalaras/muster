@@ -45,9 +45,14 @@ func addEffort(payload map[string]any, level string) {
 	}
 }
 
-// StatusLineFullOpts overrides EnvelopedStatusLineFull's defaults (musterSession 1, model
-// "claude-haiku-4-5-20251001"/"Haiku 4.5", 42% context used / 84000 input tokens / 200000
-// window, 61% five-hour / 23% seven-day usage, both resetting at a fixed far-future epoch).
+// DefaultFullInputTokens is EnvelopedStatusLineFull's default input-token count for a
+// window: 42% of it, matching the default 42% used.
+func DefaultFullInputTokens(window int64) int64 { return window * 42 / 100 }
+
+// StatusLineFullOpts overrides EnvelopedStatusLineFull's defaults (musterSession 1, the
+// pinned TestModel's id, display name and context window, 42% context used with
+// DefaultFullInputTokens of that window, 61% five-hour / 23% seven-day usage, both resetting
+// at a fixed far-future epoch).
 // TmuxPane has no default: left empty, it omits the envelope's tmuxPane field (the headless
 // shape) rather than filling one in. Every default is fixed and non-wall-clock-dependent so
 // two zero-value calls are byte-identical, which dedup tests depend on.
@@ -94,13 +99,13 @@ func statusLineFullPayload(sessionID string, opts StatusLineFullOpts) map[string
 	if opts.UsedPct != nil {
 		usedPct = *opts.UsedPct
 	}
-	totalInputTokens := opts.TotalInputTokens
-	if totalInputTokens == 0 {
-		totalInputTokens = 84000
-	}
 	windowSize := opts.WindowSize
 	if windowSize == 0 {
 		windowSize = defaultContextWindow
+	}
+	totalInputTokens := opts.TotalInputTokens
+	if totalInputTokens == 0 {
+		totalInputTokens = DefaultFullInputTokens(windowSize)
 	}
 	fiveHourPct := opts.FiveHourPct
 	if fiveHourPct == 0 {

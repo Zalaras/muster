@@ -10,6 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/Zalaras/muster/internal/claudecode"
+
+	"github.com/Zalaras/muster/internal/claudecode/claudecodetest"
 )
 
 // newTestSession returns a baseline Session for the state-machine tests below: idle,
@@ -45,7 +47,7 @@ func TestApplyInput_Bind(t *testing.T) {
 
 	t.Run("captures the model id when SessionStart carries one", func(t *testing.T) {
 		sess := newTestSession()
-		model := "claude-haiku-4-5-20251001"
+		model := claudecodetest.TestModel.ID
 
 		applyInput(sess, "claude-1", nil, claudecode.StateInput{Kind: claudecode.KindBind, Model: &model}, fixedNow)
 
@@ -56,7 +58,7 @@ func TestApplyInput_Bind(t *testing.T) {
 	t.Run("a different model id shows as itself until the status line confirms a name", func(t *testing.T) {
 		sess := newTestSession()
 		sess.Model = &Model{ID: "sonnet", DisplayName: "sonnet"} // launch-time value, both fields equal
-		newID := "claude-haiku-4-5-20251001"
+		newID := claudecodetest.TestModel.ID
 
 		applyInput(sess, "claude-1", nil, claudecode.StateInput{Kind: claudecode.KindBind, Model: &newID}, fixedNow)
 
@@ -1182,7 +1184,7 @@ func TestTruncate(t *testing.T) {
 // both bind kinds and every machine state, because a bind applies from any of them and the
 // "displayName is never empty" invariant must hold after each, not only from idle.
 func TestApplyBind_ModelRule(t *testing.T) {
-	const x, y = "claude-sonnet-5-5", "claude-haiku-4-5-20251001"
+	x, y := "claude-sonnet-5-5", claudecodetest.TestModel.ID
 	confirmed := &Model{ID: x, DisplayName: "Sonnet 5.5"}
 
 	cases := []struct {

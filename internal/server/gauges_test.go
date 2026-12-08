@@ -52,11 +52,11 @@ func TestIngestStatusLine_UpdatesSessionAndRecordsUsageSample(t *testing.T) {
 	require.NotNil(t, got.Title)
 	assert.Equal(t, "From Status Line", *got.Title)
 	require.NotNil(t, got.Model)
-	assert.Equal(t, "claude-haiku-4-5-20251001", got.Model.ID)
-	assert.Equal(t, "Haiku 4.5", got.Model.DisplayName)
+	assert.Equal(t, claudecodetest.TestModel.ID, got.Model.ID)
+	assert.Equal(t, claudecodetest.TestModel.DisplayName, got.Model.DisplayName)
 	require.NotNil(t, got.Context)
 	assert.Equal(t, 42.0, got.Context.UsedPct)
-	assert.Equal(t, int64(84000), got.Context.TotalInputTokens)
+	assert.Equal(t, claudecodetest.DefaultFullInputTokens(claudecodetest.TestModel.ContextWindow), got.Context.TotalInputTokens)
 
 	require.Eventually(t, func() bool {
 		snap := srv.usage.aggregator.Current()

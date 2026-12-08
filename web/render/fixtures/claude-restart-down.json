@@ -61,9 +61,9 @@
         },
         "context": {
           "compactions": 0,
-          "totalInputTokens": 84000,
+          "totalInputTokens": 420000,
           "usedPct": 42,
-          "windowSize": 200000
+          "windowSize": 1000000
         },
         "createdAt": "2026-01-01T00:00:00Z",
         "directory": "/home/bob/projects/flaky-e2e-hunt",
@@ -119,9 +119,9 @@
         },
         "context": {
           "compactions": 0,
-          "totalInputTokens": 84000,
+          "totalInputTokens": 420000,
           "usedPct": 42,
-          "windowSize": 200000
+          "windowSize": 1000000
         },
         "createdAt": "2026-01-01T00:02:00Z",
         "directory": "/home/bob/projects/migration-dry-run",
@@ -180,9 +180,9 @@
         },
         "context": {
           "compactions": 0,
-          "totalInputTokens": 84000,
+          "totalInputTokens": 420000,
           "usedPct": 42,
-          "windowSize": 200000
+          "windowSize": 1000000
         },
         "createdAt": "2026-01-01T00:04:00Z",
         "directory": "/home/bob/projects/rail-card-polish",
@@ -238,9 +238,9 @@
         },
         "context": {
           "compactions": 0,
-          "totalInputTokens": 84000,
+          "totalInputTokens": 420000,
           "usedPct": 42,
-          "windowSize": 200000
+          "windowSize": 1000000
         },
         "createdAt": "2026-01-01T00:06:00Z",
         "directory": "/home/bob/projects/log-tail-watch",
@@ -299,9 +299,9 @@
         },
         "context": {
           "compactions": 0,
-          "totalInputTokens": 84000,
+          "totalInputTokens": 420000,
           "usedPct": 42,
-          "windowSize": 200000
+          "windowSize": 1000000
         },
         "createdAt": "2026-01-01T00:09:00Z",
         "directory": "/home/bob/projects/deploy-approval",
@@ -357,9 +357,9 @@
         },
         "context": {
           "compactions": 0,
-          "totalInputTokens": 84000,
+          "totalInputTokens": 420000,
           "usedPct": 42,
-          "windowSize": 200000
+          "windowSize": 1000000
         },
         "createdAt": "2026-01-01T00:10:00Z",
         "directory": "/home/bob/projects/auth-rework-plan",
@@ -415,9 +415,9 @@
         },
         "context": {
           "compactions": 0,
-          "totalInputTokens": 84000,
+          "totalInputTokens": 420000,
           "usedPct": 42,
-          "windowSize": 200000
+          "windowSize": 1000000
         },
         "createdAt": "2026-01-01T00:12:00Z",
         "directory": "/home/bob/projects/already-current",

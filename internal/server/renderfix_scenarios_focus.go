@@ -37,7 +37,6 @@ func init() {
 const (
 	renderModelOpus45       = "claude-opus-4-5-20251101"
 	renderModelOpus45Name   = "Opus 4.5"
-	renderModelHaiku45Name  = "Haiku 4.5"
 	renderEffortCrowdTitle  = "effort-width-with-a-rather-long-title-to-crowd-the-header"
 	renderEffortWarnedTitle = "effort-clamped"
 )
@@ -117,11 +116,11 @@ func driveEffortHeader(ctx context.Context, r *renderRig) error {
 		return err
 	}
 	if err = r.hook(ctx, claudecodetest.EnvelopedSessionStart("cs-effort-none", claudecodetest.SessionStartOpts{
-		MusterSession: int(none.id), TmuxPane: none.pane, ModelID: renderModelHaiku, Cwd: dir,
+		MusterSession: int(none.id), TmuxPane: none.pane, ModelID: claudecodetest.NoEffortModel.ID, Cwd: dir,
 	})); err != nil {
 		return err
 	}
-	if err = r.statusEffort(ctx, none, "cs-effort-none", dir, renderModelHaiku, renderModelHaiku45Name, ""); err != nil {
+	if err = r.statusEffort(ctx, none, "cs-effort-none", dir, claudecodetest.NoEffortModel.ID, claudecodetest.NoEffortModel.DisplayName, ""); err != nil {
 		return err
 	}
 	return r.bindWarned(ctx, dir, renderEffortCrowdTitle, "cs-effort-crowd")
@@ -164,14 +163,15 @@ const (
 	focusFolder6  = "abc123"
 	focusFolder35 = "economic-game-theory-simulation-lab"
 	focusBranch4  = "main"
-	// The status line that carries a long title names the full model id as the display
-	// name too, the widest model readout.
-	focusFullModel = renderModelHaiku
-	focusWorktree  = "probe-worktree"
-	focusGroup     = "Game"
+	focusWorktree = "probe-worktree"
+	focusGroup    = "Game"
 	// renameCap is the daemon's title cap: a longer title lands through the status line.
 	renameCap = 100
 )
+
+// The status line that carries a long title names the full model id as the display name
+// too, the widest model readout.
+var focusFullModel = renderModelLong
 
 var (
 	focusTitle29  = exactly("approve weekend shift swaps ", 29)
@@ -293,7 +293,7 @@ func (r *renderRig) bindFocusRow(ctx context.Context, row focusRow, claudeID, di
 	if row.bypass {
 		opts.permissionMode = claudecode.PermissionBypass
 	}
-	s, err := r.bind(ctx, dir, claudeID, renderModelHaiku, opts)
+	s, err := r.bind(ctx, dir, claudeID, renderModelLong, opts)
 	if err != nil {
 		return s, err
 	}

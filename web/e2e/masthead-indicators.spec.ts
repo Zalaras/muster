@@ -19,6 +19,7 @@ import {
 } from "./helpers/masthead";
 import { envelopedSessionStart, envelopedStatusLineFull } from "./helpers/payloads";
 import { envelopeOpts, launchSession, scratchDirectory } from "./helpers/session";
+import { TEST_MODEL } from "../testdata/models";
 
 // The masthead drops its model readout (#85),
 // every usage readout's reset becomes `(HH:MM)` / `(HH:MM Ddd)` (#80), and the connection
@@ -98,13 +99,13 @@ test("the masthead has no model readout before or after a status post carrying a
     await page.request.post(daemon.ingestURL("status"), {
       data: envelopedStatusLineFull("claude-mi-no-model", {
         ...(await envelopeOpts(session, daemon)),
-        model: { id: "claude-haiku-4-5-20251001", displayName: "Haiku 4.5" },
+        model: { id: TEST_MODEL.id, displayName: TEST_MODEL.displayName },
       }),
     });
 
     await expect(mastheadBucket(page, "5h")).toContainText("61%");
     await expect(removedModelReadout(page)).toHaveCount(0);
-    await expect(page.locator(".masthead")).not.toContainText("Haiku 4.5");
+    await expect(page.locator(".masthead")).not.toContainText(TEST_MODEL.displayName);
   } finally {
     await cleanup();
   }
@@ -142,7 +143,7 @@ test("the usage object carries no model key in the snapshot, in GET /api/state a
     await page.request.post(daemon.ingestURL("status"), {
       data: envelopedStatusLineFull("claude-mi-wire", {
         ...(await envelopeOpts(session, daemon)),
-        model: { id: "claude-haiku-4-5-20251001", displayName: "Haiku 4.5" },
+        model: { id: TEST_MODEL.id, displayName: TEST_MODEL.displayName },
       }),
     });
     await expect(mastheadBucket(page, "5h")).toContainText("61%");
@@ -174,7 +175,7 @@ test("a status post changing only the model still records a usage_sample row wit
     await page.request.post(daemon.ingestURL("status"), {
       data: envelopedStatusLineFull("claude-mi-mo", {
         ...opts,
-        model: { id: "claude-haiku-4-5-20251001", displayName: "Haiku 4.5" },
+        model: { id: TEST_MODEL.id, displayName: TEST_MODEL.displayName },
       }),
     });
     await expect(mastheadBucket(page, "5h")).toContainText("61%");
@@ -190,7 +191,7 @@ test("a status post changing only the model still records a usage_sample row wit
     await expect
       .poll(async () => await listUsageSampleModels(daemon.dbPath))
       .toEqual([
-        { model_id: "claude-haiku-4-5-20251001", model_display_name: "Haiku 4.5" },
+        { model_id: TEST_MODEL.id, model_display_name: TEST_MODEL.displayName },
         { model_id: "claude-opus-5", model_display_name: "Opus 5" },
       ]);
   } finally {
@@ -215,7 +216,7 @@ test("a status post changing only the model broadcasts a usage whose wire conten
     await page.request.post(daemon.ingestURL("status"), {
       data: envelopedStatusLineFull("claude-mi-mw", {
         ...opts,
-        model: { id: "claude-haiku-4-5-20251001", displayName: "Haiku 4.5" },
+        model: { id: TEST_MODEL.id, displayName: TEST_MODEL.displayName },
       }),
     });
     await expect(mastheadBucket(page, "5h")).toContainText("61%");

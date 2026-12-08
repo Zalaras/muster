@@ -1,0 +1,5 @@
+# Paths check-model-literals.sh skips, one per line, each with the reason it names a real
+# Haiku model by its literal id or display name rather than through the test model.
+tools/runs/tokens.go          # the price table keys real model ids by family
+tools/runs/tokens_test.go     # prices real ids, current and past, from run transcripts
+internal/triage/testdata/benign/transcript.md   # a recorded transcript excerpt, kept verbatim

@@ -74,9 +74,9 @@
         },
         "context": {
           "compactions": 0,
-          "totalInputTokens": 84000,
+          "totalInputTokens": 420000,
           "usedPct": 42,
-          "windowSize": 200000
+          "windowSize": 1000000
         },
         "createdAt": "2026-01-01T00:00:00Z",
         "directory": "/home/bob/projects/repo",
@@ -92,8 +92,8 @@
         "lastActivity": null,
         "lastPrompt": null,
         "model": {
-          "displayName": "Haiku 4.5",
-          "id": "claude-haiku-4-5-20251001"
+          "displayName": "Haiku 5.5",
+          "id": "claude-haiku-5-5"
         },
         "note": null,
         "permissionMode": {

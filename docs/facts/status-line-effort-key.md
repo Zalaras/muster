@@ -7,10 +7,10 @@ summary: The status line has effort{level} only while the model supports effort;
 features: [usage]
 tags: [claude-code-format]
 files: [internal/claudecode/status.go]
-tests: [TestStatusLineFields, TestEffortKeyPresentOnEffortModel, TestInstalledBinaryCarriesInterfaceStrings]
-refs: [kb:fact/status-line-keys, kb:fact/model-switch-hooks]
+tests: [TestEffortKeyAbsentOnNoEffortModel, TestEffortKeyPresentOnEffortModel, TestStatusLineFields, TestInstalledBinaryCarriesInterfaceStrings]
+refs: [kb:fact/status-line-keys, kb:fact/model-switch-hooks, kb:fact/haiku-5-5-posts-effort-by-default]
 verified: 2.1.286..canary
-guard: TestStatusLineFields
+guard: TestEffortKeyAbsentOnNoEffortModel
 ---
 A status-line post has a top-level `effort: {"level": "<level>"}` key **only when the current
 model supports effort**. In the bundle it is `...supportsEffort(model) && {effort:{level}}`.
@@ -33,7 +33,11 @@ means "this model has no effort setting", not "unknown".
 
 Evidence: probe instance 3, 2026-10-01, sessions `50447df0`, `c80dcde6`, `8b5e8581`, `f0f21860`; Sonnet posts 15 of 15 carry the key.
 
-The guard asserts the absent half live: no Haiku post in any canary run carries `effort`. The present half is
+The guard asserts the absent half live. Canary run U launches the no-effort sample (Haiku 4.5),
+sends no prompt, and requires that no status-line post carries `effort`
+(kb:adr/canary-no-effort-run-launches-the-no-effort-sample). Until 2026-12-08 the Haiku runs
+guarded it; the test model now posts effort (kb:fact/haiku-5-5-posts-effort-by-default). The
+present half is
 `TestEffortKeyPresentOnEffortModel`: canary run T launches a session on the `sonnet` alias, sends no prompt, and
 requires `effort.level` on every status-line post (kb:adr/canary-effort-run-launches-sonnet-and-sends-no-prompt).
 Below 2.1.339 `TestInstalledBinaryCarriesInterfaceStrings` also finds the builder literal `effort:{level:` in the

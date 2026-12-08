@@ -14,6 +14,8 @@ import (
 	"github.com/Zalaras/muster/internal/store"
 
 	_ "modernc.org/sqlite"
+
+	"github.com/Zalaras/muster/internal/claudecode/claudecodetest"
 )
 
 // openTestStore opens a fresh, migrated SQLite store, returning both the Store and its
@@ -51,7 +53,7 @@ func fullSample(fiveHourPct, sevenDayPct float64) Sample {
 	return Sample{
 		FiveHour: Bucket{UsedPct: fiveHourPct, ResetsAt: time.Date(2099, 8, 23, 11, 0, 0, 0, time.UTC)},
 		SevenDay: Bucket{UsedPct: sevenDayPct, ResetsAt: time.Date(2099, 8, 25, 6, 0, 0, 0, time.UTC)},
-		Model:    Model{ID: "claude-haiku-4-5-20251001", DisplayName: "Haiku 4.5"},
+		Model:    Model{ID: claudecodetest.TestModel.ID, DisplayName: claudecodetest.TestModel.DisplayName},
 		Source:   "subscription",
 	}
 }
@@ -87,7 +89,7 @@ func TestAggregator_Record_FirstSamplePersistsAndBroadcasts(t *testing.T) {
 	require.NotNil(t, got[0].SevenDay)
 	assert.Equal(t, 23.0, got[0].SevenDay.UsedPct)
 	require.NotNil(t, got[0].Model)
-	assert.Equal(t, "claude-haiku-4-5-20251001", got[0].Model.ID)
+	assert.Equal(t, claudecodetest.TestModel.ID, got[0].Model.ID)
 	require.NotNil(t, got[0].SampledAt)
 	assert.False(t, got[0].SampledAt.IsZero(), "Record stamps SampledAt itself, ignoring any caller-supplied zero value")
 
@@ -206,7 +208,7 @@ func TestAggregator_Record_SameDisplayNameDifferentIDStillCountsAsAChange(t *tes
 	require.NoError(t, agg.Record(context.Background(), fullSample(61, 23)))
 
 	s2 := fullSample(61, 23)
-	s2.Model = Model{ID: "claude-haiku-4-5-20251001-preview", DisplayName: "Haiku 4.5"}
+	s2.Model = Model{ID: claudecodetest.TestModel.ID + "-preview", DisplayName: claudecodetest.TestModel.DisplayName}
 	require.NoError(t, agg.Record(context.Background(), s2))
 
 	assert.Equal(t, 2, calls)
@@ -257,8 +259,8 @@ func TestAggregator_Record_PersistsExactRowValues(t *testing.T) {
 		FROM usage_sample
 	`).Scan(&modelID, &modelDisplayName, &fiveHourPct, &fiveHourResetsAt, &sevenDayPct, &sevenDayResetsAt, &source))
 
-	assert.Equal(t, "claude-haiku-4-5-20251001", modelID)
-	assert.Equal(t, "Haiku 4.5", modelDisplayName)
+	assert.Equal(t, claudecodetest.TestModel.ID, modelID)
+	assert.Equal(t, claudecodetest.TestModel.DisplayName, modelDisplayName)
 	assert.Equal(t, 61.0, fiveHourPct)
 	assert.Equal(t, 23.0, sevenDayPct)
 	assert.Equal(t, "2099-08-23T11:00:00Z", fiveHourResetsAt)
