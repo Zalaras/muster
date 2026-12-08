@@ -1,15 +1,26 @@
 #!/usr/bin/env bash
-# SubagentStop hook (.claude/settings.json): when a pipeline agent finishes, run comment-checks.py,
-# log-check.py, handback-checks.py, criteria-check.py and decision-check.py for its role. Exit 2 blocks the finish and hands stderr back to the agent, which fixes and
-# commits in the same run. Blocks at most once per stop: a payload with stop_hook_active true is
-# the agent's retry and always passes, so a false positive costs one turn, never a stuck agent —
-# gates.sh --gates is the backstop for impl code.
+# Hand-back hook (.claude/settings.json), registered for two events: PreToolUse on the
+# `SubagentHandback` tool, and SubagentStop. When a pipeline agent finishes, run comment-checks.py,
+# log-check.py, handback-checks.py, criteria-check.py and decision-check.py for its role and block
+# once, handing the lines back to the agent, which fixes and commits in the same run. A false
+# positive costs one turn, never a stuck agent — gates.sh --gates is the backstop for impl code.
+#
+# Two events because an agent finishes one of two ways, and each can be stopped in one place only
+# (kb:fact/subagent-stop-block-lost-after-handback, kb:adr/process-handback-blocks-at-the-tool-call):
+#   - It calls SubagentHandback, which delivers its report at once. A SubagentStop exit 2 after
+#     that call never reaches the agent, so the block is the call's own PreToolUse deny, whose
+#     reason the agent reads as the tool's error.
+#   - It ends its turn in plain text. SubagentStop's exit 2 keeps it running on stderr, and the
+#     retry arrives with stop_hook_active true and always passes.
+# A marker file per agent_id carries "once" across the two: `blocked` after a refused hand-back, so
+# the next call passes; `passed` after an allowed one, so the SubagentStop that follows does not run
+# the checks a second time. A hand-back with no agent_id is never refused: nothing could remember
+# that it had been.
 #
 # Settings, not agent frontmatter. Measured on 2.1.282 with a Haiku probe agent: hooks in an agent
 # definition's frontmatter (PreToolUse, Stop, SubagentStop) never fired, while a project-settings
 # SubagentStop hook did, carrying agent_type; its exit 2 kept the agent running on the stderr
-# instruction and the retry arrived with stop_hook_active true. (A kb:fact waits until the canary
-# verifies 2.1.282: check-kb refuses a fact above internal/claudecode/observed_versions.txt.)
+# instruction and the retry arrived with stop_hook_active true.
 #
 # Parse as JSON, top level only: the payload's background_tasks[] carries every running agent's own
 # agent_type, and a greedy grep picked the last one, so a parallel sibling's role was checked and the
@@ -19,9 +30,24 @@
 # with EnterWorktree has its agents working there (kb:adr/process-session-enters-worktree-in-place),
 # and the check must read that tree's diff, not the primary's.
 in="$(cat)"
-read -r active role cwd < <(printf '%s' "$in" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(str(d.get("stop_hook_active") is True).lower(), d.get("agent_type") or "-", d.get("cwd") or "-")' 2>/dev/null)
-[[ "$active" == true ]] && exit 0
+read -r active role event tool id cwd < <(printf '%s' "$in" | python3 -c '
+import json, re, sys
+d = json.load(sys.stdin)
+print(str(d.get("stop_hook_active") is True).lower(), d.get("agent_type") or "-",
+      d.get("hook_event_name") or "-", d.get("tool_name") or "-",
+      re.sub(r"[^A-Za-z0-9_-]", "", str(d.get("agent_id") or "")) or "-", d.get("cwd") or "-")' 2>/dev/null)
 case "$role" in daemon-impl|web-impl|daemon-tests|web-tests|render-tests|e2e-specs) ;; *) exit 0 ;; esac
+call=false
+if [[ "$event" == PreToolUse ]]; then
+  [[ "$tool" == SubagentHandback && "$id" != "-" ]] || exit 0
+  call=true
+fi
+[[ "$active" == true ]] && exit 0
+marker="${HANDBACK_MARKERS:-${TMPDIR:-/tmp}}/muster-handback-$id"
+if [[ "$id" != "-" && -e "$marker" ]]; then
+  if ! $call; then rm -f "$marker"; exit 0; fi
+  if [[ "$(cat "$marker" 2>/dev/null)" == blocked ]]; then echo passed >"$marker"; exit 0; fi
+fi
 root="${CLAUDE_PROJECT_DIR:-.}"
 [[ "$cwd" != "-" && -d "$cwd" ]] && root="$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null || echo "$root")"
 cd "$root" || exit 0
@@ -69,10 +95,20 @@ if [[ "$plan" == plan/* ]] && ! out="$(python3 .claude/skills/orchestrate/script
 
 }Finish blocked by the decision check for $role: $out"
 fi
-[[ -z "$msg" ]] && exit 0
+if [[ -z "$msg" ]]; then
+  $call && echo passed >"$marker"
+  exit 0
+fi
 # One line per block — when, who, which checks — which orch-state.py folds into the plan's state:
 # how often each check fires is what says whether it earns its place.
 [[ "$plan" == plan/* ]] && printf '%s\t%s\t%s\n' "$(date +%s)" "$role" "$fired" \
   >>"${HOOK_BLOCKS:-${TMPDIR:-/tmp}/muster-hook-blocks-${plan#plan/}.tsv}" 2>/dev/null
+if $call; then
+  echo blocked >"$marker"
+  printf '%s' "$msg" | python3 -c 'import json, sys
+print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                         "permissionDecisionReason": sys.stdin.read()}}))'
+  exit 0
+fi
 printf '%s\n' "$msg" >&2
 exit 2
