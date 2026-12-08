@@ -32,3 +32,5 @@ last write.
 
 Evidence: probe runs A and C (capture-3, 2026-09-27) and a keys-and-offsets-only scan of the
 developer's transcripts (no content read).
+
+`capture-3.jsonl` emptied 2026-12-08: `docs/history/capture-3-lost-2026-12-08.md`.

@@ -23,3 +23,5 @@ accepted.
 
 The guard drives the zero-token unauthenticated path, which ends in `StopFailure`, so it pins
 `UserPromptSubmit` and the absent keys; the `Stop` half is not re-measured by it.
+
+`capture-3.jsonl` emptied 2026-12-08: `docs/history/capture-3-lost-2026-12-08.md`.

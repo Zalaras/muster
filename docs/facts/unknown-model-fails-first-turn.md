@@ -30,3 +30,5 @@ fail-proxy (banner, `SessionStart.model` and status-line model, 4 of 4), plus 1 
 real-API run for the `model_not_found` failure.
 
 Raw probe capture (local only, not in git): `capture-3.jsonl`.
+
+`capture-3.jsonl` emptied 2026-12-08: `docs/history/capture-3-lost-2026-12-08.md`.

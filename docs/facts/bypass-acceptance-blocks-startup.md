@@ -32,3 +32,5 @@ probe declined every time, since accepting writes to the developer's user-level 
 which no probe may change. On a machine that already accepted, the warning may never appear.
 
 Evidence: probe run C (capture-3, 2026-09-27); screen read by capture-pane as oracle.
+
+`capture-3.jsonl` emptied 2026-12-08: `docs/history/capture-3-lost-2026-12-08.md`.

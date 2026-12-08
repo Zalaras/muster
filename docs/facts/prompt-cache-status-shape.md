@@ -50,3 +50,5 @@ Evidence: existing probe captures re-read 2026-10-13, no new tokens spent; versi
 
 Raw probe captures (local only, not in git): `capture-3.jsonl`, `capture-9.jsonl`,
 `capture-6.jsonl`.
+
+`capture-3.jsonl` emptied 2026-12-08: `docs/history/capture-3-lost-2026-12-08.md`.

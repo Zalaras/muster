@@ -21,3 +21,5 @@ the status line carried a `permission_mode`.
 Evidence: probe instance 3, 2026-11-04, one resume of session `7f223f32`, footer read with
 capture-pane as the oracle; the run was on 2.1.318, so `verified` stops at the canary ceiling
 2.1.317 until 2.1.318 is recorded. Raw capture (local only, not in git): `capture-3.jsonl`.
+
+`capture-3.jsonl` emptied 2026-12-08: `docs/history/capture-3-lost-2026-12-08.md`.

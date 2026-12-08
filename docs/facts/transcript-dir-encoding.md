@@ -31,3 +31,5 @@ subagents, a `<session_id>/subagents/agent-*.jsonl` tree. Those are not sessions
 Evidence: nine zero-token runs (`CLAUDE_CONFIG_DIR` auth-failure induction, which still writes
 the transcript) from directories named for each character class, 2026-09-27, plus the live
 probe runs' `transcript_path` in capture-3.
+
+`capture-3.jsonl` emptied 2026-12-08: `docs/history/capture-3-lost-2026-12-08.md`.

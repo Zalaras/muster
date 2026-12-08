@@ -41,3 +41,5 @@ Evidence (the 2.1.318 side is not yet canary-verified, so `verified` stops at 2.
 2.1.318) and `fb0117f0` (startup on 2.1.318), launched through a private symlink in the
 instance directory; the developer's `~/.local/bin/claude` was not touched. Raw capture (local
 only, not in git): `capture-3.jsonl`, from line 2115.
+
+`capture-3.jsonl` emptied 2026-12-08: `docs/history/capture-3-lost-2026-12-08.md`.

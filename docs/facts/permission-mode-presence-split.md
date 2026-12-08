@@ -26,3 +26,5 @@ plan mode keeps its latched mode. The status line never carries it (kb:fact/stat
 
 Evidence: capture-1 and capture-3; the guard asserts presence or absence per event on nine
 events every canary run (`SubagentStop` and `PreCompact` are not driven).
+
+`capture-3.jsonl` emptied 2026-12-08: `docs/history/capture-3-lost-2026-12-08.md`.

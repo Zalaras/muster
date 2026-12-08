@@ -35,3 +35,5 @@ and kb:fact/permission-suggestions-optional; the 2.1.259 additions are kb:fact/b
 Evidence: 134 payloads across capture-1 (2.1.233) and capture-3 (2.1.237); asserted on every
 canary run since 2026-08-29 for every row except `SubagentStop`, which Muster reads nothing
 from (`interpret.go` treats it as inert) and whose keys come from the 2.1.259 probe only.
+
+`capture-3.jsonl` emptied 2026-12-08: `docs/history/capture-3-lost-2026-12-08.md`.

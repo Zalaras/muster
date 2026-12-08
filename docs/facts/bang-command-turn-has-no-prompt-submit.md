@@ -27,3 +27,5 @@ Evidence: probe instance 3, 2026-10-01, sessions `50447df0` (3 `!` commands, 1
 The guard is canary run N, where every API call fails, so the turn there ends in `StopFailure`. It asserts only that no `UserPromptSubmit` or tool hook fires.
 
 Raw probe capture (local only, not in git): `capture-3.jsonl`.
+
+`capture-3.jsonl` emptied 2026-12-08: `docs/history/capture-3-lost-2026-12-08.md`.

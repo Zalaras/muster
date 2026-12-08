@@ -44,3 +44,5 @@ location and the stale lock.
 unmeasured.
 
 Evidence: probe instance 3, 2026-09-14, `test/rig/captures/capture-3.jsonl`.
+
+`capture-3.jsonl` emptied 2026-12-08: `docs/history/capture-3-lost-2026-12-08.md`.

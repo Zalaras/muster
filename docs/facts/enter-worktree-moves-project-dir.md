@@ -41,3 +41,5 @@ and `f0f21860` (enter, local-only settings).
 The guard checks only that the worktree object's `original_cwd`/`original_branch` keys are still in the bundle. No canary run enters a worktree.
 
 Raw probe capture (local only, not in git): `capture-3.jsonl`.
+
+`capture-3.jsonl` emptied 2026-12-08: `docs/history/capture-3-lost-2026-12-08.md`.

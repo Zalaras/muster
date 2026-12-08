@@ -22,3 +22,5 @@ Evidence: 2.1.237 probe, 2026-08-20 (capture-3). Guarded since 2026-09-12 by
 the test asserts the old id on `SessionEnd{clear}`, a different non-empty id on
 `SessionStart{clear}`, and the same `tmuxPane` envelope across both
 (kb:adr/canary-run-d-holds-two-claude-sessions).
+
+`capture-3.jsonl` emptied 2026-12-08: `docs/history/capture-3-lost-2026-12-08.md`.

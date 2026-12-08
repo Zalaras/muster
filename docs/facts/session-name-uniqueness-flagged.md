@@ -41,3 +41,5 @@ without a Claude Code release, and on every other session the developer has runn
 
 Evidence: probe sessions s1–s5 on capture-3, 2026-10-05; the bundle at
 `~/.local/share/claude/versions/2.1.289`.
+
+`capture-3.jsonl` emptied 2026-12-08: `docs/history/capture-3-lost-2026-12-08.md`.

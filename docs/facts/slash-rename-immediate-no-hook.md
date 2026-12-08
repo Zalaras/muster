@@ -36,3 +36,5 @@ A bare `/rename` with no argument asks Claude Code to generate a name, and fails
 conversation context yet" in an empty session (bundle text, not exercised).
 
 Evidence: probe sessions s1, s2, s6 and s7 on capture-3, 2026-10-05.
+
+`capture-3.jsonl` emptied 2026-12-08: `docs/history/capture-3-lost-2026-12-08.md`.

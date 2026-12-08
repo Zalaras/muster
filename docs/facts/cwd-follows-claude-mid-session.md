@@ -37,3 +37,5 @@ Evidence: probe instance 3, 2026-10-01, 2 interactive sessions (`50447df0`, `8b5
 The guard is canary run N: `!cd sub`, then `!cd /` against a failing API, at zero tokens. It asserts the in-project move and the reset. The `/add-dir` case is not guarded.
 
 Raw probe capture (local only, not in git): `capture-3.jsonl`.
+
+`capture-3.jsonl` emptied 2026-12-08: `docs/history/capture-3-lost-2026-12-08.md`.

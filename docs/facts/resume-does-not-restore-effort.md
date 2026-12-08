@@ -26,3 +26,5 @@ back from the transcript.
 Evidence: probe instance 3, 2026-10-15, session `be474ab5` (two resumes); 2.1.300.
 
 Raw probe capture (local only, not in git): `capture-3.jsonl`.
+
+`capture-3.jsonl` emptied 2026-12-08: `docs/history/capture-3-lost-2026-12-08.md`.

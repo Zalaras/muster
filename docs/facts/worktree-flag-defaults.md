@@ -36,3 +36,5 @@ fails with `Error: Can only use --worktree in a git repository ... Configure a W
 in settings.json to use --worktree with other VCS systems.`
 
 Evidence: probe instance 3, 2026-09-14, `test/rig/captures/capture-3.jsonl` (5 of 5 sessions).
+
+`capture-3.jsonl` emptied 2026-12-08: `docs/history/capture-3-lost-2026-12-08.md`.

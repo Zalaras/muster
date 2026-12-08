@@ -29,3 +29,5 @@ every event, so the turn's Stop hook reported "Stop hook error occurred"; scope 
 `UserPromptSubmit` alone.
 
 Evidence: probe session s2 on capture-3, 2026-10-05.
+
+`capture-3.jsonl` emptied 2026-12-08: `docs/history/capture-3-lost-2026-12-08.md`.

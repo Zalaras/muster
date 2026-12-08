@@ -31,3 +31,5 @@ Evidence: probe instance 3, 2026-10-15, sessions `388105f6`, `a23e8f6e`, `64c430
 2.1.300. The settings content was never read; only `md5 -q` was compared.
 
 Raw probe capture (local only, not in git): `capture-3.jsonl`.
+
+`capture-3.jsonl` emptied 2026-12-08: `docs/history/capture-3-lost-2026-12-08.md`.

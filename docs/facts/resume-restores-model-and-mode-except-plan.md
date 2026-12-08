@@ -33,3 +33,5 @@ TUI footer (capture-pane as oracle) and the hooks.
 
 The guard pins the unknown-id exit and the model, title and session-id halves; the mode half
 (acceptEdits kept, plan to manual) is not re-measured by it.
+
+`capture-3.jsonl` emptied 2026-12-08: `docs/history/capture-3-lost-2026-12-08.md`.

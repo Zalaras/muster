@@ -30,3 +30,5 @@ any prompt, and kept it while the status line showed the generated title: for an
 the registry name and the status-line `session_name` differ.
 
 Evidence: probe sessions s1 (hook) and s2 (control) on capture-3, 2026-10-15, Claude Code 2.1.300.
+
+`capture-3.jsonl` emptied 2026-12-08: `docs/history/capture-3-lost-2026-12-08.md`.

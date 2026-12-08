@@ -27,3 +27,5 @@ Evidence: interface probe 2026-09-23, instance 3. There were 3 no-flag interacti
 `default` and `manual`, all through the fail-proxy.
 
 Raw probe capture (local only, not in git): `capture-3.jsonl`.
+
+`capture-3.jsonl` emptied 2026-12-08: `docs/history/capture-3-lost-2026-12-08.md`.

@@ -40,3 +40,5 @@ Evidence: probe instance 3, 2026-10-01, sessions `c80dcde6` (haiku→sonnet) and
 The guard checks only that both events and `requested_model` are still in the bundle. A live check would need `/model`, which writes the user settings (kb:fact/slash-model-effort-write-user-settings).
 
 Raw probe capture (local only, not in git): `capture-3.jsonl`.
+
+`capture-3.jsonl` emptied 2026-12-08: `docs/history/capture-3-lost-2026-12-08.md`.

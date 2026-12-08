@@ -45,3 +45,5 @@ Evidence: interface probe 2026-11-19, instance 3, two haiku sessions: one print-
 making 3 Bash calls across 4 API calls).
 
 Raw probe capture (local only, not in git): `capture-3.jsonl`.
+
+`capture-3.jsonl` emptied 2026-12-08: `docs/history/capture-3-lost-2026-12-08.md`.

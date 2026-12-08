@@ -28,3 +28,5 @@ On exit, Claude Code prints `claude --resume "<name>"`, so a name doubles as a r
 
 Evidence: probe sessions s1/s6 (clear, resume), s2 (compact) and s3 (resume with `--name`) on
 capture-3, 2026-10-05.
+
+`capture-3.jsonl` emptied 2026-12-08: `docs/history/capture-3-lost-2026-12-08.md`.

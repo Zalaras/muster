@@ -29,3 +29,5 @@ running `prompt_id` with one `Stop` (kb:fact/queued-prompt-shares-prompt-id, see
 version, 1 of 1). Muster ends up `idle` after each case, which is correct.
 
 Evidence: interface probe 2026-11-12, instance 3, `capture-3.jsonl`, 1 interactive haiku session.
+
+`capture-3.jsonl` emptied 2026-12-08: `docs/history/capture-3-lost-2026-12-08.md`.

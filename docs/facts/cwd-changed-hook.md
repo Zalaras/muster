@@ -52,3 +52,5 @@ transport.
 The guard checks only that the event and its two fields are still in the bundle. Production registers no `CwdChanged` hook, so no canary run can observe it.
 
 Raw probe capture (local only, not in git): `capture-3.jsonl`.
+
+`capture-3.jsonl` emptied 2026-12-08: `docs/history/capture-3-lost-2026-12-08.md`.
