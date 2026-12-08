@@ -7,7 +7,7 @@ summary: The status line has effort{level} only while the model supports effort;
 features: [usage]
 tags: [claude-code-format]
 files: [internal/claudecode/status.go]
-tests: [TestStatusLineFields, TestInstalledBinaryCarriesInterfaceStrings]
+tests: [TestStatusLineFields, TestEffortKeyPresentOnEffortModel, TestInstalledBinaryCarriesInterfaceStrings]
 refs: [kb:fact/status-line-keys, kb:fact/model-switch-hooks]
 verified: 2.1.286..canary
 guard: TestStatusLineFields
@@ -33,6 +33,13 @@ means "this model has no effort setting", not "unknown".
 
 Evidence: probe instance 3, 2026-10-01, sessions `50447df0`, `c80dcde6`, `8b5e8581`, `f0f21860`; Sonnet posts 15 of 15 carry the key.
 
-The guard asserts the absent half live: no Haiku post in any canary run carries `effort`. The present half and the builder literal `effort:{level:` are presence-checked by `TestInstalledBinaryCarriesInterfaceStrings`. Effort-capable models are outside the Haiku-only rule.
+The guard asserts the absent half live: no Haiku post in any canary run carries `effort`. The present half is
+`TestEffortKeyPresentOnEffortModel`: canary run T launches a session on the `sonnet` alias, sends no prompt, and
+requires `effort.level` on every status-line post (kb:adr/canary-effort-run-launches-sonnet-and-sends-no-prompt).
+Below 2.1.339 `TestInstalledBinaryCarriesInterfaceStrings` also finds the builder literal `effort:{level:` in the
+binary; from 2.1.339 the binary has no source text to find it in
+(kb:fact/binary-carries-no-source-text-from-2-1-339).
 
 Raw probe capture (local only, not in git): `capture-3.jsonl`.
+
+`capture-3.jsonl` emptied 2026-12-08: `docs/history/capture-3-lost-2026-12-08.md`.

@@ -4,6 +4,7 @@ package canary
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"io"
 	"os"
@@ -26,6 +27,11 @@ const (
 	scanChunkSize = 4 << 20
 	scanOverlap   = 64
 )
+
+// sourceTextGoneFrom is the first Claude Code version whose binary was seen to carry its
+// JavaScript in a form with no source text in it; 2.1.337 still had it and 2.1.338 was never
+// installed here.
+const sourceTextGoneFrom = "2.1.339"
 
 // TestInstalledBinaryCarriesInterfaceStrings is the static tier: it resolves the
 // `claude` on PATH to the real binary it symlinks to and asserts, by byte-string
@@ -87,7 +93,12 @@ func TestInstalledBinaryCarriesInterfaceStrings(t *testing.T) {
 	needles["PreModelSwitch hook event"] = "PreModelSwitch"
 	needles["PostModelSwitch hook event"] = "PostModelSwitch"
 	needles["model-switch requested_model field"] = "requested_model"
-	needles["status-line effort builder"] = "effort:{level:"
+	// The effort builder is a fragment of the bundle's source, and from 2.1.339 the binary
+	// carries no source text (kb:fact/binary-carries-no-source-text-from-2-1-339): it is looked
+	// for only below that version, and TestEffortKeyPresentOnEffortModel reads the key live.
+	if installed, verr := claudecode.InstalledVersion(context.Background(), claudeBin); verr != nil || claudecode.OlderVersion(installed, sourceTextGoneFrom) {
+		needles["status-line effort builder"] = "effort:{level:"
+	}
 	// The launch form's Effort row and both resumes pass --effort (kb:fact/effort-flag-values);
 	// internal/claudecode/launch.go's BuildArgv literal, mirrored for the same reason.
 	needles["--effort flag"] = "--effort"

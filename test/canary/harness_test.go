@@ -67,7 +67,8 @@ import (
 //
 // Runs G–J and N live in harness_turns_test.go; K–M, the bypass and resume-defaults runs, in
 // harness_resume_test.go; O and P, the prompts no hook closes, in harness_state_test.go; Q–S,
-// the plugin runs (2 haiku turns), in harness_plugin_test.go.
+// the plugin runs (2 haiku turns), in harness_plugin_test.go; T, the one run on an
+// effort-capable model, never sent a prompt (0 tokens), in harness_effort_test.go.
 //
 // Isolation: the scratch repo lives under os.MkdirTemp (/var/folders, outside ~/Documents
 // so no parent CLAUDE.md leaks into the session); ~/.claude/settings.json is never read or
@@ -241,6 +242,7 @@ type fixture struct {
 	earlyInterrupt earlyInterruptRun // run P
 
 	plugin pluginRuns // runs Q, R and S
+	effort effortRun  // run T
 
 	tmuxClient *tmux.Client
 }
@@ -372,6 +374,7 @@ func (f *fixture) build() error {
 		{"run Q (plugin: skill load and permissions)", selfReporting(f.runQ)},
 		{"run R (plugin: prefs deny under bypass)", selfReporting(f.runR)},
 		{"run S (plugin: resume with and without its flags)", selfReporting(f.runS)},
+		{"run T (effort key on an effort-capable model, no prompt)", selfReporting(f.runT)},
 	}
 	for _, r := range runs {
 		if err := r.fn(ctx); err != nil {
@@ -1138,7 +1141,7 @@ func (f *fixture) teardown() {
 		// Each KillSession is a no-op error if that session already exited (e.g. the build
 		// failed before runE ever created muster-98) — ignored the same way run D's kill
 		// always was.
-		for _, id := range []int64{interactiveTmuxID, interactiveResumeTmuxID, interruptTmuxID, failedTurnTmuxID, bypassWarningTmuxID, resumeBareTmuxID, bangCdTmuxID, compactTmuxID, earlyInterruptTmuxID} {
+		for _, id := range []int64{interactiveTmuxID, interactiveResumeTmuxID, interruptTmuxID, failedTurnTmuxID, bypassWarningTmuxID, resumeBareTmuxID, bangCdTmuxID, compactTmuxID, earlyInterruptTmuxID, effortTmuxID} {
 			_ = f.tmuxClient.KillSession(ctx, fmt.Sprintf("muster-%d", id))
 		}
 		args := []string{"kill-server"}

@@ -1,6 +1,6 @@
 # Claude Code versions
 
-**Verified range: <!-- versions:range -->2.1.246–2.1.337<!-- /versions:range --> —
+**Verified range: <!-- versions:range -->2.1.246–2.1.339<!-- /versions:range --> —
 declared in `internal/claudecode/observed_versions.txt` and asserted by `make canary`.**
 
 Versions `make canary` has gone green on (one row per green run outside the range, appended
@@ -39,6 +39,7 @@ by `go run ./tools/versions bump`; this table is generated — edit the record, 
 | 2.1.335 | 2026-12-03 | make canary |
 | 2.1.336 | 2026-12-03 | make canary |
 | 2.1.337 | 2026-12-06 | make canary |
+| 2.1.339 | 2026-12-08 | make canary |
 <!-- /versions:table -->
 
 ## Why a range, not a pin
@@ -227,6 +228,7 @@ Run H's `PostToolUse` replies are held for 1.5 s by the capture server, not by t
 | Q | headless in default mode with `--plugin-dir` and `--settings` appended (the plugin copied under the space-bearing data dir) and a stub `musterd` first on `PATH`: load `muster:cli`, then `musterd session pin <id> on` and `musterd session end <id>` | 1 haiku turn | the plugin and its skill are listed at launch and the project's hooks still post; the skill's injected command passes the permission check, so the command carries the literal session id; an allowed command runs and one off the allow list needs approval (kb:adr/canary-plugin-runs-pass-the-flags-before-production-does) |
 | R | the same flags under `bypassPermissions`, one `musterd prefs` | 1 haiku turn | the `prefs` deny holds when permissions are bypassed (kb:fact/settings-flag-deny-holds-in-bypass-and-auto) |
 | S ×2 | resumes of run Q's session against a fail server, with the two flags and without | 0 tokens | a resume lists the plugin only when both flags are passed again (kb:fact/resume-needs-plugin-and-settings-flags-again) |
+| T | interactive through `BuildArgv` with the model alias `sonnet`; no prompt is ever sent, and the pane is killed after its first status-line posts | 0 tokens | a model that supports effort carries `effort.level` on every status-line post (kb:fact/status-line-effort-key, kb:adr/canary-effort-run-launches-sonnet-and-sends-no-prompt) |
 
 **Static tier** (`test/canary/static_test.go`, `TestInstalledBinaryCarriesInterfaceStrings`):
 resolves the `claude` on `PATH` through `EvalSymlinks` to the Mach-O bundle and scans it in
@@ -236,7 +238,9 @@ launching a session — every `claudecode.LaunchEnv()` key (today
 than spelling the variable), the theme enum members, the usage endpoint path and beta
 header, the credential JSON key, the Keychain mechanism, the `permission-mode` flag
 name, the `--plugin-dir` and `--settings` flags, and the model-catalog pre-check's catalog
-sentence and its `--bare` and `--no-session-persistence` flags. It runs under `MUSTER_CANARY_OFFLINE=1` (no session, no network) and reports misses
+sentence and its `--bare` and `--no-session-persistence` flags. One needle, the status-line effort
+builder `effort:{level:`, is a fragment of source and is looked for only below 2.1.339
+(kb:fact/binary-carries-no-source-text-from-2-1-339). It runs under `MUSTER_CANARY_OFFLINE=1` (no session, no network) and reports misses
 by name and resolved path. A string surviving in the binary does not prove its semantics
 are unchanged — it catches rename or removal, the silent-degrade failure class
 `CLAUDE_CODE_SCROLL_SPEED` was named for.
