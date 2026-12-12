@@ -34,7 +34,8 @@ const HEADING_SELECTOR = "h1, h2, h3, h4, h5, h6";
 export function renderMarkdown(text: string): RenderedMarkdown {
   const { frontmatter, body } = splitFrontmatter(text);
   const html = marked.parse(body, { gfm: true, async: false });
-  const fragment = DOMPurify.sanitize(html, { RETURN_DOM_FRAGMENT: true });
+  const fragment =
+    DOMPurify.sanitize(html, { RETURN_DOM_FRAGMENT: true }) ?? document.createDocumentFragment();
 
   const headings = Array.from(fragment.querySelectorAll(HEADING_SELECTOR));
   const ids = dedupeIds(headings.map((heading) => headingSlug(heading.textContent ?? "")));

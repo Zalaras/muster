@@ -85,6 +85,7 @@ export async function renderDiagramSvg(
     RETURN_DOM_FRAGMENT: true,
     USE_PROFILES: { html: true, svg: true, svgFilters: true },
   });
+  if (!fragment) throw new Error("diagram SVG could not be sanitized");
   // mermaid emits its own `width="100%"` attribute plus an inline
   // `style="max-width: <intrinsic>px"` — a responsive-image sizing pair meant to shrink a
   // wide diagram to fit its container. Removing both isn't enough: measured live, an

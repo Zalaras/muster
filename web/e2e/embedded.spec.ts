@@ -7,7 +7,7 @@ import { expect, fileDaemon, test } from "./helpers/fixtures";
 // `-web-dist` becomes a dev-only disk override (default flips to ""). Every other spec
 // in this suite exercises the disk-override branch (helpers/daemon.ts's `webDist`
 // constant, repointed at internal/webui/assets) — this file is
-// the ONLY one that exercises the embedded branch: a musterd binary physically copied
+// the ONLY one that exercises the embedded branch: a musterd binary hard-linked into a scratch dir
 // away from the checkout, spawned with no -web-dist flag at all, from a cwd containing
 // no web/ or internal/ tree.
 //
@@ -20,7 +20,7 @@ import { expect, fileDaemon, test } from "./helpers/fixtures";
 
 const daemon = fileDaemon({ serveEmbedded: true });
 
-test("fixture sanity: the scratch dir has no web/ or internal/ tree next to the copied binary", async () => {
+test("fixture sanity: the scratch dir has no web/ or internal/ tree next to the scratch binary", async () => {
   // The embedded-serving fixture must genuinely prove the binary is self-contained,
   // not merely that -web-dist was left off while a real checkout still sat next door.
   // daemon().dataDir is an OS tmpdir this harness mkdtemp'd fresh for this run (see

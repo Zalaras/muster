@@ -143,7 +143,7 @@ make e2e       # Playwright suite (needs: npx playwright install chromium)
 make canary    # assert the installed Claude Code still emits what Muster needs
 ```
 
-Toolchain: Go 1.27.4, Node 24.22.3 (pinned in `.nvmrc`), Vite 8, TypeScript 7,
+Toolchain: Go 1.27.5, Node 24.24.0 (pinned in `.nvmrc`), Vite 8, TypeScript 7,
 Playwright 1.65. Claude-Code-specific knowledge is confined to `internal/claudecode/`.
 
 ## Issues and contributions

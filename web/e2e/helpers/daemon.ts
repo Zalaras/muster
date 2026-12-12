@@ -22,6 +22,7 @@ import {
   access,
   chmod,
   copyFile,
+  link,
   mkdir,
   mkdtemp,
   readFile,
@@ -299,7 +300,7 @@ export interface ScratchDaemonOptions {
    * `cwd` set to the data dir, and omits `-web-dist` entirely — proving the binary
    * serves its `go:embed`-ed dashboard rather than a disk directory. The scratch data
    * dir is an OS tmpdir this harness creates fresh per run, so it genuinely contains no
-   * `web/` or `internal/` tree next to the copied binary. Omit (default false) to
+   * `web/` or `internal/` tree next to the scratch binary. Omit (default false) to
    * keep every other spec's existing disk-override behaviour, passing `-web-dist`
    * pointed at `webDist` exactly as before.
    */
@@ -444,6 +445,47 @@ async function freePort(): Promise<number> {
   });
 }
 
+const firstRuns = new Map<string, Promise<void>>();
+const FIRST_RUN_TIMEOUT_MS = 20_000;
+
+/**
+ * Runs `bin -version` once per path, before any daemon from it is timed. macOS checks each
+ * never-run file before its first exec, one file at a time (measured 2026-12-12: ~1 s
+ * each; 16 fresh copies started together waited up to 15.9 s, with no output), so a fresh
+ * build or copy could otherwise spend waitForHealthy's 10 s in that queue. Bounded, and
+ * the run killed at the bound, so a binary that ignores `-version` cannot hang the
+ * harness. A failure is not cached and not raised: the spawn that follows reports it.
+ */
+function firstRunDone(bin: string): Promise<void> {
+  let done = firstRuns.get(bin);
+  if (!done) {
+    done = execFileAsync(bin, ["-version"], { timeout: FIRST_RUN_TIMEOUT_MS }).then(
+      () => undefined,
+      () => {
+        firstRuns.delete(bin);
+      },
+    );
+    firstRuns.set(bin, done);
+  }
+  return done;
+}
+
+/**
+ * Gives `bin/musterd` a second name at `dest`, in a dir with no checkout beside it — the
+ * embedded fixture must prove the binary serves its own dashboard away from the checkout.
+ * A hard link, not a copy, so each start does not queue a new file for macOS's first-exec
+ * check (see firstRunDone): a link is the same file as musterdBin, checked once per build.
+ * Copy only when linking fails (a tmpdir on another volume).
+ */
+async function placeEmbeddedBinary(dest: string): Promise<void> {
+  try {
+    await link(musterdBin, dest);
+  } catch {
+    await copyFile(musterdBin, dest);
+    await chmod(dest, 0o755);
+  }
+}
+
 async function waitForHealthy(baseURL: string, timeoutMs = 10_000): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   let lastErr: unknown;
@@ -499,7 +541,7 @@ export class ScratchDaemon {
    */
   readonly usageTokenPath: string;
   /**
-   * Absolute path this run copies `bin/musterd` to
+   * Absolute path this run hard-links (or, across volumes, copies) `bin/musterd` to
    * inside `dataDir`, used only when `serveEmbedded` is true. Living inside `dataDir`
    * means `teardown()`'s `rm` cleans it up like everything else this run creates.
    */
@@ -705,12 +747,7 @@ export class ScratchDaemon {
       await mkdir(daemon.claudeProjectsDir, { recursive: true });
       await writeOpenRecorder(daemon);
       if (daemon.serveEmbedded) {
-        // A COPY, not the shared musterdBin in place — the
-        // fixture must prove a binary can be moved away from the checkout and still serve
-        // its own dashboard. copyFile doesn't preserve the executable bit on all
-        // platforms, so chmod it explicitly.
-        await copyFile(musterdBin, daemon.embeddedBinPath);
-        await chmod(daemon.embeddedBinPath, 0o755);
+        await placeEmbeddedBinary(daemon.embeddedBinPath);
       }
       if (opts.usageTokenContent !== undefined) {
         await writeFile(daemon.usageTokenPath, opts.usageTokenContent, "utf-8");
@@ -898,7 +935,9 @@ export class ScratchDaemon {
     const args = this.buildArgs();
     const env = this.buildEnv();
     const spawnedAt = Date.now();
-    const proc = spawn(this.serveEmbedded ? this.embeddedBinPath : this.resolvedMusterdBin, args, {
+    const bin = this.serveEmbedded ? this.embeddedBinPath : this.resolvedMusterdBin;
+    await firstRunDone(bin);
+    const proc = spawn(bin, args, {
       // The embedded fixture runs from the scratch data dir
       // itself (an OS tmpdir containing no web/ or internal/ tree) rather than the repo
       // root every other run inherits as its cwd — proving the binary doesn't need a
