@@ -116,7 +116,7 @@ cannot be reached.
   Links a program hides behind a label (OSC 8, as Claude Code prints) need tmux 3.4 or
   newer to be ⌘-clickable; on 3.2 and 3.3 they show as plain text.
 - **Claude Code**, verified against
-  <!-- versions:range -->2.1.246–2.1.339<!-- /versions:range -->. Its auto-updater is
+  <!-- versions:range -->2.1.246–2.1.346<!-- /versions:range -->. Its auto-updater is
   deliberately left on — see below.
 
 ## Claude Code versions
