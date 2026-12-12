@@ -57,6 +57,8 @@ carries a verdict and your files are committed.
 - Locators: when the **Testable UI Elements** table pins a role and name, use exactly those;
   otherwise flexible locators (`getByText` with regex, `getByTestId`). A pre-existing control has a
   locator somewhere under `web/e2e/` or `web/render/` — copy its shape.
+- **Write it the way `docs/conventions.md` § Writing tests says** (kb:adr/process-tests-grow-by-rows-and-shrink-by-replacement): a new case is a row or step in the test that already covers its neighbour — a fix wave adds a row, never a sibling test; shared code is tested once where it lives; a test your new one makes redundant is deleted in the same commit and named in `## Notes` beside its replacement; never wait out real time; no plan or review-cycle history in titles or comments.
+- **A claim true in several host views is one body looped over the views** through a shared harness helper — never a copy per view, which drifts. Grep `web/render/helpers/` before writing a helper (`boxOf`-style measures already exist).
 - **A CSS effect a requirement names is asserted by the computed property that produces it, never by
   a proxy that passes without it.** `opacity: 0` is "visible" to Playwright, so pair `toBeVisible()`
   with `toHaveCSS("opacity", "1")`; an ellipsis or clamp is `text-overflow` plus `scrollWidth >
@@ -70,7 +72,7 @@ carries a verdict and your files are committed.
 - Assert the settled state, never a display a later render replaces
   (kb:adr/process-transient-displays-not-oracles). No fixed sleep; `settleFor()` only for a
   stays-unchanged check.
-- Every `R*` criterion the plan names has at least one test, titled with the criterion id and the
+- Every `R*` criterion the plan names has at least one test or `test.step`, titled with the criterion id and the
   REQ it serves, unique within its file; the hand-back hook and the gate fail on an id your log
   never names. Test user-visible behaviour, not implementation details.
 

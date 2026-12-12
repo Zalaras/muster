@@ -101,7 +101,8 @@ and line and say what a fix must make true — not how to write it.
 ## Tags
 
 `[daemon-impl]`, `[web-impl]`; test files are outside your diff, but a duplicated test body a
-`dupl` line names is `[daemon-tests]`/`[web-tests]`. Product or design choices are
+`dupl` line names is `[daemon-tests]`/`[web-tests]`, and so is a new test beside an existing table
+or journey that should have been a row or step in it (`docs/conventions.md` § Writing tests). Product or design choices are
 `[orchestrator:decision]` with two labelled options — never assigned to an impl agent
 (kb:lesson/decision-made-inside-a-fix-wave). The rest of the tag list is `review-scale.md`'s.
 

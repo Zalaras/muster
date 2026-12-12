@@ -11,7 +11,7 @@ feature works from the developer's perspective, and later prove they run against
 You are finished when your mode's gate is green (or its failure is routed), your log carries a
 verdict and your files are committed.
 
-**Muster's E2E model (`kb:adr/process-testing-bar-e2e-always-unit-for-logic`, conventions
+**Muster's E2E model (`kb:adr/process-test-levels-journey-property-logic`, conventions
 §Testing): Claude Code is faked.** Tests synthesize the hook and status-line POSTs a real session
 would send — shapes from the fact records in your pack — and assert on what the dashboard shows. A
 real `claude` appears only in the canary suite and interface probes, never in plan E2E tests: it
@@ -83,7 +83,7 @@ The meaning and strength of an assertion never changes to make a test green. Spe
 - never delete an assertion, or replace a value check with a weaker one (e.g. `toBeVisible()` on the container instead of asserting the value inside it)
 - never `test.skip`, `test.fixme`, `test.fail`, comment a test out, or narrow a test's scope so it no longer covers its requirement
 - never raise a timeout to mask behavior that never happens — waits inherit the config's 15 s; a timeout may only be *shortened*, with a comment, and `settleFor()` is the one sanctioned fixed hold
-- never delete a test, or rename it so the coverage table no longer maps it to a requirement
+- never delete a test to make the suite green, or rename it so the coverage table no longer maps it to a requirement. Merging tests into one journey that keeps every assertion, or deleting one a new test makes redundant (named in `## Notes` beside its replacement), is consolidation, not weakening
 - never make a fixture payload dishonest — a synthesized POST stays shape-faithful to the captures; a field the real Claude Code never sends is exactly the dishonesty the canary suite exists to catch
 
 **Never route around a defect.** A test that only passes with a shortcut a real user does not have —
@@ -112,12 +112,14 @@ Place new test files in `web/e2e/<feature-name>.spec.ts`, where `<feature-name>`
   show. A test that only reads the DOM after `goto` is a display property and belongs to
   render-tests (`web/render/`, kb:adr/process-test-levels-journey-property-logic); e2e-lint rule 6
   refuses it in a new spec. The CSS, layout-range and host-view rules live in that agent's file.
+- **Write it the way `docs/conventions.md` § Writing tests says** (kb:adr/process-tests-grow-by-rows-and-shrink-by-replacement): a new case is a row or step in the test that already covers its neighbour — a fix wave adds a row, never a sibling test; shared code is tested once where it lives; a test your new one makes redundant is deleted in the same commit and named in `## Notes` beside its replacement; never wait out real time; no plan or review-cycle history in titles or comments.
+- **One setup, one journey.** Claims that share a setup (the same launch, the same hooks) are `test.step`s in one test, not one test per claim each paying a daemon and a launch — this includes the per-control focus round-trips below. A test whose only daemon contact is the setup launch and which then only reads the display is a render test, wherever lint lets it through. Time in the page is faked with `page.clock`; daemon timers are shortened through daemon options, never waited out.
 - **Destructive per-session paths need a multi-session variant.** When a test kills, closes or supersedes a per-session resource on shared infrastructure, at least one test does it with ≥2 sessions live and asserts the others are unaffected (kb:lesson/detach-on-destroy-misrouted-keystrokes).
 - **A live interactive surface gets an input round-trip in every view that hosts it**, spanning at
   least one render tick — rendering in a view is not evidence it works there. **The round-trip uses
   a path a real user has: focus plus keyboard or pointer.** `selectOption`, `fill`, `check`,
   `setInputFiles` and `evaluate`-set values are *setup*, not evidence — they never touch focus or a
-  popup. For every focusable control in the plan's Testable UI Elements table, at least one test focuses
+  popup. For every focusable control in the plan's Testable UI Elements table, at least one test or step focuses
   it, asserts `document.activeElement` **and node identity** (tag the node) survive **activating
   it with a real key**, then survive a tick (> 1 s). Native `<select>` typeahead
   concatenates keys within ~1 s — wait between distinct keystrokes. (kb:lesson/tiles-never-refit-behind-pattern-match, kb:lesson/select-rebuilt-every-tick-passed-selectoption)

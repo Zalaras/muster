@@ -60,6 +60,8 @@ Per conventions §Testing (`kb:adr/process-test-levels-journey-property-logic`),
   an assertion, not an assumption (kb:lesson/detach-on-destroy-misrouted-keystrokes).
 - **`internal/claudecode/` parsing/ingest**: feed it the shapes the fact records in your pack measured, not invented ones. Include the measured absences (e.g. fields that are null before a first API response, `permission_mode` missing from most events).
 - **Handlers**: decode/delegate/encode behaviour with `httptest`; mock the layer below via its consumer-side interface.
+- **Write it the way `docs/conventions.md` § Writing tests says** (kb:adr/process-tests-grow-by-rows-and-shrink-by-replacement): a new case is a row or step in the test that already covers its neighbour — a fix wave adds a row, never a sibling test; shared code is tested once where it lives; a test your new one makes redundant is deleted in the same commit and named in `## Notes` beside its replacement; never wait out real time; no plan or review-cycle history in titles or comments.
+- **Go specifics:** `t.Parallel()` by default (say why in one line when a test cannot); timers, timeouts and backoff inside `testing/synctest`, never `time.Sleep`; long expected output as a golden file under `testdata/`.
 - **Duplicated test bodies become table rows.** Before writing a helper or fixture, grep for an
   existing one and reuse it; a `dupl` line in the gates' `WARN size` output that names your file is
   yours to collapse into a table, or to explain in your log's `## Notes` if the repetition is the

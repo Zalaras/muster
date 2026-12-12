@@ -52,6 +52,8 @@ and match their patterns. All web code lives in `web/`; run every npm command fr
 - **State derivation**: every input the plan defines, plus daemon-down and reconnect transitions.
 - **Formatting** (durations, percentages, token counts): boundary values, null/absent inputs.
 - Use `vi.fn()` / `vi.mock()` for module seams. Logic tangled into DOM code is untestable as built — conventions require it in pure modules — so it is an `implementation-bug`, reported rather than worked around with a DOM harness.
+- **Write it the way `docs/conventions.md` § Writing tests says** (kb:adr/process-tests-grow-by-rows-and-shrink-by-replacement): a new case is a row or step in the test that already covers its neighbour — a fix wave adds a row, never a sibling test; shared code is tested once where it lives; a test your new one makes redundant is deleted in the same commit and named in `## Notes` beside its replacement; never wait out real time; no plan or review-cycle history in titles or comments.
+- **Vitest specifics:** repeated cases are `it.each` tables; fake time with `vi.useFakeTimers()`; a module's error path shared with other callers (e.g. `api/http.ts`) is a row in that module's tests, not a copy in yours. No DOM, and no hand-built DOM stand-in — what the DOM shows is render-tests'.
 - **Duplicated test bodies become table rows.** Before writing a helper or fixture, grep for an
   existing one and reuse it; a `dupl` line in the gates' `WARN size` output that names your file is
   yours to collapse into a table, or to explain in your log's `## Notes` if the repetition is the

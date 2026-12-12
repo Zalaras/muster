@@ -169,6 +169,14 @@ settle:
 - A new E2E test asserting a property the renderer alone could falsify (a token, a layout, a chord,
   with no launch, hook, restart or kill in its body) is a Minor `[e2e-specs]`: move it to
   `web/render/`. Never more than Minor — the test is true, only expensive.
+- **Wrong level, either way** (kb:adr/process-test-levels-journey-property-logic): an E2E test
+  whose only daemon contact is its setup launch and which then only reads the display is the same
+  Minor `[e2e-specs]` move to `web/render/`; a Vitest file building its own DOM stand-in is a Minor
+  `[web-tests]` (logic out to a pure module via `[web-impl]`, display to render).
+- **Written per § Writing tests** (kb:adr/process-tests-grow-by-rows-and-shrink-by-replacement): a
+  new test that repeats a neighbour's body with different inputs (should be a row or a step), a
+  shared module's behaviour re-tested in a caller, a `time.Sleep`/`waitForTimeout` waiting out a
+  real timer, or review-cycle history in a title — each a Minor to the test agent that wrote it.
 - New Go tests reach subprocesses through a run-func seam.
 - `make e2e-lint`, `make render-lint` and `make check-render-fixtures` are mechanical — confirm
   they ran, don't re-derive them.

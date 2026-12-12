@@ -212,6 +212,57 @@ seam (the shape chosen, why, and what it reused or matched).
 - The state machine, reconcile, and any JSON merge get exhaustive unit tests — they are
   the logic the whole tool rests on.
 
+### Writing tests (per language)
+
+How a test is written, once its level is settled above
+(kb:adr/process-tests-grow-by-rows-and-shrink-by-replacement; evidence:
+`plans/_audit/test-audit-2026-12-12/`). Every tier:
+
+- **A new case is a row before it is a test.** Before writing a test, find the test or table
+  that already covers the neighbouring case and add a row or a step to it. A fix wave adds a row
+  to the table it is fixing, never a sibling test beside it. A criterion id may name a table row
+  or a step; it does not need a test of its own.
+- **One behaviour, tested once, where it lives.** Shared code (an error decoder, auth
+  middleware, a per-view helper) is tested in its own file, with one row per caller there — not
+  re-tested in every caller's file.
+- **Replacing deletes.** A test that a new one makes redundant is deleted in the same commit and
+  named in the log beside the test that now covers it. That is not weakening: a test is never
+  deleted, skipped or narrowed to make the suite green.
+- **Never wait out real time.** Fake the clock; a fixed sleep is a bug in the test.
+- **Titles say the behaviour.** No plan ids beyond the criterion id, no review-cycle history, in
+  test names or comments — that history is in git.
+
+**Go** (stdlib `testing`, `testify` asserts):
+
+- Table-driven with `t.Run` subtests; the table is the spec. Shared setup is a builder or helper
+  calling `t.Helper()`, with `t.Cleanup` for teardown.
+- `t.Parallel()` by default, in the test and its subtests. A test that cannot run in parallel
+  (it uses `t.Setenv`, a package global or a fixed port) says why in one line.
+- Timers, timeouts, tickers and backoff run inside `testing/synctest` (`synctest.Test`), never
+  against the wall clock with `time.Sleep`.
+- Long expected output (markdown, JSON snapshots) is a golden file under `testdata/`, refreshed
+  with `-update`. Parsers of untrusted input (hook payloads, transcripts) get a `Fuzz` target.
+
+**TypeScript unit (Vitest)**:
+
+- Pure logic only: no DOM and no hand-built DOM stand-in. Logic tangled in DOM code is moved into
+  a pure module by web-impl; what the DOM shows is a render test.
+- Repeated cases are `it.each` / `test.each` tables. Mock only module seams (`vi.mock`, `vi.fn`);
+  fake time with `vi.useFakeTimers()`.
+
+**Playwright (render and E2E)**:
+
+- Locators by role, label or test id (copy an existing locator for an existing control); web-first
+  `expect` assertions, which retry; never `waitForTimeout`.
+- **A claim true in several host views is one test body looped over the views**, through a shared
+  helper — never a copy per view.
+- **E2E is a journey with steps.** Tests that share a setup (launch, hooks) are one test with
+  `test.step` per claim, not one test per claim each paying a daemon and a launch. A test whose
+  only daemon contact is the setup launch, and which then only reads the display, is a render
+  test.
+- Time in the page is faked with `page.clock`. Daemon-side timers are shortened through daemon
+  options, never waited out.
+
 ## Commits
 
 Single-sentence semantic messages: `type(scope): imperative summary` — the eleven
