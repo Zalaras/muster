@@ -118,6 +118,18 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   Filed 2026-12-03 from musterd 0.35.2 / Claude Code 2.1.322, focus view, session idle.
   Labels: enhancement, documents, ux.
 
+- [ ] **Look at resuming a session allowing restoring added dirs** ([#139](https://github.com/Zalaras/muster/issues/139)) — Resuming
+  a session does not restore directories that were previously added to it. Expected: Resuming a
+  session should re-add the previously added directories, or offer an option to do so.
+  Filed 2026-12-10 from musterd 0.37.0 / Claude Code 2.1.322, focus view, session idle.
+  Labels: enhancement, sessions, launch.
+
+- [ ] **I'd like an export for the notes** ([#141](https://github.com/Zalaras/muster/issues/141)) — Notes
+  cannot be exported; the author wants them saved as a real markdown file somewhere. Expected: Notes
+  can be exported to a markdown file, and the CLI and the Claude plugin can do this export too.
+  Filed 2026-12-11 from musterd 0.37.0 / Claude Code 2.1.322, focus view, session idle.
+  Labels: enhancement, documents.
+
 ## Bugs
 
 - [ ] **Review how menus behave while the daemon is down** — an open card right-click menu
@@ -277,6 +289,12 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   standard pin icon.
   Filed 2026-12-03 from musterd 0.35.2 / Claude Code 2.1.322, focus view, session idle.
   Labels: enhancement, rail, ux.
+
+- [ ] **Clicking on a note should take you to that location** ([#140](https://github.com/Zalaras/muster/issues/140)) — Opening
+  a note for editing does not place the cursor where the note was clicked. Expected: Clicking a note
+  to edit it should take the user to the clicked location within the note.
+  Filed 2026-12-11 from musterd 0.37.0 / Claude Code 2.1.322, focus view, session idle.
+  Labels: enhancement, documents, ux.
 
 ## Tooling and docs
 
