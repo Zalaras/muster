@@ -119,6 +119,8 @@ func countAllRows(t *testing.T, dbPath string) int {
 // shell actually runs — that is StreamsPTYOutputAndAcceptsInput's job, on the keep-real
 // list.
 func TestHandleCreateShell_NoShellYetSpawnsOneAndReturnsCreatedTrue(t *testing.T) {
+	t.Parallel()
+
 	srv, fake := newFakeTmuxTestServer(t)
 	sess := launchRealSession(t, srv, sleepForeverCommand())
 
@@ -136,6 +138,8 @@ func TestHandleCreateShell_NoShellYetSpawnsOneAndReturnsCreatedTrue(t *testing.T
 
 // TestHandleCreateShell_RepeatCallReturnsCreatedFalse checks at the HTTP layer.
 func TestHandleCreateShell_RepeatCallReturnsCreatedFalse(t *testing.T) {
+	t.Parallel()
+
 	srv, fake := newFakeTmuxTestServer(t)
 	sess := launchRealSession(t, srv, sleepForeverCommand())
 
@@ -153,6 +157,8 @@ func TestHandleCreateShell_RepeatCallReturnsCreatedFalse(t *testing.T) {
 // TestHandleCreateShell_UnknownSessionIs404 covers the Protocol Contract's 404
 // unknown_session.
 func TestHandleCreateShell_UnknownSessionIs404(t *testing.T) {
+	t.Parallel()
+
 	srv, _ := newFakeTmuxTestServer(t)
 
 	rec, _, _ := postShellRequest(t, srv, 999999)
@@ -165,6 +171,8 @@ func TestHandleCreateShell_UnknownSessionIs404(t *testing.T) {
 // directory no longer exists on disk, checked before the spawn so no tmux session is
 // ever created.
 func TestHandleCreateShell_DirectoryMissingIs409(t *testing.T) {
+	t.Parallel()
+
 	srv, fake := newFakeTmuxTestServer(t)
 	sess := launchRealSession(t, srv, sleepForeverCommand())
 	require.NoError(t, os.RemoveAll(sess.Directory))
@@ -180,6 +188,8 @@ func TestHandleCreateShell_DirectoryMissingIs409(t *testing.T) {
 // session whose alive is false — the route never consults it. markSessionDead (a direct
 // store flip) stands in for a real kill+liveness-nudge cycle (see its doc comment).
 func TestHandleCreateShell_DeadSessionSucceeds(t *testing.T) {
+	t.Parallel()
+
 	srv, _ := newFakeTmuxTestServer(t)
 	sess := launchRealSession(t, srv, sleepForeverCommand())
 	markSessionDead(t, srv, sess.ID)
@@ -199,6 +209,8 @@ func TestHandleCreateShell_DeadSessionSucceeds(t *testing.T) {
 // closing note: tmux new-session has no environment-independent way to be made to fail
 // synchronously), so this is new coverage the fake makes possible.
 func TestHandleCreateShell_SpawnFailureIs500ShellSpawnFailed(t *testing.T) {
+	t.Parallel()
+
 	srv, fake := newFakeTmuxTestServer(t)
 	sess := launchRealSession(t, srv, sleepForeverCommand())
 	fake.newNamedSessionErr = fmt.Errorf("boom: tmux new-session failed")
@@ -214,6 +226,8 @@ func TestHandleCreateShell_SpawnFailureIs500ShellSpawnFailed(t *testing.T) {
 
 // TestHandleCreateShell_RequiresCookie covers the auth wiring for the new endpoint.
 func TestHandleCreateShell_RequiresCookie(t *testing.T) {
+	t.Parallel()
+
 	srv, _ := newFakeTmuxTestServer(t)
 	sess := launchRealSession(t, srv, sleepForeverCommand())
 
@@ -237,6 +251,8 @@ func TestHandleCreateShell_RequiresCookie(t *testing.T) {
 // the correct oracle is "byte- and mtime-identical across the shell POST", never
 // "absent" — exactly the caveat the fix-mode task named.
 func TestHandleCreateShell_LeavesSettingsLocalJSONUnchanged(t *testing.T) {
+	t.Parallel()
+
 	srv, _ := newFakeTmuxTestServer(t)
 
 	dir := t.TempDir()
@@ -272,6 +288,8 @@ func TestHandleCreateShell_LeavesSettingsLocalJSONUnchanged(t *testing.T) {
 // TestHandleShellTerminal_NoShellIs409NoShell: attaching before any POST
 // .../shell has ever created one is refused pre-upgrade.
 func TestHandleShellTerminal_NoShellIs409NoShell(t *testing.T) {
+	t.Parallel()
+
 	srv, _ := newFakeTmuxTestServer(t)
 	sess := launchRealSession(t, srv, sleepForeverCommand())
 	httpSrv := httptest.NewServer(srv.Handler())
@@ -288,6 +306,8 @@ func TestHandleShellTerminal_NoShellIs409NoShell(t *testing.T) {
 // TestHandleShellTerminal_UnknownSessionIs404 covers the Protocol Contract's pre-upgrade
 // 404 not_found for an id with no session at all.
 func TestHandleShellTerminal_UnknownSessionIs404(t *testing.T) {
+	t.Parallel()
+
 	srv, _ := newFakeTmuxTestServer(t)
 	httpSrv := httptest.NewServer(srv.Handler())
 	t.Cleanup(httpSrv.Close)
@@ -307,6 +327,8 @@ func TestHandleShellTerminal_UnknownSessionIs404(t *testing.T) {
 // spawn side effect by checking no shell session appears on the socket after the failed
 // dial from TestHandleShellTerminal_NoShellIs409NoShell-style rejection.
 func TestHandleShellTerminal_AttachOnlyNeverSpawns(t *testing.T) {
+	t.Parallel()
+
 	srv, fake := newFakeTmuxTestServer(t)
 	sess := launchRealSession(t, srv, sleepForeverCommand())
 	httpSrv := httptest.NewServer(srv.Handler())
@@ -326,6 +348,7 @@ func TestHandleShellTerminal_AttachOnlyNeverSpawns(t *testing.T) {
 // round trip, mirroring TestHandleTerminal_StreamsPTYOutputAndAcceptsInput for the
 // Claude surface.
 func TestHandleShellTerminal_StreamsPTYOutputAndAcceptsInput(t *testing.T) {
+	// Not parallel: it uses t.Setenv.
 	srv := newTerminalTestServer(t)
 	// interactiveShellArgv() (shells.go) reads os.Getenv("SHELL"); pointing it at a
 	// plain, fast shell keeps these tests deterministic and independent of whatever
@@ -354,6 +377,7 @@ func TestHandleShellTerminal_StreamsPTYOutputAndAcceptsInput(t *testing.T) {
 // TestHandleShellTerminal_RunsInTheSessionsOwnDirectory covers the daemon-side half:
 // the shell's cwd is the session's own directory, matching the requirement that it do so.
 func TestHandleShellTerminal_RunsInTheSessionsOwnDirectory(t *testing.T) {
+	// Not parallel: it uses t.Setenv.
 	srv := newTerminalTestServer(t)
 	// interactiveShellArgv() (shells.go) reads os.Getenv("SHELL"); pointing it at a
 	// plain, fast shell keeps these tests deterministic and independent of whatever
@@ -393,6 +417,7 @@ func TestHandleShellTerminal_RunsInTheSessionsOwnDirectory(t *testing.T) {
 // like the Claude surface already does, while the same session's Claude socket — opened
 // and left untouched throughout — is never closed by any of it.
 func TestHandleShellTerminal_SecondSocketSupersedesFirstButNeverTheClaudeSocket(t *testing.T) {
+	// Not parallel: it uses t.Setenv.
 	srv := newTerminalTestServer(t)
 	// interactiveShellArgv() (shells.go) reads os.Getenv("SHELL"); pointing it at a
 	// plain, fast shell keeps these tests deterministic and independent of whatever
@@ -442,6 +467,7 @@ func TestHandleShellTerminal_SecondSocketSupersedesFirstButNeverTheClaudeSocket(
 // other direction: opening the Claude socket must never evict an already-open shell
 // socket for the same session.
 func TestHandleTerminal_OpeningClaudeSocketNeverSupersedesAnOpenShellSocket(t *testing.T) {
+	// Not parallel: it uses t.Setenv.
 	srv := newTerminalTestServer(t)
 	// interactiveShellArgv() (shells.go) reads os.Getenv("SHELL"); pointing it at a
 	// plain, fast shell keeps these tests deterministic and independent of whatever
@@ -478,6 +504,7 @@ func TestHandleTerminal_OpeningClaudeSocketNeverSupersedesAnOpenShellSocket(t *t
 // into a real interactive shell (the real $SHELL) is what actually produces the PTY
 // EOF here, matching the path a shell takes by itself rather than an external kill.
 func TestHandleShellTerminal_ShellDeathNeverNudgesTheParentsLiveness(t *testing.T) {
+	// Not parallel: it uses t.Setenv.
 	srv := newTerminalTestServer(t)
 	// interactiveShellArgv() (shells.go) reads os.Getenv("SHELL"); pointing it at a
 	// plain, fast shell keeps these tests deterministic and independent of whatever
@@ -515,6 +542,7 @@ func TestHandleShellTerminal_ShellDeathNeverNudgesTheParentsLiveness(t *testing.
 // variant of the same PTY-EOF path (edge case 6's shell analogue): tmux kill-session
 // produces the same 4001, not merely a graceful "exit".
 func TestHandleShellTerminal_KilledExternallyClosesSocketWith4001(t *testing.T) {
+	// Not parallel: it uses t.Setenv.
 	srv := newTerminalTestServer(t)
 	// interactiveShellArgv() (shells.go) reads os.Getenv("SHELL"); pointing it at a
 	// plain, fast shell keeps these tests deterministic and independent of whatever
@@ -545,6 +573,7 @@ func TestHandleShellTerminal_KilledExternallyClosesSocketWith4001(t *testing.T) 
 // while a second session's Claude and shell sessions (never touched) survive completely
 // untouched — the multi-instance destructive-path coverage this class of test requires.
 func TestHandleRemoveSession_KillsBothTmuxSessionsForThatSessionOnlyAnotherSurvives(t *testing.T) {
+	// Not parallel: it uses t.Setenv.
 	srv := newTerminalTestServer(t)
 	// interactiveShellArgv() (shells.go) reads os.Getenv("SHELL"); pointing it at a
 	// plain, fast shell keeps these tests deterministic and independent of whatever
@@ -584,6 +613,7 @@ func TestHandleRemoveSession_KillsBothTmuxSessionsForThatSessionOnlyAnotherSurvi
 // TestHandleEndSession_LeavesShellRunning: ending a session (as opposed to
 // removing it) must leave its shell tmux session running.
 func TestHandleEndSession_LeavesShellRunning(t *testing.T) {
+	// Not parallel: it uses t.Setenv.
 	srv := newTerminalTestServer(t)
 	// interactiveShellArgv() (shells.go) reads os.Getenv("SHELL"); pointing it at a
 	// plain, fast shell keeps these tests deterministic and independent of whatever
@@ -618,6 +648,8 @@ func TestHandleEndSession_LeavesShellRunning(t *testing.T) {
 // "exit" is simulated by fakePaneConn's own "exit"-triggers-Close behaviour rather than a
 // real interactive shell.
 func TestShellLifecycle_NeverWritesAnySQLiteRow(t *testing.T) {
+	t.Parallel()
+
 	srv, fake := newFakeTmuxTestServer(t)
 	sess := launchRealSession(t, srv, sleepForeverCommand())
 	httpSrv := httptest.NewServer(srv.Handler())

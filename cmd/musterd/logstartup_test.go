@@ -37,6 +37,8 @@ func decodeFirstLine(t *testing.T, buf *bytes.Buffer) startupLogLine {
 // classification is computed from, and otherwise recoverable from nowhere once a startup
 // has passed (the plan's own #53 Overview: "the cause at that moment can't be recovered").
 func TestLogStartup_CarriesExePathAsExe(t *testing.T) {
+	t.Parallel()
+
 	var buf bytes.Buffer
 	log := zerolog.New(&buf)
 	f := &cliFlags{dataDir: "/data/dir"}
@@ -55,7 +57,11 @@ func TestLogStartup_CarriesExePathAsExe(t *testing.T) {
 // (kb:adr/update-install-kinds-decide-who-may-apply): present only when install carries a
 // remedy, and carrying the exact remedy text, as the follow-on requires.
 func TestLogStartup_RemedyLineFollowsWhenPresent(t *testing.T) {
+	t.Parallel()
+
 	t.Run("a remedy-bearing install logs a second line with the remedy text", func(t *testing.T) {
+		t.Parallel()
+
 		var buf bytes.Buffer
 		log := zerolog.New(&buf)
 		f := &cliFlags{dataDir: "/data/dir"}
@@ -76,6 +82,8 @@ func TestLogStartup_RemedyLineFollowsWhenPresent(t *testing.T) {
 	})
 
 	t.Run("an installer install (no remedy) logs only the one starting line", func(t *testing.T) {
+		t.Parallel()
+
 		var buf bytes.Buffer
 		log := zerolog.New(&buf)
 		f := &cliFlags{dataDir: "/data/dir"}

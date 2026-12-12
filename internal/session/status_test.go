@@ -50,10 +50,14 @@ func fullStatusUpdate() claudecode.StatusUpdate {
 // failure/alive/permissionMode/compactions bit-identical from all six displayed states,
 // plus a dead (alive:false) session.
 func TestApplyStatusUpdate_NeverTouchesStateMachineOwnedFields(t *testing.T) {
+	t.Parallel()
+
 	states := []State{StateStarted, StatePlanning, StateWorking, StateNeedsInput, StateFailed, StateIdle}
 
 	for _, state := range states {
 		t.Run(string(state), func(t *testing.T) {
+			t.Parallel()
+
 			sess := baselineForState(state)
 
 			applyStatusUpdate(sess, fullStatusUpdate())
@@ -84,6 +88,8 @@ func TestApplyStatusUpdate_NeverTouchesStateMachineOwnedFields(t *testing.T) {
 	}
 
 	t.Run("dead session (alive:false)", func(t *testing.T) {
+		t.Parallel()
+
 		sess := baselineForState(StateIdle)
 		sess.Alive = false
 		endedAt := fixedNow
@@ -99,7 +105,11 @@ func TestApplyStatusUpdate_NeverTouchesStateMachineOwnedFields(t *testing.T) {
 }
 
 func TestApplyStatusUpdate_TitleOnlyAdoptedWhenPresentAndDifferent(t *testing.T) {
+	t.Parallel()
+
 	t.Run("nil title leaves the existing title untouched and reports no change", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		existing := "Existing"
 		sess.Title = &existing
@@ -112,6 +122,8 @@ func TestApplyStatusUpdate_TitleOnlyAdoptedWhenPresentAndDifferent(t *testing.T)
 	})
 
 	t.Run("a present, different title updates and reports changed", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		existing := "Existing"
 		sess.Title = &existing
@@ -125,6 +137,8 @@ func TestApplyStatusUpdate_TitleOnlyAdoptedWhenPresentAndDifferent(t *testing.T)
 	})
 
 	t.Run("a present, identical title reports no change", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		existing := "Same"
 		sess.Title = &existing
@@ -136,6 +150,8 @@ func TestApplyStatusUpdate_TitleOnlyAdoptedWhenPresentAndDifferent(t *testing.T)
 	})
 
 	t.Run("the first title on a session with none yet is a change", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		newTitle := "First Title"
 
@@ -148,7 +164,11 @@ func TestApplyStatusUpdate_TitleOnlyAdoptedWhenPresentAndDifferent(t *testing.T)
 }
 
 func TestApplyStatusUpdate_ModelOnlyAdoptedWhenPresentAndDifferent(t *testing.T) {
+	t.Parallel()
+
 	t.Run("nil model leaves the existing model untouched and reports no change", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		sess.Model = &Model{ID: "sonnet", DisplayName: "Sonnet"}
 
@@ -159,6 +179,8 @@ func TestApplyStatusUpdate_ModelOnlyAdoptedWhenPresentAndDifferent(t *testing.T)
 	})
 
 	t.Run("a present, different model id updates and reports changed", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		sess.Model = &Model{ID: "sonnet", DisplayName: "Sonnet"}
 
@@ -172,6 +194,8 @@ func TestApplyStatusUpdate_ModelOnlyAdoptedWhenPresentAndDifferent(t *testing.T)
 	})
 
 	t.Run("same id but a different display name alone still counts as changed", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		sess.Model = &Model{ID: "sonnet", DisplayName: "sonnet"}
 
@@ -184,6 +208,8 @@ func TestApplyStatusUpdate_ModelOnlyAdoptedWhenPresentAndDifferent(t *testing.T)
 	})
 
 	t.Run("a present, identical model reports no change", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		sess.Model = &Model{ID: "sonnet", DisplayName: "Sonnet"}
 
@@ -195,6 +221,8 @@ func TestApplyStatusUpdate_ModelOnlyAdoptedWhenPresentAndDifferent(t *testing.T)
 	})
 
 	t.Run("the first model on a session with none yet is a change", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 
 		changed := applyStatusUpdate(sess, claudecode.StatusUpdate{
@@ -207,7 +235,11 @@ func TestApplyStatusUpdate_ModelOnlyAdoptedWhenPresentAndDifferent(t *testing.T)
 }
 
 func TestApplyStatusUpdate_ContextOnlyAdoptedWhenPresentAndDifferent(t *testing.T) {
+	t.Parallel()
+
 	t.Run("nil context leaves the existing context untouched and reports no change", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		sess.Context = &Context{UsedPct: 10, TotalInputTokens: 1000, WindowSize: 200000}
 
@@ -218,6 +250,8 @@ func TestApplyStatusUpdate_ContextOnlyAdoptedWhenPresentAndDifferent(t *testing.
 	})
 
 	t.Run("a present, different context replaces the pointer and reports changed", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		sess.Context = &Context{UsedPct: 10, TotalInputTokens: 1000, WindowSize: 200000}
 
@@ -232,6 +266,8 @@ func TestApplyStatusUpdate_ContextOnlyAdoptedWhenPresentAndDifferent(t *testing.
 	})
 
 	t.Run("a present, identical context reports no change", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		sess.Context = &Context{UsedPct: 42, TotalInputTokens: 84000, WindowSize: 200000}
 
@@ -243,6 +279,8 @@ func TestApplyStatusUpdate_ContextOnlyAdoptedWhenPresentAndDifferent(t *testing.
 	})
 
 	t.Run("the first context on a session with none yet is a change", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 
 		changed := applyStatusUpdate(sess, claudecode.StatusUpdate{
@@ -254,6 +292,8 @@ func TestApplyStatusUpdate_ContextOnlyAdoptedWhenPresentAndDifferent(t *testing.
 	})
 
 	t.Run("a token-count-only difference at an unchanged percentage still counts as changed", func(t *testing.T) {
+		t.Parallel()
+
 		// The invariant treats the triple as one unit; a diff hiding in totalInputTokens or
 		// windowSize alone must not be missed just because usedPct happens to match.
 		sess := newTestSession()
@@ -269,6 +309,8 @@ func TestApplyStatusUpdate_ContextOnlyAdoptedWhenPresentAndDifferent(t *testing.
 }
 
 func TestApplyStatusUpdate_EmptyUpdateReportsNoChangeAndTouchesNothing(t *testing.T) {
+	t.Parallel()
+
 	sess := newTestSession()
 	title := "Unchanged"
 	sess.Title = &title
@@ -286,6 +328,8 @@ func TestApplyStatusUpdate_EmptyUpdateReportsNoChangeAndTouchesNothing(t *testin
 // TestApplyStatusUpdate_MultipleFieldsChangingAtOnceStillReportsChangedOnce guards
 // against a boolean accumulation bug (e.g. overwriting changed instead of OR-ing it).
 func TestApplyStatusUpdate_MultipleFieldsChangingAtOnceStillReportsChangedOnce(t *testing.T) {
+	t.Parallel()
+
 	sess := newTestSession()
 	newTitle := "New Title"
 

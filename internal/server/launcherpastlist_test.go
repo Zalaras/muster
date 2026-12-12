@@ -58,6 +58,8 @@ func decodePastSessions(t *testing.T, rec *httptest.ResponseRecorder) pastSessio
 // TestHandleListPastSessions_RequiresCookie covers the route's auth wiring through the
 // real server — every other test in this file calls the handler directly.
 func TestHandleListPastSessions_RequiresCookie(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 	srv := New(Config{
 		Store: openLauncherTestStore(t), Logger: zerolog.Nop(), UIToken: testUIToken, IngestToken: testIngestToken,
@@ -73,6 +75,8 @@ func TestHandleListPastSessions_RequiresCookie(t *testing.T) {
 }
 
 func TestHandleListPastSessions_MissingDirectoryIs400(t *testing.T) {
+	t.Parallel()
+
 	f := newPastSessionsFeature(t.TempDir(), fakeAliveLookup{}, zerolog.Nop())
 
 	req := httptest.NewRequest(http.MethodGet, "/api/past-sessions", nil)
@@ -84,6 +88,8 @@ func TestHandleListPastSessions_MissingDirectoryIs400(t *testing.T) {
 }
 
 func TestHandleListPastSessions_RelativeDirectoryIs400(t *testing.T) {
+	t.Parallel()
+
 	f := newPastSessionsFeature(t.TempDir(), fakeAliveLookup{}, zerolog.Nop())
 
 	rec := listPastSessionsRequest(t, f, "relative/dir")
@@ -93,6 +99,8 @@ func TestHandleListPastSessions_RelativeDirectoryIs400(t *testing.T) {
 }
 
 func TestHandleListPastSessions_NonexistentDirectoryIs404(t *testing.T) {
+	t.Parallel()
+
 	f := newPastSessionsFeature(t.TempDir(), fakeAliveLookup{}, zerolog.Nop())
 
 	rec := listPastSessionsRequest(t, f, "/this/does/not/exist/anywhere")
@@ -108,6 +116,8 @@ func TestHandleListPastSessions_NonexistentDirectoryIs404(t *testing.T) {
 // branch on that return is unreachable by construction; this test only pins the wire
 // behaviour that branch's *dead* code cannot be blamed for if it regressed.
 func TestHandleListPastSessions_UnreadableProjectsDirYieldsEmptyList(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 	notADir := filepath.Join(t.TempDir(), "not-a-dir")
 	require.NoError(t, os.WriteFile(notADir, []byte("x"), 0o600))
@@ -125,6 +135,8 @@ func TestHandleListPastSessions_UnreadableProjectsDirYieldsEmptyList(t *testing.
 // fixture sessions come back newest lastActiveAt first, and only the one
 // aliveClaudeSessionLookup reports open carries a non-nil openSessionId.
 func TestHandleListPastSessions_OrdersNewestFirstAndMarksOpenSessionID(t *testing.T) {
+	t.Parallel()
+
 	root := t.TempDir()
 	dir := t.TempDir()
 	cwd := resolvedCwd(t, dir)
@@ -162,6 +174,8 @@ func TestHandleListPastSessions_OrdersNewestFirstAndMarksOpenSessionID(t *testin
 // TestHandleListPastSessions_TruncatesAt200 covers the Protocol Contract's truncated
 // rule: more than 200 matching sessions yields only the newest 200 plus truncated:true.
 func TestHandleListPastSessions_TruncatesAt200(t *testing.T) {
+	t.Parallel()
+
 	root := t.TempDir()
 	dir := t.TempDir()
 	cwd := resolvedCwd(t, dir)
@@ -191,6 +205,8 @@ func TestHandleListPastSessions_TruncatesAt200(t *testing.T) {
 // lastPrompt rule: first line only, then cut to 200 runes — independent of the raw
 // transcript-scan LastPrompt field, which carries the whole line untruncated.
 func TestHandleListPastSessions_LastPromptTruncatedToFirstLineAnd200Chars(t *testing.T) {
+	t.Parallel()
+
 	root := t.TempDir()
 	dir := t.TempDir()
 	cwd := resolvedCwd(t, dir)
@@ -214,6 +230,8 @@ func TestHandleListPastSessions_LastPromptTruncatedToFirstLineAnd200Chars(t *tes
 // or permission-mode line at all: every optional wire field is null, never an empty
 // string standing in for "unknown".
 func TestHandleListPastSessions_NullFieldsForAStub(t *testing.T) {
+	t.Parallel()
+
 	root := t.TempDir()
 	dir := t.TempDir()
 	cwd := resolvedCwd(t, dir)
@@ -238,6 +256,8 @@ func TestHandleListPastSessions_NullFieldsForAStub(t *testing.T) {
 // TestHandleListPastSessions_* suite above already covers end to end: the domain
 // function's own order, openSessionId marking and wire prompt cut, in one direct call.
 func TestListPastSessions_OrdersCapsMarksOpenAndCutsPrompt(t *testing.T) {
+	t.Parallel()
+
 	root := t.TempDir()
 	dir := t.TempDir()
 	cwd := resolvedCwd(t, dir)
@@ -268,6 +288,8 @@ func TestListPastSessions_OrdersCapsMarksOpenAndCutsPrompt(t *testing.T) {
 // independent of the handler's encode step TestHandleListPastSessions_TruncatesAt200
 // already covers.
 func TestListPastSessions_CapsAtMaxAndSetsTruncated(t *testing.T) {
+	t.Parallel()
+
 	root := t.TempDir()
 	dir := t.TempDir()
 	cwd := resolvedCwd(t, dir)
@@ -292,6 +314,8 @@ func TestListPastSessions_CapsAtMaxAndSetsTruncated(t *testing.T) {
 // false}" at the wire — distinct from the 404 case, which is for a directory that does
 // not exist on disk at all.
 func TestHandleListPastSessions_NeverSeenDirectoryIs200EmptyNotFound(t *testing.T) {
+	t.Parallel()
+
 	root := t.TempDir()
 	dir := t.TempDir() // exists on disk, but PastSessions has no folder for it
 
@@ -308,6 +332,8 @@ func TestHandleListPastSessions_NeverSeenDirectoryIs200EmptyNotFound(t *testing.
 // TestHandleListPastSessions_PluginPerEntry covers D10 at the wire: an entry's plugin is
 // the lookup's value (true or false) and JSON null with no Muster row bound to it.
 func TestHandleListPastSessions_PluginPerEntry(t *testing.T) {
+	t.Parallel()
+
 	root := t.TempDir()
 	dir := t.TempDir()
 	cwd := resolvedCwd(t, dir)

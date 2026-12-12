@@ -24,6 +24,8 @@ import (
 // itself never reads a Watcher; this test's own turn_closed row instead documents that
 // applyInput leaves Unread untouched for that Kind (Manager.Apply's exclusive turf).
 func TestApplyInput_Unread_INV1(t *testing.T) {
+	t.Parallel()
+
 	sourceStates := []State{StateStarted, StatePlanning, StateWorking, StateNeedsInput, StateFailed, StateIdle}
 
 	cases := []struct {
@@ -56,6 +58,8 @@ func TestApplyInput_Unread_INV1(t *testing.T) {
 		for _, seedUnread := range []bool{true, false} {
 			for _, tc := range cases {
 				t.Run(string(from)+"/"+tc.name+"/unread_seed_"+boolLabel(seedUnread), func(t *testing.T) {
+					t.Parallel()
+
 					sess := newTestSession()
 					sess.State = from
 					sess.StateSince = fixedNow
@@ -97,7 +101,11 @@ func boolLabel(b bool) string {
 // before the Prompt is ever read (machine.go's guard runs first) — a closed-prompt
 // straggler carrying a Prompt still leaves LastPrompt exactly as it was (Edge Case 10).
 func TestApplyInput_TurnActivity_PromptHandling(t *testing.T) {
+	t.Parallel()
+
 	t.Run("truncates a long prompt to 200 characters", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		long := strings.Repeat("a", 250)
 		promptID := "p1"
@@ -110,6 +118,8 @@ func TestApplyInput_TurnActivity_PromptHandling(t *testing.T) {
 	})
 
 	t.Run("a short prompt is stored verbatim", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		short := "fix the flaky retry"
 		promptID := "p1"
@@ -121,6 +131,8 @@ func TestApplyInput_TurnActivity_PromptHandling(t *testing.T) {
 	})
 
 	t.Run("no Prompt on the input leaves LastPrompt unchanged", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		existing := "earlier prompt"
 		sess.LastPrompt = &existing
@@ -133,6 +145,8 @@ func TestApplyInput_TurnActivity_PromptHandling(t *testing.T) {
 	})
 
 	t.Run("a closed-prompt unmarked straggler never touches LastPrompt even when Prompt is present", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		existing := "earlier prompt"
 		sess.LastPrompt = &existing
@@ -153,7 +167,11 @@ func TestApplyInput_TurnActivity_PromptHandling(t *testing.T) {
 // leaves it completely untouched, and a plain bind with an unchanged claude id (no
 // rebind at all) leaves it untouched too.
 func TestApplyBind_LastPrompt(t *testing.T) {
+	t.Parallel()
+
 	t.Run("explicit clear-rebind resets LastPrompt to nil", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		existing := "before the clear"
 		sess.LastPrompt = &existing
@@ -165,6 +183,8 @@ func TestApplyBind_LastPrompt(t *testing.T) {
 	})
 
 	t.Run("an id-change escalation to clear-rebind also resets LastPrompt to nil", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		existing := "before the clear"
 		sess.LastPrompt = &existing
@@ -176,6 +196,8 @@ func TestApplyBind_LastPrompt(t *testing.T) {
 	})
 
 	t.Run("a same-claude-id resume-bind leaves LastPrompt untouched", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		existing := "before the resume"
 		sess.LastPrompt = &existing
@@ -188,6 +210,8 @@ func TestApplyBind_LastPrompt(t *testing.T) {
 	})
 
 	t.Run("a plain bind with an unchanged claude id leaves LastPrompt untouched", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		existing := "still here"
 		sess.LastPrompt = &existing
@@ -221,6 +245,8 @@ func setUnreadRig(t *testing.T, state State, unread bool) (*Manager, *upsertsRec
 // displayed state and both reachable Unread seeds (Unread true exists only on idle),
 // asserting unread-implies-idle after, the broadcast count and the persisted row.
 func TestSetUnread_FromEveryReachableState(t *testing.T) {
+	t.Parallel()
+
 	type seed struct {
 		state  State
 		unread bool
@@ -234,6 +260,8 @@ func TestSetUnread_FromEveryReachableState(t *testing.T) {
 		for _, want := range []bool{true, false} {
 			name := string(sd.state) + "/seed_" + boolLabel(sd.unread) + "/set_" + boolLabel(want)
 			t.Run(name, func(t *testing.T) {
+				t.Parallel()
+
 				mgr, rec, before := setUnreadRig(t, sd.state, sd.unread)
 				broadcastsBefore := len(rec.all())
 				refused := want && sd.state != StateIdle
@@ -270,6 +298,8 @@ func TestSetUnread_FromEveryReachableState(t *testing.T) {
 }
 
 func TestSetUnread_UnknownSessionReturnsErrUnknownSession(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	rec := &upsertsRecorder{}
 	mgr := newTestManager(t, st, nil, rec.record)
@@ -281,6 +311,8 @@ func TestSetUnread_UnknownSessionReturnsErrUnknownSession(t *testing.T) {
 }
 
 func TestSetUnread_EndedIdleSessionCanBeMarked(t *testing.T) {
+	t.Parallel()
+
 	mgr, _, sess := setUnreadRig(t, StateIdle, false)
 	_, err := mgr.markEnded(context.Background(), sess.ID)
 	require.NoError(t, err)
@@ -294,6 +326,8 @@ func TestSetUnread_EndedIdleSessionCanBeMarked(t *testing.T) {
 }
 
 func TestSetUnread_PersistsAcrossAStoreReload(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	sess := createLaunchedSession(t, mgr, st, t.TempDir())
@@ -312,6 +346,8 @@ func TestSetUnread_PersistsAcrossAStoreReload(t *testing.T) {
 // TestSetUnread_LeavesOtherSessionsAlone marks one of two coexisting idle sessions and
 // asserts the other's flag and broadcasts are untouched.
 func TestSetUnread_LeavesOtherSessionsAlone(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	rec := &upsertsRecorder{}
 	mgr := newTestManager(t, st, nil, rec.record)
@@ -335,6 +371,8 @@ func TestSetUnread_LeavesOtherSessionsAlone(t *testing.T) {
 }
 
 func TestSetUnread_AttachStillClearsAHandSetFlag(t *testing.T) {
+	t.Parallel()
+
 	mgr, _, sess := setUnreadRig(t, StateIdle, false)
 	require.NoError(t, mgr.SetUnread(context.Background(), sess.ID, true))
 

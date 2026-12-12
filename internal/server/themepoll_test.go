@@ -76,6 +76,8 @@ func (b *recordingThemeBroadcaster) reset() {
 // ThemeUnknown, so its very first tick — reading any known family — is itself a change
 // and must broadcast once.
 func TestThemePoller_Tick_FirstTickFromUnknownBroadcastsTheReadFamily(t *testing.T) {
+	t.Parallel()
+
 	reader := newThemeReaderSequence(claudecode.ThemeDark)
 	b := &recordingThemeBroadcaster{}
 	p := newThemePoller("unused", reader.read, time.Hour, b.broadcast, zerolog.Nop())
@@ -92,6 +94,8 @@ func TestThemePoller_Tick_FirstTickFromUnknownBroadcastsTheReadFamily(t *testing
 // broadcast zero times, and a single tick where the family flips broadcasts exactly
 // once, carrying the new family.
 func TestThemePoller_Tick_BroadcastsExactlyOnceOnChangeZeroTimesOtherwise(t *testing.T) {
+	t.Parallel()
+
 	reader := newThemeReaderSequence(claudecode.ThemeDark)
 	b := &recordingThemeBroadcaster{}
 	p := newThemePoller("unused", reader.read, time.Hour, b.broadcast, zerolog.Nop())
@@ -122,6 +126,8 @@ func TestThemePoller_Tick_BroadcastsExactlyOnceOnChangeZeroTimesOtherwise(t *tes
 // (themeRetryDelay); when the retry read recovers the same known family, nothing
 // changed and nothing broadcasts.
 func TestThemePoller_Tick_SingleFailedReadSelfHealsWithoutBroadcast(t *testing.T) {
+	t.Parallel()
+
 	reader := newThemeReaderSequence(
 		claudecode.ThemeDark,    // baseline tick
 		claudecode.ThemeUnknown, // tick 2's first read: torn write
@@ -148,6 +154,8 @@ func TestThemePoller_Tick_SingleFailedReadSelfHealsWithoutBroadcast(t *testing.T
 // branch: when both the initial read and the 250 ms retry read come back Unknown, that
 // is a real change from a previously-known family and must broadcast.
 func TestThemePoller_Tick_TwoConsecutiveFailuresDoBroadcastUnknown(t *testing.T) {
+	t.Parallel()
+
 	reader := newThemeReaderSequence(
 		claudecode.ThemeDark,    // baseline tick
 		claudecode.ThemeUnknown, // tick 2's first read
@@ -173,6 +181,8 @@ func TestThemePoller_Tick_TwoConsecutiveFailuresDoBroadcastUnknown(t *testing.T)
 // Unknown must not wait 250 ms on every tick just because the read is (still) Unknown —
 // only a previously-*known* family arms the retry.
 func TestThemePoller_Tick_UnknownReadWhileAlreadyUnknownNeverRetries(t *testing.T) {
+	t.Parallel()
+
 	reader := newThemeReaderSequence(claudecode.ThemeUnknown)
 	b := &recordingThemeBroadcaster{}
 	p := newThemePoller("unused", reader.read, time.Hour, b.broadcast, zerolog.Nop())
@@ -192,6 +202,8 @@ func TestThemePoller_Tick_UnknownReadWhileAlreadyUnknownNeverRetries(t *testing.
 // through the real claudecode.ReadThemeFamily reader, must never change its bytes or
 // mtime.
 func TestThemePoller_NeverWritesTheConfigFile(t *testing.T) {
+	t.Parallel()
+
 	path := filepath.Join(t.TempDir(), "claude-config.json")
 	require.NoError(t, os.WriteFile(path, []byte(`{"theme":"dark"}`), 0o600))
 	before, err := os.ReadFile(path)
@@ -218,6 +230,8 @@ func TestThemePoller_NeverWritesTheConfigFile(t *testing.T) {
 // first tick on Start" and guards against a goroutine leak, mirroring
 // TestUsagePoller_StartStop_LoopExitsPromptly.
 func TestThemePoller_StartStop_ImmediateFirstTickThenPromptStop(t *testing.T) {
+	t.Parallel()
+
 	reader := newThemeReaderSequence(claudecode.ThemeDark)
 	b := &recordingThemeBroadcaster{}
 	p := newThemePoller("unused", reader.read, time.Hour, b.broadcast, zerolog.Nop())
@@ -236,6 +250,8 @@ func TestThemePoller_StartStop_ImmediateFirstTickThenPromptStop(t *testing.T) {
 // ClaudeThemePoll <= 0 (the -claude-theme-poll 0 flag value) must construct no poller at
 // all — nil field, so Start/Stop and currentSnapshot's poller read all skip it safely.
 func TestServer_ClaudeThemePollZeroConstructsNoPoller(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	assert.Nil(t, srv.theme.poller, "a Config built with the zero-value ClaudeThemePoll must never construct a poller")
 }
@@ -244,6 +260,8 @@ func TestServer_ClaudeThemePollZeroConstructsNoPoller(t *testing.T) {
 // positive ClaudeThemePoll does construct one, from the reachable source state the zero-case
 // assertion needs a counterpart for.
 func TestServer_ClaudeThemePollPositiveConstructsAPoller(t *testing.T) {
+	t.Parallel()
+
 	dbPath := filepath.Join(t.TempDir(), "muster.db")
 	st, err := openCopiedStore(context.Background(), dbPath, zerolog.Nop())
 	require.NoError(t, err)

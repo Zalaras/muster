@@ -41,6 +41,8 @@ func (c *closingSpawner) KillSession(ctx context.Context, name string) error {
 // TestLauncher_RecordLaunchFailureRollsBack: a RecordLaunch that fails after the spawn kills
 // the spawned tmux session and leaves no session behind, answering launch_failed.
 func TestLauncher_RecordLaunchFailureRollsBack(t *testing.T) {
+	t.Parallel()
+
 	st := openLauncherTestStore(t)
 	mgr := newSessionTestManager(t, st)
 	spawner := &closingSpawner{fakeTmux: newFakeTmux(), st: st}

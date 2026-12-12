@@ -63,6 +63,8 @@ func postIngest(t *testing.T, srv *testServer, path, body string) *httptest.Resp
 }
 
 func TestHandleIngest_WrongTokenReturns404AndPersistsNothing(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	srv.Start()
 	t.Cleanup(func() { srv.Shutdown(context.Background()) })
@@ -75,6 +77,8 @@ func TestHandleIngest_WrongTokenReturns404AndPersistsNothing(t *testing.T) {
 }
 
 func TestHandleIngest_WrongTokenOnStatusEndpointReturns404(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	rec := postIngest(t, srv, "/ingest/wrong-token/status", `{"session_id":"s1"}`)
@@ -90,6 +94,8 @@ func TestHandleIngest_WrongTokenOnStatusEndpointReturns404(t *testing.T) {
 // its request paths from the same functions WriteWrapperScripts uses to build a real
 // hook script's URL, so a divergence between the two shows up as a 404 here.
 func TestMount_RegistersRoutesAtClaudecodeIngestPathDeclaration(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	srv.Start()
 	t.Cleanup(func() { srv.Shutdown(context.Background()) })
@@ -102,6 +108,8 @@ func TestMount_RegistersRoutesAtClaudecodeIngestPathDeclaration(t *testing.T) {
 }
 
 func TestHandleIngest_ReturnsBefore200WithNoSynchronousDBWork(t *testing.T) {
+	t.Parallel()
+
 	// The handler enqueues and returns 200 with no DB work on the request path.
 	// Proof: the ingest worker is never started here, yet the handler still returns 200 —
 	// if persistence happened synchronously in the handler this would deadlock or error
@@ -119,6 +127,8 @@ func TestHandleIngest_ReturnsBefore200WithNoSynchronousDBWork(t *testing.T) {
 }
 
 func TestHandleIngest_HookPersistsAsynchronously(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	srv.Start()
 	t.Cleanup(func() { srv.Shutdown(context.Background()) })
@@ -133,6 +143,8 @@ func TestHandleIngest_HookPersistsAsynchronously(t *testing.T) {
 }
 
 func TestHandleIngest_StatusPersistsAsTypeStatusLine(t *testing.T) {
+	t.Parallel()
+
 	// A status post persists as type status_line.
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	srv.Start()
@@ -153,6 +165,8 @@ func TestHandleIngest_StatusPersistsAsTypeStatusLine(t *testing.T) {
 }
 
 func TestHandleIngest_MalformedJSONReturns200AndPersistsNothing(t *testing.T) {
+	t.Parallel()
+
 	// A malformed body still answers 200 and persists nothing.
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	srv.Start()
@@ -171,6 +185,8 @@ func TestHandleIngest_MalformedJSONReturns200AndPersistsNothing(t *testing.T) {
 }
 
 func TestHandleIngest_MissingSessionIDReturns200AndPersistsNothing(t *testing.T) {
+	t.Parallel()
+
 	// Edge Case 4: a missing session id still answers 200 and persists nothing.
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	srv.Start()
@@ -189,6 +205,8 @@ func TestHandleIngest_MissingSessionIDReturns200AndPersistsNothing(t *testing.T)
 }
 
 func TestHandleIngest_NeverLogsPayloadBodies(t *testing.T) {
+	t.Parallel()
+
 	// CLAUDE.md hard rule: hook/status payload bodies (which carry prompt text) are
 	// never written to any log output — including on the drop paths, which do log a
 	// message about the drop.
@@ -264,8 +282,12 @@ var ingestKindCases = []struct {
 }
 
 func TestHandleIngest_OversizedBodyReturns200AndPersistsNothing(t *testing.T) {
+	t.Parallel()
+
 	for _, kc := range ingestKindCases {
 		t.Run(kc.name, func(t *testing.T) {
+			t.Parallel()
+
 			srv := newTestServer(t, ClaudeCodeInfo{})
 			srv.Start()
 			t.Cleanup(func() { srv.Shutdown(context.Background()) })
@@ -290,6 +312,8 @@ func TestHandleIngest_OversizedBodyReturns200AndPersistsNothing(t *testing.T) {
 }
 
 func TestHandleIngest_BodyAtLimitPersists(t *testing.T) {
+	// Not parallel: a limit-sized body per kind overruns its persist wait under parallel -race load.
+
 	for _, kc := range ingestKindCases {
 		t.Run(kc.name, func(t *testing.T) {
 			srv := newTestServer(t, ClaudeCodeInfo{})
@@ -307,6 +331,8 @@ func TestHandleIngest_BodyAtLimitPersists(t *testing.T) {
 }
 
 func TestHandleIngest_OversizedBodyLogsKindAndLimitButNoPayload(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	srv.Start()
 	t.Cleanup(func() { srv.Shutdown(context.Background()) })
@@ -332,6 +358,8 @@ func TestHandleIngest_OversizedBodyLogsKindAndLimitButNoPayload(t *testing.T) {
 }
 
 func TestIngestPipeline_SeqAssignmentAcrossHookAndStatusEndpoints(t *testing.T) {
+	t.Parallel()
+
 	// Seq assignment per claude_session_id, shared across both ingest endpoints
 	// is exercised end-to-end through the real HTTP handlers rather than a direct
 	// store call.
@@ -360,6 +388,8 @@ func TestIngestPipeline_SeqAssignmentAcrossHookAndStatusEndpoints(t *testing.T) 
 }
 
 func TestIngestQueue_OverflowDropsCountsAndLogs(t *testing.T) {
+	t.Parallel()
+
 	// A full queue drops the job, counts it, and logs — it must
 	// never block the caller. Build a tiny queue directly (bypassing the HTTP layer, which
 	// would need a slow store to actually observe backpressure) and never start its
@@ -402,6 +432,8 @@ func (q *ingestQueue) Drain(ctx context.Context) error {
 // half: with the worker running and nothing else on the channel, Drain's own marker job
 // is reached at once — it must not wait out ctx's deadline.
 func TestIngestQueue_Drain_NothingQueuedReturnsImmediately(t *testing.T) {
+	t.Parallel()
+
 	q := newIngestQueue(nil, zerolog.Nop(), 4, nil, nil, nil)
 	q.Start()
 	t.Cleanup(func() {
@@ -421,6 +453,8 @@ func TestIngestQueue_Drain_NothingQueuedReturnsImmediately(t *testing.T) {
 // half: with no worker ever draining q.ch, Drain's marker job is enqueued (the channel has
 // room) but never reached, so Drain blocks until ctx's own deadline and returns its error.
 func TestIngestQueue_Drain_WorkerNotRunningBlocksToDeadline(t *testing.T) {
+	t.Parallel()
+
 	q := newIngestQueue(nil, zerolog.Nop(), 4, nil, nil, nil)
 	// Deliberately never Start()ed.
 
@@ -434,6 +468,8 @@ func TestIngestQueue_Drain_WorkerNotRunningBlocksToDeadline(t *testing.T) {
 }
 
 func TestIngestQueue_EnqueueNeverBlocksWhenFull(t *testing.T) {
+	t.Parallel()
+
 	logger := zerolog.Nop()
 	q := newIngestQueue(nil, logger, 1, nil, nil, nil)
 	q.enqueue(ingestJob{kind: claudecode.KindHook, body: []byte(`{}`)})

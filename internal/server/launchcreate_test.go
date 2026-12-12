@@ -29,6 +29,8 @@ import (
 
 // TestHandleCreateSession_RequiresCookie covers the auth wiring for the new endpoint.
 func TestHandleCreateSession_RequiresCookie(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	req := httptest.NewRequest(http.MethodPost, "/api/sessions", strings.NewReader(`{}`))
@@ -39,6 +41,8 @@ func TestHandleCreateSession_RequiresCookie(t *testing.T) {
 }
 
 func TestHandleCreateSession_InvalidJSONBodyIs400(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	rec := postSessionsRequest(t, srv, `not valid json`)
@@ -51,6 +55,8 @@ func TestHandleCreateSession_InvalidJSONBodyIs400(t *testing.T) {
 // invalid_request also covers" list, exercised through the real HTTP handler (decode
 // → delegate → encode); none of these ever reach the store or tmux.
 func TestHandleCreateSession_ValidationErrors(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		body string
@@ -65,6 +71,8 @@ func TestHandleCreateSession_ValidationErrors(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			srv := newTestServer(t, ClaudeCodeInfo{})
 
 			rec := postSessionsRequest(t, srv, tt.body)
@@ -81,6 +89,8 @@ func TestHandleCreateSession_ValidationErrors(t *testing.T) {
 // (kb:lesson/stale-fixture-reshaped-the-wire: this test's own fixture used to be the one
 // value later turned valid, so it now spells a value no plan has ever accepted).
 func TestHandleCreateSession_UnknownPermissionModeMessageNamesAllFive(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	rec := postSessionsRequest(t, srv, `{"directory":"`+os.TempDir()+`","model":"sonnet","permissionMode":"bogus"}`)
@@ -100,6 +110,8 @@ func TestHandleCreateSession_UnknownPermissionModeMessageNamesAllFive(t *testing
 // TestHandleCreateSession_ADirectoryThatIsAFileIs400 covers the "not a directory" half
 // of the Protocol Contract's validation clause.
 func TestHandleCreateSession_ADirectoryThatIsAFileIs400(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	file := filepath.Join(t.TempDir(), "not-a-dir.txt")
 	require.NoError(t, os.WriteFile(file, []byte("x"), 0o644))
@@ -115,6 +127,8 @@ func TestHandleCreateSession_ADirectoryThatIsAFileIs400(t *testing.T) {
 // corrupt settings.local.json is caught before tmux is ever touched, so this needs no
 // tmux socket at all.
 func TestLauncher_CorruptSettingsFileRefusesAndRollsBackTheSessionRow(t *testing.T) {
+	t.Parallel()
+
 	st := openLauncherTestStore(t)
 	mgr := newSessionTestManager(t, st)
 	dir := t.TempDir()
@@ -151,6 +165,8 @@ func TestLauncher_CorruptSettingsFileRefusesAndRollsBackTheSessionRow(t *testing
 // private per-test socket) running a stub binary standing in for `claude`, settings
 // are written, and the broadcast fires only once the real tmux target is known.
 func TestLauncher_SuccessfulLaunchEndToEnd(t *testing.T) {
+	t.Parallel()
+
 	st := openLauncherTestStore(t)
 	var upserts []*session.Session
 	mgr := newSessionTestManager(t, st, withOnUpsert(func(s *session.Session) {
@@ -223,6 +239,8 @@ func TestLauncher_SuccessfulLaunchEndToEnd(t *testing.T) {
 // fakeTmux: every assertion is about the returned Session/repo row, never a
 // tmux-observable effect, so no real tmux server is needed.
 func TestLauncher_AutoPermissionModeSeedsLatchAndRepoDefault(t *testing.T) {
+	t.Parallel()
+
 	st := openLauncherTestStore(t)
 	mgr := newSessionTestManager(t, st)
 	dir := t.TempDir()
@@ -271,6 +289,8 @@ func newModelCheckLauncher(st *store.Store, mgr *session.Manager, fake *fakeTmux
 // Either way, a refused launch leaves the store, the fake tmux and the settings file
 // exactly as they started.
 func TestLauncher_ModelUnrecognised_RefusesAndWritesNothing(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name        string
 		priorLaunch bool
@@ -280,6 +300,8 @@ func TestLauncher_ModelUnrecognised_RefusesAndWritesNothing(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			st := openLauncherTestStore(t)
 			var upserts []*session.Session
 			mgr := newSessionTestManager(t, st, withOnUpsert(func(s *session.Session) { upserts = append(upserts, s.Clone()) }))
@@ -354,6 +376,8 @@ func TestLauncher_ModelUnrecognised_RefusesAndWritesNothing(t *testing.T) {
 // StateSince/CreatedAt and Directory itself all encode which launch produced them, so
 // those are excluded; every other field must match).
 func TestLauncher_ModelRecognised_ProceedsToCreated(t *testing.T) {
+	t.Parallel()
+
 	st := openLauncherTestStore(t)
 	mgr := newSessionTestManager(t, st)
 	fake := newFakeTmux()
@@ -424,6 +448,8 @@ func TestLauncher_ModelRecognised_ProceedsToCreated(t *testing.T) {
 // which CheckModel discards on the error path — see modelcheck_test.go), not something a
 // fake at this seam can independently prove.
 func TestLauncher_ModelCheckRunError_FailsOpenAndLogsWarn(t *testing.T) {
+	t.Parallel()
+
 	st := openLauncherTestStore(t)
 	mgr := newSessionTestManager(t, st)
 	fake := newFakeTmux()
@@ -457,6 +483,8 @@ func TestLauncher_ModelCheckRunError_FailsOpenAndLogsWarn(t *testing.T) {
 // unrelated table in TestHandleCreateSession_ValidationErrors covers at the HTTP layer;
 // this asserts the launcher-level side effect that check never fires.
 func TestLauncher_ValidationFailure_NeverInvokesTheModelCheck(t *testing.T) {
+	t.Parallel()
+
 	st := openLauncherTestStore(t)
 	mgr := newSessionTestManager(t, st)
 	fake := newFakeTmux()
@@ -485,6 +513,8 @@ func TestLauncher_ValidationFailure_NeverInvokesTheModelCheck(t *testing.T) {
 // pre-existing orphan and Launch rolls the row back and returns 500 launch_failed —
 // permanently, since the rollback frees id 1 again for the next attempt.
 func TestHandleCreateSession_OrphanedTmuxSessionDoesNotBlockLaunch(t *testing.T) {
+	t.Parallel()
+
 	socket := tmuxtest.Socket(t)
 	client := tmux.New(socket)
 	dir := t.TempDir()
@@ -527,6 +557,8 @@ func TestHandleCreateSession_OrphanedTmuxSessionDoesNotBlockLaunch(t *testing.T)
 // never fail the launch ("degrades to floor 0 — it never fails a launch"). Today
 // Launch never calls MaxSessionID at all, so the probe count stays at zero.
 func TestLauncher_ProbesMaxSessionIDAndDegradesToFloorZeroOnError(t *testing.T) {
+	t.Parallel()
+
 	st := openLauncherTestStore(t)
 	mgr := newSessionTestManager(t, st)
 	dir := t.TempDir()
@@ -551,6 +583,8 @@ func TestLauncher_ProbesMaxSessionIDAndDegradesToFloorZeroOnError(t *testing.T) 
 // must be retried transparently, with a strictly higher session id on the retry, and the
 // retry must succeed.
 func TestLauncher_RetriesOnceOnASingleErrSessionExistsThenSucceedsWithAHigherID(t *testing.T) {
+	t.Parallel()
+
 	st := openLauncherTestStore(t)
 	mgr := newSessionTestManager(t, st)
 	dir := t.TempDir()
@@ -579,6 +613,8 @@ func TestLauncher_RetriesOnceOnASingleErrSessionExistsThenSucceedsWithAHigherID(
 // 500 launch_failed naming the tmux session, rather than retrying forever or leaking a row
 // per attempt.
 func TestLauncher_ExhaustsThreeAttemptsOnRepeatedErrSessionExists(t *testing.T) {
+	t.Parallel()
+
 	st := openLauncherTestStore(t)
 	mgr := newSessionTestManager(t, st)
 	dir := t.TempDir()
@@ -672,6 +708,8 @@ func (b *barrierTmux) newSessionCalls() int {
 // A captured logger (not zerolog.Nop()) is used deliberately: the raw error was moved
 // out of the response body, so a failure here needs the log to say why.
 func TestLauncher_ConcurrentLaunchesForTheSameDirectoryProduceTwoDistinctRows(t *testing.T) {
+	t.Parallel()
+
 	st := openLauncherTestStore(t)
 	mgr := newSessionTestManager(t, st)
 	dir := t.TempDir()

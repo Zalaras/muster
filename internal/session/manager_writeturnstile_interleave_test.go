@@ -84,7 +84,9 @@ func canceledContext() context.Context {
 // first; the later ticket (MarkSeen) mutates a *different* field before the earlier one's
 // failure has resolved — exactly the interleaving a real MarkSeen call on a request
 // context canceled by a closing tab produces.
-func TestPersistFailure_LaterQueuedWriteSurvivesAnEarlierFailedRestore(t *testing.T) {
+func TestPersistFailure_LaterQueuedWriteSurvivesAnEarlierFailedRestore(t *testing.T) { //nolint:tparallel // Subtests serial: the test defers cleanup its subtests rely on.
+	t.Parallel()
+
 	t.Run("earlier write fails, later write succeeds: only the later write's field survives", func(t *testing.T) {
 		st := openTestStore(t)
 		rec := &upsertsRecorder{}
@@ -197,6 +199,8 @@ func TestPersistFailure_LaterQueuedWriteSurvivesAnEarlierFailedRestore(t *testin
 // its own restoreChangedFields-based restore correctly leaves a bystander setter's field
 // alone, the same as the plain-setter-vs-plain-setter case above.
 func TestPersistFailure_RailWriteSurvivesAnUnrelatedSetterFailedRestore(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	rec := &upsertsRecorder{}
 	mgr := newTestManager(t, st, nil, rec.record)
@@ -252,6 +256,8 @@ func TestPersistFailure_RailWriteSurvivesAnUnrelatedSetterFailedRestore(t *testi
 // resurrect it — no sessionUpsert may follow a sessionRemoved for the same id. Ticket
 // order forced white-box the same way as the tests above.
 func TestRemoveSessionRecord_QueuedWriteBehindARemovalNeverPersistsOrBroadcasts(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	rec := &upsertsRecorder{}
 	var removedIDs []int64
@@ -309,6 +315,8 @@ func TestRemoveSessionRecord_QueuedWriteBehindARemovalNeverPersistsOrBroadcasts(
 // session no client was ever told about becomes visible in the next List()/snapshot purely
 // because a DB error happened to land.
 func TestDeleteSession_StoreFailureStillDropsMemory(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	dir := t.TempDir()
@@ -342,6 +350,8 @@ func TestDeleteSession_StoreFailureStillDropsMemory(t *testing.T) {
 // before either write started, or memory would disagree with both the DB and the last
 // broadcast.
 func TestBroadcastAndPersist_EarlierSuccessLaterFailureLeavesMemoryMatchingDB(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	rec := &upsertsRecorder{}
 	mgr := newTestManager(t, st, nil, rec.record)
@@ -395,6 +405,8 @@ func TestBroadcastAndPersist_EarlierSuccessLaterFailureLeavesMemoryMatchingDB(t 
 // racing the removal's own onRemoved instead of strictly preceding it — shows up as
 // "removed" landing in order first.
 func TestBroadcastAndPersist_WriteAheadOfRemovalNeverBroadcastsAfterRemoval(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	var mu sync.Mutex
 	var order []string
@@ -452,6 +464,8 @@ func TestBroadcastAndPersist_WriteAheadOfRemovalNeverBroadcastsAfterRemoval(t *t
 // the next ticket rather than inside its own persist closure, "first"'s broadcast could
 // still land after "second"'s.
 func TestBroadcastAndPersist_TwoSuccessfulWritesBroadcastInTicketOrder(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	var mu sync.Mutex
 	var titles []string
@@ -519,6 +533,8 @@ func TestBroadcastAndPersist_TwoSuccessfulWritesBroadcastInTicketOrder(t *testin
 // keep going", not as a genuine failure that aborts and rolls back every other entry in the
 // same SetOrder/SetPinned call.
 func TestSetOrder_QueuedBehindRemovalSkipsOnlyTheRemovedSession(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	rec := &upsertsRecorder{}
 	var mu sync.Mutex

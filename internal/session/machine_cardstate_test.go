@@ -98,7 +98,9 @@ func subagentStopFailure() claudecode.StateInput {
 // and of a legacy idle wait, and otherwise only closes the named prompt, a permission wait
 // surviving. Whatever the row, no needs_input is ever raised and lastActivity,
 // backgroundTasks and lastPrompt stay as they were.
-func TestApplyInput_IdleNotice(t *testing.T) {
+func TestApplyInput_IdleNotice(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's endsTurn.
+	t.Parallel()
+
 	endsTurn := map[string]bool{"planning": true, "working": true, "needs_input/legacy_idle": true}
 	prompts := []struct {
 		name   string
@@ -159,7 +161,9 @@ func TestApplyInput_IdleNotice(t *testing.T) {
 // working whatever the latch says, adopts its prompt and clears attention and failure;
 // inside a turn it only counts and leaves the current prompt alone. Either way the counter
 // moves by one and the Stop-owned fields stay.
-func TestApplyInput_CompactionBegan(t *testing.T) {
+func TestApplyInput_CompactionBegan(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's outside.
+	t.Parallel()
+
 	outside := map[string]bool{"started": true, "idle": true, "failed": true}
 
 	for _, src := range cardSources {
@@ -218,6 +222,8 @@ func TestApplyInput_CompactionBegan(t *testing.T) {
 // moves nothing the Stop does not own; every other compact SessionStart changes no
 // state-machine field.
 func TestApplyInput_CompactionEnded(t *testing.T) {
+	t.Parallel()
+
 	compacting := func(from cardSource) *Session {
 		sess := cardSession(from)
 		sess.Context = &Context{UsedPct: 40, TotalInputTokens: 80000, WindowSize: 200000}
@@ -228,6 +234,8 @@ func TestApplyInput_CompactionEnded(t *testing.T) {
 
 	for _, from := range []cardSource{cardSources[0], cardSources[3], cardSources[4]} {
 		t.Run("own prompt from "+from.name+" lands idle and keeps the Stop-owned fields", func(t *testing.T) {
+			t.Parallel()
+
 			sess := compacting(from)
 			before := *sess
 
@@ -251,6 +259,8 @@ func TestApplyInput_CompactionEnded(t *testing.T) {
 	}
 
 	t.Run("a duplicate delivery of the same SessionStart is a no-op", func(t *testing.T) {
+		t.Parallel()
+
 		sess := compacting(cardSources[3])
 		applyInput(sess, "c1", strp(compactionPrompt), compactionEnded(), laterNow())
 		before := *sess
@@ -289,6 +299,8 @@ func TestApplyInput_CompactionEnded(t *testing.T) {
 	}
 	for _, tt := range noOps {
 		t.Run("no-op: "+tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			sess := tt.setup(t)
 			before := *sess
 
@@ -300,6 +312,8 @@ func TestApplyInput_CompactionEnded(t *testing.T) {
 	}
 
 	t.Run("a different session id is left to Apply: the machine rebinds nothing and applies no model", func(t *testing.T) {
+		t.Parallel()
+
 		for _, src := range cardSources {
 			sess := cardSession(src)
 			sess.Compactions = 2
@@ -319,6 +333,8 @@ func TestApplyInput_CompactionEnded(t *testing.T) {
 	})
 
 	t.Run("the model a compact SessionStart names binds as any SessionStart does", func(t *testing.T) {
+		t.Parallel()
+
 		sess := cardSession(cardSources[3])
 		sess.Model = &Model{ID: "sonnet", DisplayName: "Sonnet"}
 		same, other := "sonnet", claudecodetest.TestModel.ID
@@ -362,6 +378,8 @@ func idleCard() *Session { return cardSession(cardSources[3]) }
 // sequences through the machine, asserting the card's state after every step. The numbering
 // follows the "Edge Cases" list of the work that introduced it.
 func TestApplyInput_CardStateEdgeCases(t *testing.T) {
+	t.Parallel()
+
 	pc, p2, bg := strp(compactionPrompt), strp("p2"), strp("f6b55573")
 	dontAsk := strp("dontAsk")
 	subagentPermission := claudecode.StateInput{Kind: claudecode.KindNeedsInputPermission, Agent: subagentID, FromSubagent: true}
@@ -502,6 +520,8 @@ func TestApplyInput_CardStateEdgeCases(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			runSequence(t, tt.start(), tt.steps)
 		})
 	}
@@ -512,6 +532,8 @@ func TestApplyInput_CardStateEdgeCases(t *testing.T) {
 // nobody, so activity from the main agent, the subagent or a second one all land ACTIVE with
 // attention cleared.
 func TestApplyInput_LegacyIdleWaitEndsOnAnyAgentsActivity(t *testing.T) {
+	t.Parallel()
+
 	actors := map[string]claudecode.StateInput{
 		"main":       mainActivity(),
 		"subagent_a": subagentActivity(nil),
@@ -519,6 +541,8 @@ func TestApplyInput_LegacyIdleWaitEndsOnAnyAgentsActivity(t *testing.T) {
 	}
 	for name, in := range actors {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
 			sess := cardSession(cardSources[7])
 			sess.Failure = &Failure{Error: "stale", Message: "stale"}
 
@@ -537,6 +561,8 @@ func TestApplyInput_LegacyIdleWaitEndsOnAnyAgentsActivity(t *testing.T) {
 // latch and its source stay put and the state follows the held latch; the same event
 // unmarked latches as today.
 func TestApplyInput_SubagentEventsNeverMoveTheLatch(t *testing.T) {
+	t.Parallel()
+
 	latches := []struct {
 		name   string
 		mode   PermissionMode
@@ -553,6 +579,8 @@ func TestApplyInput_SubagentEventsNeverMoveTheLatch(t *testing.T) {
 		for _, latch := range latches {
 			for _, mode := range modes {
 				t.Run(src.name+"/latch_"+latch.name+"/carrying_"+mode, func(t *testing.T) {
+					t.Parallel()
+
 					sess := cardSession(src)
 					sess.PermissionMode, sess.PermissionModeSource = latch.mode, latch.source
 
@@ -576,6 +604,8 @@ func TestApplyInput_SubagentEventsNeverMoveTheLatch(t *testing.T) {
 	}
 
 	t.Run("a marked event carrying no mode and a marked event on a closed prompt also leave the latch", func(t *testing.T) {
+		t.Parallel()
+
 		sess := cardSession(cardSources[3])
 		sess.PermissionMode, sess.PermissionModeSource = PermissionPlan, "hook"
 		mode := "dontAsk"
@@ -592,11 +622,15 @@ func TestApplyInput_SubagentEventsNeverMoveTheLatch(t *testing.T) {
 // and for an open, a closed, an unseen or an absent prompt id, a subagent-marked StopFailure
 // moves no field at all, while the unmarked one still fails the card from every state.
 func TestApplyInput_SubagentStopFailureChangesNothing(t *testing.T) {
+	t.Parallel()
+
 	prompts := map[string]*string{"open": strp("p1"), "closed": strp("p0"), "unseen": strp("p9"), "absent": nil}
 
 	for _, src := range cardSources {
 		for name, prompt := range prompts {
 			t.Run(src.name+"/marked/"+name, func(t *testing.T) {
+				t.Parallel()
+
 				sess := cardSession(src)
 				before := *sess
 
@@ -607,6 +641,8 @@ func TestApplyInput_SubagentStopFailureChangesNothing(t *testing.T) {
 			})
 
 			t.Run(src.name+"/unmarked/"+name, func(t *testing.T) {
+				t.Parallel()
+
 				sess := cardSession(src)
 				in := claudecode.StateInput{Kind: claudecode.KindTurnFailed, FailureError: strp("server_error")}
 
@@ -628,6 +664,8 @@ func TestApplyInput_SubagentStopFailureChangesNothing(t *testing.T) {
 // the bound session_id, unless the card already was started) and INV-D (unread implies idle)
 // (kb:lesson/invariant-missed-by-per-transition-tests).
 func TestApplyInput_CardStateInvariants_D3(t *testing.T) {
+	t.Parallel()
+
 	type input struct {
 		name       string
 		in         claudecode.StateInput
@@ -652,6 +690,8 @@ func TestApplyInput_CardStateInvariants_D3(t *testing.T) {
 	for _, src := range cardSources {
 		for _, tt := range inputs {
 			t.Run(src.name+"/"+tt.name, func(t *testing.T) {
+				t.Parallel()
+
 				sess := cardSession(src)
 				if tt.ownMarker {
 					sess.currentPromptID, sess.compactionPromptID = compactionPrompt, compactionPrompt

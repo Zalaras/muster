@@ -18,6 +18,8 @@ import (
 // moment, and the inputs that change nothing (a no-op idle_prompt, a stale compact
 // SessionStart, an idle_prompt a permission wait survives) never set it.
 func TestApply_CardStateUnread(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name       string
 		from       State
@@ -48,6 +50,8 @@ func TestApply_CardStateUnread(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			st := openTestStore(t)
 			rec := &upsertsRecorder{}
 			watcher := newFakeWatcher()
@@ -83,6 +87,8 @@ func TestApply_CardStateUnread(t *testing.T) {
 // SessionStart lands idle, and two sessions compacting at once under the same prompt id do
 // not touch each other.
 func TestApply_CompactionStateThroughTheManager(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	a := driveTo(t, mgr, st, StateIdle)
@@ -123,8 +129,11 @@ func TestApply_CompactionStateThroughTheManager(t *testing.T) {
 // never-bound session binds on it with no transition; a different session_id is the
 // clear-rebind, applied once, with the reverse index following and the counters reset.
 func TestApply_CompactionEndedBinding(t *testing.T) {
+	t.Parallel()
 
 	t.Run("a never-bound session binds and keeps its state", func(t *testing.T) {
+		t.Parallel()
+
 		st := openTestStore(t)
 		mgr := newTestManager(t, st, nil, nil)
 		sess := createLaunchedSession(t, mgr, st, t.TempDir())
@@ -139,6 +148,8 @@ func TestApply_CompactionEndedBinding(t *testing.T) {
 
 	for _, from := range []State{StateStarted, StatePlanning, StateWorking, StateNeedsInput, StateFailed, StateIdle} {
 		t.Run("a different session_id rebinds once from "+string(from), func(t *testing.T) {
+			t.Parallel()
+
 			st := openTestStore(t)
 			rec := &upsertsRecorder{}
 			mgr := newTestManager(t, st, nil, rec.record)
@@ -167,8 +178,12 @@ func TestApply_CompactionEndedBinding(t *testing.T) {
 // straggler) neither rebinds backwards nor resets or applies anything, from every state B
 // can be in, with the reverse index still resolving B and A still resolving to the session.
 func TestApply_CompactionEndedFromALeftIdIsAStraggler(t *testing.T) {
+	t.Parallel()
+
 	for _, from := range []State{StateStarted, StatePlanning, StateWorking, StateNeedsInput, StateFailed, StateIdle} {
 		t.Run("from "+string(from), func(t *testing.T) {
+			t.Parallel()
+
 			ctx := context.Background()
 			st := openTestStore(t)
 			rec := &upsertsRecorder{}
@@ -206,6 +221,8 @@ func TestApply_CompactionEndedFromALeftIdIsAStraggler(t *testing.T) {
 // SessionStart that fail to persist leave the in-memory session, the compaction marker
 // included, exactly as it was and broadcast nothing.
 func TestApply_CompactionStatePersistFailureRollsBack(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name  string
 		setup func(t *testing.T, mgr *Manager, sess *Session)
@@ -219,6 +236,8 @@ func TestApply_CompactionStatePersistFailureRollsBack(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			st := openTestStore(t)
 			rec := &upsertsRecorder{}
 			mgr := newTestManager(t, st, nil, rec.record)
@@ -242,8 +261,11 @@ func TestApply_CompactionStatePersistFailureRollsBack(t *testing.T) {
 // parent's closed prompt leaves an idle card idle with nothing persisted as failed, and a
 // marked event carrying dontAsk leaves a plan-mode card planning with the latch persisted.
 func TestApply_SubagentEventsThroughTheManager(t *testing.T) {
+	t.Parallel()
 
 	t.Run("marked StopFailure on the parent's closed prompt", func(t *testing.T) {
+		t.Parallel()
+
 		st := openTestStore(t)
 		mgr := newTestManager(t, st, nil, nil)
 		sess := driveTo(t, mgr, st, StateIdle)
@@ -261,6 +283,8 @@ func TestApply_SubagentEventsThroughTheManager(t *testing.T) {
 	})
 
 	t.Run("marked PreToolUse carrying dontAsk under a plan-mode card", func(t *testing.T) {
+		t.Parallel()
+
 		st := openTestStore(t)
 		mgr := newTestManager(t, st, nil, nil)
 		sess := driveTo(t, mgr, st, StatePlanning)
@@ -283,6 +307,8 @@ func TestApply_SubagentEventsThroughTheManager(t *testing.T) {
 // checker about the compaction's prompt and, the transcript holding no interrupt line for
 // it, leaves the card working.
 func TestSweepInterrupts_CompactionPromptIsInsideTheSweep(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	chk := &checkerDouble{}
 	mgr := newTestManager(t, st, nil, nil, withInterruptChecker(chk.check))

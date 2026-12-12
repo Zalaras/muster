@@ -24,6 +24,8 @@ func jsonl(lines ...string) string { return strings.Join(lines, "\n") + "\n" }
 // under their own promptId only, and every other shape the transcript holds does not
 // (kb:fact/interrupt-recorded-in-transcript).
 func TestScanInterrupt(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name     string
 		input    string
@@ -49,6 +51,8 @@ func TestScanInterrupt(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, tt.want, scanInterrupt(strings.NewReader(tt.input), tt.promptID))
 		})
 	}
@@ -58,6 +62,8 @@ func TestScanInterrupt(t *testing.T) {
 // unreadable path is an error the sweep logs and retries, and only the 64 KB tail is read
 // (the interrupt is the last line of its prompt).
 func TestPromptInterrupted(t *testing.T) {
+	t.Parallel()
+
 	write := func(t *testing.T, content string) string {
 		t.Helper()
 		path := filepath.Join(t.TempDir(), "t.jsonl")
@@ -66,8 +72,12 @@ func TestPromptInterrupted(t *testing.T) {
 	}
 
 	t.Run("D7: true for both marker texts under the matching promptId", func(t *testing.T) {
+		t.Parallel()
+
 		for name, forToolUse := range map[string]bool{"mid-stream": false, "for tool use": true} {
 			t.Run(name, func(t *testing.T) {
+				t.Parallel()
+
 				path := write(t, jsonl(toolUseLine("p1"), claudecodetest.InterruptLine("p1", forToolUse)))
 
 				got, err := PromptInterrupted(path, "p1")
@@ -79,6 +89,8 @@ func TestPromptInterrupted(t *testing.T) {
 	})
 
 	t.Run("D7: false for a plan-feedback tool_result-only transcript", func(t *testing.T) {
+		t.Parallel()
+
 		path := write(t, jsonl(toolUseLine("p1"), claudecodetest.PlanRejectionLine("p1")))
 
 		got, err := PromptInterrupted(path, "p1")
@@ -88,6 +100,8 @@ func TestPromptInterrupted(t *testing.T) {
 	})
 
 	t.Run("D8: false when the interrupt belongs to another prompt", func(t *testing.T) {
+		t.Parallel()
+
 		path := write(t, jsonl(claudecodetest.InterruptLine("p0", false), toolUseLine("p1")))
 
 		got, err := PromptInterrupted(path, "p1")
@@ -97,6 +111,8 @@ func TestPromptInterrupted(t *testing.T) {
 	})
 
 	t.Run("D10: a missing file is false with no error", func(t *testing.T) {
+		t.Parallel()
+
 		got, err := PromptInterrupted(filepath.Join(t.TempDir(), "absent.jsonl"), "p1")
 
 		require.NoError(t, err)
@@ -104,6 +120,8 @@ func TestPromptInterrupted(t *testing.T) {
 	})
 
 	t.Run("D10: a directory in place of the file is an error, not an interrupt", func(t *testing.T) {
+		t.Parallel()
+
 		got, err := PromptInterrupted(t.TempDir(), "p1")
 
 		require.Error(t, err)
@@ -111,6 +129,8 @@ func TestPromptInterrupted(t *testing.T) {
 	})
 
 	t.Run("an interrupt inside the tail of a file far larger than the tail is found", func(t *testing.T) {
+		t.Parallel()
+
 		filler := strings.Repeat(toolUseLine("p1")+"\n", 2*transcriptTailBytes/len(toolUseLine("p1")))
 		path := write(t, filler+claudecodetest.InterruptLine("p1", false)+"\n")
 
@@ -121,6 +141,8 @@ func TestPromptInterrupted(t *testing.T) {
 	})
 
 	t.Run("an interrupt that sits beyond the tail window is not read", func(t *testing.T) {
+		t.Parallel()
+
 		filler := strings.Repeat(toolUseLine("p2")+"\n", 2*transcriptTailBytes/len(toolUseLine("p2")))
 		path := write(t, claudecodetest.InterruptLine("p1", false)+"\n"+filler)
 
@@ -135,7 +157,9 @@ func TestPromptInterrupted(t *testing.T) {
 // the old line still sitting in the transcript: 0 when there is none, a positive offset past
 // the last interrupt line of the prompt, strictly larger once another such line is appended,
 // and unmoved by other prompts' interrupt lines.
-func TestPromptInterruptedAt(t *testing.T) {
+func TestPromptInterruptedAt(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's first.
+	t.Parallel()
+
 	write := func(t *testing.T, content string) string {
 		t.Helper()
 		path := filepath.Join(t.TempDir(), "t.jsonl")

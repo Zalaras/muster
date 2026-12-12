@@ -14,6 +14,8 @@ import (
 // and the absences: a missing key, an explicit null, an empty or unparseable string and a
 // non-string value all leave Version nil.
 func TestInterpretStatus_Version(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name    string
 		payload string
@@ -32,6 +34,8 @@ func TestInterpretStatus_Version(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			got := InterpretStatus([]byte(tc.payload))
 			if tc.want == "" {
 				assert.Nil(t, got.Version)
@@ -46,6 +50,8 @@ func TestInterpretStatus_Version(t *testing.T) {
 // TestInterpretStatus_VersionBesideTheRestOfThePost: the version rides on a real post shape
 // and a non-string version costs the other fields nothing.
 func TestInterpretStatus_VersionBesideTheRestOfThePost(t *testing.T) {
+	t.Parallel()
+
 	body := claudecodetest.EnvelopedStatusLineFull("claude-1", claudecodetest.StatusLineFullOpts{SessionName: "My Session", Version: "2.1.317"})
 
 	got := InterpretStatus(innerPayload(t, body))

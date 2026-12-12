@@ -10,6 +10,8 @@ import (
 // and the git top levels are passed in, so no git runs: a git-checkout row decides by top
 // level, a non-git row by path containment.
 func TestElsewhere(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name      string
 		launchTop *string
@@ -35,6 +37,8 @@ func TestElsewhere(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, tc.wantAway, Elsewhere(tc.launchTop, tc.claudeTop, tc.launchDir, tc.claudeDir))
 		})
 	}
@@ -43,6 +47,8 @@ func TestElsewhere(t *testing.T) {
 // TestAdoptClaudeDir covers the absent/empty rule and the change report the nudge hangs
 // off: only a non-empty, different directory records and reports a change.
 func TestAdoptClaudeDir(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name        string
 		before      string
@@ -59,6 +65,8 @@ func TestAdoptClaudeDir(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			sess := &Session{ClaudeDir: tc.before}
 
 			changed := adoptClaudeDir(sess, tc.cwd)
@@ -72,6 +80,8 @@ func TestAdoptClaudeDir(t *testing.T) {
 // TestLocationEqual: derived locations compare by value, because SetRepoState gets a fresh
 // pointer on every tick and an unchanged derivation must not look like a change.
 func TestLocationEqual(t *testing.T) {
+	t.Parallel()
+
 	repo := func(name, branch string, wt bool) *LocationRepo {
 		return &LocationRepo{Name: name, Branch: branch, IsWorktree: wt}
 	}
@@ -91,6 +101,8 @@ func TestLocationEqual(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, tc.want, locationEqual(tc.a, tc.b))
 			assert.Equal(t, tc.want, locationEqual(tc.b, tc.a), "symmetric")
 		})

@@ -16,6 +16,8 @@ import (
 // execute the real `security` binary) ---
 
 func TestKeychainTokenReader_Success_ParsesAccessTokenAndPassesExpectedArgs(t *testing.T) {
+	t.Parallel()
+
 	var gotName string
 	var gotArgs []string
 	run := func(_ context.Context, name string, args ...string) ([]byte, error) {
@@ -33,6 +35,8 @@ func TestKeychainTokenReader_Success_ParsesAccessTokenAndPassesExpectedArgs(t *t
 }
 
 func TestKeychainTokenReader_ExecFailure_ReturnsErrNoCredentials(t *testing.T) {
+	t.Parallel()
+
 	run := func(_ context.Context, _ string, _ ...string) ([]byte, error) {
 		return nil, errors.New("exit status 44")
 	}
@@ -43,6 +47,8 @@ func TestKeychainTokenReader_ExecFailure_ReturnsErrNoCredentials(t *testing.T) {
 }
 
 func TestKeychainTokenReader_MalformedJSON_ReturnsErrNoCredentials(t *testing.T) {
+	t.Parallel()
+
 	run := func(_ context.Context, _ string, _ ...string) ([]byte, error) {
 		return []byte(`not json at all`), nil
 	}
@@ -53,6 +59,8 @@ func TestKeychainTokenReader_MalformedJSON_ReturnsErrNoCredentials(t *testing.T)
 }
 
 func TestKeychainTokenReader_EmptyAccessToken_ReturnsErrNoCredentials(t *testing.T) {
+	t.Parallel()
+
 	run := func(_ context.Context, _ string, _ ...string) ([]byte, error) {
 		return []byte(`{"claudeAiOauth":{"accessToken":""}}`), nil
 	}
@@ -63,6 +71,8 @@ func TestKeychainTokenReader_EmptyAccessToken_ReturnsErrNoCredentials(t *testing
 }
 
 func TestKeychainTokenReader_MissingAccessTokenKey_ReturnsErrNoCredentials(t *testing.T) {
+	t.Parallel()
+
 	run := func(_ context.Context, _ string, _ ...string) ([]byte, error) {
 		return []byte(`{"claudeAiOauth":{}}`), nil
 	}
@@ -76,6 +86,8 @@ func TestKeychainTokenReader_MissingAccessTokenKey_ReturnsErrNoCredentials(t *te
 // "2 s exec timeout" — a hung or Keychain-prompting `security` process must not stall a
 // poll tick forever (Edge Case 2).
 func TestKeychainTokenReader_AppliesTwoSecondExecTimeout(t *testing.T) {
+	t.Parallel()
+
 	var gotDeadline time.Time
 	var hasDeadline bool
 	run := func(ctx context.Context, _ string, _ ...string) ([]byte, error) {
@@ -93,6 +105,8 @@ func TestKeychainTokenReader_AppliesTwoSecondExecTimeout(t *testing.T) {
 // TestKeychainTokenReader_RespectsParentContextCancellation ensures a caller-cancelled
 // ctx propagates into the exec seam rather than being silently swallowed.
 func TestKeychainTokenReader_RespectsParentContextCancellation(t *testing.T) {
+	t.Parallel()
+
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	var sawCanceled bool
@@ -110,6 +124,8 @@ func TestKeychainTokenReader_RespectsParentContextCancellation(t *testing.T) {
 // --- FileTokenReader (the -usage-token-file test seam) ---
 
 func TestFileTokenReader_Success(t *testing.T) {
+	t.Parallel()
+
 	path := filepath.Join(t.TempDir(), "token.json")
 	require.NoError(t, os.WriteFile(path, []byte(`{"claudeAiOauth":{"accessToken":"file-token-xyz"}}`), 0o600))
 
@@ -120,6 +136,8 @@ func TestFileTokenReader_Success(t *testing.T) {
 }
 
 func TestFileTokenReader_MissingFile_ReturnsErrNoCredentials(t *testing.T) {
+	t.Parallel()
+
 	path := filepath.Join(t.TempDir(), "does-not-exist.json")
 
 	_, err := FileTokenReader(path)(context.Background())
@@ -128,6 +146,8 @@ func TestFileTokenReader_MissingFile_ReturnsErrNoCredentials(t *testing.T) {
 }
 
 func TestFileTokenReader_MalformedJSON_ReturnsErrNoCredentials(t *testing.T) {
+	t.Parallel()
+
 	path := filepath.Join(t.TempDir(), "token.json")
 	require.NoError(t, os.WriteFile(path, []byte(`not json`), 0o600))
 
@@ -137,6 +157,8 @@ func TestFileTokenReader_MalformedJSON_ReturnsErrNoCredentials(t *testing.T) {
 }
 
 func TestFileTokenReader_EmptyAccessToken_ReturnsErrNoCredentials(t *testing.T) {
+	t.Parallel()
+
 	path := filepath.Join(t.TempDir(), "token.json")
 	require.NoError(t, os.WriteFile(path, []byte(`{"claudeAiOauth":{"accessToken":"  "}}`), 0o600))
 
@@ -146,6 +168,8 @@ func TestFileTokenReader_EmptyAccessToken_ReturnsErrNoCredentials(t *testing.T) 
 }
 
 func TestFileTokenReader_WhitespacePaddedFileStillParses(t *testing.T) {
+	t.Parallel()
+
 	path := filepath.Join(t.TempDir(), "token.json")
 	require.NoError(t, os.WriteFile(path, []byte("\n\t {\"claudeAiOauth\":{\"accessToken\":\"tok-1\"}} \n"), 0o600))
 
@@ -159,6 +183,8 @@ func TestFileTokenReader_WhitespacePaddedFileStillParses(t *testing.T) {
 // "re-read on every call — callers must never cache a value across polls" (Edge Case 3:
 // Claude Code refreshes the Keychain item itself between musterd's ticks).
 func TestFileTokenReader_ReReadsOnEveryCall(t *testing.T) {
+	t.Parallel()
+
 	path := filepath.Join(t.TempDir(), "token.json")
 	require.NoError(t, os.WriteFile(path, []byte(`{"claudeAiOauth":{"accessToken":"tok-old"}}`), 0o600))
 	reader := FileTokenReader(path)
@@ -177,6 +203,8 @@ func TestFileTokenReader_ReReadsOnEveryCall(t *testing.T) {
 // --- decodeOAuthToken (shared by both readers) ---
 
 func TestDecodeOAuthToken_TrimsWhitespaceFromToken(t *testing.T) {
+	t.Parallel()
+
 	token, err := decodeOAuthToken([]byte(`{"claudeAiOauth":{"accessToken":"  padded-token  "}}`))
 
 	require.NoError(t, err)
@@ -184,6 +212,8 @@ func TestDecodeOAuthToken_TrimsWhitespaceFromToken(t *testing.T) {
 }
 
 func TestDecodeOAuthToken_IgnoresUnknownSiblingKeys(t *testing.T) {
+	t.Parallel()
+
 	token, err := decodeOAuthToken([]byte(`{"claudeAiOauth":{"accessToken":"tok","refreshToken":"rt","expiresAt":123},"otherTopLevel":true}`))
 
 	require.NoError(t, err)
@@ -197,6 +227,8 @@ func TestDecodeOAuthToken_IgnoresUnknownSiblingKeys(t *testing.T) {
 // runCommand by accident fails obviously: it exercises runCommand exactly once, against
 // a harmless, always-installed binary, not `security`.
 func TestRunCommand_HarmlessSmokeTestNeverUsedByKeychainTests(t *testing.T) {
+	t.Parallel()
+
 	out, err := runCommand(context.Background(), "echo", "hello")
 
 	require.NoError(t, err)

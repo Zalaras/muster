@@ -37,6 +37,8 @@ import (
 // this seam (reader.go's own doc comment on ListFilesFunc; gitutil.ListFiles's own parsing
 // of git's NUL-separated output is gitutil's test, not this one's).
 func TestListMarkdown_GitSuccessFiltersToMarkdownAndSorts(t *testing.T) {
+	t.Parallel()
+
 	fakeGit := func(_ context.Context, _ string) ([]string, error) {
 		return []string{"zeta.md", "notes.txt", "docs/alpha.MD", "docs/"}, nil
 	}
@@ -53,6 +55,8 @@ func TestListMarkdown_GitSuccessFiltersToMarkdownAndSorts(t *testing.T) {
 // (not a checkout, or a real error) is not itself an error — it falls back to the walk
 // listing rather than failing the request.
 func TestListMarkdown_GitFailureFallsBackToWalk(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "TODO.md"), []byte("x"), 0o644))
 	fakeGit := func(_ context.Context, _ string) ([]string, error) {
@@ -110,6 +114,8 @@ func getReaderFileRequest(t *testing.T, srv *testServer, id int64, path string) 
 }
 
 func TestHandleReaderList_RequiresCookie(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	req := httptest.NewRequest(http.MethodGet, "/api/sessions/1/reader", nil)
@@ -120,6 +126,8 @@ func TestHandleReaderList_RequiresCookie(t *testing.T) {
 }
 
 func TestHandleReaderFile_RequiresCookie(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	req := httptest.NewRequest(http.MethodGet, "/api/sessions/1/reader/file?path=/tmp/x.md", nil)
@@ -130,6 +138,8 @@ func TestHandleReaderFile_RequiresCookie(t *testing.T) {
 }
 
 func TestHandleReaderList_UnknownSessionIs404(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	rec := getReaderListRequest(t, srv, 999999)
@@ -139,6 +149,8 @@ func TestHandleReaderList_UnknownSessionIs404(t *testing.T) {
 }
 
 func TestHandleReaderFile_UnknownSessionIs404(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	rec := getReaderFileRequest(t, srv, 999999, "/tmp/x.md")
@@ -151,6 +163,8 @@ func TestHandleReaderFile_UnknownSessionIs404(t *testing.T) {
 // longer existing (removed underneath it) is a 409 directory_missing, not a 500 or an
 // empty listing.
 func TestHandleReaderList_DirectoryMissingIs409(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	dir := t.TempDir()
 	sess := seedLiveSessionInDir(t, srv, dir)
@@ -174,6 +188,8 @@ func readerListingBody(t *testing.T, rec *httptest.ResponseRecorder) readerListi
 // GET's own side-effecting scan never runs (nothing to scan), so no sessionUpsert
 // reaches a connected client.
 func TestHandleReaderList_NoTranscriptRespondsPlanNullAndBroadcastsNothing(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "TODO.md"), []byte("x"), 0o644))
@@ -204,6 +220,8 @@ func TestHandleReaderList_NoTranscriptRespondsPlanNullAndBroadcastsNothing(t *te
 // gets that plan in the response and has already broadcast the sessionUpsert carrying
 // it by the time the response is written.
 func TestHandleReaderList_KnownTranscriptResolvesPlanAndBroadcastsBeforeResponding(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	dir := t.TempDir()
 	sess := seedLiveSessionInDir(t, srv, dir)
@@ -261,6 +279,8 @@ func TestHandleReaderList_KnownTranscriptResolvesPlanAndBroadcastsBeforeRespondi
 // asserts a sessionUpsert carrying the final plan arrives exactly once when changed,
 // and none at all when the scan reproduced what was already committed.
 func TestScanPlan_StickyOnceNamed(t *testing.T) {
+	t.Parallel()
+
 	const claudeID = "scan-plan-claude"
 
 	newBoundSession := func(t *testing.T) (*testServer, *session.Session) {
@@ -352,6 +372,8 @@ func TestScanPlan_StickyOnceNamed(t *testing.T) {
 	for _, rs := range retentionStates {
 		for _, so := range scanOutcomes {
 			t.Run(rs.name+"/"+so.name, func(t *testing.T) {
+				t.Parallel()
+
 				srv, sess := newBoundSession(t)
 				retainedPath, retainedExists := rs.setup(t, srv, sess)
 				transcriptPath, foundPath, foundExists := so.build(t)
@@ -405,6 +427,8 @@ func TestScanPlan_StickyOnceNamed(t *testing.T) {
 // edge case 10: a planless scan against one session must never read or write another
 // session's retained plan, and must broadcast nothing for it.
 func TestScanPlan_PlanlessScanOfOneSessionLeavesAnotherSessionsPlanUntouched(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	const claudeA = "two-session-scan-a"
@@ -460,6 +484,8 @@ func TestScanPlan_PlanlessScanOfOneSessionLeavesAnotherSessionsPlanUntouched(t *
 // non-null exactly for a path a routed write has recorded, and null for every other
 // listed file.
 func TestHandleReaderList_WrittenAtNonNullOnlyForARecordedWrite(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "a.md"), []byte("x"), 0o644))
@@ -486,6 +512,8 @@ func TestHandleReaderList_WrittenAtNonNullOnlyForARecordedWrite(t *testing.T) {
 
 // TestHandleReaderFile_ServesExactBytesAsMarkdown checks.
 func TestHandleReaderFile_ServesExactBytesAsMarkdown(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	dir := t.TempDir()
 	content := "# Title\n\nSome *body* text.\n"
@@ -501,7 +529,9 @@ func TestHandleReaderFile_ServesExactBytesAsMarkdown(t *testing.T) {
 }
 
 // TestHandleReaderFile_MissingOrRelativePathIs400 covers the invalid_request clause.
-func TestHandleReaderFile_MissingOrRelativePathIs400(t *testing.T) {
+func TestHandleReaderFile_MissingOrRelativePathIs400(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's sess, srv.
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	dir := t.TempDir()
 	sess := seedLiveSessionInDir(t, srv, dir)
@@ -525,7 +555,9 @@ func TestHandleReaderFile_MissingOrRelativePathIs400(t *testing.T) {
 // TestHandleReaderFile_OutsideConfinementIs404NotFound checks at the HTTP layer:
 // every disallowed shape returns 404 not_found, indistinguishable from a missing file,
 // while the plan path outside the directory still serves 200 (the positive half).
-func TestHandleReaderFile_OutsideConfinementIs404NotFound(t *testing.T) {
+func TestHandleReaderFile_OutsideConfinementIs404NotFound(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's sess, srv.
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "notes.txt"), []byte("x"), 0o644))
@@ -574,6 +606,8 @@ func TestHandleReaderFile_OutsideConfinementIs404NotFound(t *testing.T) {
 // TestHandleReaderFile_SizeCap: exactly 10 MiB serves 200, one byte over is
 // 413 too_large.
 func TestHandleReaderFile_SizeCap(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	dir := t.TempDir()
 	sess := seedLiveSessionInDir(t, srv, dir)
@@ -597,6 +631,8 @@ func TestHandleReaderFile_SizeCap(t *testing.T) {
 // routed write naming the plan path, when plan.exists was false, must broadcast the
 // sessionUpsert carrying exists:true strictly before the docChanged for that path.
 func TestReaderObserve_RoutedWriteToPlanPathFlipsExistsBeforeDocChanged(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	dir := t.TempDir()
 	sess := seedLiveSessionInDir(t, srv, dir)
@@ -632,6 +668,8 @@ func TestReaderObserve_RoutedWriteToPlanPathFlipsExistsBeforeDocChanged(t *testi
 // other positive clause: a write under the directory naming a .md file broadcasts
 // exactly one docChanged and no sessionUpsert (there is no plan to flip).
 func TestReaderObserve_RoutedWriteToOrdinaryMarkdownBroadcastsDocChangedOnly(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "TODO.md"), []byte("x"), 0o644))
@@ -659,6 +697,8 @@ func TestReaderObserve_RoutedWriteToOrdinaryMarkdownBroadcastsDocChangedOnly(t *
 // TestReaderObserve_WriteToNonMarkdownNonPlanPathBroadcastsNothing covers the negative
 // clause.
 func TestReaderObserve_WriteToNonMarkdownNonPlanPathBroadcastsNothing(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	dir := t.TempDir()
 	sess := seedLiveSessionInDir(t, srv, dir)
@@ -683,6 +723,8 @@ func TestReaderObserve_WriteToNonMarkdownNonPlanPathBroadcastsNothing(t *testing
 // through the real ingest pipeline: a subagent-marked PostToolUse Write under the
 // directory must still fire docChanged.
 func TestIngestRouting_SubagentMarkedWriteBroadcastsDocChanged(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	srv.Start()
 	t.Cleanup(func() { srv.Shutdown(context.Background()) })
@@ -744,6 +786,8 @@ func readUntilDocChanged(t *testing.T, c *websocket.Conn) docChangedMessage {
 // broadcasts nothing" clause: a hook for a claude session id with no Muster binding at
 // all never reaches the reader (ingest.go only calls files.Observe for a routed event).
 func TestIngestRouting_UnroutedWriteBroadcastsNothing(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	srv.Start()
 	t.Cleanup(func() { srv.Shutdown(context.Background()) })
@@ -779,6 +823,8 @@ func TestIngestRouting_UnroutedWriteBroadcastsNothing(t *testing.T) {
 // never move transcript_file or plan away from what B already established, though the
 // write itself is still recorded ("the write was real").
 func TestIngestRouting_StragglerFromBeforeAClearNeverMovesTranscriptOrPlan(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	srv.Start()
 	t.Cleanup(func() { srv.Shutdown(context.Background()) })
@@ -876,6 +922,8 @@ func TestIngestRouting_StragglerFromBeforeAClearNeverMovesTranscriptOrPlan(t *te
 // never sets PlanMaybeReady, so it triggers no scan regardless of arrival order, and its
 // claudeSessionID no longer names the session's current binding (the straggler gate).
 func TestIngestRouting_SessionStartClearAppliedBeforeLateSessionEndPlanRetained(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	srv.Start()
 	t.Cleanup(func() { srv.Shutdown(context.Background()) })

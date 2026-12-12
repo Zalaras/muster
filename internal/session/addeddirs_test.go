@@ -48,6 +48,8 @@ func dirPaths(dirs []Location) []string {
 // TestResolvePath: a directory that exists resolves through symlinks, one that does not is
 // only cleaned (an unresolvable path keeps its spelling).
 func TestResolvePath(t *testing.T) {
+	t.Parallel()
+
 	root := scratchDir(t)
 	resolved := mkdir(t, filepath.Join(root, "real"))
 	link := symlink(t, resolved, filepath.Join(root, "link"))
@@ -60,6 +62,8 @@ func TestResolvePath(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, tc.want, ResolvePath(tc.in))
 		})
 	}
@@ -68,7 +72,9 @@ func TestResolvePath(t *testing.T) {
 // TestNormalizeAddedDirs is the normalisation rules as a table over real directories: the
 // launch directory goes under any spelling, relative entries join the launch directory,
 // duplicates collapse to the first, and a directory already held keeps its git reading.
-func TestNormalizeAddedDirs(t *testing.T) {
+func TestNormalizeAddedDirs(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's held, launch.
+	t.Parallel()
+
 	root := scratchDir(t)
 	launch := mkdir(t, filepath.Join(root, "launch"))
 	launchLink := symlink(t, launch, filepath.Join(root, "launch-link"))
@@ -116,7 +122,9 @@ func TestNormalizeAddedDirs(t *testing.T) {
 
 // TestAdoptAddedDirs is the change report the broadcast and the nudge hang off, with an
 // absent key changing nothing and a dead session never adopting.
-func TestAdoptAddedDirs(t *testing.T) {
+func TestAdoptAddedDirs(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's launch.
+	t.Parallel()
+
 	root := scratchDir(t)
 	launch := mkdir(t, filepath.Join(root, "launch"))
 	a := mkdir(t, filepath.Join(root, "a"))
@@ -186,6 +194,8 @@ func (h *repoHarness) rowAdded(t *testing.T, id int64) []string {
 // one upsert and one nudge per real change, none for a repeat, the persisted row carrying
 // only paths, and the null repo on the upsert a status post triggers.
 func TestApplyStatus_AddedDirs(t *testing.T) {
+	t.Parallel()
+
 	h := newRepoHarness(t)
 	sess := h.launched(t)
 	root := scratchDir(t)
@@ -222,6 +232,8 @@ func TestApplyStatus_AddedDirs(t *testing.T) {
 // TestApplyStatus_AddedDirsAreSessionScoped: a post for one session never touches another's
 // list, in memory or in the store.
 func TestApplyStatus_AddedDirsAreSessionScoped(t *testing.T) {
+	t.Parallel()
+
 	h := newRepoHarness(t)
 	a := h.launched(t)
 	b := h.launched(t)
@@ -242,6 +254,8 @@ func TestApplyStatus_AddedDirsAreSessionScoped(t *testing.T) {
 // TestApplyStatus_AddedDirsPersistFailureRollsBack: a status post whose persist fails
 // leaves the list as the store last held it, with no broadcast.
 func TestApplyStatus_AddedDirsPersistFailureRollsBack(t *testing.T) {
+	t.Parallel()
+
 	h := newRepoHarness(t)
 	sess := h.launched(t)
 	root := scratchDir(t)
@@ -261,6 +275,8 @@ func TestApplyStatus_AddedDirsPersistFailureRollsBack(t *testing.T) {
 // TestAddedDirs_ClonesAreNeverWrittenThrough: the list is replaced, never mutated, so a
 // snapshot taken before a status post or a repo reading keeps what it saw.
 func TestAddedDirs_ClonesAreNeverWrittenThrough(t *testing.T) {
+	t.Parallel()
+
 	h := newRepoHarness(t)
 	sess := h.launched(t)
 	root := scratchDir(t)
@@ -277,7 +293,9 @@ func TestAddedDirs_ClonesAreNeverWrittenThrough(t *testing.T) {
 // TestRecordLaunchAndResume_EmptyAddedDirs is the launch and resume half: both start the
 // list empty (Claude re-reports it on its first post), and the post that follows brings it
 // back; another session's list is not touched.
-func TestRecordLaunchAndResume_EmptyAddedDirs(t *testing.T) {
+func TestRecordLaunchAndResume_EmptyAddedDirs(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's infra.
+	t.Parallel()
+
 	root := scratchDir(t)
 	infra := mkdir(t, filepath.Join(root, "infra"))
 	cases := []struct {
@@ -319,7 +337,9 @@ func TestRecordLaunchAndResume_EmptyAddedDirs(t *testing.T) {
 // SessionEnd(clear) and the new id's SessionStart in either order, with a status post
 // before, between or after, never empty the list (the session did not die) and the list is
 // always what the last post reported. Persisted rows agree.
-func TestAddedDirs_ClearPairInEitherOrder(t *testing.T) {
+func TestAddedDirs_ClearPairInEitherOrder(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's a, b, c.
+	t.Parallel()
+
 	root := scratchDir(t)
 	a := mkdir(t, filepath.Join(root, "a"))
 	b := mkdir(t, filepath.Join(root, "b"))
@@ -384,7 +404,9 @@ func TestAddedDirs_ClearPairInEitherOrder(t *testing.T) {
 // TestAddedDirs_SurviveADaemonRestart covers edge case 10: an alive session's paths
 // come back from the store, in order, with no reading (only paths persist), whether or not
 // a /clear happened first; a session that never had any comes back with none.
-func TestAddedDirs_SurviveADaemonRestart(t *testing.T) {
+func TestAddedDirs_SurviveADaemonRestart(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's docs.
+	t.Parallel()
+
 	root := scratchDir(t)
 	infra := mkdir(t, filepath.Join(root, "infra"))
 	docs := mkdir(t, filepath.Join(root, "docs"))
@@ -431,6 +453,8 @@ func TestAddedDirs_SurviveADaemonRestart(t *testing.T) {
 // TestRepoTargets_CarryAddedDirPaths: the poll's snapshot lists an alive session's added
 // directories as paths, and none for a session that has none or is dead.
 func TestRepoTargets_CarryAddedDirPaths(t *testing.T) {
+	t.Parallel()
+
 	r := newEffortRig(t)
 	root := scratchDir(t)
 	infra := mkdir(t, filepath.Join(root, "infra"))

@@ -50,6 +50,8 @@ func dialGlobal(httpSrv *httptest.Server, t *testing.T) (*websocket.Conn, *http.
 // creates, a second leaves the running shell untouched, and the tmux session carries the
 // global name, never a muster-<id> one.
 func TestHandleGlobalShellEnsure_SpawnsOnceThenIsIdempotent(t *testing.T) {
+	t.Parallel()
+
 	srv, fake := newFakeTmuxTestServer(t)
 
 	assert.True(t, ensureGlobalCreated(t, srv), "first call spawns")
@@ -64,6 +66,8 @@ func TestHandleGlobalShellEnsure_SpawnsOnceThenIsIdempotent(t *testing.T) {
 // TestHandleGlobalShellEnsure_ConcurrentCallsSpawnOne covers D9: two windows POSTing at
 // once produce one shell, exactly one of them reporting created.
 func TestHandleGlobalShellEnsure_ConcurrentCallsSpawnOne(t *testing.T) {
+	t.Parallel()
+
 	srv, fake := newFakeTmuxTestServer(t)
 	const n = 8
 	var created int
@@ -91,6 +95,7 @@ func TestHandleGlobalShellEnsure_ConcurrentCallsSpawnOne(t *testing.T) {
 // TestHandleGlobalShellEnsure_ErrorTable covers the auth gate, a spawn failure with its
 // fixed message (the tmux error never reaches the wire) and a missing home directory.
 func TestHandleGlobalShellEnsure_ErrorTable(t *testing.T) {
+	// Not parallel: it uses t.Setenv.
 	tests := []struct {
 		name       string
 		cookie     bool
@@ -129,6 +134,8 @@ func TestHandleGlobalShellEnsure_ErrorTable(t *testing.T) {
 // TestHandleGlobalShellAttach_NeverSpawns covers D2: the socket is attach-only; with no
 // shell it refuses with 409 no_shell and creates nothing.
 func TestHandleGlobalShellAttach_NeverSpawns(t *testing.T) {
+	t.Parallel()
+
 	srv, fake := newFakeTmuxTestServer(t)
 	httpSrv := httptest.NewServer(srv.Handler())
 	t.Cleanup(httpSrv.Close)
@@ -145,6 +152,8 @@ func TestHandleGlobalShellAttach_NeverSpawns(t *testing.T) {
 // the global socket: both address the global session, and a clear drops the copy-mode
 // bookkeeping so the next keystroke does not send a spurious cancel.
 func TestHandleGlobalShellAttach_FramesReachTheGlobalTarget(t *testing.T) {
+	t.Parallel()
+
 	srv, fake, scroller := newFakeTmuxTestServerWithScroll(t)
 	require.True(t, ensureGlobalCreated(t, srv))
 	httpSrv := httptest.NewServer(srv.Handler())
@@ -174,6 +183,8 @@ func TestHandleGlobalShellAttach_FramesReachTheGlobalTarget(t *testing.T) {
 // on the shared registry: a second global client supersedes the first, and a session
 // terminal socket open alongside is untouched.
 func TestHandleGlobalShellAttach_TakeoverSupersedesOnlyItself(t *testing.T) {
+	t.Parallel()
+
 	srv, fake := newFakeTmuxTestServer(t)
 	fake.panesSurviveBridgeClose = true
 	sess, httpSrv := spawnFakeShell(t, srv)
@@ -207,6 +218,8 @@ func TestHandleGlobalShellAttach_TakeoverSupersedesOnlyItself(t *testing.T) {
 // `clear` frame reaches ClearPane for that terminal's own session name, and an erroring
 // clear is logged, never fatal.
 func TestHandleShellTerminal_ClearFrameCallsClearPane(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name     string
 		clearErr error
@@ -216,6 +229,8 @@ func TestHandleShellTerminal_ClearFrameCallsClearPane(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			srv, fake, scroller := newFakeTmuxTestServerWithScroll(t)
 			scroller.clearErr = tt.clearErr
 			sess, httpSrv := spawnFakeShell(t, srv)

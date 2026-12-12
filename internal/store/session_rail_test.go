@@ -12,6 +12,8 @@ import (
 // rail-card-improvements Schema Changes: the migration's additive columns default to
 // unread:0/last_prompt:NULL, and InsertSession never sets either explicitly.
 func TestInsertSession_UnreadDefaultsFalseLastPromptDefaultsNil(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	repoID := seedTestRepo(t, st)
@@ -27,6 +29,8 @@ func TestInsertSession_UnreadDefaultsFalseLastPromptDefaultsNil(t *testing.T) {
 // columns travel through UpdateSession/GetSession unchanged, in both directions
 // (true/set -> false/nil too).
 func TestUpdateSession_UnreadAndLastPromptRoundTrip(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	repoID := seedTestRepo(t, st)

@@ -48,6 +48,8 @@ func assertErrorResponse(t *testing.T, rec *httptest.ResponseRecorder, status in
 // --- the wire shape ---
 
 func TestGroupsWire_MessageShape(t *testing.T) {
+	t.Parallel()
+
 	// groups is always an array, never null, and ungrouped is always present
 	// (kb:anchor/ws.groups).
 	b, err := json.Marshal(groupsWire(nil, session.UngroupedLayout{}))
@@ -56,6 +58,8 @@ func TestGroupsWire_MessageShape(t *testing.T) {
 }
 
 func TestToWireSession_GroupIDIsARequiredKey(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name  string
 		group *int64
@@ -66,6 +70,8 @@ func TestToWireSession_GroupIDIsARequiredKey(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			s := minimalSession()
 			s.GroupID = tt.group
 
@@ -83,6 +89,8 @@ func TestToWireSession_GroupIDIsARequiredKey(t *testing.T) {
 // --- POST /api/groups ---
 
 func TestCreateGroup_Succeeds(t *testing.T) {
+	t.Parallel()
+
 	h := newGroupsHarness(t)
 
 	rec := h.do(http.MethodPost, pathGroups, `{"name":"  PR reviews "}`)
@@ -100,6 +108,8 @@ func TestCreateGroup_Succeeds(t *testing.T) {
 }
 
 func TestCreateGroup_SecondGroupLandsAboveUngroupedAndRenumbers(t *testing.T) {
+	t.Parallel()
+
 	h := newGroupsHarness(t)
 	h.newGroup("First")
 
@@ -113,6 +123,8 @@ func TestCreateGroup_SecondGroupLandsAboveUngroupedAndRenumbers(t *testing.T) {
 // TestCreateGroup_WithSessionsBroadcastsGroupsBeforeEveryUpsert is the create half over the
 // wire: a client applying messages in order never sees a groupId naming an unknown group.
 func TestCreateGroup_WithSessionsBroadcastsGroupsBeforeEveryUpsert(t *testing.T) {
+	t.Parallel()
+
 	h := newGroupsHarness(t)
 	a, b, bystander := h.launch(nil), h.launch(nil), h.launch(nil)
 	h.wire.reset()
@@ -133,8 +145,12 @@ func TestCreateGroup_WithSessionsBroadcastsGroupsBeforeEveryUpsert(t *testing.T)
 }
 
 func TestCreateGroup_AcceptsAFortyCharacterNameInBytesAndRunes(t *testing.T) {
+	t.Parallel()
+
 	for _, name := range []string{strings.Repeat("a", 40), strings.Repeat("é", 40)} {
 		t.Run(fmt.Sprintf("%d bytes", len(name)), func(t *testing.T) {
+			t.Parallel()
+
 			h := newGroupsHarness(t)
 
 			rec := h.do(http.MethodPost, pathGroups, fmt.Sprintf(`{"name":%q}`, name))
@@ -147,6 +163,8 @@ func TestCreateGroup_AcceptsAFortyCharacterNameInBytesAndRunes(t *testing.T) {
 // TestCreateGroup_RefusesAndCreatesNothing covers the refusals: the 400s and the 404, where every
 // refusal leaves no group, no broadcast and no membership change.
 func TestCreateGroup_RefusesAndCreatesNothing(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name    string
 		body    string
@@ -167,6 +185,8 @@ func TestCreateGroup_RefusesAndCreatesNothing(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			h := newGroupsHarness(t)
 			existing := h.launch(nil)
 			h.wire.reset()
@@ -183,6 +203,8 @@ func TestCreateGroup_RefusesAndCreatesNothing(t *testing.T) {
 }
 
 func TestCreateGroup_ADuplicateSessionIDIs400AndCreatesNothing(t *testing.T) {
+	t.Parallel()
+
 	h := newGroupsHarness(t)
 	id := h.launch(nil)
 	h.wire.reset()
@@ -199,6 +221,8 @@ func TestCreateGroup_ADuplicateSessionIDIs400AndCreatesNothing(t *testing.T) {
 // --- PUT /api/groups/{id} ---
 
 func TestUpdateGroup_Succeeds(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name          string
 		body          string
@@ -211,6 +235,8 @@ func TestUpdateGroup_Succeeds(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			h := newGroupsHarness(t)
 			id := h.newGroup("A")
 			h.wire.reset()
@@ -231,8 +257,12 @@ func TestUpdateGroup_Succeeds(t *testing.T) {
 
 // TestUpdateGroup_AlreadyInTheRequestedStateBroadcastsNothing covers PUT /api/groups/{id}.
 func TestUpdateGroup_AlreadyInTheRequestedStateBroadcastsNothing(t *testing.T) {
+	t.Parallel()
+
 	for _, body := range []string{`{"collapsed":false}`, `{"name":"A"}`, `{"name":" A ","collapsed":false}`} {
 		t.Run(body, func(t *testing.T) {
+			t.Parallel()
+
 			h := newGroupsHarness(t)
 			id := h.newGroup("A")
 			h.wire.reset()
@@ -246,6 +276,8 @@ func TestUpdateGroup_AlreadyInTheRequestedStateBroadcastsNothing(t *testing.T) {
 }
 
 func TestUpdateGroup_ZeroIsTheUngroupedSection(t *testing.T) {
+	t.Parallel()
+
 	h := newGroupsHarness(t)
 	h.newGroup("A")
 	h.wire.reset()
@@ -259,6 +291,8 @@ func TestUpdateGroup_ZeroIsTheUngroupedSection(t *testing.T) {
 }
 
 func TestUpdateGroup_Refuses(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name    string
 		path    func(id int64) string
@@ -281,6 +315,8 @@ func TestUpdateGroup_Refuses(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			h := newGroupsHarness(t)
 			id := h.newGroup("A")
 			h.wire.reset()
@@ -300,6 +336,8 @@ func TestUpdateGroup_Refuses(t *testing.T) {
 // --- PUT /api/groups/order ---
 
 func TestSetGroupsOrder_Succeeds(t *testing.T) {
+	t.Parallel()
+
 	h := newGroupsHarness(t)
 	a := h.newGroup("A")
 	b := h.newGroup("B")
@@ -321,6 +359,8 @@ func TestSetGroupsOrder_Succeeds(t *testing.T) {
 }
 
 func TestSetGroupsOrder_UnchangedBroadcastsNothing(t *testing.T) {
+	t.Parallel()
+
 	h := newGroupsHarness(t)
 	a := h.newGroup("A")
 	b := h.newGroup("B")
@@ -336,6 +376,8 @@ func TestSetGroupsOrder_UnchangedBroadcastsNothing(t *testing.T) {
 // missing, duplicate or unknown id, an absent 0, or a non-array each answer 400 with the
 // documented message, and the order is as it was.
 func TestSetGroupsOrder_RefusesAnInvalidOrderAndChangesNothing(t *testing.T) {
+	t.Parallel()
+
 	const msg = "order must list every group id and 0 exactly once"
 	tests := []struct {
 		name string
@@ -355,6 +397,8 @@ func TestSetGroupsOrder_RefusesAnInvalidOrderAndChangesNothing(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			h := newGroupsHarness(t)
 			a := h.newGroup("A")
 			b := h.newGroup("B")
@@ -374,6 +418,8 @@ func TestSetGroupsOrder_RefusesAnInvalidOrderAndChangesNothing(t *testing.T) {
 // --- PUT /api/groups/collapsed ---
 
 func TestSetAllCollapsed(t *testing.T) {
+	t.Parallel()
+
 	h := newGroupsHarness(t)
 	h.newGroup("A")
 	h.newGroup("B")
@@ -399,6 +445,8 @@ func TestSetAllCollapsed(t *testing.T) {
 }
 
 func TestSetAllCollapsed_WithNoGroupsIsA204(t *testing.T) {
+	t.Parallel()
+
 	h := newGroupsHarness(t)
 
 	rec := h.do(http.MethodPut, pathGroupsCollapsed, `{"collapsed":true}`)
@@ -407,8 +455,12 @@ func TestSetAllCollapsed_WithNoGroupsIsA204(t *testing.T) {
 }
 
 func TestSetAllCollapsed_Refuses(t *testing.T) {
+	t.Parallel()
+
 	for _, body := range []string{`nope`, `{}`, `{"collapsed":null}`, `{"collapsed":"true"}`, `{"collapsed":1}`} {
 		t.Run(body, func(t *testing.T) {
+			t.Parallel()
+
 			h := newGroupsHarness(t)
 			h.newGroup("A")
 			h.wire.reset()
@@ -445,6 +497,8 @@ func newDeleteFixture(t *testing.T) *deleteFixture {
 }
 
 func TestDeleteGroup_NoBodyUngroupsTheMembers(t *testing.T) {
+	t.Parallel()
+
 	f := newDeleteFixture(t)
 
 	rec := f.h.do(http.MethodDelete, groupPath(f.a), "")
@@ -464,7 +518,11 @@ func TestDeleteGroup_NoBodyUngroupsTheMembers(t *testing.T) {
 }
 
 func TestDeleteGroup_DispositionsOverTheWire(t *testing.T) {
+	t.Parallel()
+
 	t.Run("ungroup, explicit", func(t *testing.T) {
+		t.Parallel()
+
 		f := newDeleteFixture(t)
 
 		rec := f.h.do(http.MethodDelete, groupPath(f.a), `{"sessions":"ungroup"}`)
@@ -474,6 +532,8 @@ func TestDeleteGroup_DispositionsOverTheWire(t *testing.T) {
 	})
 
 	t.Run("move to another group", func(t *testing.T) {
+		t.Parallel()
+
 		f := newDeleteFixture(t)
 
 		rec := f.h.do(http.MethodDelete, groupPath(f.a), fmt.Sprintf(`{"sessions":"move","to":%d}`, f.b))
@@ -486,6 +546,8 @@ func TestDeleteGroup_DispositionsOverTheWire(t *testing.T) {
 	})
 
 	t.Run("remove", func(t *testing.T) {
+		t.Parallel()
+
 		f := newDeleteFixture(t)
 
 		rec := f.h.do(http.MethodDelete, groupPath(f.a), `{"sessions":"remove"}`)
@@ -507,6 +569,8 @@ func TestDeleteGroup_DispositionsOverTheWire(t *testing.T) {
 // message follows every upsert or sessionRemoved that leaves the group. A removed live member
 // is first stopped, so its alive:false upsert precedes its sessionRemoved.
 func TestDeleteGroup_BroadcastsMemberChangesBeforeGroups(t *testing.T) {
+	t.Parallel()
+
 	for _, tt := range []struct {
 		name string
 		body string
@@ -516,6 +580,8 @@ func TestDeleteGroup_BroadcastsMemberChangesBeforeGroups(t *testing.T) {
 		{"remove", `{"sessions":"remove"}`, []string{"sessionRemoved"}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			f := newDeleteFixture(t)
 
 			rec := f.h.do(http.MethodDelete, groupPath(f.a), tt.body)
@@ -539,6 +605,8 @@ func TestDeleteGroup_BroadcastsMemberChangesBeforeGroups(t *testing.T) {
 // TestDeleteGroup_RemoveTearsDownEachRemovedSessionAndNoOther is the server tail of remove:
 // every removed session's shell is killed (teardownRemoved), and only theirs.
 func TestDeleteGroup_RemoveTearsDownEachRemovedSessionAndNoOther(t *testing.T) {
+	t.Parallel()
+
 	f := newDeleteFixture(t)
 
 	rec := f.h.do(http.MethodDelete, groupPath(f.a), `{"sessions":"remove"}`)
@@ -552,6 +620,8 @@ func TestDeleteGroup_RemoveTearsDownEachRemovedSessionAndNoOther(t *testing.T) {
 // TestDeleteGroup_RemoveWithAFailedKillKeepsTheGroupAndTearsDownOnlyWhatWasRemoved is the
 // delete-group half over the wire.
 func TestDeleteGroup_RemoveWithAFailedKillKeepsTheGroupAndTearsDownOnlyWhatWasRemoved(t *testing.T) {
+	t.Parallel()
+
 	f := newDeleteFixture(t)
 	f.h.killer.failKill(fmt.Sprintf("muster-%d", f.a2))
 
@@ -571,6 +641,8 @@ func TestDeleteGroup_RemoveWithAFailedKillKeepsTheGroupAndTearsDownOnlyWhatWasRe
 }
 
 func TestDeleteGroup_Refuses(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name    string
 		path    func(f *deleteFixture) string
@@ -592,6 +664,8 @@ func TestDeleteGroup_Refuses(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			f := newDeleteFixture(t)
 
 			rec := f.h.do(http.MethodDelete, tt.path(f), tt.body(f))
@@ -609,6 +683,8 @@ func TestDeleteGroup_Refuses(t *testing.T) {
 }
 
 func TestDeleteGroup_EmptyGroupIs200WithNothingDone(t *testing.T) {
+	t.Parallel()
+
 	h := newGroupsHarness(t)
 	id := h.newGroup("Empty")
 	h.wire.reset()
@@ -625,6 +701,8 @@ func TestDeleteGroup_EmptyGroupIs200WithNothingDone(t *testing.T) {
 // keys hold every group's name, pos and collapsed state and the Ungrouped layout, and each
 // session's groupId rides the Session object.
 func TestGroupsContribute_SnapshotCarriesTheReloadedGroups(t *testing.T) {
+	t.Parallel()
+
 	h := newGroupsHarness(t)
 	a := h.newGroup("Alpha")
 	b := h.newGroup("Beta")

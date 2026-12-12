@@ -27,10 +27,16 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   // `dot`, not `list`: a line per passing test puts a sweep past what an agent's shell shows,
   // with the failures at the far end. Each failure still prints in full, then the summary.
-  reporter: process.env.CI ? "github" : "dot",
+  // The JSON report keeps every test's duration, so slow specs can be found after a sweep.
+  reporter: [
+    [process.env.CI ? "github" : "dot"],
+    ["json", { outputFile: "playwright-report/e2e.json" }],
+  ],
 
   use: {
-    trace: "on-first-retry",
+    // retries are 0, so "on-first-retry" never recorded anything. A trace for a failure costs
+    // recording every test, so it is opt-in: MUSTER_TRACE=1 make e2e SPECS=…
+    trace: process.env.MUSTER_TRACE ? "retain-on-failure" : "off",
   },
 
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],

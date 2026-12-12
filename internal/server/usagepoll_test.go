@@ -102,6 +102,8 @@ func alwaysOKTokenReader(_ context.Context) (string, error) { return "tok", nil 
 // TestUsagePoller_Tick_SuccessRecordsWindows covers the success case: a fetch that
 // succeeds ends up recorded on the ModelScoped holder.
 func TestUsagePoller_Tick_SuccessRecordsWindows(t *testing.T) {
+	t.Parallel()
+
 	stub := newUsageAPIStub("success")
 	defer stub.Close()
 	agg, ms := newPollerHolders(t, nil)
@@ -121,6 +123,8 @@ func TestUsagePoller_Tick_SuccessRecordsWindows(t *testing.T) {
 // never-fetched source state: a token-read failure sets "no-credentials" and never
 // invents a list.
 func TestUsagePoller_Tick_NoCredentialsSetsErrorKeepsListNil(t *testing.T) {
+	t.Parallel()
+
 	stub := newUsageAPIStub("success")
 	defer stub.Close()
 	agg, ms := newPollerHolders(t, nil)
@@ -141,6 +145,8 @@ func TestUsagePoller_Tick_NoCredentialsSetsErrorKeepsListNil(t *testing.T) {
 // "after a good fetch" source state (m1-sessions lesson: assert invariants from every
 // reachable state, not just the convenient boot one).
 func TestUsagePoller_Tick_UnauthorizedKeepsLastGoodListAndAt(t *testing.T) {
+	t.Parallel()
+
 	stub := newUsageAPIStub("success")
 	defer stub.Close()
 	agg, ms := newPollerHolders(t, nil)
@@ -164,6 +170,8 @@ func TestUsagePoller_Tick_UnauthorizedKeepsLastGoodListAndAt(t *testing.T) {
 // TestUsagePoller_Tick_5xxMapsToUnreachable covers the "anything else" branch of
 // usageErrorKind.
 func TestUsagePoller_Tick_5xxMapsToUnreachable(t *testing.T) {
+	t.Parallel()
+
 	stub := newUsageAPIStub("500")
 	defer stub.Close()
 	agg, ms := newPollerHolders(t, nil)
@@ -180,6 +188,8 @@ func TestUsagePoller_Tick_5xxMapsToUnreachable(t *testing.T) {
 // TestUsagePoller_Tick_ConnectionRefusedMapsToUnreachable covers the same mapping from
 // an actually-unreachable endpoint, not just a 5xx response.
 func TestUsagePoller_Tick_ConnectionRefusedMapsToUnreachable(t *testing.T) {
+	t.Parallel()
+
 	stub := newUsageAPIStub("success")
 	closedURL := stub.srv.URL
 	stub.Close() // now nothing is listening
@@ -199,6 +209,8 @@ func TestUsagePoller_Tick_ConnectionRefusedMapsToUnreachable(t *testing.T) {
 // ("a successful fetch is represented as a non-nil ... slice even when
 // report.ModelScoped itself is nil").
 func TestUsagePoller_Tick_EmptyLimitsIsARecordedEmptySuccess(t *testing.T) {
+	t.Parallel()
+
 	stub := newUsageAPIStub("success-empty")
 	defer stub.Close()
 	agg, ms := newPollerHolders(t, nil)
@@ -217,6 +229,8 @@ func TestUsagePoller_Tick_EmptyLimitsIsARecordedEmptySuccess(t *testing.T) {
 // Refresh() coalescing contract at the channel level (Edge Case 7): any number of
 // concurrent calls collapse into at most one pending signal.
 func TestUsagePoller_Refresh_ChannelCoalescesToOneBufferedSignal(t *testing.T) {
+	t.Parallel()
+
 	agg, ms := newPollerHolders(t, nil)
 	p := newUsagePoller(http.DefaultClient, "http://unused.invalid", fakeTokenReader(alwaysOKTokenReader), time.Hour, agg, ms, zerolog.Nop())
 
@@ -248,6 +262,8 @@ func TestUsagePoller_Refresh_ChannelCoalescesToOneBufferedSignal(t *testing.T) {
 // succeed without violating the coalescing contract at all. Holding the first request
 // open removes that race by construction.
 func TestUsagePoller_Refresh_ConcurrentRefreshesWhileATickIsInFlightCoalesceToOneExtraFetch(t *testing.T) {
+	t.Parallel()
+
 	release := make(chan struct{})
 	var requests int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -284,6 +300,8 @@ func TestUsagePoller_Refresh_ConcurrentRefreshesWhileATickIsInFlightCoalesceToOn
 // TestUsagePoller_StartStop_LoopExitsPromptly guards against a goroutine leak: Stop must
 // return once the loop has actually exited.
 func TestUsagePoller_StartStop_LoopExitsPromptly(t *testing.T) {
+	t.Parallel()
+
 	stub := newUsageAPIStub("success")
 	defer stub.Close()
 	agg, ms := newPollerHolders(t, nil)

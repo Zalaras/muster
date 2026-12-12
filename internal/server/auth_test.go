@@ -11,6 +11,8 @@ import (
 )
 
 func TestTokensEqual(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		a, b string
@@ -24,12 +26,16 @@ func TestTokensEqual(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, tt.want, tokensEqual(tt.a, tt.b))
 		})
 	}
 }
 
-func TestRequireCookie(t *testing.T) {
+func TestRequireCookie(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's next.
+	t.Parallel()
+
 	const validToken = "the-valid-token"
 
 	next := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -94,6 +100,8 @@ func TestRequireCookie(t *testing.T) {
 }
 
 func TestWriteJSONUnauthorized(t *testing.T) {
+	t.Parallel()
+
 	rec := httptest.NewRecorder()
 	writeJSONUnauthorized(rec, httptest.NewRequest(http.MethodGet, "/api/state", nil))
 
@@ -107,6 +115,8 @@ func TestWriteJSONUnauthorized(t *testing.T) {
 }
 
 func TestWriteHTMLUnauthorized(t *testing.T) {
+	t.Parallel()
+
 	rec := httptest.NewRecorder()
 	writeHTMLUnauthorized(rec, httptest.NewRequest(http.MethodGet, "/", nil))
 
@@ -116,6 +126,8 @@ func TestWriteHTMLUnauthorized(t *testing.T) {
 }
 
 func TestHandleHealthz(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	req := httptest.NewRequest(http.MethodGet, "/healthz", nil)
@@ -131,6 +143,8 @@ func TestHandleHealthz(t *testing.T) {
 }
 
 func TestHandleHealthz_NoCookieRequired(t *testing.T) {
+	t.Parallel()
+
 	// /healthz responds with no auth at all, unlike every other route.
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
@@ -142,6 +156,8 @@ func TestHandleHealthz_NoCookieRequired(t *testing.T) {
 }
 
 func TestHandleAuth_ValidTokenSetsCookieAndRedirects(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	req := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:28820/auth?token="+testUIToken, nil)
@@ -162,7 +178,9 @@ func TestHandleAuth_ValidTokenSetsCookieAndRedirects(t *testing.T) {
 	assert.Equal(t, 30*24*60*60, c.MaxAge)
 }
 
-func TestHandleAuth_BadTokenGetsRelaunchPage(t *testing.T) {
+func TestHandleAuth_BadTokenGetsRelaunchPage(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's srv.
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	tests := []struct {
@@ -185,7 +203,9 @@ func TestHandleAuth_BadTokenGetsRelaunchPage(t *testing.T) {
 	}
 }
 
-func TestRoutes_APIStateRequiresCookie(t *testing.T) {
+func TestRoutes_APIStateRequiresCookie(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's srv.
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	t.Run("without cookie: 401 JSON", func(t *testing.T) {
@@ -207,7 +227,9 @@ func TestRoutes_APIStateRequiresCookie(t *testing.T) {
 	})
 }
 
-func TestRoutes_StaticRequiresCookie(t *testing.T) {
+func TestRoutes_StaticRequiresCookie(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's srv.
+	t.Parallel()
+
 	// Unauthenticated (or stale/garbage-cookie) static requests get
 	// the HTML relaunch page, never the SPA — for any path under "/", not just "/".
 	srv := newTestServer(t, ClaudeCodeInfo{})
@@ -240,7 +262,9 @@ func TestRoutes_StaticRequiresCookie(t *testing.T) {
 // Two daemons on one host share the browser's cookie jar, which ignores the port: each
 // names its cookie by the port the browser addressed, so one /auth never logs the other
 // out (kb:adr/connection-auth-cookie-named-by-port).
-func TestAuthCookie_NamedByPort(t *testing.T) {
+func TestAuthCookie_NamedByPort(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's srv.
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	for host, want := range map[string]string{

@@ -35,6 +35,8 @@ func repoReading(name, branch string, isWorktree bool) *session.LocationRepo {
 // worktree flag, null for a plain directory or a detached HEAD); an unchanged tick broadcasts
 // nothing; a checkout made later shows on the next tick as one upsert.
 func TestRepoPoll_AddedDirsGetTheirReading(t *testing.T) {
+	t.Parallel()
+
 	launch := newGitCheckout(t, "muster")
 	infra := newGitCheckout(t, "infra")
 	infraWT := filepath.Join(resolvedTempDir(t), "infra-wt")
@@ -88,6 +90,8 @@ func mkSubdir(t *testing.T, dir, name string) string {
 // that was deleted, or replaced by a file, stays listed with the reading it had, and nothing
 // is broadcast.
 func TestRepoPoll_AddedDirGoneKeepsItsLastReading(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name     string
 		breakDir func(t *testing.T, dir string)
@@ -100,6 +104,8 @@ func TestRepoPoll_AddedDirGoneKeepsItsLastReading(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			launch := newGitCheckout(t, "muster")
 			infra := newGitCheckout(t, "infra")
 			other := newGitCheckout(t, "other")
@@ -127,6 +133,8 @@ func TestRepoPoll_AddedDirGoneKeepsItsLastReading(t *testing.T) {
 // alone; a dead session has none and stays untouched in a tick that did run; the same
 // directory added to two sessions is read for both.
 func TestRepoPoll_AddedDirsAreReadPerAliveSession(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	launchA := newGitCheckout(t, "alpha")
 	launchB := newGitCheckout(t, "beta")
@@ -165,6 +173,8 @@ func TestRepoPoll_AddedDirsAreReadPerAliveSession(t *testing.T) {
 // come back from the store with no reading, and the start-up tick (which runs even with
 // -repo-poll 0) reads them.
 func TestRepoPoll_RestartRereadsAddedDirs(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	launch := newGitCheckout(t, "muster")
 	infra := newGitCheckout(t, "infra")
@@ -190,6 +200,8 @@ func TestRepoPoll_RestartRereadsAddedDirs(t *testing.T) {
 // no timer, a status post that adds a directory wakes the loop, and the reading follows the
 // post's own upsert without waiting for a tick.
 func TestRepoPoll_AddedDirsNudgeReadsThemAtOnce(t *testing.T) {
+	t.Parallel()
+
 	launch := newGitCheckout(t, "muster")
 	infra := newGitCheckout(t, "infra")
 	e := newPollEnv(t)
@@ -214,6 +226,8 @@ func TestRepoPoll_AddedDirsNudgeReadsThemAtOnce(t *testing.T) {
 // branch, a plain directory and a detached HEAD read as present-but-null (so a stale branch is
 // cleared), and a directory that is gone is left out so its last reading is kept.
 func TestReadAddedRepos(t *testing.T) {
+	t.Parallel()
+
 	infra := newGitCheckout(t, "infra")
 	plain := resolvedTempDir(t)
 	detached := newGitCheckout(t, "detached")
@@ -240,6 +254,8 @@ func TestReadAddedRepos(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, tc.want, readAddedRepos(context.Background(), tc.dirs))
 		})
 	}
@@ -250,6 +266,8 @@ func TestReadAddedRepos(t *testing.T) {
 // subdirectory's), and the checkout's worktree flag, not a property of where git ran: false
 // under an ordinary checkout, true under a linked worktree.
 func TestReadAddedRepos_SubdirectoryNamesItsCheckoutsTopLevel(t *testing.T) {
+	t.Parallel()
+
 	infra := newGitCheckout(t, "infra")
 	infraWT := filepath.Join(resolvedTempDir(t), "infra-wt")
 	bobGit(t, infra, "worktree", "add", "-q", "-b", "wt-branch", infraWT)
@@ -266,6 +284,8 @@ func TestReadAddedRepos_SubdirectoryNamesItsCheckoutsTopLevel(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			got := readAddedRepos(context.Background(), []string{tc.sub})
 
 			require.Contains(t, got, tc.sub)
@@ -277,6 +297,8 @@ func TestReadAddedRepos_SubdirectoryNamesItsCheckoutsTopLevel(t *testing.T) {
 // TestReadAddedRepos_MoreDirectoriesThanWorkers: a list longer than addedReadWorkers reads
 // every entry (a slot freed by one read admits the next), each under its own key.
 func TestReadAddedRepos_MoreDirectoriesThanWorkers(t *testing.T) {
+	t.Parallel()
+
 	root := resolvedTempDir(t)
 	want := make(map[string]*session.LocationRepo)
 	var dirs []string
@@ -293,6 +315,8 @@ func TestReadAddedRepos_MoreDirectoriesThanWorkers(t *testing.T) {
 // cannot tell "not a checkout" from a killed git, so no directory is reported and each keeps
 // its last-known reading at apply.
 func TestReadAddedRepos_ExpiredContextLeavesEveryDirectoryOut(t *testing.T) {
+	t.Parallel()
+
 	infra := newGitCheckout(t, "infra")
 	plain := resolvedTempDir(t)
 	expired, cancel := context.WithCancel(context.Background())
@@ -312,6 +336,9 @@ func fakeGitWedgingIn(t *testing.T) {
 	script := "#!/bin/sh\ncase \"$(pwd)\" in */wedge) exec sleep 60;; esac\nexec " + realGit + " \"$@\"\n"
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "git"), []byte(script), 0o755))
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	// Pay the fresh script's first-exec cost here, outside any read deadline
+	// (kb:lesson/first-exec-of-fresh-script-costs-270ms).
+	require.NoError(t, exec.Command(filepath.Join(dir, "git"), "--version").Run())
 }
 
 // TestReadRepoState_WedgedAddedDirectoryKeepsTheLaunchReading is the browser review's long-list
@@ -322,6 +349,7 @@ func fakeGitWedgingIn(t *testing.T) {
 // It shortens addedReadTimeout alone, so the launch read keeps its production deadline under
 // a loaded race run; safe because t.Setenv keeps it out of the parallel phase.
 func TestReadRepoState_WedgedAddedDirectoryKeepsTheLaunchReading(t *testing.T) {
+	// Not parallel: it overrides the package variable addedReadTimeout.
 	old := addedReadTimeout
 	addedReadTimeout = 1500 * time.Millisecond
 	t.Cleanup(func() { addedReadTimeout = old })
@@ -349,6 +377,8 @@ func TestReadRepoState_WedgedAddedDirectoryKeepsTheLaunchReading(t *testing.T) {
 // TestReadRepoState_CarriesTheAddedDirsReading: the per-session reading includes the added
 // directories of its target and nothing for a target without any.
 func TestReadRepoState_CarriesTheAddedDirsReading(t *testing.T) {
+	t.Parallel()
+
 	launch := newGitCheckout(t, "muster")
 	infra := newGitCheckout(t, "infra")
 
@@ -364,6 +394,8 @@ func TestReadRepoState_CarriesTheAddedDirsReading(t *testing.T) {
 // TestNew_AddedDirsChangeNudgesTheRepoPoll: server.New wires the manager's nudge for a changed
 // list as it does for a moved directory; an unchanged list does not nudge.
 func TestNew_AddedDirsChangeNudgesTheRepoPoll(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	sess := seedLiveSession(t, srv)
 	post := func(dirs ...string) {

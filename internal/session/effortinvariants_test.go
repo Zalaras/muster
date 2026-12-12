@@ -213,6 +213,8 @@ func (r *effortRig) addBystanders() effortBystanders {
 // out of every input untouched, and each result checked against what a restarted daemon
 // loads from the store.
 func TestEffortInvariants_EveryInputFromEveryState(t *testing.T) {
+	t.Parallel()
+
 	for _, start := range effortStartStates() {
 		for _, in := range effortInputs() {
 			t.Run(start.name+"/"+in.name, func(t *testing.T) {
@@ -246,6 +248,8 @@ func TestEffortInvariants_EveryInputFromEveryState(t *testing.T) {
 // report or dismissal never sets or clears another's warning": every starting state is
 // the bystander here, and the inputs land on a different session.
 func TestEffortInvariants_AnotherSessionsInputNeverMovesIt(t *testing.T) {
+	t.Parallel()
+
 	others := []effortInput{}
 	for _, in := range effortInputs() {
 		switch in.name {
@@ -279,7 +283,11 @@ func TestEffortInvariants_AnotherSessionsInputNeverMovesIt(t *testing.T) {
 // is still the one the next post is checked against; a Resume-button resume cancels it
 // (edge case 11), and a warning set before either is never re-raised or re-checked.
 func TestEffortCheck_SurvivesRestartAndClearThenFiresOnTheNextPost(t *testing.T) {
+	t.Parallel()
+
 	t.Run("pending check across /clear and a restart", func(t *testing.T) {
+		t.Parallel()
+
 		r := newEffortRig(t)
 		id := r.launch("max", "")
 		r.rebind(id)
@@ -296,6 +304,8 @@ func TestEffortCheck_SurvivesRestartAndClearThenFiresOnTheNextPost(t *testing.T)
 	})
 
 	t.Run("a Resume-button resume cancels the pending check", func(t *testing.T) {
+		t.Parallel()
+
 		r := newEffortRig(t)
 		id := r.launch("max", "")
 		r.resumeButton(id)
@@ -308,6 +318,8 @@ func TestEffortCheck_SurvivesRestartAndClearThenFiresOnTheNextPost(t *testing.T)
 	})
 
 	t.Run("a set warning survives a resume, a restart and later posts, and is not re-raised once dismissed", func(t *testing.T) {
+		t.Parallel()
+
 		r := newEffortRig(t)
 		id := r.launch("max", "")
 		r.post(id, lvl("high"))

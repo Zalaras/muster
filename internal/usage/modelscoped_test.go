@@ -45,6 +45,8 @@ func opusWindow(pct float64) ModelWindow {
 // state: nothing has been fetched yet, so both Windows and At are nil (the "never
 // fetched" state), Error is nil, and Source is never empty.
 func TestModelScoped_Current_BootStateIsNilBothWindowsAndAt(t *testing.T) {
+	t.Parallel()
+
 	st, _ := openTestStore(t)
 	ms := NewModelScoped(ModelScopedConfig{Store: st, Logger: zerolog.Nop()})
 
@@ -60,6 +62,8 @@ func TestModelScoped_Current_BootStateIsNilBothWindowsAndAt(t *testing.T) {
 // a fresh non-empty list persists one row per window, updates Current(), and broadcasts
 // exactly once.
 func TestModelScoped_Record_FirstSuccessPersistsAndBroadcasts(t *testing.T) {
+	t.Parallel()
+
 	st, dbPath := openTestStore(t)
 	var got []ModelSnapshot
 	ms := NewModelScoped(ModelScopedConfig{Store: st, Logger: zerolog.Nop(), OnChange: func(s ModelSnapshot) { got = append(got, s) }})
@@ -84,6 +88,8 @@ func TestModelScoped_Record_FirstSuccessPersistsAndBroadcasts(t *testing.T) {
 // non-nil Windows and a non-nil At, not the "never fetched" nil/nil state — while
 // persisting zero rows, since there is nothing to write.
 func TestModelScoped_Record_EmptySuccessfulFetchIsDistinctFromNeverFetched(t *testing.T) {
+	t.Parallel()
+
 	st, dbPath := openTestStore(t)
 	var calls int
 	ms := NewModelScoped(ModelScopedConfig{Store: st, Logger: zerolog.Nop(), OnChange: func(ModelSnapshot) { calls++ }})
@@ -101,6 +107,8 @@ func TestModelScoped_Record_EmptySuccessfulFetchIsDistinctFromNeverFetched(t *te
 // TestModelScoped_Record_IdenticalListDedupsNoRowsNoBroadcast covers the dedup: an
 // identical list produces no broadcast and no rows.
 func TestModelScoped_Record_IdenticalListDedupsNoRowsNoBroadcast(t *testing.T) {
+	t.Parallel()
+
 	st, dbPath := openTestStore(t)
 	var calls int
 	ms := NewModelScoped(ModelScopedConfig{Store: st, Logger: zerolog.Nop(), OnChange: func(ModelSnapshot) { calls++ }})
@@ -115,6 +123,8 @@ func TestModelScoped_Record_IdenticalListDedupsNoRowsNoBroadcast(t *testing.T) {
 // TestModelScoped_Record_ChangedListPersistsNewRowsAndBroadcasts covers the other half
 // of dedup: a changed list persists one row per window and broadcasts again.
 func TestModelScoped_Record_ChangedListPersistsNewRowsAndBroadcasts(t *testing.T) {
+	t.Parallel()
+
 	st, dbPath := openTestStore(t)
 	var calls int
 	ms := NewModelScoped(ModelScopedConfig{Store: st, Logger: zerolog.Nop(), OnChange: func(ModelSnapshot) { calls++ }})
@@ -133,6 +143,8 @@ func TestModelScoped_Record_ChangedListPersistsNewRowsAndBroadcasts(t *testing.T
 // "dedups on the full list (sorted by displayName)" clause directly: the same windows
 // arriving in a different order must still dedup as identical.
 func TestModelScoped_Record_SortsByDisplayNameBeforeDedupIgnoringInputOrder(t *testing.T) {
+	t.Parallel()
+
 	st, dbPath := openTestStore(t)
 	var calls int
 	ms := NewModelScoped(ModelScopedConfig{Store: st, Logger: zerolog.Nop(), OnChange: func(ModelSnapshot) { calls++ }})
@@ -155,6 +167,8 @@ func TestModelScoped_Record_SortsByDisplayNameBeforeDedupIgnoringInputOrder(t *t
 // advance the dedup state, so the identical list arriving again retries persistence
 // instead of being silently deduped away forever.
 func TestModelScoped_Record_PersistFailureLeavesMemoryAndDedupStateUnchanged(t *testing.T) {
+	t.Parallel()
+
 	st, _ := openTestStore(t)
 	var calls int
 	ms := NewModelScoped(ModelScopedConfig{Store: st, Logger: zerolog.Nop(), OnChange: func(ModelSnapshot) { calls++ }})
@@ -180,6 +194,8 @@ func TestModelScoped_Record_PersistFailureLeavesMemoryAndDedupStateUnchanged(t *
 // logging/broadcast clause: the first occurrence of an error kind broadcasts, and a
 // repeat of the same kind does not.
 func TestModelScoped_SetError_FirstOccurrenceBroadcastsRepeatDoesNot(t *testing.T) {
+	t.Parallel()
+
 	st, _ := openTestStore(t)
 	var calls int
 	ms := NewModelScoped(ModelScopedConfig{Store: st, Logger: zerolog.Nop(), OnChange: func(ModelSnapshot) { calls++ }})
@@ -196,6 +212,8 @@ func TestModelScoped_SetError_FirstOccurrenceBroadcastsRepeatDoesNot(t *testing.
 // TestModelScoped_SetError_DifferentKindTransitionBroadcastsAgain covers the other half:
 // a transition to a *different* error kind is a real change and broadcasts again.
 func TestModelScoped_SetError_DifferentKindTransitionBroadcastsAgain(t *testing.T) {
+	t.Parallel()
+
 	st, _ := openTestStore(t)
 	var calls int
 	ms := NewModelScoped(ModelScopedConfig{Store: st, Logger: zerolog.Nop(), OnChange: func(ModelSnapshot) { calls++ }})
@@ -213,6 +231,8 @@ func TestModelScoped_SetError_DifferentKindTransitionBroadcastsAgain(t *testing.
 // source state (not just boot) — the m1-sessions lesson that invariants need
 // cross-state coverage.
 func TestModelScoped_SetError_AfterSuccessKeepsLastGoodListAndAt(t *testing.T) {
+	t.Parallel()
+
 	st, _ := openTestStore(t)
 	ms := NewModelScoped(ModelScopedConfig{Store: st, Logger: zerolog.Nop()})
 
@@ -234,6 +254,8 @@ func TestModelScoped_SetError_AfterSuccessKeepsLastGoodListAndAt(t *testing.T) {
 // Record doc comment directly: "a success after a failure must broadcast even when the
 // list itself is unchanged, since modelScopedError changed."
 func TestModelScoped_Record_SuccessAfterFailureClearsErrorEvenWhenListUnchanged(t *testing.T) {
+	t.Parallel()
+
 	st, _ := openTestStore(t)
 	var calls int
 	ms := NewModelScoped(ModelScopedConfig{Store: st, Logger: zerolog.Nop(), OnChange: func(ModelSnapshot) { calls++ }})
@@ -257,6 +279,8 @@ func TestModelScoped_Record_SuccessAfterFailureClearsErrorEvenWhenListUnchanged(
 // after each transition rather than only at the end (m1-sessions lesson: an invariant
 // needs cross-state coverage, not just a final-state check).
 func TestModelScoped_INV1_AtNullIffWindowsNull(t *testing.T) {
+	t.Parallel()
+
 	assertINV1 := func(t *testing.T, snap ModelSnapshot, label string) {
 		t.Helper()
 		assert.Equal(t, snap.Windows == nil, snap.At == nil, "%s: modelScopedAt must be null iff modelScoped is null", label)
@@ -284,6 +308,8 @@ func TestModelScoped_INV1_AtNullIffWindowsNull(t *testing.T) {
 // state the happy-path table above never visits: a poll failing before any success has
 // ever landed must not manufacture a non-nil Windows or At out of nothing.
 func TestModelScoped_INV1_FailureBeforeAnySuccessKeepsBothNil(t *testing.T) {
+	t.Parallel()
+
 	st, _ := openTestStore(t)
 	ms := NewModelScoped(ModelScopedConfig{Store: st, Logger: zerolog.Nop()})
 
@@ -299,6 +325,8 @@ func TestModelScoped_INV1_FailureBeforeAnySuccessKeepsBothNil(t *testing.T) {
 // TestWindowsEqual_NilVsEmptyAreNeverEqual is a pure-function test of the exact
 // distinction that invariant depends on.
 func TestWindowsEqual_NilVsEmptyAreNeverEqual(t *testing.T) {
+	t.Parallel()
+
 	assert.True(t, windowsEqual(nil, nil))
 	assert.True(t, windowsEqual([]ModelWindow{}, []ModelWindow{}))
 	assert.False(t, windowsEqual(nil, []ModelWindow{}), "nil ('never fetched') and empty ('fetched, nothing') must never compare equal")
@@ -306,6 +334,8 @@ func TestWindowsEqual_NilVsEmptyAreNeverEqual(t *testing.T) {
 }
 
 func TestWindowsEqual_DetectsEveryFieldDifference(t *testing.T) {
+	t.Parallel()
+
 	base := []ModelWindow{fableWindow(61)}
 
 	diffPct := []ModelWindow{fableWindow(62)}
@@ -328,6 +358,8 @@ func TestWindowsEqual_DetectsEveryFieldDifference(t *testing.T) {
 // doc comment promises: sorted output, and a copy so ModelScoped's retained slice never
 // aliases the caller's.
 func TestSortedWindows_SortsByDisplayNameAndDoesNotAliasInput(t *testing.T) {
+	t.Parallel()
+
 	input := []ModelWindow{opusWindow(10), fableWindow(61)}
 
 	sorted := sortedWindows(input)
@@ -342,6 +374,8 @@ func TestSortedWindows_SortsByDisplayNameAndDoesNotAliasInput(t *testing.T) {
 }
 
 func TestSortedWindows_NilInputReturnsNonNilEmpty(t *testing.T) {
+	t.Parallel()
+
 	sorted := sortedWindows(nil)
 	assert.NotNil(t, sorted)
 	assert.Empty(t, sorted)

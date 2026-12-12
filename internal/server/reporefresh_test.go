@@ -150,6 +150,8 @@ func branchOf(t *testing.T, s *session.Session) string {
 // the next tick as one upsert, an unchanged tick broadcasts nothing, and the change is
 // persisted (it survives a restart).
 func TestRepoPoll_BranchFollowsCheckouts(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	repo := newGitCheckout(t, "muster")
 	e := newPollEnv(t)
@@ -181,6 +183,8 @@ func TestRepoPoll_BranchFollowsCheckouts(t *testing.T) {
 // directory that is a linked worktree reads true on the first tick even when the row was
 // created without it.
 func TestRepoPoll_WorktreeFlagIsRefreshed(t *testing.T) {
+	t.Parallel()
+
 	main := newGitCheckout(t, "muster")
 	linked := filepath.Join(resolvedTempDir(t), "linked")
 	bobGit(t, main, "worktree", "add", "-q", "-b", "feature", linked)
@@ -204,6 +208,8 @@ func TestRepoPoll_WorktreeFlagIsRefreshed(t *testing.T) {
 // launch directory that was deleted, or replaced by a file, keeps the last-known repo and
 // claudeLocation, and broadcasts nothing.
 func TestRepoPoll_KeepsLastKnownWhenTheDirectoryIsGone(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name     string
 		breakDir func(t *testing.T, dir string)
@@ -216,6 +222,8 @@ func TestRepoPoll_KeepsLastKnownWhenTheDirectoryIsGone(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			repo := newGitCheckout(t, "muster")
 			sibling := filepath.Join(resolvedTempDir(t), "muster-sib")
 			bobGit(t, repo, "worktree", "add", "-q", "-b", "sib", sibling)
@@ -242,6 +250,8 @@ func TestRepoPoll_KeepsLastKnownWhenTheDirectoryIsGone(t *testing.T) {
 // last-known repo while an alive twin in the same tick updates (so the tick did run), and the
 // first tick after a resume reads it.
 func TestRepoPoll_DeadSessionIsNotPolled(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	deadRepo := newGitCheckout(t, "dead")
 	aliveRepo := newGitCheckout(t, "alive")
@@ -270,6 +280,8 @@ func TestRepoPoll_DeadSessionIsNotPolled(t *testing.T) {
 // TestRepoPoll_OnlyTheMovedSessionGetsALocation is the bystander rule and edge case 20: two
 // sessions share a launch directory, one moves, and only it changes, in memory and on the wire.
 func TestRepoPoll_OnlyTheMovedSessionGetsALocation(t *testing.T) {
+	t.Parallel()
+
 	repo := newGitCheckout(t, "muster")
 	worktree := filepath.Join(repo, ".claude", "worktrees", "probewt")
 	bobGit(t, repo, "worktree", "add", "-q", "-b", "worktree-probewt", worktree)
@@ -297,6 +309,8 @@ func TestRepoPoll_OnlyTheMovedSessionGetsALocation(t *testing.T) {
 // worktree, other repo, non-git inside, non-git outside) plus a symlinked spelling, a
 // detached checkout and no report at all.
 func TestRepoPoll_ClaudeLocationMatrix(t *testing.T) {
+	t.Parallel()
+
 	type fixture struct {
 		launch string
 		claude string // "" = Claude has reported nothing
@@ -417,6 +431,8 @@ func TestRepoPoll_ClaudeLocationMatrix(t *testing.T) {
 // shows a location, a checkout inside it updates its branch, and returning to the launch
 // directory clears it.
 func TestRepoPoll_LocationFollowsTheMoveAndClears(t *testing.T) {
+	t.Parallel()
+
 	repo := newGitCheckout(t, "muster")
 	wt := filepath.Join(repo, ".claude", "worktrees", "probewt")
 	bobGit(t, repo, "worktree", "add", "-q", "-b", "worktree-probewt", wt)
@@ -444,6 +460,8 @@ func TestRepoPoll_LocationFollowsTheMoveAndClears(t *testing.T) {
 // TestRepoPoll_CancelledContextReadsNothing: a tick whose context is done stops before
 // reading, so shutdown never races a git read against teardown.
 func TestRepoPoll_CancelledContextReadsNothing(t *testing.T) {
+	t.Parallel()
+
 	repo := newGitCheckout(t, "muster")
 	e := newPollEnv(t)
 	id := e.add(t, repo)
@@ -462,6 +480,8 @@ func TestRepoPoll_CancelledContextReadsNothing(t *testing.T) {
 // null the repo, so tick skips it. Called directly because the stat-to-git window and the read
 // timeout cannot be hit on demand through tick.
 func TestReadRepoState_OkIsFalseWhenTheReadingCannotBeTrusted(t *testing.T) {
+	t.Parallel()
+
 	repo := newGitCheckout(t, "muster")
 	cancelled, cancel := context.WithCancel(context.Background())
 	cancel()
@@ -479,6 +499,8 @@ func TestReadRepoState_OkIsFalseWhenTheReadingCannotBeTrusted(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			state, ok := readRepoState(tt.ctx, session.RepoTarget{Directory: tt.dir})
 
 			assert.Equal(t, tt.wantOK, ok)
@@ -494,6 +516,8 @@ func TestReadRepoState_OkIsFalseWhenTheReadingCannotBeTrusted(t *testing.T) {
 // death count the snapshot saw, or SetRepoState cannot tell it predates a death (and would
 // drop every reading of a session that had died and resumed).
 func TestReadRepoState_CarriesTheTargetsEpochBack(t *testing.T) {
+	t.Parallel()
+
 	repo := newGitCheckout(t, "muster")
 
 	for _, epoch := range []uint64{0, 3} {
@@ -508,6 +532,8 @@ func TestReadRepoState_CarriesTheTargetsEpochBack(t *testing.T) {
 // persisted and claudeLocation is not, so a fresh manager over the same store has a null
 // location until the first tick, which yields it.
 func TestRepoPoll_RestartRederivesTheLocationFromTheRecordedDirectory(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	repo := newGitCheckout(t, "muster")
 	wt := filepath.Join(repo, ".claude", "worktrees", "probewt")
@@ -532,6 +558,8 @@ func TestRepoPoll_RestartRederivesTheLocationFromTheRecordedDirectory(t *testing
 // TestRepoPoll_NoTimerStillTicksAtStartAndOnNudge covers edge case 25: with -repo-poll 0 the
 // loop runs a tick at start and then only when nudged, and a nudge derives claudeLocation.
 func TestRepoPoll_NoTimerStillTicksAtStartAndOnNudge(t *testing.T) {
+	t.Parallel()
+
 	repo := newGitCheckout(t, "muster")
 	wt := filepath.Join(repo, ".claude", "worktrees", "probewt")
 	bobGit(t, repo, "worktree", "add", "-q", "-b", "worktree-probewt", wt)
@@ -560,8 +588,12 @@ func TestRepoPoll_NoTimerStillTicksAtStartAndOnNudge(t *testing.T) {
 // interval, so -repo-poll 0 must not reach it. The loop runs one tick at start and one per
 // refresh, and stops on cancel.
 func TestRunTicked_NonPositiveIntervalRunsNoTimer(t *testing.T) {
+	t.Parallel()
+
 	for _, interval := range []time.Duration{0, -time.Second} {
 		t.Run(interval.String(), func(t *testing.T) {
+			t.Parallel()
+
 			ctx, cancel := context.WithCancel(context.Background())
 			ticks := make(chan struct{}, 8)
 			refresh := make(chan struct{}, 1)
@@ -589,6 +621,8 @@ func TestRunTicked_NonPositiveIntervalRunsNoTimer(t *testing.T) {
 // callback that server.New wires reaches the poll's nudge channel, once per burst
 // (coalesced), and not at all for an unchanged directory.
 func TestNew_ClaudeDirChangeNudgesTheRepoPoll(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	sess := seedLiveSession(t, srv)
 	apply := func(dir string) {
@@ -613,6 +647,8 @@ func TestNew_ClaudeDirChangeNudgesTheRepoPoll(t *testing.T) {
 // TestStopLivenessPoll_AlsoStopsTheRepoPoll: the repo poll reads the same rows, so it stops
 // with the liveness poll at the head of shutdown.
 func TestStopLivenessPoll_AlsoStopsTheRepoPoll(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	srv.Start()
 	t.Cleanup(func() { srv.Shutdown(context.Background()) })
@@ -636,6 +672,8 @@ func TestStopLivenessPoll_AlsoStopsTheRepoPoll(t *testing.T) {
 // records it and nudges, the poll derives claudeLocation, and the wire carries it while
 // `directory` stays the launch directory (the wire half).
 func TestIngest_MainAgentHookDirectoryBecomesClaudeLocation(t *testing.T) {
+	// Not parallel: its real git reads run under the daemon's own deadline, which parallel load overruns.
+
 	repo := newGitCheckout(t, "muster")
 	wt := filepath.Join(repo, ".claude", "worktrees", "probewt")
 	bobGit(t, repo, "worktree", "add", "-q", "-b", "worktree-probewt", wt)

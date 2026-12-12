@@ -31,6 +31,8 @@ import (
 // manual (POST /api/update/check) and automatic (tick) paths call the reclassify seam
 // before the network request, and exactly once per check attempt — win or lose.
 func TestUpdateManager_Reclassify_RunsBeforeEveryCheck(t *testing.T) {
+	t.Parallel()
+
 	for _, tt := range []struct {
 		name        string
 		manual      bool
@@ -42,6 +44,8 @@ func TestUpdateManager_Reclassify_RunsBeforeEveryCheck(t *testing.T) {
 		{"manual path, check fails", true, true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			origin := newFakeOrigin(t)
 			origin.setLatest("v0.11.0")
 			origin.setFailNext(tt.originFails)
@@ -69,7 +73,11 @@ func TestUpdateManager_Reclassify_RunsBeforeEveryCheck(t *testing.T) {
 // broadcasts the change, then returns 502" — a no-change case never reaching the network
 // at all would prove nothing about whether reclassify itself stayed silent).
 func TestUpdateManager_Reclassify_BroadcastsOnceOnChangeNeverOnNoChange(t *testing.T) {
+	t.Parallel()
+
 	t.Run("a kind change broadcasts exactly once, even though the check itself then fails", func(t *testing.T) {
+		t.Parallel()
+
 		origin := newFakeOrigin(t)
 		origin.setFailNext(true)
 		next := selfupdate.Install{Kind: selfupdate.KindUnmanaged, Remedy: "some remedy"}
@@ -95,6 +103,8 @@ func TestUpdateManager_Reclassify_BroadcastsOnceOnChangeNeverOnNoChange(t *testi
 	})
 
 	t.Run("no change adds nothing beyond the check's own single broadcast", func(t *testing.T) {
+		t.Parallel()
+
 		origin := newFakeOrigin(t)
 		origin.setLatest("v0.11.0")
 		same := selfupdate.Install{Kind: selfupdate.KindInstaller}
@@ -122,8 +132,12 @@ func TestUpdateManager_Reclassify_BroadcastsOnceOnChangeNeverOnNoChange(t *testi
 // neither can be silently swapped to installer/unmanaged later however its directory's
 // writability changes (edge case 7).
 func TestUpdateManager_Reclassify_NeverRerunsForDevOrHomebrew(t *testing.T) {
+	t.Parallel()
+
 	for _, kind := range []selfupdate.Kind{selfupdate.KindDev, selfupdate.KindHomebrew} {
 		t.Run(string(kind), func(t *testing.T) {
+			t.Parallel()
+
 			origin := newFakeOrigin(t)
 			origin.setLatest("v0.11.0")
 			var called bool
@@ -149,6 +163,8 @@ func TestUpdateManager_Reclassify_NeverRerunsForDevOrHomebrew(t *testing.T) {
 // or otherwise disturb it — the apply already passed RequestApply's MayApply gate, and
 // finishes exactly as it would have (edge case 4).
 func TestUpdateManager_Reclassify_DuringInFlightApplyLeavesItRunning(t *testing.T) {
+	t.Parallel()
+
 	origin := newFakeOrigin(t)
 	_, key, pubFile := newUpdateTestKey(t)
 	origin.setLatest("v0.11.0")
@@ -198,6 +214,8 @@ func TestUpdateManager_Reclassify_DuringInFlightApplyLeavesItRunning(t *testing.
 // Current) takes m.mu, so this proves that guard actually covers the concurrent case the
 // plan names, not just the sequential one.
 func TestUpdateManager_ReclassifyRacesRequestApplyAndCurrent(t *testing.T) {
+	t.Parallel()
+
 	origin := newFakeOrigin(t)
 	origin.setLatest("v0.11.0")
 
@@ -300,6 +318,8 @@ func assertINV1(t *testing.T, got UpdateInfo) {
 // (kb:lesson/invariant-missed-by-per-transition-tests), crossing both the startup kind and
 // a done phase with `installed` actually set alongside it.
 func TestUpdateManager_Reclassify_INV1HoldsAcrossSourceStates(t *testing.T) {
+	t.Parallel()
+
 	starts := []selfupdate.Install{
 		{Kind: selfupdate.KindInstaller},
 		{Kind: selfupdate.KindUnmanaged, Remedy: "startup remedy"},
@@ -317,6 +337,8 @@ func TestUpdateManager_Reclassify_INV1HoldsAcrossSourceStates(t *testing.T) {
 					for _, checkFails := range []bool{false, true} {
 						name := fmt.Sprintf("start=%s next=%s phase=%s checkEnabled=%v checkFails=%v", start.Kind, next.Kind, phase, checkEnabled, checkFails)
 						t.Run(name, func(t *testing.T) {
+							t.Parallel()
+
 							origin := newFakeOrigin(t)
 							origin.setLatest("v0.11.0")
 							origin.setFailNext(checkFails)
@@ -356,6 +378,8 @@ func TestUpdateManager_Reclassify_INV1HoldsAcrossSourceStates(t *testing.T) {
 // 409 update_unsupported body is the *current* remedy — the one a recheck just produced —
 // never the one computed at daemon construction.
 func TestHandleApplyUpdate_UnsupportedUsesTheCurrentRemedyAfterARecheck(t *testing.T) {
+	t.Parallel()
+
 	origin := newFakeOrigin(t)
 	origin.setLatest("v0.11.0")
 	srv := newUpdateTestServer(t, func(c *Config) {
@@ -385,7 +409,11 @@ func TestHandleApplyUpdate_UnsupportedUsesTheCurrentRemedyAfterARecheck(t *testi
 // TestUpdateManager_CheckAvailability_LogsAtWarnForManualDebugForAutomatic covers the
 // check half.
 func TestUpdateManager_CheckAvailability_LogsAtWarnForManualDebugForAutomatic(t *testing.T) {
+	t.Parallel()
+
 	t.Run("manual failure logs at warn, not debug", func(t *testing.T) {
+		t.Parallel()
+
 		origin := newFakeOrigin(t)
 		origin.setFailNext(true)
 		var buf bytes.Buffer
@@ -401,6 +429,8 @@ func TestUpdateManager_CheckAvailability_LogsAtWarnForManualDebugForAutomatic(t 
 	})
 
 	t.Run("automatic failure logs at debug, not warn", func(t *testing.T) {
+		t.Parallel()
+
 		origin := newFakeOrigin(t)
 		origin.setFailNext(true)
 		var buf bytes.Buffer
@@ -420,6 +450,8 @@ func TestUpdateManager_CheckAvailability_LogsAtWarnForManualDebugForAutomatic(t 
 // failure logs the full chain at warn, since an apply is always request-triggered, never
 // automatic.
 func TestUpdateManager_FinishApplyFailed_LogsAtWarn(t *testing.T) {
+	t.Parallel()
+
 	var buf bytes.Buffer
 	m, _ := newTestUpdateManager(t, func(c *updateManagerConfig) {
 		c.Log = zerolog.New(&buf)
@@ -439,7 +471,11 @@ func TestUpdateManager_FinishApplyFailed_LogsAtWarn(t *testing.T) {
 // TestHandleCheckUpdate_ExactREQ8Message checks at the HTTP layer: the 502 body's
 // message is the exact sentence, not a generic "fail" substring.
 func TestHandleCheckUpdate_ExactREQ8Message(t *testing.T) {
+	t.Parallel()
+
 	t.Run("transport failure", func(t *testing.T) {
+		t.Parallel()
+
 		origin := newFakeOrigin(t)
 		base := origin.URL()
 		origin.srv.Close() // stopped host: connection refused
@@ -455,6 +491,8 @@ func TestHandleCheckUpdate_ExactREQ8Message(t *testing.T) {
 	})
 
 	t.Run("non-redirect status", func(t *testing.T) {
+		t.Parallel()
+
 		mux := http.NewServeMux()
 		mux.HandleFunc("/latest", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
 		httpSrv := httptest.NewServer(mux)
@@ -471,6 +509,8 @@ func TestHandleCheckUpdate_ExactREQ8Message(t *testing.T) {
 	})
 
 	t.Run("unparseable tag", func(t *testing.T) {
+		t.Parallel()
+
 		origin := newFakeOrigin(t)
 		origin.setLatest("nightly")
 
@@ -490,6 +530,8 @@ func TestHandleCheckUpdate_ExactREQ8Message(t *testing.T) {
 	// DescribeCheckFailure (selfupdate's own table) never crosses that path, so it can't
 	// catch a caller-added prefix doubling up with DescribeCheckFailure's own.
 	t.Run("anything else: no Location header on the redirect", func(t *testing.T) {
+		t.Parallel()
+
 		mux := http.NewServeMux()
 		mux.HandleFunc("/latest", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusFound) })
 		httpSrv := httptest.NewServer(mux)
@@ -512,6 +554,8 @@ func TestHandleCheckUpdate_ExactREQ8Message(t *testing.T) {
 // failure class end to end: apply.error on the wire is the exact one-sentence, URL-free
 // text, not Go's raw transport chain.
 func TestHandleApplyUpdate_FailedDownloadReportsTheExactREQ9Sentence(t *testing.T) {
+	t.Parallel()
+
 	origin := newFakeOrigin(t)
 	origin.setLatest("v0.11.0")
 	base := origin.URL()
@@ -547,6 +591,8 @@ func TestHandleApplyUpdate_FailedDownloadReportsTheExactREQ9Sentence(t *testing.
 // TestHandleApplyUpdate_MissingSignatureReportsTheExactREQ9Sentence covers the minisig-404
 // class end to end.
 func TestHandleApplyUpdate_MissingSignatureReportsTheExactREQ9Sentence(t *testing.T) {
+	t.Parallel()
+
 	origin := newFakeOrigin(t)
 	origin.setLatest("v0.11.0")
 	_, key, pubFile := newUpdateTestKey(t)

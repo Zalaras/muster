@@ -27,6 +27,8 @@ import (
 // be closed to force Apply's persist to fail, without also failing the ingest queue's own
 // InsertEvent, which runs first in process() and would otherwise mask this log entirely.
 func TestProcess_ApplyPersistFailureLogsSessionID(t *testing.T) {
+	t.Parallel()
+
 	path := filepath.Join(t.TempDir(), "muster.db")
 	mgrStore, err := openCopiedStore(context.Background(), path, zerolog.Nop())
 	require.NoError(t, err)
@@ -67,6 +69,8 @@ func TestProcess_ApplyPersistFailureLogsSessionID(t *testing.T) {
 // which processStatus never touches) so a single closed store is enough to force
 // ApplyStatus's persist to fail deterministically.
 func TestProcessStatus_ApplyStatusPersistFailureLogsSessionID(t *testing.T) {
+	t.Parallel()
+
 	st := openLauncherTestStore(t)
 	mgr := newSessionTestManager(t, st)
 	repo, _, err := st.UpsertRepo(context.Background(), store.UpsertRepoParams{

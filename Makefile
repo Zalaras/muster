@@ -22,13 +22,16 @@ help: ## List targets
 build: ## Build the daemon into ./bin/musterd
 	go build -ldflags "-X main.version=$(VERSION)" -o $(BIN) ./cmd/musterd
 
+# -parallel 4: tests run t.Parallel() by default; at GOMAXPROCS per package across packages the
+# real-subprocess tests miss their wall-clock bounds (measured 2026-12-12: 4 failures uncapped, green at 4).
+# test-race keeps the old serial-in-package run (-parallel 1): under -race even 4 missed bounds.
 .PHONY: test
 test: $(GATELOCK) ## Run unit tests (uncached — every gate must be a fresh run; shared gate lock)
-	$(GATELOCK) run --shared -- go test -count=1 $(PKG)
+	$(GATELOCK) run --shared -- go test -count=1 -parallel 4 $(PKG)
 
 .PHONY: test-race
 test-race: $(GATELOCK) ## Unit tests under the race detector (~161 s vs ~94 s plain, measured 2026-09-26) — Final Validation runs this once per run; cycle gates and testers run the fast one
-	$(GATELOCK) run --shared -- go test -race -count=1 $(PKG)
+	$(GATELOCK) run --shared -- go test -race -count=1 -parallel 1 $(PKG)
 
 .PHONY: lint
 lint: ## Run golangci-lint

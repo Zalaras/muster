@@ -26,9 +26,13 @@ func writeTranscript(t *testing.T, dir string, lines ...string) string {
 // must resolve under home, and both "nothing to find" cases (no marker line, no
 // transcript at all) must be the empty answer, never an error.
 func TestLocatePlanFile(t *testing.T) {
+	t.Parallel()
+
 	home := "/home/bob"
 
 	t.Run("plan_mode attachment line resolves planFilePath", func(t *testing.T) {
+		t.Parallel()
+
 		dir := t.TempDir()
 		path := writeTranscript(t, dir, claudecodetest.PlanAttachmentLine("plan_mode", "/plans/say-hi.md", false))
 
@@ -39,6 +43,8 @@ func TestLocatePlanFile(t *testing.T) {
 	})
 
 	t.Run("plan_mode_exit only (no plan_mode line) still resolves planFilePath", func(t *testing.T) {
+		t.Parallel()
+
 		dir := t.TempDir()
 		path := writeTranscript(t, dir, claudecodetest.PlanAttachmentLine("plan_mode_exit", "/plans/say-hi.md", true))
 
@@ -49,6 +55,8 @@ func TestLocatePlanFile(t *testing.T) {
 	})
 
 	t.Run("plan_mode_reentry only still resolves planFilePath", func(t *testing.T) {
+		t.Parallel()
+
 		dir := t.TempDir()
 		path := writeTranscript(t, dir, claudecodetest.PlanAttachmentLine("plan_mode_reentry", "/plans/say-hi.md", true))
 
@@ -59,6 +67,8 @@ func TestLocatePlanFile(t *testing.T) {
 	})
 
 	t.Run("slug-only transcript falls back to the default plans directory", func(t *testing.T) {
+		t.Parallel()
+
 		dir := t.TempDir()
 		path := writeTranscript(t, dir, claudecodetest.SlugLine("happy-otter"))
 
@@ -69,6 +79,8 @@ func TestLocatePlanFile(t *testing.T) {
 	})
 
 	t.Run("planFilePath is authoritative even when a slug line is also present", func(t *testing.T) {
+		t.Parallel()
+
 		dir := t.TempDir()
 		path := writeTranscript(t, dir,
 			claudecodetest.SlugLine("happy-otter"),
@@ -82,6 +94,8 @@ func TestLocatePlanFile(t *testing.T) {
 	})
 
 	t.Run("the most recently written planFilePath line wins", func(t *testing.T) {
+		t.Parallel()
+
 		dir := t.TempDir()
 		path := writeTranscript(t, dir,
 			claudecodetest.PlanAttachmentLine("plan_mode", "/plans/first.md", false),
@@ -95,6 +109,8 @@ func TestLocatePlanFile(t *testing.T) {
 	})
 
 	t.Run("a transcript with neither marker resolves to the empty answer, not an error", func(t *testing.T) {
+		t.Parallel()
+
 		dir := t.TempDir()
 		path := writeTranscript(t, dir, `{"type":"user","text":"hello"}`, `{"type":"mode","mode":"default"}`)
 
@@ -105,6 +121,8 @@ func TestLocatePlanFile(t *testing.T) {
 	})
 
 	t.Run("a missing transcript is the no-plan answer, never an error", func(t *testing.T) {
+		t.Parallel()
+
 		pf, err := LocatePlanFile(filepath.Join(t.TempDir(), "never-written.jsonl"), home)
 
 		require.NoError(t, err)
@@ -113,6 +131,8 @@ func TestLocatePlanFile(t *testing.T) {
 }
 
 func TestDefaultPlansDir(t *testing.T) {
+	t.Parallel()
+
 	assert.Equal(t, filepath.Join("/home/bob", ".claude", "plans"), DefaultPlansDir("/home/bob"))
 }
 
@@ -120,6 +140,7 @@ func TestDefaultPlansDir(t *testing.T) {
 // naive strings.HasPrefix on the raw string (rather than filepath.Rel) would fall into:
 // a sibling directory whose name merely starts with "plans" must not count as "under".
 func TestIsUnderDefaultPlansDir(t *testing.T) {
+	// Not parallel: it uses t.Setenv.
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 

@@ -54,9 +54,8 @@ var musterdBinary string
 // this file wants the exact same stub content. Mirrors
 // web/e2e/helpers/daemon.ts's ensureSharedStubClaude, minus that harness's hash-keyed
 // path and atomic write+rename: those exist there because concurrent Playwright workers
-// race to create the file, and nothing here does — this package's tests run sequentially
-// (no t.Parallel()), and the shared stub is written once, before m.Run(), with no
-// concurrent writer to race.
+// race to create the file, and nothing here does — the shared stub is written once, before
+// m.Run() starts any test, with no concurrent writer to race.
 var sharedStubClaude string
 
 func TestMain(m *testing.M) {
@@ -357,6 +356,8 @@ func tmuxSessionNames(socket string) []string {
 // TestOnExit_Leave_LiveSessionSurvivesShutdown: `-on-exit=leave` with a live
 // session exits 0 and leaves the tmux session running untouched.
 func TestOnExit_Leave_LiveSessionSurvivesShutdown(t *testing.T) {
+	t.Parallel()
+
 	d := spawnDaemon(t, "leave", nil)
 	d.launchSession(t, t.TempDir())
 	d.waitForLiveTmuxSession(t)
@@ -371,6 +372,8 @@ func TestOnExit_Leave_LiveSessionSurvivesShutdown(t *testing.T) {
 // TestOnExit_Kill_LiveSessionIsKilledAndRowMarkedDead: `-on-exit=kill` with a
 // live session exits 0, the tmux session is gone, and the persisted row reads alive=false.
 func TestOnExit_Kill_LiveSessionIsKilledAndRowMarkedDead(t *testing.T) {
+	t.Parallel()
+
 	d := spawnDaemon(t, "kill", nil)
 	d.launchSession(t, t.TempDir())
 	d.waitForLiveTmuxSession(t)
@@ -399,6 +402,8 @@ func TestOnExit_Kill_LiveSessionIsKilledAndRowMarkedDead(t *testing.T) {
 // a TTY, entered the prompt, and was still waiting when the E2E harness's 5s SIGKILL
 // escalation fired mid-shutdown.
 func TestOnExit_AskWithNonTTYStdinBehavesAsLeave(t *testing.T) {
+	t.Parallel()
+
 	r, w, err := os.Pipe()
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = r.Close(); _ = w.Close() })
@@ -423,6 +428,8 @@ func TestOnExit_AskWithNonTTYStdinBehavesAsLeave(t *testing.T) {
 // shell dies right alongside the claude session, not just the claude session the earlier test
 // already covered (TestOnExit_Kill_LiveSessionIsKilledAndRowMarkedDead).
 func TestOnExit_Kill_LiveSessionAndShellAreBothKilled(t *testing.T) {
+	t.Parallel()
+
 	d := spawnDaemon(t, "kill", nil)
 	id := d.launchSession(t, t.TempDir())
 	d.waitForLiveTmuxSession(t)
@@ -442,6 +449,8 @@ func TestOnExit_Kill_LiveSessionAndShellAreBothKilled(t *testing.T) {
 // log line names shells=1 — leave leaves shells exactly as it leaves sessions
 // (kb:adr/lifecycle-shutdown-leaves-sessions-running, unchanged).
 func TestOnExit_Leave_LiveSessionAndShellBothSurvive(t *testing.T) {
+	t.Parallel()
+
 	d := spawnDaemon(t, "leave", nil)
 	id := d.launchSession(t, t.TempDir())
 	d.waitForLiveTmuxSession(t)
@@ -460,6 +469,8 @@ func TestOnExit_Leave_LiveSessionAndShellBothSurvive(t *testing.T) {
 // live claude sessions and one shell, `-on-exit=kill` still runs the kill path (the
 // `live > 0 || shells > 0` guard) and the shell is gone afterward.
 func TestOnExit_Kill_ShellOnlyNoLiveSessionsStillKillsIt(t *testing.T) {
+	t.Parallel()
+
 	d := spawnDaemon(t, "kill", nil)
 	id := d.launchSession(t, t.TempDir())
 	d.waitForLiveTmuxSession(t)
@@ -492,6 +503,8 @@ func TestOnExit_Kill_ShellOnlyNoLiveSessionsStillKillsIt(t *testing.T) {
 // 2026-09-16 ruling (Implementation Notes "Shells at shutdown") — a single fixed format
 // string, not a branch on count.
 func TestAskKillPrompt_NamesBothCountsPluralFixed(t *testing.T) {
+	t.Parallel()
+
 	r, w, err := os.Pipe()
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = r.Close() })

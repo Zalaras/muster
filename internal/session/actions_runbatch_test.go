@@ -15,6 +15,8 @@ import (
 // the two refusals the actions already treat as a skip stay skipped however they are wrapped,
 // any other error is failed, and every bucket keeps the listed order.
 func TestRunBatch_FilesEachIDUnderTheOutcomeItsOpReturned(t *testing.T) {
+	t.Parallel()
+
 	type verdict struct {
 		outcome BatchOutcome
 		err     error
@@ -49,6 +51,8 @@ func TestRunBatch_FilesEachIDUnderTheOutcomeItsOpReturned(t *testing.T) {
 }
 
 func TestRunBatch_AnEmptyListIsAnEmptyResult(t *testing.T) {
+	t.Parallel()
+
 	res, err := newRestartRig(t).mgr.RunBatch(nil, "restarting", func(int64) (BatchOutcome, error) {
 		require.Fail(t, "no id, no op")
 		return BatchDone, nil
@@ -61,6 +65,8 @@ func TestRunBatch_AnEmptyListIsAnEmptyResult(t *testing.T) {
 // TestRunBatch_RunsEachOpUnderItsSessionsLock: while an op runs, another holder of the same
 // session's lock waits for it; the ids before and after are not held.
 func TestRunBatch_RunsEachOpUnderItsSessionsLock(t *testing.T) {
+	t.Parallel()
+
 	r := newRestartRig(t)
 	acquired := map[int64]chan struct{}{1: make(chan struct{}), 2: make(chan struct{}), 3: make(chan struct{})}
 	var heldAgainst []int64

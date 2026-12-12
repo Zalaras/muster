@@ -31,6 +31,8 @@ import (
 // Written to FAIL on the pre-F2 code: see daemon-tests-F2.md for the captured failure
 // against the restored pre-fix internal/server/updatemanager.go.
 func TestUpdateManager_StopCancelsAndBoundedWaitsForInFlightApply(t *testing.T) {
+	t.Parallel()
+
 	origin := newFakeOrigin(t)
 	_, key, pubFile := newUpdateTestKey(t)
 	origin.setLatest("v0.11.0")

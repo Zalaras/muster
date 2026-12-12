@@ -72,6 +72,8 @@ type snapshotWire struct {
 }
 
 func TestHandleWS_SendsHelloThenSnapshot(t *testing.T) {
+	t.Parallel()
+
 	installed := "2.1.270"
 	srv := newTestServer(t, ClaudeCodeInfo{Installed: &installed, Floor: "2.1.246", Verified: "2.1.267", Status: "above"})
 	httpSrv := httptest.NewServer(srv.Handler())
@@ -103,6 +105,8 @@ func TestHandleWS_SendsHelloThenSnapshot(t *testing.T) {
 }
 
 func TestHandleWS_ClaudeCodeInstalledNullWhenVersionCheckFailed(t *testing.T) {
+	t.Parallel()
+
 	// Edge Case 1: installed is null (never "", never a guessed value) when the
 	// startup `claude --version` check failed; floor/verified stay populated.
 	srv := newTestServer(t, ClaudeCodeInfo{Installed: nil, Floor: "2.1.246", Verified: "2.1.267", Status: "unknown"})
@@ -126,6 +130,8 @@ func TestHandleWS_ClaudeCodeInstalledNullWhenVersionCheckFailed(t *testing.T) {
 // installed is null iff status is "unknown" — checked against the raw wire bytes,
 // not just the typed helloWire struct, so an accidental extra/missing key would be caught.
 func TestHandleWS_ClaudeCodeKeySetExactAndInstalledNullIffUnknown(t *testing.T) {
+	t.Parallel()
+
 	installed2270 := "2.2.70"
 	tests := []struct {
 		name string
@@ -138,6 +144,8 @@ func TestHandleWS_ClaudeCodeKeySetExactAndInstalledNullIffUnknown(t *testing.T) 
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			srv := newTestServer(t, tt.cc)
 			httpSrv := httptest.NewServer(srv.Handler())
 			t.Cleanup(httpSrv.Close)
@@ -180,6 +188,8 @@ func TestHandleWS_ClaudeCodeKeySetExactAndInstalledNullIffUnknown(t *testing.T) 
 }
 
 func TestHandleWS_RequiresCookie(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	httpSrv := httptest.NewServer(srv.Handler())
 	t.Cleanup(httpSrv.Close)
@@ -196,6 +206,8 @@ func TestHandleWS_RequiresCookie(t *testing.T) {
 }
 
 func TestHandleWS_RejectsForeignOrigin(t *testing.T) {
+	t.Parallel()
+
 	// Edge Case 11: an Origin header present but whose host differs from the
 	// request Host is rejected with a plain 403 — the daemon's own default behaviour
 	// (coder/websocket's Accept, before any hijack), not a bespoke check.
@@ -220,6 +232,8 @@ func TestHandleWS_RejectsForeignOrigin(t *testing.T) {
 }
 
 func TestHandleWS_AllowsAbsentOrigin(t *testing.T) {
+	t.Parallel()
+
 	// Edge Case 11: a non-browser client (curl, tests, coder/websocket's own Dial) sends
 	// no Origin header at all, and must be allowed through.
 	srv := newTestServer(t, ClaudeCodeInfo{})
@@ -243,6 +257,8 @@ func TestHandleWS_AllowsAbsentOrigin(t *testing.T) {
 }
 
 func TestHandleWS_MultipleClientsEachGetHelloAndSnapshot(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	httpSrv := httptest.NewServer(srv.Handler())
 	t.Cleanup(httpSrv.Close)
@@ -266,6 +282,8 @@ func TestHandleWS_MultipleClientsEachGetHelloAndSnapshot(t *testing.T) {
 }
 
 func TestServerShutdown_ClosesOpenWSConnections(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	httpSrv := httptest.NewServer(srv.Handler())
 	t.Cleanup(httpSrv.Close)

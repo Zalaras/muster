@@ -43,6 +43,8 @@ func commentIDs(r DiffReview) []string {
 }
 
 func TestDiffReview_NeverWrittenIsEmptyNotNull(t *testing.T) {
+	t.Parallel()
+
 	r := newEffortRig(t)
 	id := r.launch("", "")
 
@@ -56,6 +58,8 @@ func TestDiffReview_NeverWrittenIsEmptyNotNull(t *testing.T) {
 }
 
 func TestDiffReview_UnknownSession(t *testing.T) {
+	t.Parallel()
+
 	r := newEffortRig(t)
 
 	_, err := r.mgr.DiffReview(999)
@@ -65,7 +69,9 @@ func TestDiffReview_UnknownSession(t *testing.T) {
 	require.ErrorIs(t, r.mgr.UpdateDiffTicks(r.ctx, 999, []string{"k"}, nil), ErrUnknownSession)
 }
 
-func TestPutDiffComment(t *testing.T) {
+func TestPutDiffComment(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's created, id, r.
+	t.Parallel()
+
 	r := newEffortRig(t)
 	id := r.launch("", "")
 
@@ -110,6 +116,8 @@ func TestPutDiffComment(t *testing.T) {
 }
 
 func TestUpdateDiffTicks(t *testing.T) {
+	t.Parallel()
+
 	steps := []struct {
 		name        string
 		add, remove []string
@@ -132,6 +140,8 @@ func TestUpdateDiffTicks(t *testing.T) {
 }
 
 func TestDiffReview_WritesNeverBroadcastAndNoOpsDoNotWrite(t *testing.T) {
+	t.Parallel()
+
 	r := newEffortRig(t)
 	id := r.launch("", "")
 	before := len(r.rec.all())
@@ -148,6 +158,8 @@ func TestDiffReview_WritesNeverBroadcastAndNoOpsDoNotWrite(t *testing.T) {
 }
 
 func TestDiffReview_ConcurrentWritesToDifferentItemsAllLand(t *testing.T) {
+	t.Parallel()
+
 	r := newEffortRig(t)
 	id := r.launch("", "")
 
@@ -172,6 +184,8 @@ func TestDiffReview_ConcurrentWritesToDifferentItemsAllLand(t *testing.T) {
 }
 
 func TestDiffReview_ConcurrentWritesToOneCommentLeaveOneOfThem(t *testing.T) {
+	t.Parallel()
+
 	r := newEffortRig(t)
 	id := r.launch("", "")
 
@@ -191,6 +205,8 @@ func TestDiffReview_ConcurrentWritesToOneCommentLeaveOneOfThem(t *testing.T) {
 }
 
 func TestDiffReview_RemoveDeletesItWithTheSessionAndLeavesAnothers(t *testing.T) {
+	t.Parallel()
+
 	r := newEffortRig(t)
 	id := r.launch("", "")
 	other := r.launch("", "")
@@ -211,6 +227,8 @@ func TestDiffReview_RemoveDeletesItWithTheSessionAndLeavesAnothers(t *testing.T)
 }
 
 func TestDiffReview_CorruptStoredDocumentIsAnErrorNotAWipe(t *testing.T) {
+	t.Parallel()
+
 	bad := "{not json"
 	_, err := decodeDiffReview(&bad)
 	require.Error(t, err)
@@ -233,6 +251,8 @@ func TestDiffReview_CorruptStoredDocumentIsAnErrorNotAWipe(t *testing.T) {
 }
 
 func TestEncodeDiffReview_EmptyIsNil(t *testing.T) {
+	t.Parallel()
+
 	got, err := encodeDiffReview(DiffReview{Comments: []DiffComment{}, Ticks: []string{}})
 	require.NoError(t, err)
 	assert.Nil(t, got)
@@ -243,6 +263,8 @@ func TestEncodeDiffReview_EmptyIsNil(t *testing.T) {
 // status posts, /clear rebinds, resume, liveness, reconcile, restart. The review, with a
 // bystander session beside it, must come out untouched in memory and in the store.
 func TestDiffReview_INV_ChangesOnlyThroughItsWrites(t *testing.T) {
+	t.Parallel()
+
 	seed := func(r *effortRig, id int64, tag string) {
 		require.NoError(r.t, r.mgr.PutDiffComment(r.ctx, id, diffComment("c-"+tag, "body "+tag)))
 		require.NoError(r.t, r.mgr.UpdateDiffTicks(r.ctx, id, []string{"k-" + tag}, nil))

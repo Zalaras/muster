@@ -81,6 +81,8 @@ func wantNoReply(t *testing.T, rec *httptest.ResponseRecorder) {
 // while a rename is waiting to be sent — and does not spend it: the routed prompt that
 // follows still carries the rename.
 func TestIngestRename_OnlyARoutedPromptSubmitCarriesTheReply(t *testing.T) {
+	t.Parallel()
+
 	const override = "Renamed In Muster"
 	const claude = "rename-claude-rig"
 	enveloped := func(event, pane string, idOffset int) func(r *renameRig) *httptest.ResponseRecorder {
@@ -124,6 +126,8 @@ func TestIngestRename_OnlyARoutedPromptSubmitCarriesTheReply(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			r := newRenameRig(t)
 			r.setTitle(strPtr(override))
 
@@ -138,6 +142,8 @@ func TestIngestRename_OnlyARoutedPromptSubmitCarriesTheReply(t *testing.T) {
 // 3 and 4: a session with no override, a cleared override, and an override that already
 // equals Claude Code's last-known name (before or after the rename) never get a reply.
 func TestIngestRename_NothingToSendAnswersEmpty(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name  string
 		setup func(r *renameRig)
@@ -158,6 +164,8 @@ func TestIngestRename_NothingToSendAnswersEmpty(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			r := newRenameRig(t)
 			tt.setup(r)
 
@@ -172,7 +180,11 @@ func TestIngestRename_NothingToSendAnswersEmpty(t *testing.T) {
 // arms a new send (A, B, A sends all three), and a suffixed name Claude Code reports back
 // does not make the same name go out again.
 func TestIngestRename_EachRenameSendsOnce(t *testing.T) {
+	t.Parallel()
+
 	t.Run("edge 2: A then B then A sends each once", func(t *testing.T) {
+		t.Parallel()
+
 		r := newRenameRig(t)
 
 		for _, name := range []string{"A", "B", "A"} {
@@ -184,6 +196,8 @@ func TestIngestRename_EachRenameSendsOnce(t *testing.T) {
 	})
 
 	t.Run("a rename before any prompt sends only the latest", func(t *testing.T) {
+		t.Parallel()
+
 		r := newRenameRig(t)
 		r.setTitle(strPtr("A"))
 		r.setTitle(strPtr("B"))
@@ -193,6 +207,8 @@ func TestIngestRename_EachRenameSendsOnce(t *testing.T) {
 	})
 
 	t.Run("REQ-2: a suffixed name reported back does not re-send, and the override clears", func(t *testing.T) {
+		t.Parallel()
+
 		r := newRenameRig(t)
 		r.setTitle(strPtr("Mine"))
 		wantReply(t, r.prompt(), "Mine")
@@ -207,6 +223,8 @@ func TestIngestRename_EachRenameSendsOnce(t *testing.T) {
 	})
 
 	t.Run("edge 9: /clear's new claude id in the same pane still routes by envelope, one send", func(t *testing.T) {
+		t.Parallel()
+
 		r := newRenameRig(t)
 		r.setTitle(strPtr("Mine"))
 
@@ -215,6 +233,8 @@ func TestIngestRename_EachRenameSendsOnce(t *testing.T) {
 	})
 
 	t.Run("two sessions: a send to one does not spend the other's", func(t *testing.T) {
+		t.Parallel()
+
 		r := newRenameRig(t)
 		other := r.secondSession("Other Mine")
 		r.setTitle(strPtr("Mine"))
@@ -251,6 +271,8 @@ func (r *renameRig) secondSession(override string) int64 {
 // override and the dashboard follows Claude's name, a reordered post still carrying the
 // pre-delivery name leaves it, and before the send no reported name touches it.
 func TestIngestRename_StatusPostsThroughTheWireFollowDelivery(t *testing.T) {
+	t.Parallel()
+
 	statusBody := func(r *renameRig, name string, usedPct float64) string {
 		return claudecodetest.EnvelopedStatusLineFull(r.claude, claudecodetest.StatusLineFullOpts{
 			MusterSession: int(r.id), TmuxPane: "%1", SessionName: name, UsedPct: &usedPct,
@@ -268,6 +290,8 @@ func TestIngestRename_StatusPostsThroughTheWireFollowDelivery(t *testing.T) {
 	}
 
 	t.Run("edge 14: a straggling pre-delivery name keeps the override", func(t *testing.T) {
+		t.Parallel()
+
 		r := newRenameRig(t)
 		r.setTitle(strPtr("Mine"))
 		wantReply(t, r.prompt(), "Mine")
@@ -283,6 +307,8 @@ func TestIngestRename_StatusPostsThroughTheWireFollowDelivery(t *testing.T) {
 	})
 
 	t.Run("edge 1: a suffixed name clears the override and the dashboard follows it", func(t *testing.T) {
+		t.Parallel()
+
 		r := newRenameRig(t)
 		r.setTitle(strPtr("Mine"))
 		wantReply(t, r.prompt(), "Mine")
@@ -300,6 +326,8 @@ func TestIngestRename_StatusPostsThroughTheWireFollowDelivery(t *testing.T) {
 	})
 
 	t.Run("REQ-8: before the send a different reported name never touches the override", func(t *testing.T) {
+		t.Parallel()
+
 		r := newRenameRig(t)
 		r.setTitle(strPtr("Mine"))
 

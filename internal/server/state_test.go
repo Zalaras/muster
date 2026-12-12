@@ -16,6 +16,8 @@ import (
 )
 
 func TestBuildSnapshot_M0Shape(t *testing.T) {
+	t.Parallel()
+
 	// The fixed snapshot — empty sessions, every usage field null except the two sources,
 	// default prefs, terminals present as {} when none (kb:anchor/ws.shell-activity), groups
 	// as [] and ungrouped at last place, expanded (kb:anchor/ws.groups). This
@@ -44,6 +46,8 @@ func TestBuildSnapshot_M0Shape(t *testing.T) {
 }
 
 func TestHandleState_ReturnsSnapshotJSON(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	req := httptest.NewRequest(http.MethodGet, "/api/state", nil)
@@ -79,6 +83,8 @@ func TestHandleState_ReturnsSnapshotJSON(t *testing.T) {
 // TestHandleState_ReturnsSnapshotJSON's added lines, but against currentSnapshot
 // directly rather than only through the HTTP handler.
 func TestCurrentSnapshot_FreshDaemonHasFollowThemeAndUnknownFamily(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	snap := srv.currentSnapshot(context.Background())
@@ -92,6 +98,8 @@ func TestCurrentSnapshot_FreshDaemonHasFollowThemeAndUnknownFamily(t *testing.T)
 // reflects it rather than the fixed "unknown" default buildSnapshot returns. tick() is
 // called directly (not Start()) so the test has no goroutine-timing dependency.
 func TestCurrentSnapshot_UsesThemePollerCurrentFamilyWhenPollingEnabled(t *testing.T) {
+	t.Parallel()
+
 	configPath := filepath.Join(t.TempDir(), "claude-config.json")
 	require.NoError(t, os.WriteFile(configPath, []byte(`{"theme":"light"}`), 0o600))
 
@@ -118,6 +126,8 @@ func TestCurrentSnapshot_UsesThemePollerCurrentFamilyWhenPollingEnabled(t *testi
 // has landed in kv, a later snapshot (GET /api/state or the WS `snapshot`) reflects it,
 // not the fixed default buildSnapshot returns.
 func TestCurrentSnapshot_LoadsPersistedPrefsFromKV(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	rec := putPrefsRequest(t, srv, `{"view":"tiles","density":"3x2"}`)
 	require.Equal(t, http.StatusNoContent, rec.Code)

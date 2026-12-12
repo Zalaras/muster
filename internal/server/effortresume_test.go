@@ -52,6 +52,8 @@ func deadEffortSession(t *testing.T, st *store.Store, mgr *session.Manager, dir,
 // argv carries --effort <level> iff the row's level is non-null, after --permission-mode;
 // afterwards effort and warning are exactly what they were.
 func TestLauncher_Resume_PassesTheRowsEffortAsFlag(t *testing.T) {
+	t.Parallel()
+
 	high, medium := "high", "medium"
 	tests := []struct {
 		name        string
@@ -69,6 +71,8 @@ func TestLauncher_Resume_PassesTheRowsEffortAsFlag(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			st := openLauncherTestStore(t)
 			mgr := newSessionTestManager(t, st)
 			fake := newFakeTmux()
@@ -101,6 +105,8 @@ func TestLauncher_Resume_PassesTheRowsEffortAsFlag(t *testing.T) {
 // and edge case 11: a session that never reported before it ended and is resumed from the
 // button raises no warning when its first report arrives.
 func TestLauncher_Resume_CancelsAPendingFirstReportCheck(t *testing.T) {
+	t.Parallel()
+
 	st := openLauncherTestStore(t)
 	mgr := newSessionTestManager(t, st)
 	id := deadEffortSession(t, st, mgr, t.TempDir(), "max")
@@ -121,6 +127,8 @@ func TestLauncher_Resume_CancelsAPendingFirstReportCheck(t *testing.T) {
 // pending; a transcript that recorded none sends no flag and seeds null; the repo row's
 // lastEffort is left as it was, and a new repo row gets null.
 func TestLauncher_LaunchResume_Effort(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name       string
 		assistant  []string
@@ -133,6 +141,8 @@ func TestLauncher_LaunchResume_Effort(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			st := openLauncherTestStore(t)
 			mgr := newSessionTestManager(t, st)
 			fake := newFakeTmux()
@@ -177,6 +187,8 @@ func TestLauncher_LaunchResume_Effort(t *testing.T) {
 // still reads xhigh after a Resume-tab resume of a session recorded at medium, as
 // lastModel and lastPermissionMode are left alone.
 func TestLauncher_LaunchResume_LeavesTheRepoLastEffortAlone(t *testing.T) {
+	t.Parallel()
+
 	st := openLauncherTestStore(t)
 	mgr := newSessionTestManager(t, st)
 	projectsRoot := t.TempDir()

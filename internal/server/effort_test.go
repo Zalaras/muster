@@ -37,6 +37,8 @@ func withWarning(requested string, actual *string, model *string) func(*store.Se
 }
 
 func TestHandleDismissEffortWarning_RequiresCookie(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	req := httptest.NewRequest(http.MethodDelete, "/api/sessions/1/effort-warning", nil)
@@ -51,6 +53,8 @@ func TestHandleDismissEffortWarning_RequiresCookie(t *testing.T) {
 // route serves (kb:adr/focus-effort-dismiss-404-uses-shared-body), spelled literally in
 // wantUnknownSessionBody (respond_unknown_session_test.go).
 func TestHandleDismissEffortWarning_UnknownSessionIs404WithTheSharedBody(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		path string
@@ -60,6 +64,8 @@ func TestHandleDismissEffortWarning_UnknownSessionIs404WithTheSharedBody(t *test
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			srv := newTestServer(t, ClaudeCodeInfo{})
 
 			rec := authedRequest(t, srv, http.MethodDelete, tt.path, "")
@@ -75,6 +81,8 @@ func TestHandleDismissEffortWarning_UnknownSessionIs404WithTheSharedBody(t *test
 // warning columns cleared (effort kept), exactly one sessionUpsert carrying a null
 // effortWarning, and the other warned session untouched.
 func TestHandleDismissEffortWarning_ClearsPersistsAndBroadcastsOnce(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	model := "Opus 4.5"
 	high := "high"
@@ -121,6 +129,8 @@ func TestHandleDismissEffortWarning_ClearsPersistsAndBroadcastsOnce(t *testing.T
 }
 
 func TestHandleDismissEffortWarning_NullWarningIs204WithNoBroadcast(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	id := seedSessionRow(t, srv, nil)
 
@@ -144,6 +154,8 @@ func TestHandleDismissEffortWarning_NullWarningIs204WithNoBroadcast(t *testing.T
 // --- the Session wire ---
 
 func TestToWireSession_EffortShapes(t *testing.T) {
+	t.Parallel()
+
 	high, maxLevel := "high", "max"
 	opus := "Opus 4.5"
 	tests := []struct {
@@ -165,6 +177,8 @@ func TestToWireSession_EffortShapes(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			s := minimalSession()
 			s.Effort, s.EffortWarning = tt.effort, tt.warning
 
@@ -197,6 +211,8 @@ const effortInvalidMessage = "effort must be one of low, medium, high, xhigh, ma
 // is refused with the contract's message, and no repo row, settings file or session row is
 // written.
 func TestHandleCreateSession_InvalidEffortIs400AndWritesNothing(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name   string
 		effort string
@@ -211,6 +227,8 @@ func TestHandleCreateSession_InvalidEffortIs400AndWritesNothing(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			srv := newTestServer(t, ClaudeCodeInfo{})
 			dir := t.TempDir()
 
@@ -233,6 +251,8 @@ func TestHandleCreateSession_InvalidEffortIs400AndWritesNothing(t *testing.T) {
 // checked after directory, model and permissionMode, so a request invalid in several ways
 // reports the earlier one, and effort is checked before the model pre-check runs.
 func TestValidateLaunchRequest_EffortCheckOrder(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 	bad := "HIGH"
 	tests := []struct {
@@ -248,6 +268,8 @@ func TestValidateLaunchRequest_EffortCheckOrder(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			lerr := validateLaunchRequest(tt.req)
 
 			require.NotNil(t, lerr)
@@ -271,6 +293,8 @@ func ptrTo[T any](v T) *T { return &v }
 // before the model pre-check": a request invalid by effort reports invalid_request and the
 // catalog check is never asked, even when it would have refused the model.
 func TestLauncher_InvalidEffortNeverReachesTheModelCheck(t *testing.T) {
+	t.Parallel()
+
 	st := openLauncherTestStore(t)
 	mgr := newSessionTestManager(t, st)
 	fake := newFakeTmux()
@@ -291,6 +315,8 @@ func TestLauncher_InvalidEffortNeverReachesTheModelCheck(t *testing.T) {
 // no flag and record null (a later default launch clears a remembered level); the session
 // starts with effort null and warning null.
 func TestLauncher_LaunchEffort(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name       string
 		effort     *string
@@ -302,6 +328,8 @@ func TestLauncher_LaunchEffort(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			st := openLauncherTestStore(t)
 			mgr := newSessionTestManager(t, st)
 			fake := newFakeTmux()
@@ -328,6 +356,8 @@ func TestLauncher_LaunchEffort(t *testing.T) {
 	}
 
 	t.Run("a default launch clears the remembered level", func(t *testing.T) {
+		t.Parallel()
+
 		st := openLauncherTestStore(t)
 		mgr := newSessionTestManager(t, st)
 		l := newEffortLauncher(st, mgr, newFakeTmux())
@@ -351,6 +381,8 @@ func TestLauncher_LaunchEffort(t *testing.T) {
 // check pending on the row, so the first routed status post decides the warning, while a
 // default launch leaves none.
 func TestLauncher_LaunchEffortStartsTheFirstReportCheck(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name     string
 		effort   *string
@@ -364,6 +396,8 @@ func TestLauncher_LaunchEffortStartsTheFirstReportCheck(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			st := openLauncherTestStore(t)
 			mgr := newSessionTestManager(t, st)
 			l := newEffortLauncher(st, mgr, newFakeTmux())
@@ -381,6 +415,8 @@ func TestLauncher_LaunchEffortStartsTheFirstReportCheck(t *testing.T) {
 // --- GET /api/repos: lastEffort ---
 
 func TestHandleListRepos_LastEffort(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	ctx := context.Background()
 	_, _, err := srv.store.UpsertRepo(ctx, store.UpsertRepoParams{Path: "/tmp/a", Name: "a", Model: "sonnet", PermissionMode: "default", Effort: ptrTo("xhigh")})
@@ -406,6 +442,8 @@ func TestHandleListRepos_LastEffort(t *testing.T) {
 // --- the resume form ---
 
 func TestValidateResumeRequest_EffortOnTheResumeForm(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 	tests := []struct {
 		name    string
@@ -419,6 +457,8 @@ func TestValidateResumeRequest_EffortOnTheResumeForm(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			var req createSessionRequest
 			require.NoError(t, json.NewDecoder(strings.NewReader(tt.body)).Decode(&req))
 

@@ -35,6 +35,8 @@ func seedScratchSession(t *testing.T, srv *testServer, claudeID, scratch string)
 }
 
 func TestReaderObserve_ScratchpadDirMovesOnlyForTheCurrentClaudeSession(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	a, b := scratchDirFor(t, "claude-A"), scratchDirFor(t, "claude-B")
 	sess := seedScratchSession(t, srv, "claude-A", a)
@@ -57,7 +59,11 @@ func TestReaderObserve_ScratchpadDirMovesOnlyForTheCurrentClaudeSession(t *testi
 }
 
 func TestHandleReaderList_ScratchBlock(t *testing.T) {
+	t.Parallel()
+
 	t.Run("null until a hook names a folder", func(t *testing.T) {
+		t.Parallel()
+
 		srv := newTestServer(t, ClaudeCodeInfo{})
 		sess := seedScratchSession(t, srv, "claude-A", "")
 
@@ -67,6 +73,8 @@ func TestHandleReaderList_ScratchBlock(t *testing.T) {
 	})
 
 	t.Run("lists md files newest first with writtenAt only for recorded writes", func(t *testing.T) {
+		t.Parallel()
+
 		srv := newTestServer(t, ClaudeCodeInfo{})
 		dir := scratchDirFor(t, "claude-A")
 		base := time.Now().Add(-time.Hour)
@@ -95,6 +103,8 @@ func TestHandleReaderList_ScratchBlock(t *testing.T) {
 	})
 
 	t.Run("a deleted folder gives an empty files array, not null", func(t *testing.T) {
+		t.Parallel()
+
 		srv := newTestServer(t, ClaudeCodeInfo{})
 		dir := scratchDirFor(t, "claude-A")
 		sess := seedScratchSession(t, srv, "claude-A", dir)
@@ -111,6 +121,8 @@ func TestHandleReaderList_ScratchBlock(t *testing.T) {
 	})
 
 	t.Run("plan modifiedAt is the file's mtime, null when the file is missing", func(t *testing.T) {
+		t.Parallel()
+
 		srv := newTestServer(t, ClaudeCodeInfo{})
 		sess := seedScratchSession(t, srv, "claude-A", "")
 		planPath := filepath.Join(t.TempDir(), "plan.md")
@@ -129,6 +141,8 @@ func TestHandleReaderList_ScratchBlock(t *testing.T) {
 	})
 
 	t.Run("a second session's folder never appears in the first's listing", func(t *testing.T) {
+		t.Parallel()
+
 		srv := newTestServer(t, ClaudeCodeInfo{})
 		dirA, dirB := scratchDirFor(t, "claude-A"), scratchDirFor(t, "claude-B")
 		require.NoError(t, os.WriteFile(filepath.Join(dirA, "a.md"), []byte("x"), 0o644))
@@ -144,7 +158,9 @@ func TestHandleReaderList_ScratchBlock(t *testing.T) {
 	})
 }
 
-func TestHandleReaderFile_ScratchConfinement(t *testing.T) {
+func TestHandleReaderFile_ScratchConfinement(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's srv.
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	dirA, dirB := scratchDirFor(t, "claude-A"), scratchDirFor(t, "claude-B")
 	require.NoError(t, os.WriteFile(filepath.Join(dirA, "a.md"), []byte("# mine"), 0o644))
@@ -184,6 +200,8 @@ func TestHandleReaderFile_ScratchConfinement(t *testing.T) {
 }
 
 func TestReaderObserve_ScratchWriteBroadcastsDocChangedAndIsLogged(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	dir := scratchDirFor(t, "claude-A")
 	sess := seedScratchSession(t, srv, "claude-A", dir)
@@ -212,6 +230,8 @@ func TestReaderObserve_ScratchWriteBroadcastsDocChangedAndIsLogged(t *testing.T)
 }
 
 func TestWireScratchpadDir_ReturnsACopy(t *testing.T) {
+	t.Parallel()
+
 	s := minimalSession()
 	s.ScratchpadDir = "/private/tmp/c/sid/scratchpad"
 
@@ -223,6 +243,8 @@ func TestWireScratchpadDir_ReturnsACopy(t *testing.T) {
 }
 
 func TestToWireSession_ScratchpadDir(t *testing.T) {
+	t.Parallel()
+
 	s := minimalSession()
 	assert.Nil(t, toWireSession(s).ScratchpadDir, "null until a hook names a folder")
 

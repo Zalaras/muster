@@ -24,6 +24,8 @@ func openTestStore(t *testing.T) *Store {
 }
 
 func TestOpen_EnablesWALMode(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 
 	var mode string
@@ -32,6 +34,8 @@ func TestOpen_EnablesWALMode(t *testing.T) {
 }
 
 func TestOpen_SecondOpenOnSamePathDoesNotReapplyMigrations(t *testing.T) {
+	t.Parallel()
+
 	path := filepath.Join(t.TempDir(), "muster.db")
 
 	st1, err := Open(context.Background(), path, zerolog.Nop())
@@ -60,6 +64,8 @@ func TestOpen_SecondOpenOnSamePathDoesNotReapplyMigrations(t *testing.T) {
 // left the freshest data world-readable. This regression guard exists so a future
 // change can't silently reopen that hole by touching only one of the three files.
 func TestOpen_RestrictsPermissionsOnDatabaseAndSidecars(t *testing.T) {
+	t.Parallel()
+
 	path := filepath.Join(t.TempDir(), "muster.db")
 
 	st, err := Open(context.Background(), path, zerolog.Nop())
@@ -78,7 +84,9 @@ func TestOpen_RestrictsPermissionsOnDatabaseAndSidecars(t *testing.T) {
 	}
 }
 
-func TestKV_RoundTrip(t *testing.T) {
+func TestKV_RoundTrip(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's st.
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 
@@ -131,6 +139,8 @@ func queryEventSeqs(t *testing.T, st *Store, sessionID string) []int {
 }
 
 func TestInsertEvent_SeqAssignmentPerClaudeSessionID(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 
@@ -148,6 +158,8 @@ func TestInsertEvent_SeqAssignmentPerClaudeSessionID(t *testing.T) {
 }
 
 func TestInsertEvent_GlobalIDPreservesArrivalOrderAcrossSessions(t *testing.T) {
+	t.Parallel()
+
 	// Edge Case 7 / the plan's note: "event.id preserves global arrival order across any
 	// rebinding" — simulate a /clear: the same tmux pane's stream restarts seq at 1 under
 	// a brand-new claude_session_id, but global id keeps increasing.
@@ -184,6 +196,8 @@ func TestInsertEvent_GlobalIDPreservesArrivalOrderAcrossSessions(t *testing.T) {
 }
 
 func TestInsertEvent_NullableEnvelopeAndCorrelationFields(t *testing.T) {
+	t.Parallel()
+
 	// Edge Case 2: a raw post (or headless probe with no pane env) leaves the envelope
 	// columns NULL; PromptID/ToolUseID are similarly optional per hook (canary-fields.md).
 	st := openTestStore(t)
@@ -225,6 +239,8 @@ func TestInsertEvent_NullableEnvelopeAndCorrelationFields(t *testing.T) {
 // second still get distinguishable timestamps, which plain RFC3339's second granularity
 // cannot give.
 func TestInsertEvent_ReceivedAtIsRFC3339NanoAndDiffersAcrossImmediateInserts(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 
@@ -252,6 +268,8 @@ func TestInsertEvent_ReceivedAtIsRFC3339NanoAndDiffersAcrossImmediateInserts(t *
 }
 
 func TestInsertEvent_PopulatedEnvelopeAndCorrelationFields(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 
@@ -286,6 +304,8 @@ func TestInsertEvent_PopulatedEnvelopeAndCorrelationFields(t *testing.T) {
 // persists with its Muster session_id populated; an unrouted one (nil SessionID) must
 // still persist with a NULL session_id rather than erroring or guessing.
 func TestInsertEvent_SessionIDRoutingColumn(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	repo, _, err := st.UpsertRepo(ctx, UpsertRepoParams{Path: "/tmp/proj", Name: "proj", Model: "sonnet", PermissionMode: "default"})
@@ -321,7 +341,11 @@ func TestInsertEvent_SessionIDRoutingColumn(t *testing.T) {
 // TestScanSession_CorruptStoredTimeReadsAsZeroAndLogsWarning below covers its own,
 // different contract.
 func TestCorruptStoredTime_SurfacesAsScanError(t *testing.T) {
+	t.Parallel()
+
 	t.Run("scanRepo: last_launched_at", func(t *testing.T) {
+		t.Parallel()
+
 		st := openTestStore(t)
 		ctx := context.Background()
 		repo, _, err := st.UpsertRepo(ctx, UpsertRepoParams{
@@ -338,6 +362,8 @@ func TestCorruptStoredTime_SurfacesAsScanError(t *testing.T) {
 	})
 
 	t.Run("EventSummary: received_at", func(t *testing.T) {
+		t.Parallel()
+
 		st := openTestStore(t)
 		ctx := context.Background()
 		repo, _, err := st.UpsertRepo(ctx, UpsertRepoParams{Path: "/tmp/proj", Name: "proj", Model: "sonnet", PermissionMode: "default"})
@@ -364,6 +390,8 @@ func TestCorruptStoredTime_SurfacesAsScanError(t *testing.T) {
 // reached), and a warning names the table, row id and column, so the corruption is still
 // surfaced somewhere.
 func TestScanSession_CorruptStoredTimeReadsAsZeroAndLogsWarning(t *testing.T) {
+	t.Parallel()
+
 	var logBuf bytes.Buffer
 	st, err := Open(context.Background(), filepath.Join(t.TempDir(), "muster.db"), zerolog.New(&logBuf))
 	require.NoError(t, err)

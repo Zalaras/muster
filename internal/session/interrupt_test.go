@@ -100,6 +100,8 @@ func mustGet(t *testing.T, mgr *Manager, id int64) *Session {
 // and never for idle, started or failed ones, a dead one, or one without a transcript path
 // or a current prompt.
 func TestSweepInterrupts_CheckerOnlyAskedForAliveOpenTurns(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name      string
 		state     State
@@ -114,6 +116,8 @@ func TestSweepInterrupts_CheckerOnlyAskedForAliveOpenTurns(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			st := openTestStore(t)
 			chk := &checkerDouble{}
 			mgr := newTestManager(t, st, nil, nil, withInterruptChecker(chk.check))
@@ -132,6 +136,8 @@ func TestSweepInterrupts_CheckerOnlyAskedForAliveOpenTurns(t *testing.T) {
 	}
 
 	t.Run("a dead session in an open state is not asked", func(t *testing.T) {
+		t.Parallel()
+
 		st := openTestStore(t)
 		chk := &checkerDouble{}
 		mgr := newTestManager(t, st, nil, nil, withInterruptChecker(chk.check))
@@ -145,6 +151,8 @@ func TestSweepInterrupts_CheckerOnlyAskedForAliveOpenTurns(t *testing.T) {
 	})
 
 	t.Run("no transcript path yet is not asked", func(t *testing.T) {
+		t.Parallel()
+
 		st := openTestStore(t)
 		chk := &checkerDouble{}
 		mgr := newTestManager(t, st, nil, nil, withInterruptChecker(chk.check))
@@ -159,6 +167,8 @@ func TestSweepInterrupts_CheckerOnlyAskedForAliveOpenTurns(t *testing.T) {
 	})
 
 	t.Run("an open turn with no current prompt id is not asked", func(t *testing.T) {
+		t.Parallel()
+
 		st := openTestStore(t)
 		chk := &checkerDouble{}
 		mgr := newTestManager(t, st, nil, nil, withInterruptChecker(chk.check))
@@ -173,6 +183,8 @@ func TestSweepInterrupts_CheckerOnlyAskedForAliveOpenTurns(t *testing.T) {
 	})
 
 	t.Run("a nil checker disables the sweep", func(t *testing.T) {
+		t.Parallel()
+
 		st := openTestStore(t)
 		mgr := newTestManager(t, st, nil, nil)
 		sess := driveTo(t, mgr, st, StateWorking)
@@ -188,9 +200,13 @@ func TestSweepInterrupts_CheckerOnlyAskedForAliveOpenTurns(t *testing.T) {
 // attention and failure, setting unread exactly as Stop does (from the watcher), closing the
 // prompt and leaving lastActivity and backgroundTasks alone.
 func TestSweepInterrupts_LandsIdleLikeStop(t *testing.T) {
+	t.Parallel()
+
 	for _, state := range []State{StateWorking, StatePlanning, StateNeedsInput} {
 		for _, watched := range []bool{false, true} {
 			t.Run(string(state)+"/watched_"+strconv.FormatBool(watched), func(t *testing.T) {
+				t.Parallel()
+
 				st := openTestStore(t)
 				rec := &upsertsRecorder{}
 				w := newFakeWatcher()
@@ -230,6 +246,8 @@ func TestSweepInterrupts_LandsIdleLikeStop(t *testing.T) {
 	}
 
 	t.Run("a subagent-owned wait is ended by the interrupt and forgets its owner", func(t *testing.T) {
+		t.Parallel()
+
 		st := openTestStore(t)
 		chk := &checkerDouble{answer: func(string, string) (int64, error) { return 1, nil }}
 		mgr := newTestManager(t, st, nil, nil, withInterruptChecker(chk.check))
@@ -253,6 +271,8 @@ func TestSweepInterrupts_LandsIdleLikeStop(t *testing.T) {
 // TestSweepInterrupts_OnlyTheInterruptedSessionMoves covers the shared-registry variant: with
 // two open sessions coexisting, an interrupt for one leaves the other untouched and unbroadcast.
 func TestSweepInterrupts_OnlyTheInterruptedSessionMoves(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	rec := &upsertsRecorder{}
 	chk := &checkerDouble{}
@@ -282,6 +302,8 @@ func TestSweepInterrupts_OnlyTheInterruptedSessionMoves(t *testing.T) {
 // checker, a false answer and a missing transcript file (through the real claudecode
 // checker) leave state, fields and broadcasts alone, and the next tick asks again.
 func TestSweepInterrupts_FailuresLeaveTheSessionUnchanged(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name   string
 		answer func(path, promptID string) (int64, error)
@@ -293,6 +315,8 @@ func TestSweepInterrupts_FailuresLeaveTheSessionUnchanged(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			st := openTestStore(t)
 			rec := &upsertsRecorder{}
 			chk := &checkerDouble{answer: tt.answer}
@@ -315,6 +339,8 @@ func TestSweepInterrupts_FailuresLeaveTheSessionUnchanged(t *testing.T) {
 // an interrupt line for the current prompt lands idle, plan-feedback and other-prompt lines
 // do not (edge 7).
 func TestSweepInterrupts_RealTranscriptFile(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name     string
 		lines    func(promptID string) []string
@@ -327,6 +353,8 @@ func TestSweepInterrupts_RealTranscriptFile(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			st := openTestStore(t)
 			mgr := newTestManager(t, st, nil, nil, withInterruptChecker(claudecode.PromptInterruptedAt))
 			sess := driveTo(t, mgr, st, StateWorking)
@@ -351,6 +379,8 @@ func TestSweepInterrupts_RealTranscriptFile(t *testing.T) {
 // must not be re-closed by that same line; only a new interrupt closes it again
 // (kb:adr/lifecycle-awaited-main-event-reopens-closed-prompt).
 func TestSweepInterrupts_ReopenedPromptNotReclosedByOldInterrupt(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil, withInterruptChecker(claudecode.PromptInterruptedAt))
@@ -384,6 +414,8 @@ func TestSweepInterrupts_ReopenedPromptNotReclosedByOldInterrupt(t *testing.T) {
 // re-validates: the checker answers true, but a Stop lands meanwhile — the sweep must not
 // disturb the closed turn (it lands nothing new: state idle, prompt closed once).
 func TestSweepInterrupts_TurnClosedBetweenCheckAndApply(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	var mgr *Manager
 	var sessID int64
@@ -411,6 +443,8 @@ func TestSweepInterrupts_TurnClosedBetweenCheckAndApply(t *testing.T) {
 // TestPollLoop_SweepsInterrupts covers the wiring: pollLoop runs the sweep after the liveness
 // check, so an interrupt lands idle without any caller nudging it (the ~5 s tick, here 10 ms).
 func TestPollLoop_SweepsInterrupts(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	pc := newFakePaneChecker()
 	chk := &checkerDouble{answer: func(string, string) (int64, error) { return 1, nil }}
@@ -435,6 +469,8 @@ func TestPollLoop_SweepsInterrupts(t *testing.T) {
 // wait owner and background count are written on Apply and reloaded by LoadAll, and the
 // reloaded owner still guards the wait (INV-B) after the restart.
 func TestApply_TurnStatePersistsAcrossARestart(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	mgr1 := newTestManager(t, st, nil, nil)
@@ -475,6 +511,8 @@ func TestApply_TurnStatePersistsAcrossARestart(t *testing.T) {
 // set only when the closing input actually lands idle, so a Stop that a subagent's wait survives
 // never leaves unread set on a needs_input session; a main-owned wait's Stop does.
 func TestApply_StopKeepingASubagentWaitIsNotUnread(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name       string
 		agent      string
@@ -486,6 +524,8 @@ func TestApply_StopKeepingASubagentWaitIsNotUnread(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			st := openTestStore(t)
 			mgr := newTestManager(t, st, nil, nil)
 			sess := driveTo(t, mgr, st, StateWorking)
@@ -508,7 +548,11 @@ func TestApply_StopKeepingASubagentWaitIsNotUnread(t *testing.T) {
 // TestApply_PromptlessIdlePromptAfterClear checks through the enveloped path that
 // owns rebinding (edge cases 1 and 2).
 func TestApply_PromptlessIdlePromptAfterClear(t *testing.T) {
+	t.Parallel()
+
 	t.Run("D2: an enveloped prompt-less idle_prompt on a new claude id rebinds to started and stays started", func(t *testing.T) {
+		t.Parallel()
+
 		st := openTestStore(t)
 		mgr := newTestManager(t, st, nil, nil)
 		sess := driveTo(t, mgr, st, StateIdle)
@@ -529,6 +573,8 @@ func TestApply_PromptlessIdlePromptAfterClear(t *testing.T) {
 	})
 
 	t.Run("D2: the same body from every state lands started with no attention", func(t *testing.T) {
+		t.Parallel()
+
 		for _, state := range allStates {
 			st := openTestStore(t)
 			mgr := newTestManager(t, st, nil, nil)
@@ -545,6 +591,8 @@ func TestApply_PromptlessIdlePromptAfterClear(t *testing.T) {
 	})
 
 	t.Run("D2: the clear pair arriving in order then a prompt-less idle_prompt stays started", func(t *testing.T) {
+		t.Parallel()
+
 		st := openTestStore(t)
 		mgr := newTestManager(t, st, nil, nil)
 		sess := driveTo(t, mgr, st, StateIdle)
@@ -559,6 +607,8 @@ func TestApply_PromptlessIdlePromptAfterClear(t *testing.T) {
 	})
 
 	t.Run("D3: after a clear-rebind an idle_prompt carrying the previous conversation's closed prompt id changes nothing", func(t *testing.T) {
+		t.Parallel()
+
 		st := openTestStore(t)
 		mgr := newTestManager(t, st, nil, nil)
 		sess := driveTo(t, mgr, st, StateIdle)

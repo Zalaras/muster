@@ -36,6 +36,8 @@ func errorMessage(t *testing.T, rec *httptest.ResponseRecorder) string {
 
 // D4: the defaults before any PUT carry hideEnded false.
 func TestLoadPrefs_DefaultHideEndedIsFalse(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	got := loadPrefs(context.Background(), srv.store)
@@ -49,6 +51,8 @@ func TestLoadPrefs_DefaultHideEndedIsFalse(t *testing.T) {
 // D1: PUT hideEnded stores it and broadcasts the whole prefs object with every other
 // field unchanged, from a non-default starting state and in both directions.
 func TestHandlePutPrefs_HideEndedStoresAndBroadcastsWholeObject(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		body string
@@ -59,6 +63,8 @@ func TestHandlePutPrefs_HideEndedStoresAndBroadcastsWholeObject(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			srv := newTestServer(t, ClaudeCodeInfo{})
 			require.Equal(t, http.StatusNoContent, putPrefsRequest(t, srv,
 				`{"view":"tiles","density":"3x2","theme":"dark","usageModel":"Opus","hideEnded":`+strconv.FormatBool(!tt.want)+`}`).Code)
@@ -94,6 +100,8 @@ func TestHandlePutPrefs_HideEndedStoresAndBroadcastsWholeObject(t *testing.T) {
 // A PUT of any other field leaves a stored hideEnded alone, and hideEnded is accepted
 // alongside another field in one request.
 func TestHandlePutPrefs_HideEndedIsIndependentOfOtherFields(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	require.Equal(t, http.StatusNoContent, putPrefsRequest(t, srv, `{"hideEnded":true}`).Code)
 
@@ -112,6 +120,8 @@ func TestHandlePutPrefs_HideEndedIsIndependentOfOtherFields(t *testing.T) {
 // D2: a stored blob without hideEnded, or with a non-boolean one, loads false and keeps
 // every other stored field (including a false updateCheck, whose *bool would fail a bad blob).
 func TestLoadPrefs_HideEndedAbsentOrNonBooleanLoadsFalse(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name   string
 		hide   string
@@ -127,6 +137,8 @@ func TestLoadPrefs_HideEndedAbsentOrNonBooleanLoadsFalse(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			srv := newTestServer(t, ClaudeCodeInfo{})
 			require.NoError(t, srv.store.KVSet(context.Background(), "prefs",
 				`{"view":"tiles","density":"3x2","theme":"dark","updateCheck":false,"railDensity":"compact"`+tt.hide+`}`))
@@ -146,6 +158,8 @@ func TestLoadPrefs_HideEndedAbsentOrNonBooleanLoadsFalse(t *testing.T) {
 // D3: a non-boolean hideEnded is a 400 with the contract's message, from a state where
 // hideEnded is on, and nothing (including a valid sibling field) persists or broadcasts.
 func TestHandlePutPrefs_NonBooleanHideEndedIs400(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		body string
@@ -158,6 +172,8 @@ func TestHandlePutPrefs_NonBooleanHideEndedIs400(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			srv := newTestServer(t, ClaudeCodeInfo{})
 			require.Equal(t, http.StatusNoContent, putPrefsRequest(t, srv, `{"hideEnded":true}`).Code)
 
@@ -184,6 +200,8 @@ func TestHandlePutPrefs_NonBooleanHideEndedIs400(t *testing.T) {
 
 // The no-known-field message lists hideEnded; a JSON null hideEnded counts as absent.
 func TestHandlePutPrefs_NoFieldMessageListsHideEnded(t *testing.T) {
+	t.Parallel()
+
 	for _, body := range []string{`{}`, `{"hideEnded":null}`} {
 		srv := newTestServer(t, ClaudeCodeInfo{})
 
@@ -195,6 +213,8 @@ func TestHandlePutPrefs_NoFieldMessageListsHideEnded(t *testing.T) {
 }
 
 func TestPrefs_HideEndedSurvivesADaemonRestart(t *testing.T) {
+	t.Parallel()
+
 	got := restartAndReloadPrefs(t, `{"hideEnded":true,"density":"3x2"}`)
 
 	assert.True(t, got.HideEnded)

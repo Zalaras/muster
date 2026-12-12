@@ -25,6 +25,8 @@ func bindClaude(t *testing.T, mgr *Manager, id int64, claudeID string) {
 // reach OnUpsert — every hook carries transcript_path, and a no-op upsert per hook would
 // double the ingest worker's SQLite traffic.
 func TestSetTranscript_PersistsOnlyOnChangeAndNeverBroadcasts(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	rec := &upsertsRecorder{}
 	mgr := newTestManager(t, st, nil, rec.record)
@@ -59,6 +61,8 @@ func TestSetTranscript_PersistsOnlyOnChangeAndNeverBroadcasts(t *testing.T) {
 // the transcript half: a straggler naming an id the session has already left
 // must never move transcript_file — the correct id still works afterward.
 func TestSetTranscript_RefusesWhenClaudeSessionIDDoesNotMatchCurrentBinding(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	ctx := context.Background()
@@ -82,6 +86,8 @@ func TestSetTranscript_RefusesWhenClaudeSessionIDDoesNotMatchCurrentBinding(t *t
 }
 
 func TestSetTranscript_UnknownSessionReturnsErrUnknownSession(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 
@@ -93,7 +99,11 @@ func TestSetTranscript_UnknownSessionReturnsErrUnknownSession(t *testing.T) {
 // TestSetPlan_BroadcastsOnlyOnARealChange mirrors title_test.go's SetTitle broadcast
 // test for the plan's own persist+broadcast pair.
 func TestSetPlan_BroadcastsOnlyOnARealChange(t *testing.T) {
+	t.Parallel()
+
 	t.Run("nil to a resolved plan: one broadcast, changed=true", func(t *testing.T) {
+		t.Parallel()
+
 		st := openTestStore(t)
 		rec := &upsertsRecorder{}
 		mgr := newTestManager(t, st, nil, rec.record)
@@ -112,6 +122,8 @@ func TestSetPlan_BroadcastsOnlyOnARealChange(t *testing.T) {
 	})
 
 	t.Run("exists flips from false to true: one broadcast, changed=true", func(t *testing.T) {
+		t.Parallel()
+
 		st := openTestStore(t)
 		rec := &upsertsRecorder{}
 		mgr := newTestManager(t, st, nil, rec.record)
@@ -131,6 +143,8 @@ func TestSetPlan_BroadcastsOnlyOnARealChange(t *testing.T) {
 	})
 
 	t.Run("reapplying the same path and exists is a no-op: zero broadcasts, changed=false", func(t *testing.T) {
+		t.Parallel()
+
 		st := openTestStore(t)
 		rec := &upsertsRecorder{}
 		mgr := newTestManager(t, st, nil, rec.record)
@@ -154,6 +168,8 @@ func TestSetPlan_BroadcastsOnlyOnARealChange(t *testing.T) {
 // the plan half: a straggler's scan result must never move the plan — the
 // existing plan (and its snapshot) survives untouched, with no broadcast.
 func TestSetPlan_RefusesWhenClaudeSessionIDDoesNotMatchCurrentBinding(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	rec := &upsertsRecorder{}
 	mgr := newTestManager(t, st, nil, rec.record)
@@ -177,6 +193,8 @@ func TestSetPlan_RefusesWhenClaudeSessionIDDoesNotMatchCurrentBinding(t *testing
 }
 
 func TestSetPlan_UnknownSessionReturnsErrUnknownSession(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 
@@ -189,6 +207,8 @@ func TestSetPlan_UnknownSessionReturnsErrUnknownSession(t *testing.T) {
 // plan_exists survive a daemon restart (a fresh Manager loading the same store), the
 // session-package twin of the store package's own TestUpdateSession_ReaderFieldsRoundTrip.
 func TestReaderFields_RoundTripThroughLoadAll(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	dir := t.TempDir()
 

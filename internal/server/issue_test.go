@@ -199,6 +199,8 @@ func (f *fakeGitHubAPI) requestAt(i int) capturedGHRequest {
 // ===========================================================================
 
 func TestCaptureStore_PutAndReserve_RoundTrip(t *testing.T) {
+	t.Parallel()
+
 	cs := newCaptureStore()
 	now := time.Now().UTC()
 	cs.put(&issueCapture{id: "a", capturedAt: now})
@@ -210,12 +212,16 @@ func TestCaptureStore_PutAndReserve_RoundTrip(t *testing.T) {
 }
 
 func TestCaptureStore_Reserve_UnknownIDReturnsNil(t *testing.T) {
+	t.Parallel()
+
 	cs := newCaptureStore()
 
 	assert.Nil(t, cs.reserve("does-not-exist", time.Now().UTC()))
 }
 
 func TestCaptureStore_Reserve_ConsumedReturnsNil(t *testing.T) {
+	t.Parallel()
+
 	cs := newCaptureStore()
 	now := time.Now().UTC()
 	cs.put(&issueCapture{id: "a", capturedAt: now})
@@ -225,6 +231,8 @@ func TestCaptureStore_Reserve_ConsumedReturnsNil(t *testing.T) {
 }
 
 func TestCaptureStore_Reserve_InFlightReturnsNil(t *testing.T) {
+	t.Parallel()
+
 	cs := newCaptureStore()
 	now := time.Now().UTC()
 	cs.put(&issueCapture{id: "a", capturedAt: now})
@@ -234,6 +242,8 @@ func TestCaptureStore_Reserve_InFlightReturnsNil(t *testing.T) {
 }
 
 func TestCaptureStore_Reserve_ExpiredReturnsNil(t *testing.T) {
+	t.Parallel()
+
 	cs := newCaptureStore()
 	capturedAt := time.Now().UTC().Add(-captureTTL - time.Second)
 	cs.put(&issueCapture{id: "a", capturedAt: capturedAt})
@@ -242,6 +252,8 @@ func TestCaptureStore_Reserve_ExpiredReturnsNil(t *testing.T) {
 }
 
 func TestCaptureStore_Reserve_JustUnderTTLStillUsable(t *testing.T) {
+	t.Parallel()
+
 	cs := newCaptureStore()
 	now := time.Now().UTC()
 	capturedAt := now.Add(-captureTTL + time.Second)
@@ -251,6 +263,8 @@ func TestCaptureStore_Reserve_JustUnderTTLStillUsable(t *testing.T) {
 }
 
 func TestCaptureStore_Release_AllowsReReserveAfterFailure(t *testing.T) {
+	t.Parallel()
+
 	cs := newCaptureStore()
 	now := time.Now().UTC()
 	cs.put(&issueCapture{id: "a", capturedAt: now})
@@ -262,6 +276,8 @@ func TestCaptureStore_Release_AllowsReReserveAfterFailure(t *testing.T) {
 }
 
 func TestCaptureStore_Consume_ClearsInFlightAndPermanentlyBlocksReuse(t *testing.T) {
+	t.Parallel()
+
 	cs := newCaptureStore()
 	now := time.Now().UTC()
 	cs.put(&issueCapture{id: "a", capturedAt: now})
@@ -277,6 +293,8 @@ func TestCaptureStore_Consume_ClearsInFlightAndPermanentlyBlocksReuse(t *testing
 // inserted out of chronological order so the eviction can't be passing by coincidence of
 // insertion order.
 func TestCaptureStore_Put_EvictsOldestByCapturedAtWhenOverCapacity(t *testing.T) {
+	t.Parallel()
+
 	cs := newCaptureStore()
 	base := time.Now().UTC()
 
@@ -297,6 +315,8 @@ func TestCaptureStore_Put_EvictsOldestByCapturedAtWhenOverCapacity(t *testing.T)
 }
 
 func TestRandomCaptureID_Produces32HexCharsAndIsNotConstant(t *testing.T) {
+	t.Parallel()
+
 	a, err := randomCaptureID()
 	require.NoError(t, err)
 	b, err := randomCaptureID()
@@ -312,27 +332,37 @@ func TestRandomCaptureID_Produces32HexCharsAndIsNotConstant(t *testing.T) {
 // ===========================================================================
 
 func TestNoteSection_EmptyAndWhitespaceOnlyReturnEmptyString(t *testing.T) {
+	t.Parallel()
+
 	for _, note := range []string{"", "   ", "\n\n\t  \n"} {
 		assert.Empty(t, noteSection(note))
 	}
 }
 
 func TestNoteSection_TrimsAndWrapsInHeading(t *testing.T) {
+	t.Parallel()
+
 	assert.Equal(t, "## What happened\n\nsomething broke\n\n", noteSection("  something broke  "))
 }
 
 func TestNoteSection_NormalizesCRLFToLF(t *testing.T) {
+	t.Parallel()
+
 	got := noteSection("line one\r\nline two\r\n")
 	assert.Equal(t, "## What happened\n\nline one\nline two\n\n", got)
 	assert.NotContains(t, got, "\r")
 }
 
 func TestComposeIssueBody_EmptyNoteOmitsHeadingEntirely(t *testing.T) {
+	t.Parallel()
+
 	got := composeIssueBody("   ", "## Snapshot\n\n...")
 	assert.Equal(t, "## Snapshot\n\n...", got)
 }
 
 func TestComposeIssueBody_NoteThenSnapshotMarkdown_NoTrailingNewline(t *testing.T) {
+	t.Parallel()
+
 	got := composeIssueBody("it broke", "## Snapshot\n\n| field | value |")
 	assert.Equal(t, "## What happened\n\nit broke\n\n## Snapshot\n\n| field | value |", got)
 	assert.False(t, strings.HasSuffix(got, "\n"), "the composed body must carry no trailing newline")
@@ -352,6 +382,8 @@ func minimalDashboardSnapshot() issueSnapshot {
 }
 
 func TestRenderSnapshotMarkdown_DashboardScope_OnlyFirstFourRowsNoSessionKey(t *testing.T) {
+	t.Parallel()
+
 	got := renderSnapshotMarkdown(minimalDashboardSnapshot())
 
 	assert.Contains(t, got, "| musterd | 0.3.1 |")
@@ -361,11 +393,15 @@ func TestRenderSnapshotMarkdown_DashboardScope_OnlyFirstFourRowsNoSessionKey(t *
 }
 
 func TestRenderSnapshotMarkdown_FooterIsConstantString(t *testing.T) {
+	t.Parallel()
+
 	got := renderSnapshotMarkdown(minimalDashboardSnapshot())
 	assert.True(t, strings.HasSuffix(got, issueFooter))
 }
 
 func TestRenderSnapshotMarkdown_JSONFenceIsFourBackticks(t *testing.T) {
+	t.Parallel()
+
 	got := renderSnapshotMarkdown(minimalDashboardSnapshot())
 	assert.Contains(t, got, "````json\n")
 	assert.Contains(t, got, "\n````\n")
@@ -408,6 +444,8 @@ func sessionSnapshotFixture() issueSnapshot {
 // the plan's "Row order is exactly as above" rule with every conditional row (attention,
 // failure) present at once.
 func TestRenderSnapshotMarkdown_SessionScope_RowOrderAndAllConditionalRowsPresent(t *testing.T) {
+	t.Parallel()
+
 	got := renderSnapshotMarkdown(sessionSnapshotFixture())
 
 	wantOrder := []string{
@@ -438,6 +476,8 @@ func TestRenderSnapshotMarkdown_SessionScope_RowOrderAndAllConditionalRowsPresen
 }
 
 func TestRenderSnapshotMarkdown_AttentionRowAbsentWhenNil(t *testing.T) {
+	t.Parallel()
+
 	snap := sessionSnapshotFixture()
 	snap.Session.Attention = nil
 	got := renderSnapshotMarkdown(snap)
@@ -445,6 +485,8 @@ func TestRenderSnapshotMarkdown_AttentionRowAbsentWhenNil(t *testing.T) {
 }
 
 func TestRenderSnapshotMarkdown_FailureRowAbsentWhenNil(t *testing.T) {
+	t.Parallel()
+
 	snap := sessionSnapshotFixture()
 	snap.Session.Failure = nil
 	got := renderSnapshotMarkdown(snap)
@@ -452,6 +494,8 @@ func TestRenderSnapshotMarkdown_FailureRowAbsentWhenNil(t *testing.T) {
 }
 
 func TestRenderSnapshotMarkdown_EndedRowAbsentWhenEndedAtNil(t *testing.T) {
+	t.Parallel()
+
 	snap := sessionSnapshotFixture()
 	snap.Session.EndedAt = nil
 	got := renderSnapshotMarkdown(snap)
@@ -459,6 +503,8 @@ func TestRenderSnapshotMarkdown_EndedRowAbsentWhenEndedAtNil(t *testing.T) {
 }
 
 func TestRenderSnapshotMarkdown_EndedRowPresentAfterAliveRowWhenEndedAtSet(t *testing.T) {
+	t.Parallel()
+
 	snap := sessionSnapshotFixture()
 	snap.Session.EndedAt = p("2026-08-31T09:20:00Z")
 	got := renderSnapshotMarkdown(snap)
@@ -475,7 +521,11 @@ func TestRenderSnapshotMarkdown_EndedRowPresentAfterAliveRowWhenEndedAtSet(t *te
 // TestRenderSnapshotMarkdown_UnknownRendering: unknown values render the
 // literal word "unknown", never 0 or a blank cell, for each of the documented fields.
 func TestRenderSnapshotMarkdown_UnknownRendering(t *testing.T) {
+	t.Parallel()
+
 	t.Run("context nil", func(t *testing.T) {
+		t.Parallel()
+
 		snap := sessionSnapshotFixture()
 		snap.Session.Context = nil
 		got := renderSnapshotMarkdown(snap)
@@ -483,6 +533,8 @@ func TestRenderSnapshotMarkdown_UnknownRendering(t *testing.T) {
 	})
 
 	t.Run("model nil", func(t *testing.T) {
+		t.Parallel()
+
 		snap := sessionSnapshotFixture()
 		snap.Session.Model = nil
 		got := renderSnapshotMarkdown(snap)
@@ -490,6 +542,8 @@ func TestRenderSnapshotMarkdown_UnknownRendering(t *testing.T) {
 	})
 
 	t.Run("claudeCode installed nil renders installed unknown regardless of status", func(t *testing.T) {
+		t.Parallel()
+
 		snap := sessionSnapshotFixture()
 		snap.ClaudeCode.Installed = nil
 		// Status is left "above" from the fixture; the rule is that claudeCodeCell
@@ -501,6 +555,8 @@ func TestRenderSnapshotMarkdown_UnknownRendering(t *testing.T) {
 	})
 
 	t.Run("events count zero: none routed, none recent", func(t *testing.T) {
+		t.Parallel()
+
 		snap := sessionSnapshotFixture()
 		snap.Session.Events = issueSnapshotEvents{Count: 0, RecentTypes: nil}
 		got := renderSnapshotMarkdown(snap)
@@ -512,6 +568,8 @@ func TestRenderSnapshotMarkdown_UnknownRendering(t *testing.T) {
 // TestClaudeCodeCell is the direct unit coverage of the cell text
 // (kb:anchor/issue.captures), independent of the full markdown row-order fixture above.
 func TestClaudeCodeCell(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		cc   issueSnapshotClaudeCode
@@ -550,6 +608,8 @@ func TestClaudeCodeCell(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, tt.want, claudeCodeCell(tt.cc))
 		})
 	}
@@ -558,6 +618,8 @@ func TestClaudeCodeCell(t *testing.T) {
 // TestRenderSnapshotMarkdown_EscapesPipeAndNewlineInValueCells covers Edge Case 11: a
 // literal `|` and a newline in a value cell must never break the table.
 func TestRenderSnapshotMarkdown_EscapesPipeAndNewlineInValueCells(t *testing.T) {
+	t.Parallel()
+
 	snap := sessionSnapshotFixture()
 	snap.Session.Failure = &issueSnapshotFailure{Error: "weird|token\nwith a line break"}
 	got := renderSnapshotMarkdown(snap)
@@ -568,6 +630,8 @@ func TestRenderSnapshotMarkdown_EscapesPipeAndNewlineInValueCells(t *testing.T) 
 }
 
 func TestRenderSnapshotMarkdown_EscapesCRLFInValueCells(t *testing.T) {
+	t.Parallel()
+
 	snap := sessionSnapshotFixture()
 	snap.Session.Failure = &issueSnapshotFailure{Error: "line one\r\nline two"}
 	got := renderSnapshotMarkdown(snap)
@@ -575,6 +639,8 @@ func TestRenderSnapshotMarkdown_EscapesCRLFInValueCells(t *testing.T) {
 }
 
 func TestRenderSnapshotMarkdown_JSONBlockIsTwoSpaceIndentedStructOrder(t *testing.T) {
+	t.Parallel()
+
 	snap := minimalDashboardSnapshot()
 	got := renderSnapshotMarkdown(snap)
 
@@ -669,12 +735,16 @@ func assertNoHardExclusionLeak(t *testing.T, srv *testServer, sess *session.Sess
 // every reachable source state, not the convenient one) — all six displayed states, with
 // Attention/Failure present only where the real state machine would set them.
 func TestBuildIssueSnapshot_HardExclusionsNeverLeak_AcrossEveryReachableState(t *testing.T) {
+	t.Parallel()
+
 	states := []session.State{
 		session.StateStarted, session.StatePlanning, session.StateWorking,
 		session.StateNeedsInput, session.StateFailed, session.StateIdle,
 	}
 	for _, st := range states {
 		t.Run(string(st), func(t *testing.T) {
+			t.Parallel()
+
 			srv := newTestServer(t, ClaudeCodeInfo{})
 			sess := fullyPopulatedSession(1)
 			sess.State = st
@@ -691,6 +761,8 @@ func TestBuildIssueSnapshot_HardExclusionsNeverLeak_AcrossEveryReachableState(t 
 }
 
 func TestBuildIssueSnapshot_HardExclusionsNeverLeak_AliveWithNoEndedAt(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	sess := fullyPopulatedSession(1)
 	sess.Alive = true
@@ -701,6 +773,8 @@ func TestBuildIssueSnapshot_HardExclusionsNeverLeak_AliveWithNoEndedAt(t *testin
 }
 
 func TestBuildIssueSnapshot_HardExclusionsNeverLeak_DeadSessionWithEndedAt(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	sess := fullyPopulatedSession(1)
 	snap := assertNoHardExclusionLeak(t, srv, sess) // fullyPopulatedSession is already dead
@@ -709,6 +783,8 @@ func TestBuildIssueSnapshot_HardExclusionsNeverLeak_DeadSessionWithEndedAt(t *te
 }
 
 func TestBuildIssueSnapshot_HardExclusionsNeverLeak_ClaudeSessionUnbound(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	sess := fullyPopulatedSession(1)
 	sess.ClaudeSessionID = ""
@@ -717,6 +793,8 @@ func TestBuildIssueSnapshot_HardExclusionsNeverLeak_ClaudeSessionUnbound(t *test
 }
 
 func TestBuildIssueSnapshot_HardExclusionsNeverLeak_ContextNil(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	sess := fullyPopulatedSession(1)
 	sess.Context = nil
@@ -726,6 +804,8 @@ func TestBuildIssueSnapshot_HardExclusionsNeverLeak_ContextNil(t *testing.T) {
 }
 
 func TestBuildIssueSnapshot_HardExclusionsNeverLeak_TitleAndLastActivityNil(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	sess := fullyPopulatedSession(1)
 	sess.Title = nil
@@ -737,6 +817,8 @@ func TestBuildIssueSnapshot_HardExclusionsNeverLeak_TitleAndLastActivityNil(t *t
 // exactly: a session that never bound reports firstSeq/lastSeq null, count 0, recentTypes
 // an empty array (never null, and never omitted).
 func TestBuildIssueSnapshot_UnboundSession_EventsAllZeroNullEmpty(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	sess := fullyPopulatedSession(999) // no events inserted for this id
 
@@ -758,6 +840,8 @@ func TestBuildIssueSnapshot_UnboundSession_EventsAllZeroNullEmpty(t *testing.T) 
 // "last 10 event.type values, oldest-first" clause with more than 10 events routed, so
 // the 10-cap and the ordering are both exercised (not just a small fixture).
 func TestBuildIssueSnapshot_EventsSummaryReflectsLast10RoutedEvents(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	types := make([]string, 0, 14)
 	for i := 1; i <= 14; i++ {
@@ -782,6 +866,8 @@ func TestBuildIssueSnapshot_EventsSummaryReflectsLast10RoutedEvents(t *testing.T
 // reformats it to plain RFC3339 (no fractional seconds) to match the allowlist's stated
 // type.
 func TestBuildIssueSnapshot_LastReceivedAtIsPlainRFC3339NoFraction(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	insertEvents(t, srv, 1, []string{"Stop"})
 	sess := fullyPopulatedSession(1)
@@ -797,6 +883,8 @@ func TestBuildIssueSnapshot_LastReceivedAtIsPlainRFC3339NoFraction(t *testing.T)
 // TestBuildIssueSnapshot_DashboardScope_KeySetExactly checks for scope == "dashboard":
 // exactly the 13 always-present keys, and no "session" key at all.
 func TestBuildIssueSnapshot_DashboardScope_KeySetExactly(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{Floor: "2.1.246", Verified: "2.1.267", Status: "verified"})
 
 	snap := srv.issue.buildIssueSnapshot(context.Background(), time.Now(), nil)
@@ -820,6 +908,8 @@ func TestBuildIssueSnapshot_DashboardScope_KeySetExactly(t *testing.T) {
 // must marshal to exactly the key set pinned in the plan's "The allowlist" — nothing
 // more, nothing less, at every level.
 func TestBuildIssueSnapshot_SessionScope_KeySetMatchesAllowlistExactly(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{Installed: p("2.1.270"), Floor: "2.1.246", Verified: "2.1.267", Status: "above"})
 	insertEvents(t, srv, 1, []string{"PreToolUse", "PostToolUse", "PreToolUse", "Stop"})
 	sess := fullyPopulatedSession(1)
@@ -905,6 +995,8 @@ func collectJSONPaths(t *testing.T, raw []byte) []string {
 // so the test exercises row order/content/escaping/fencing precisely without re-deriving
 // its own expectations from the code under test.
 func TestRenderSnapshotMarkdown_SessionScope_FullyPopulated_MatchesExpectedFormat(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{Installed: p("2.1.270"), Floor: "2.1.246", Verified: "2.1.267", Status: "above"})
 	sess := &session.Session{
 		ID:                   7,
@@ -976,6 +1068,8 @@ func TestRenderSnapshotMarkdown_SessionScope_FullyPopulated_MatchesExpectedForma
 // ===========================================================================
 
 func TestHandleCreateCapture_RequiresCookie(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	req := httptest.NewRequest(http.MethodPost, "/api/issue/captures", strings.NewReader(`{}`))
 	rec := httptest.NewRecorder()
@@ -986,6 +1080,8 @@ func TestHandleCreateCapture_RequiresCookie(t *testing.T) {
 // TestHandleCreateCapture_DisabledWhenIssueAPIURLEmpty covers Edge Case 14: the
 // default newTestServer leaves IssueAPIURL at its zero value, so the endpoint 404s.
 func TestHandleCreateCapture_DisabledWhenIssueAPIURLEmpty(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	rec := postCaptureRequest(t, srv, `{}`)
@@ -995,6 +1091,8 @@ func TestHandleCreateCapture_DisabledWhenIssueAPIURLEmpty(t *testing.T) {
 }
 
 func TestHandleCreateCapture_InvalidJSONBodyIs400(t *testing.T) {
+	t.Parallel()
+
 	gh := newFakeGitHubAPI(http.StatusCreated, `{}`)
 	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
 
@@ -1005,6 +1103,8 @@ func TestHandleCreateCapture_InvalidJSONBodyIs400(t *testing.T) {
 }
 
 func TestHandleCreateCapture_AbsentBodyDefaultsToDashboardScope(t *testing.T) {
+	t.Parallel()
+
 	gh := newFakeGitHubAPI(http.StatusCreated, `{}`)
 	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
 
@@ -1019,6 +1119,8 @@ func TestHandleCreateCapture_AbsentBodyDefaultsToDashboardScope(t *testing.T) {
 }
 
 func TestHandleCreateCapture_UnknownSessionIdIs404(t *testing.T) {
+	t.Parallel()
+
 	gh := newFakeGitHubAPI(http.StatusCreated, `{}`)
 	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
 
@@ -1029,6 +1131,8 @@ func TestHandleCreateCapture_UnknownSessionIdIs404(t *testing.T) {
 }
 
 func TestHandleCreateCapture_DashboardScope_Returns201WithSnapshotAndMarkdown(t *testing.T) {
+	t.Parallel()
+
 	gh := newFakeGitHubAPI(http.StatusCreated, `{}`)
 	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
 
@@ -1043,6 +1147,8 @@ func TestHandleCreateCapture_DashboardScope_Returns201WithSnapshotAndMarkdown(t 
 }
 
 func TestHandleCreateCapture_SessionScope_Returns201WithSnapshotAndMarkdown(t *testing.T) {
+	t.Parallel()
+
 	gh := newFakeGitHubAPI(http.StatusCreated, `{}`)
 	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
 	sessID := seedSessionRow(t, srv, func(row *store.SessionRow) {
@@ -1061,6 +1167,8 @@ func TestHandleCreateCapture_SessionScope_Returns201WithSnapshotAndMarkdown(t *t
 }
 
 func TestHandleCreateCapture_EachCallReturnsDistinctCaptureId(t *testing.T) {
+	t.Parallel()
+
 	gh := newFakeGitHubAPI(http.StatusCreated, `{}`)
 	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
 
@@ -1077,6 +1185,8 @@ func TestHandleCreateCapture_EachCallReturnsDistinctCaptureId(t *testing.T) {
 // while 3+ sessions exist must contain nothing from the bystanders — no other session's
 // tmuxTarget, state, or context — and the dashboard counts are the only trace they leave.
 func TestHandleCreateCapture_D12_WithThreeSessionsPresent_ScopedCaptureLeaksNoBystanderData(t *testing.T) {
+	t.Parallel()
+
 	gh := newFakeGitHubAPI(http.StatusCreated, `{}`)
 	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
 
@@ -1118,6 +1228,8 @@ func TestHandleCreateCapture_D12_WithThreeSessionsPresent_ScopedCaptureLeaksNoBy
 // ===========================================================================
 
 func TestHandleCreateIssue_RequiresCookie(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	req := httptest.NewRequest(http.MethodPost, "/api/issues", strings.NewReader(`{}`))
 	rec := httptest.NewRecorder()
@@ -1126,6 +1238,8 @@ func TestHandleCreateIssue_RequiresCookie(t *testing.T) {
 }
 
 func TestHandleCreateIssue_DisabledWhenIssueAPIURLEmpty(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	rec := postIssueRequest(t, srv, `{"captureId":"x","title":"t"}`)
@@ -1135,6 +1249,8 @@ func TestHandleCreateIssue_DisabledWhenIssueAPIURLEmpty(t *testing.T) {
 }
 
 func TestHandleCreateIssue_InvalidJSONBodyIs400(t *testing.T) {
+	t.Parallel()
+
 	gh := newFakeGitHubAPI(http.StatusCreated, `{}`)
 	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
 
@@ -1145,6 +1261,8 @@ func TestHandleCreateIssue_InvalidJSONBodyIs400(t *testing.T) {
 }
 
 func TestHandleCreateIssue_MissingCaptureIdIs400(t *testing.T) {
+	t.Parallel()
+
 	gh := newFakeGitHubAPI(http.StatusCreated, `{}`)
 	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
 
@@ -1158,6 +1276,8 @@ func TestHandleCreateIssue_MissingCaptureIdIs400(t *testing.T) {
 // missing, empty after trimming (including whitespace-only, Edge Case 20), and over 200
 // chars.
 func TestHandleCreateIssue_TitleValidation(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		body string
@@ -1169,6 +1289,8 @@ func TestHandleCreateIssue_TitleValidation(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			gh := newFakeGitHubAPI(http.StatusCreated, `{}`)
 			srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
 
@@ -1182,6 +1304,8 @@ func TestHandleCreateIssue_TitleValidation(t *testing.T) {
 }
 
 func TestHandleCreateIssue_TitleExactly200CharsIsAccepted(t *testing.T) {
+	t.Parallel()
+
 	gh := newFakeGitHubAPI(http.StatusCreated, `{"number":1,"html_url":"https://x/1"}`)
 	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
 	capID := decodeCaptureID(t, postCaptureRequest(t, srv, `{}`))
@@ -1197,6 +1321,8 @@ func TestHandleCreateIssue_TitleExactly200CharsIsAccepted(t *testing.T) {
 // and the client's UTF-16-code-unit maxlength gate, yet its byte length (400) sails past
 // what a naive len(title) > 200 byte check would reject.
 func TestHandleCreateIssue_TitleExactly200MultibyteRunesIsAccepted(t *testing.T) {
+	t.Parallel()
+
 	title := strings.Repeat("é", 200)
 	require.Len(t, []rune(title), 200, "fixture sanity: exactly 200 runes")
 	require.Greater(t, len(title), 200, "fixture sanity: byte length must exceed the limit for this test to exercise the rune-vs-byte fix")
@@ -1214,6 +1340,8 @@ func TestHandleCreateIssue_TitleExactly200MultibyteRunesIsAccepted(t *testing.T)
 // multibyte runes must still 400, proving the fix counts runes rather than removing the
 // limit altogether.
 func TestHandleCreateIssue_TitleOver200MultibyteRunesIsRejected(t *testing.T) {
+	t.Parallel()
+
 	title := strings.Repeat("é", 201)
 	require.Len(t, []rune(title), 201, "fixture sanity: exactly 201 runes")
 
@@ -1229,6 +1357,8 @@ func TestHandleCreateIssue_TitleOver200MultibyteRunesIsRejected(t *testing.T) {
 }
 
 func TestHandleCreateIssue_NoteOver8000CharsIs400(t *testing.T) {
+	t.Parallel()
+
 	gh := newFakeGitHubAPI(http.StatusCreated, `{}`)
 	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
 	capID := decodeCaptureID(t, postCaptureRequest(t, srv, `{}`))
@@ -1245,6 +1375,8 @@ func TestHandleCreateIssue_NoteOver8000CharsIs400(t *testing.T) {
 // to the note field: 8000 multi-byte runes (16000 bytes) is exactly at the limit and
 // must be accepted, not rejected by a byte-length check.
 func TestHandleCreateIssue_NoteExactly8000MultibyteRunesIsAccepted(t *testing.T) {
+	t.Parallel()
+
 	note := strings.Repeat("é", 8000)
 	require.Len(t, []rune(note), 8000, "fixture sanity: exactly 8000 runes")
 	require.Greater(t, len(note), 8000, "fixture sanity: byte length must exceed the limit for this test to exercise the rune-vs-byte fix")
@@ -1261,6 +1393,8 @@ func TestHandleCreateIssue_NoteExactly8000MultibyteRunesIsAccepted(t *testing.T)
 }
 
 func TestHandleCreateIssue_UnknownCaptureIdIs409CaptureExpired(t *testing.T) {
+	t.Parallel()
+
 	gh := newFakeGitHubAPI(http.StatusCreated, `{}`)
 	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
 
@@ -1275,6 +1409,8 @@ func TestHandleCreateIssue_UnknownCaptureIdIs409CaptureExpired(t *testing.T) {
 // white-box manipulation of the held capture's capturedAt (this package's own type) —
 // the alternative, actually sleeping 15 minutes, isn't practical for a unit test.
 func TestHandleCreateIssue_ExpiredCaptureIs409CaptureExpired(t *testing.T) {
+	t.Parallel()
+
 	gh := newFakeGitHubAPI(http.StatusCreated, `{}`)
 	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
 	capID := decodeCaptureID(t, postCaptureRequest(t, srv, `{}`))
@@ -1296,6 +1432,8 @@ func TestHandleCreateIssue_ExpiredCaptureIs409CaptureExpired(t *testing.T) {
 // the user through the error.message field instead, which web-impl's showError routes
 // into the detail <pre>.
 func TestHandleCreateIssue_CaptureExpired_MessageNamesTheRemedy(t *testing.T) {
+	t.Parallel()
+
 	gh := newFakeGitHubAPI(http.StatusCreated, `{}`)
 	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
 
@@ -1313,6 +1451,8 @@ func TestHandleCreateIssue_CaptureExpired_MessageNamesTheRemedy(t *testing.T) {
 // TestHandleCreateIssue_D10_ConsumedCaptureIsRejectedOnSecondPost: a second POST
 // with an already-consumed captureId is 409 capture_expired and posts nothing upstream.
 func TestHandleCreateIssue_D10_ConsumedCaptureIsRejectedOnSecondPost(t *testing.T) {
+	t.Parallel()
+
 	gh := newFakeGitHubAPI(http.StatusCreated, `{"number":5,"html_url":"https://x/5"}`)
 	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
 	capID := decodeCaptureID(t, postCaptureRequest(t, srv, `{}`))
@@ -1334,6 +1474,8 @@ func TestHandleCreateIssue_D10_ConsumedCaptureIsRejectedOnSecondPost(t *testing.
 // the first request in flight so the second's reserve() call is guaranteed to observe
 // the first as still in-flight.
 func TestHandleCreateIssue_ConcurrentDoublePost_SecondIsRejected(t *testing.T) {
+	t.Parallel()
+
 	gh := newFakeGitHubAPI(http.StatusCreated, `{"number":1,"html_url":"https://x/1"}`)
 	release := make(chan struct{})
 	gh.block = release
@@ -1365,6 +1507,8 @@ func TestHandleCreateIssue_ConcurrentDoublePost_SecondIsRejected(t *testing.T) {
 // A failed filing attempt does not consume the capture, so a retry with the same
 // captureId works without taking a fresh snapshot.
 func TestHandleCreateIssue_CaptureNotConsumedOnFailure_RetryWorksWithoutRecapture(t *testing.T) {
+	t.Parallel()
+
 	gh := newFakeGitHubAPI(http.StatusForbidden, `{"message":"Forbidden"}`)
 	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
 	capID := decodeCaptureID(t, postCaptureRequest(t, srv, `{}`))
@@ -1381,6 +1525,8 @@ func TestHandleCreateIssue_CaptureNotConsumedOnFailure_RetryWorksWithoutRecaptur
 }
 
 func TestHandleCreateIssue_Success_PostsComposedBodyAndReturnsNumberUrlRepo(t *testing.T) {
+	t.Parallel()
+
 	gh := newFakeGitHubAPI(http.StatusCreated, `{"number":14,"html_url":"https://github.com/acme/widgets/issues/14"}`)
 	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
 	capRec := postCaptureRequest(t, srv, `{}`)
@@ -1406,6 +1552,8 @@ func TestHandleCreateIssue_Success_PostsComposedBodyAndReturnsNumberUrlRepo(t *t
 }
 
 func TestHandleCreateIssue_NoteCRLFIsNormalizedInPostedBody(t *testing.T) {
+	t.Parallel()
+
 	gh := newFakeGitHubAPI(http.StatusCreated, `{"number":1,"html_url":"https://x/1"}`)
 	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
 	capID := decodeCaptureID(t, postCaptureRequest(t, srv, `{}`))
@@ -1426,6 +1574,8 @@ func TestHandleCreateIssue_NoteCRLFIsNormalizedInPostedBody(t *testing.T) {
 // TestHandleCreateIssue_Success_LogsNumberUrlScopeAndLengthsNeverTitleOrNoteText covers
 // Info log carries number/url/scope/title-and-note lengths, never their text.
 func TestHandleCreateIssue_Success_LogsNumberUrlScopeAndLengthsNeverTitleOrNoteText(t *testing.T) {
+	t.Parallel()
+
 	gh := newFakeGitHubAPI(http.StatusCreated, `{"number":21,"html_url":"https://github.com/acme/widgets/issues/21"}`)
 	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
 	capID := decodeCaptureID(t, postCaptureRequest(t, srv, `{}`))
@@ -1446,6 +1596,8 @@ func TestHandleCreateIssue_Success_LogsNumberUrlScopeAndLengthsNeverTitleOrNoteT
 }
 
 func TestHandleCreateIssue_AuthFailure_Returns502IssueAuthFailed(t *testing.T) {
+	t.Parallel()
+
 	gh := newFakeGitHubAPI(http.StatusCreated, `{}`)
 	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", "   ") // whitespace-only token file
 	capID := decodeCaptureID(t, postCaptureRequest(t, srv, `{}`))
@@ -1461,6 +1613,8 @@ func TestHandleCreateIssue_AuthFailure_Returns502IssueAuthFailed(t *testing.T) {
 // Major 1's token-step branch: the warn line must carry both the failing stage and
 // authErr.Message (the upstream detail), not just the stage.
 func TestHandleCreateIssue_AuthFailure_WarnLogCarriesStageAndMessage(t *testing.T) {
+	t.Parallel()
+
 	gh := newFakeGitHubAPI(http.StatusCreated, `{}`)
 	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", "   ") // whitespace-only token file -> "issue token file is empty"
 	capID := decodeCaptureID(t, postCaptureRequest(t, srv, `{}`))
@@ -1474,6 +1628,8 @@ func TestHandleCreateIssue_AuthFailure_WarnLogCarriesStageAndMessage(t *testing.
 }
 
 func TestHandleCreateIssue_AuthFailure_CaptureIsNotConsumed(t *testing.T) {
+	t.Parallel()
+
 	gh := newFakeGitHubAPI(http.StatusCreated, `{}`)
 	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", "")
 	capID := decodeCaptureID(t, postCaptureRequest(t, srv, `{}`))
@@ -1488,6 +1644,8 @@ func TestHandleCreateIssue_AuthFailure_CaptureIsNotConsumed(t *testing.T) {
 }
 
 func TestHandleCreateIssue_PostFailure_403WithMessage_Returns502WithGitHubMessage(t *testing.T) {
+	t.Parallel()
+
 	gh := newFakeGitHubAPI(http.StatusForbidden, `{"message":"token lacks repo scope"}`)
 	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
 	capID := decodeCaptureID(t, postCaptureRequest(t, srv, `{}`))
@@ -1509,6 +1667,8 @@ func TestHandleCreateIssue_PostFailure_403WithMessage_Returns502WithGitHubMessag
 // where GitHub's upstream status and message live (built by ghissue.CreateIssue as
 // "github returned %d: %s") — one field closing both halves of the requirement for this branch.
 func TestHandleCreateIssue_PostFailure_WarnLogCarriesStageAndMessage(t *testing.T) {
+	t.Parallel()
+
 	gh := newFakeGitHubAPI(http.StatusForbidden, `{"message":"token lacks repo scope"}`)
 	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
 	capID := decodeCaptureID(t, postCaptureRequest(t, srv, `{}`))
@@ -1523,6 +1683,8 @@ func TestHandleCreateIssue_PostFailure_WarnLogCarriesStageAndMessage(t *testing.
 }
 
 func TestHandleCreateIssue_PostFailure_404NamesConfiguredRepo(t *testing.T) {
+	t.Parallel()
+
 	gh := newFakeGitHubAPI(http.StatusNotFound, `{"message":"Not Found"}`)
 	srv := newIssueTestServer(t, gh.server(t).URL, "acme/typo-repo", issueTestToken)
 	capID := decodeCaptureID(t, postCaptureRequest(t, srv, `{}`))
@@ -1538,6 +1700,8 @@ func TestHandleCreateIssue_PostFailure_404NamesConfiguredRepo(t *testing.T) {
 // covers Edge Case 9: a 2xx GitHub could not parse must never be reported as a clean
 // failure — the request succeeded upstream.
 func TestHandleCreateIssue_PostFailure_2xxUnparseableBody_Returns502MentioningMayHaveBeenCreated(t *testing.T) {
+	t.Parallel()
+
 	gh := newFakeGitHubAPI(http.StatusCreated, `not json at all`)
 	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
 	capID := decodeCaptureID(t, postCaptureRequest(t, srv, `{}`))
@@ -1559,6 +1723,8 @@ func TestHandleCreateIssue_PostFailure_2xxUnparseableBody_Returns502MentioningMa
 // not surface as a 201 "Filed <repo>#0" (an empty href the user could never follow), and
 // must leave the capture usable for a retry exactly like every other post failure.
 func TestHandleCreateIssue_PostFailure_2xxEmptyObjectBody_Returns502AndCaptureNotConsumed(t *testing.T) {
+	t.Parallel()
+
 	gh := newFakeGitHubAPI(http.StatusCreated, `{}`)
 	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
 	capID := decodeCaptureID(t, postCaptureRequest(t, srv, `{}`))
@@ -1583,6 +1749,8 @@ func TestHandleCreateIssue_PostFailure_2xxEmptyObjectBody_Returns502AndCaptureNo
 // TestHandleCreateIssue_TransportFailure_Returns502 covers Edge Case 8: GitHub
 // unreachable entirely (not just a non-2xx).
 func TestHandleCreateIssue_TransportFailure_Returns502(t *testing.T) {
+	t.Parallel()
+
 	gh := newFakeGitHubAPI(http.StatusCreated, `{}`)
 	deadServer := gh.server(t)
 	badURL := deadServer.URL
@@ -1601,6 +1769,8 @@ func TestHandleCreateIssue_TransportFailure_Returns502(t *testing.T) {
 // GitHub 401/403/404/500 and an unparseable 2xx, neither the response body nor any log
 // line emitted may contain the bearer token.
 func TestHandleCreateIssue_TokenNeverAppearsInResponseOrLogOnAnyFailurePath(t *testing.T) {
+	t.Parallel()
+
 	const secretToken = "server-level-sentinel-token-inv3"
 	cases := []struct {
 		name   string
@@ -1615,6 +1785,8 @@ func TestHandleCreateIssue_TokenNeverAppearsInResponseOrLogOnAnyFailurePath(t *t
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			gh := newFakeGitHubAPI(tc.status, tc.body)
 			srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", secretToken)
 			capID := decodeCaptureID(t, postCaptureRequest(t, srv, `{}`))
@@ -1632,6 +1804,8 @@ func TestHandleCreateIssue_TokenNeverAppearsInResponseOrLogOnAnyFailurePath(t *t
 // The snapshot filed is the one previewed, regardless of a state transition
 // that happens in between capture and filing.
 func TestHandleCreateIssue_D11_CaptureIsImmutable_FiledBodyReflectsPreTransitionState(t *testing.T) {
+	t.Parallel()
+
 	gh := newFakeGitHubAPI(http.StatusCreated, `{"number":1,"html_url":"https://x/1"}`)
 	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
 	sessID := seedSessionRow(t, srv, func(row *store.SessionRow) {

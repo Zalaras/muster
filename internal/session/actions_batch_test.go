@@ -16,7 +16,11 @@ func batchRig(t *testing.T) *groupsRig {
 }
 
 func TestEndMany(t *testing.T) {
+	t.Parallel()
+
 	t.Run("ends each listed live session in listed order and touches no other", func(t *testing.T) {
+		t.Parallel()
+
 		r := batchRig(t)
 		before := r.snapshotAll()
 
@@ -36,6 +40,8 @@ func TestEndMany(t *testing.T) {
 	})
 
 	t.Run("an unknown id and an already ended session are skipped", func(t *testing.T) {
+		t.Parallel()
+
 		r := batchRig(t)
 		_, err := r.mgr.End(r.ctx, r.id("3"))
 		require.NoError(t, err)
@@ -53,6 +59,8 @@ func TestEndMany(t *testing.T) {
 	})
 
 	t.Run("a genuine kill failure is reported as failed and the rest still end", func(t *testing.T) {
+		t.Parallel()
+
 		r := batchRig(t)
 		r.killer.setKillErr(tmuxName(r.id("2")), assert.AnError)
 
@@ -67,6 +75,8 @@ func TestEndMany(t *testing.T) {
 	})
 
 	t.Run("an empty list does nothing", func(t *testing.T) {
+		t.Parallel()
+
 		r := batchRig(t)
 
 		res, err := r.mgr.EndMany(r.ctx, nil)
@@ -79,7 +89,11 @@ func TestEndMany(t *testing.T) {
 }
 
 func TestRemoveMany(t *testing.T) {
+	t.Parallel()
+
 	t.Run("removes each listed session, stopping live ones first", func(t *testing.T) {
+		t.Parallel()
+
 		r := batchRig(t)
 		before := r.snapshotAll()
 
@@ -99,6 +113,8 @@ func TestRemoveMany(t *testing.T) {
 	})
 
 	t.Run("an unknown id is skipped, a session already ended is removed", func(t *testing.T) {
+		t.Parallel()
+
 		r := batchRig(t)
 		_, err := r.mgr.End(r.ctx, r.id("3"))
 		require.NoError(t, err)
@@ -112,6 +128,8 @@ func TestRemoveMany(t *testing.T) {
 	})
 
 	t.Run("a genuine kill failure keeps the row and is reported as failed", func(t *testing.T) {
+		t.Parallel()
+
 		r := batchRig(t)
 		r.killer.setKillErr(tmuxName(r.id("22")), assert.AnError)
 
@@ -128,6 +146,8 @@ func TestRemoveMany(t *testing.T) {
 	})
 
 	t.Run("an empty list does nothing", func(t *testing.T) {
+		t.Parallel()
+
 		r := batchRig(t)
 
 		res, err := r.mgr.RemoveMany(r.ctx, nil)
@@ -142,6 +162,8 @@ func TestRemoveMany(t *testing.T) {
 // list naming an id twice is ErrInvalidOrder with an empty result, and no listed session —
 // not the repeated one, not the valid ones around it — is ended, removed or broadcast.
 func TestBatch_ARepeatedIDIsRefusedBeforeAnythingRuns(t *testing.T) {
+	t.Parallel()
+
 	lists := map[string]func(r *groupsRig) []int64{
 		"an adjacent pair":                 func(r *groupsRig) []int64 { return []int64{r.id("3"), r.id("3")} },
 		"separated by another session":     func(r *groupsRig) []int64 { return r.ids("1", "2", "1") },
@@ -159,6 +181,8 @@ func TestBatch_ARepeatedIDIsRefusedBeforeAnythingRuns(t *testing.T) {
 	for batchName, run := range batches {
 		for listName, list := range lists {
 			t.Run(batchName+"/"+listName, func(t *testing.T) {
+				t.Parallel()
+
 				r := batchRig(t)
 				before := r.snapshotAll()
 
@@ -195,6 +219,8 @@ func (k *removingKiller) KillSession(ctx context.Context, name string) error {
 // TestRemoveMany_ASessionRemovedBeforeItsTurnIsSkipped is the "removed before its turn":
 // the second id goes away while the first is being removed, so it is skipped, never failed.
 func TestRemoveMany_ASessionRemovedBeforeItsTurnIsSkipped(t *testing.T) {
+	t.Parallel()
+
 	r := batchRig(t)
 	first, second := r.id("1"), r.id("2")
 	killer := &removingKiller{fakeTmuxSessions: r.killer, onName: tmuxName(first)}
@@ -215,6 +241,8 @@ func TestRemoveMany_ASessionRemovedBeforeItsTurnIsSkipped(t *testing.T) {
 // TestEndMany_ASessionEndedBeforeItsTurnIsSkipped is the End twin: the later id stops being
 // alive while an earlier one is ended.
 func TestEndMany_ASessionEndedBeforeItsTurnIsSkipped(t *testing.T) {
+	t.Parallel()
+
 	r := batchRig(t)
 	first, second := r.id("1"), r.id("2")
 	killer := &removingKiller{fakeTmuxSessions: r.killer, onName: tmuxName(first)}

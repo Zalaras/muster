@@ -32,6 +32,8 @@ func (d *spawnedDaemon) completeOneRequest(t *testing.T) {
 }
 
 func TestShutdown_UnusedConnectionDoesNotHoldExit(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name string
 		sent string
@@ -41,6 +43,8 @@ func TestShutdown_UnusedConnectionDoesNotHoldExit(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			d := spawnDaemon(t, "leave", nil)
 			d.completeOneRequest(t)
 
@@ -63,6 +67,8 @@ func TestShutdown_UnusedConnectionDoesNotHoldExit(t *testing.T) {
 }
 
 func TestShutdown_RequestInProgressStillCompletes(t *testing.T) {
+	t.Parallel()
+
 	d := spawnDaemon(t, "leave", nil)
 	d.completeOneRequest(t)
 

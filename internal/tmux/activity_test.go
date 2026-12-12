@@ -46,6 +46,8 @@ func exitErrorWithStderr(t *testing.T, msg string) error {
 // fields, including both AlternateOn readings ("1"/"0" -> true/false) on two separate
 // lines.
 func TestListPaneActivity_ParsesEachFieldOfEveryLine(t *testing.T) {
+	t.Parallel()
+
 	c := fakeActivityExec(t, func(args []string) ([]byte, error) {
 		require.True(t, slices.Contains(args, "list-panes"))
 		require.True(t, slices.Contains(args, "-a"))
@@ -64,6 +66,8 @@ func TestListPaneActivity_ParsesEachFieldOfEveryLine(t *testing.T) {
 // session/window name never contains a space" defensive branch: a line with the wrong
 // field count is dropped rather than corrupting the result or erroring the whole call.
 func TestListPaneActivity_MalformedLineIsSkippedDefensively(t *testing.T) {
+	t.Parallel()
+
 	c := fakeActivityExec(t, func(_ []string) ([]byte, error) {
 		return []byte("muster-1 zsh 0 /dev/ttys001\nsomething with too many spaces here\n"), nil
 	})
@@ -78,6 +82,8 @@ func TestListPaneActivity_MalformedLineIsSkippedDefensively(t *testing.T) {
 // TestListPaneActivity_EmptyOutputReturnsNilNotError covers a server with no panes at
 // all (distinct from no server, covered by the real-tmux test below).
 func TestListPaneActivity_EmptyOutputReturnsNilNotError(t *testing.T) {
+	t.Parallel()
+
 	c := fakeActivityExec(t, func(_ []string) ([]byte, error) { return []byte(""), nil })
 
 	got, err := c.ListPaneActivity(context.Background())
@@ -91,6 +97,8 @@ func TestListPaneActivity_EmptyOutputReturnsNilNotError(t *testing.T) {
 // a socket nothing has ever bound a server to must read as "no panes", not an error —
 // real tmux, since the "No such file or directory" wording is itself the measured shape.
 func TestListPaneActivity_NoServerYetIsEmptyNotError(t *testing.T) {
+	t.Parallel()
+
 	c := New(newTestSocket(t))
 
 	got, err := c.ListPaneActivity(context.Background())
@@ -107,6 +115,8 @@ func TestListPaneActivity_NoServerYetIsEmptyNotError(t *testing.T) {
 // bare *exec.ExitError's own message — so, like TestKillSession_PostKillRecheckStillThereReturnsTheOriginalKillError,
 // this returns CombinedOutput's output alongside its error rather than discarding it.
 func TestListPaneActivity_UnreachableSocketReturnsAnError(t *testing.T) {
+	t.Parallel()
+
 	c := fakeActivityExec(t, func(_ []string) ([]byte, error) {
 		return exec.CommandContext(context.Background(), "sh", "-c",
 			"echo 'error connecting to /tmp/muster-x/tmux.sock (Permission denied)' >&2; exit 1").CombinedOutput()
@@ -123,6 +133,8 @@ func TestListPaneActivity_UnreachableSocketReturnsAnError(t *testing.T) {
 // doc comment) — errors.As must miss and the call must still surface an error, never
 // (nil, nil).
 func TestListPaneActivity_NonExitErrorIsAlwaysWrapped(t *testing.T) {
+	t.Parallel()
+
 	c := fakeActivityExec(t, func(_ []string) ([]byte, error) {
 		return nil, errors.New("some non-ExitError failure")
 	})
@@ -138,6 +150,8 @@ func TestListPaneActivity_NonExitErrorIsAlwaysWrapped(t *testing.T) {
 // wrapping the client's own exec seam with a call counter after both sessions already
 // exist (so NewSession's own execs are excluded from the count).
 func TestListPaneActivity_RealTmux_OneInvocationCoversEveryPane(t *testing.T) {
+	t.Parallel()
+
 	c := New(newTestSocket(t))
 	dir := t.TempDir()
 	id1, id2 := nextID(t), nextID(t)+1
@@ -170,6 +184,8 @@ func TestListPaneActivity_RealTmux_OneInvocationCoversEveryPane(t *testing.T) {
 // TestScrollCopyMode_ZeroLinesIsANoOpNoExecCalls covers the lines==0 short-circuit: no
 // tmux invocation of any kind, not even the copy-mode-state read.
 func TestScrollCopyMode_ZeroLinesIsANoOpNoExecCalls(t *testing.T) {
+	t.Parallel()
+
 	c := fakeActivityExec(t, func(args []string) ([]byte, error) {
 		t.Fatalf("unexpected tmux invocation for lines=0: %v", args)
 		return nil, nil
@@ -185,6 +201,8 @@ func TestScrollCopyMode_ZeroLinesIsANoOpNoExecCalls(t *testing.T) {
 // together with the single send-keys -N invocation, not a loop) and the scroll-up
 // direction for a positive lines value.
 func TestScrollCopyMode_EntersCopyModeWhenNotInModeAndHasHistory(t *testing.T) {
+	t.Parallel()
+
 	var calls [][]string
 	c := fakeActivityExec(t, func(args []string) ([]byte, error) {
 		calls = append(calls, append([]string(nil), args...))
@@ -216,6 +234,8 @@ func TestScrollCopyMode_EntersCopyModeWhenNotInModeAndHasHistory(t *testing.T) {
 // already in a mode, so no copy-mode invocation may occur — only the state read and the
 // send-keys.
 func TestScrollCopyMode_SkipsCopyModeWhenAlreadyInAMode(t *testing.T) {
+	t.Parallel()
+
 	var calls [][]string
 	c := fakeActivityExec(t, func(args []string) ([]byte, error) {
 		calls = append(calls, append([]string(nil), args...))
@@ -239,6 +259,8 @@ func TestScrollCopyMode_SkipsCopyModeWhenAlreadyInAMode(t *testing.T) {
 // yet must neither enter copy-mode nor send any scroll keys — "nothing to scroll to",
 // distinct from the lines==0 no-op above (this one still reads state once).
 func TestScrollCopyMode_NoHistoryIsANoOp(t *testing.T) {
+	t.Parallel()
+
 	var calls [][]string
 	c := fakeActivityExec(t, func(args []string) ([]byte, error) {
 		calls = append(calls, append([]string(nil), args...))
@@ -255,6 +277,8 @@ func TestScrollCopyMode_NoHistoryIsANoOp(t *testing.T) {
 // TestScrollCopyMode_NegativeLinesScrollsDown covers the sign convention: negative lines
 // scroll toward the live bottom.
 func TestScrollCopyMode_NegativeLinesScrollsDown(t *testing.T) {
+	t.Parallel()
+
 	var sendKeysArgs []string
 	c := fakeActivityExec(t, func(args []string) ([]byte, error) {
 		if slices.Contains(args, "display-message") {
@@ -276,6 +300,8 @@ func TestScrollCopyMode_NegativeLinesScrollsDown(t *testing.T) {
 // TestScrollCopyMode_DisplayMessageErrorPropagates covers the state-read failing before
 // any mutating command is attempted.
 func TestScrollCopyMode_DisplayMessageErrorPropagates(t *testing.T) {
+	t.Parallel()
+
 	c := fakeActivityExec(t, func(_ []string) ([]byte, error) {
 		return nil, exitErrorWithStderr(t, "boom-display-message")
 	})
@@ -290,6 +316,8 @@ func TestScrollCopyMode_DisplayMessageErrorPropagates(t *testing.T) {
 // failing: the error surfaces and entered stays false (send-keys must never run after a
 // failed entry).
 func TestScrollCopyMode_CopyModeCommandErrorPropagates(t *testing.T) {
+	t.Parallel()
+
 	c := fakeActivityExec(t, func(args []string) ([]byte, error) {
 		if slices.Contains(args, "display-message") {
 			return []byte("0 5\n"), nil
@@ -310,6 +338,8 @@ func TestScrollCopyMode_CopyModeCommandErrorPropagates(t *testing.T) {
 // TestScrollCopyMode_SendKeysErrorPropagates covers the terminal command failing after a
 // successful (or skipped) entry.
 func TestScrollCopyMode_SendKeysErrorPropagates(t *testing.T) {
+	t.Parallel()
+
 	c := fakeActivityExec(t, func(args []string) ([]byte, error) {
 		switch {
 		case slices.Contains(args, "display-message"):
@@ -331,6 +361,8 @@ func TestScrollCopyMode_SendKeysErrorPropagates(t *testing.T) {
 // TestCancelCopyMode_IssuesSendKeysCancelWithTarget covers the tmux command
 // shape in isolation from the read loop that calls it.
 func TestCancelCopyMode_IssuesSendKeysCancelWithTarget(t *testing.T) {
+	t.Parallel()
+
 	var gotArgs []string
 	c := fakeActivityExec(t, func(args []string) ([]byte, error) {
 		gotArgs = args
@@ -348,6 +380,8 @@ func TestCancelCopyMode_IssuesSendKeysCancelWithTarget(t *testing.T) {
 
 // TestCancelCopyMode_ErrorPropagates covers the tmux command failing.
 func TestCancelCopyMode_ErrorPropagates(t *testing.T) {
+	t.Parallel()
+
 	c := fakeActivityExec(t, func(_ []string) ([]byte, error) {
 		return nil, exitErrorWithStderr(t, "boom-cancel")
 	})
@@ -368,6 +402,8 @@ func scrollableRealSessionCommand() []string {
 // genuine tmux-observable effect: a real pane's #{pane_in_mode} and #{scroll_position}
 // after the call, not merely the command shape the fake-exec tests above check.
 func TestScrollCopyMode_RealTmux_EntersCopyModeAndAdvancesScrollPosition(t *testing.T) {
+	t.Parallel()
+
 	c := New(newTestSocket(t))
 	dir := t.TempDir()
 	target, _, err := c.NewSession(context.Background(), nextID(t), dir, nil, scrollableRealSessionCommand())

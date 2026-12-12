@@ -12,6 +12,8 @@ import (
 // pending mark, UpdateSession writes both, and clearing them goes back to NULL and false
 // without disturbing the row beside it.
 func TestSession_RestartColumnsDefaultAndRoundTrip(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	repoID := seedTestRepo(t, st)

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/rs/zerolog"
@@ -88,6 +89,7 @@ func newFakeShellRegistry() (*shellRegistry, *fakeTmux) {
 // id with no existing shell spawns a tmux session named muster-<id>-shell and reports
 // created:true.
 func TestShellRegistry_EnsureSpawnsATmuxSessionNamedMusterIDShell(t *testing.T) {
+	// Not parallel: newTestShellRegistry uses t.Setenv.
 	reg, tmuxClient, _, _ := newTestShellRegistry(t)
 	id := int64(101)
 	dir := t.TempDir()
@@ -109,6 +111,8 @@ func TestShellRegistry_EnsureSpawnsATmuxSessionNamedMusterIDShell(t *testing.T) 
 // as a call count rather than inferring it from tmux session naming, which would only
 // prove a collision was avoided, not that no second spawn was even attempted).
 func TestShellRegistry_EnsureIsIdempotentNoSecondSpawn(t *testing.T) {
+	t.Parallel()
+
 	reg, fake := newFakeShellRegistry()
 	id := int64(102)
 	dir := t.TempDir()
@@ -132,6 +136,7 @@ func TestShellRegistry_EnsureIsIdempotentNoSecondSpawn(t *testing.T) {
 // show-environment reflects a separate update-environment table, not what a spawned
 // process actually receives).
 func TestShellRegistry_EnsurePaneEnvironmentNeverCarriesMusterSession(t *testing.T) {
+	// Not parallel: newTestShellRegistry uses t.Setenv.
 	reg, _, _, logFile := newTestShellRegistry(t)
 	dir := t.TempDir()
 
@@ -149,6 +154,7 @@ func TestShellRegistry_EnsurePaneEnvironmentNeverCarriesMusterSession(t *testing
 // fresh pane's environment is checked again for the no-MUSTER_SESSION rule rather than assuming the first
 // check still holds.
 func TestShellRegistry_RespawnsAfterExternalKillWithNoMusterSession(t *testing.T) {
+	// Not parallel: newTestShellRegistry uses t.Setenv.
 	reg, tmuxClient, _, logFile := newTestShellRegistry(t)
 	id := int64(104)
 	dir := t.TempDir()
@@ -179,6 +185,8 @@ func TestShellRegistry_RespawnsAfterExternalKillWithNoMusterSession(t *testing.T
 // pane" and both attempt tmux new-session. Fired as 10 concurrent calls; exactly one
 // must report created:true and the fake's spawn count must be exactly one.
 func TestShellRegistry_ConcurrentEnsureOnlySpawnsOnce(t *testing.T) {
+	t.Parallel()
+
 	reg, fake := newFakeShellRegistry()
 	id := int64(105)
 	dir := t.TempDir()
@@ -213,6 +221,8 @@ func TestShellRegistry_ConcurrentEnsureOnlySpawnsOnce(t *testing.T) {
 // error surfaced to the caller" behaviour when nothing was ever spawned for id — Remove
 // must succeed whether or not a shell was ever started.
 func TestShellRegistry_KillIsANoOpWhenNoShellExists(t *testing.T) {
+	t.Parallel()
+
 	reg, fake := newFakeShellRegistry()
 	id := int64(106)
 
@@ -274,6 +284,8 @@ func (b *blockingNamedSessionTmux) ListSessions(_ context.Context) ([]string, er
 // calls never block each other. A build that regressed shellRegistry.lockID back to one
 // shared mutex would make id 2's call below hang until id 1's NewNamedSession is released.
 func TestShellRegistry_ConcurrentEnsureOnDifferentIDsDoesNotSerialize(t *testing.T) {
+	t.Parallel()
+
 	id1, id2 := int64(201), int64(202)
 	fake := newBlockingNamedSessionTmux(tmux.ShellSessionName(id1))
 	reg := newShellRegistry(fake, newTerminalNames(), zerolog.Nop())
@@ -312,6 +324,8 @@ func TestShellRegistry_ConcurrentEnsureOnDifferentIDsDoesNotSerialize(t *testing
 // (something outside the registry's lock created it between the list and the spawn)
 // surfaces the spawn error, never a false created:true or a silent success.
 func TestShellRegistry_SpawnCollisionSurfacesTheSpawnError(t *testing.T) {
+	t.Parallel()
+
 	reg := newShellRegistry(collidingTmux{}, newTerminalNames(), zerolog.Nop())
 
 	_, _, _, err := reg.EnsureAny(context.Background(), 204, t.TempDir())
@@ -361,15 +375,20 @@ func (neverRespondingTmux) ListSessions(_ context.Context) ([]string, error)    
 // context.WithTimeout(ctx, shellTmuxTimeout) around the tmux call is what bounds it, not
 // the caller's context.
 func TestShellRegistry_EnsureBoundedByShellTmuxTimeoutWhenTmuxNeverReturns(t *testing.T) {
-	reg := newShellRegistry(neverRespondingTmux{}, newTerminalNames(), zerolog.Nop())
+	t.Parallel()
 
-	start := time.Now()
-	_, _, _, err := reg.EnsureAny(context.Background(), 205, t.TempDir())
-	elapsed := time.Since(start)
+	dir := t.TempDir()
+	synctest.Test(t, func(t *testing.T) {
+		reg := newShellRegistry(neverRespondingTmux{}, newTerminalNames(), zerolog.Nop())
 
-	require.Error(t, err, "REQ-5(c)/D4: Ensure must not hang forever behind a wedged tmux")
-	assert.GreaterOrEqual(t, elapsed, shellTmuxTimeout, "Ensure must actually wait out shellTmuxTimeout, not return early")
-	assert.Less(t, elapsed, shellTmuxTimeout+2*time.Second, "Ensure must return within shellTmuxTimeout plus slack")
+		start := time.Now()
+		_, _, _, err := reg.EnsureAny(context.Background(), 205, dir)
+		elapsed := time.Since(start)
+
+		require.Error(t, err, "REQ-5(c)/D4: Ensure must not hang forever behind a wedged tmux")
+		assert.GreaterOrEqual(t, elapsed, shellTmuxTimeout, "Ensure must actually wait out shellTmuxTimeout, not return early")
+		assert.Less(t, elapsed, shellTmuxTimeout+2*time.Second, "Ensure must return within shellTmuxTimeout plus slack")
+	})
 }
 
 // TestShellRegistry_KillRemovesOnlyItsOwnSession is the multi-instance destructive-path
@@ -378,6 +397,7 @@ func TestShellRegistry_EnsureBoundedByShellTmuxTimeoutWhenTmuxNeverReturns(t *te
 // tmux session — asserted by both PaneExists and, per the same rationale, a second
 // invocation of the survivor's own shell (proving it's not merely present but healthy).
 func TestShellRegistry_KillRemovesOnlyItsOwnSession(t *testing.T) {
+	// Not parallel: newTestShellRegistry uses t.Setenv.
 	reg, tmuxClient, _, _ := newTestShellRegistry(t)
 	victimID, survivorID := int64(107), int64(108)
 	dir := t.TempDir()
@@ -400,6 +420,8 @@ func TestShellRegistry_KillRemovesOnlyItsOwnSession(t *testing.T) {
 }
 
 func TestTmuxScrubbedEnvVarNameMatchesTheWrapperContract(t *testing.T) {
+	t.Parallel()
+
 	assert.Equal(t, claudecode.MusterSessionEnvVar, tmux.MusterSessionEnvVar,
 		"the tmux client scrubs this name from its own environment; it must stay the name the wrapper script and pane environment use")
 }

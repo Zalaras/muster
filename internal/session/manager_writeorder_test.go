@@ -34,6 +34,8 @@ func (f *fakeResolvingTmuxSessions) ResolveSessionTarget(_ context.Context, _ st
 // swap in a fresh *Model rather than writing through the old one, or the earlier clone's
 // Model.ID would change too, breaking Clone's "otherwise-immutable snapshot" contract.
 func TestApplyBind_DoesNotMutateAModelSharedByAnEarlierClone(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	dir := t.TempDir()
@@ -69,6 +71,8 @@ func TestApplyBind_DoesNotMutateAModelSharedByAnEarlierClone(t *testing.T) {
 // *Model in place, so `go test -race` reports a DATA RACE between that write and this
 // read. Run this file's tests with -race, as the daemon-tests gate always does.
 func TestApplyBind_ConcurrentWithListNeverRacesOnModel(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	dir := t.TempDir()
@@ -118,6 +122,8 @@ func TestApplyBind_ConcurrentWithListNeverRacesOnModel(t *testing.T) {
 // would make it visible to a second caller. Looped, since the collision is real but
 // timing-dependent.
 func TestCreateSession_ConcurrentLaunchesForDifferentDirectoriesGetDistinctRailPos(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	ctx := context.Background()
@@ -153,6 +159,8 @@ func TestCreateSession_ConcurrentLaunchesForDifferentDirectoriesGetDistinctRailP
 // repair, a duplicate railPos renumbered 0..n-1, can raise a value; it is not exercised
 // here.) A new session must still land strictly after all of them.
 func TestCreateSession_AfterRailReorderStillExceedsEveryExistingRailPos(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	ctx := context.Background()
@@ -186,7 +194,9 @@ func TestCreateSession_AfterRailReorderStillExceedsEveryExistingRailPos(t *testi
 // MarkPlanWritten a concurrent ApplyPlanScan may have already moved PlanPath on.
 // MarkPlanWritten must re-check against the value committed *now*, not the caller's stale
 // read — and must still flip a path that IS still current.
-func TestMarkPlanWritten_RefusesAStalePathAndFlipsExistsOnlyForTheCommittedOne(t *testing.T) {
+func TestMarkPlanWritten_RefusesAStalePathAndFlipsExistsOnlyForTheCommittedOne(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's dir, mgr, rec, st.
+	t.Parallel()
+
 	st := openTestStore(t)
 	rec := &upsertsRecorder{}
 	mgr := newTestManager(t, st, nil, rec.record)
@@ -267,6 +277,8 @@ func writeTempPlanFile(t *testing.T, name string) string {
 // byte-identical to its pre-call clone and nothing broadcast) and differs only in which
 // setter runs.
 func TestPersistFailure_RollsBackEveryMutationUniformly(t *testing.T) {
+	t.Parallel()
+
 	title := "renamed"
 	tests := []struct {
 		name string
@@ -325,6 +337,8 @@ func TestPersistFailure_RollsBackEveryMutationUniformly(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			st := openTestStore(t)
 			rec := &upsertsRecorder{}
 			killer := &fakeResolvingTmuxSessions{fakeTmuxSessions: newFakeTmuxSessions(), target: "muster-resumed:@1", pane: "%9"}
@@ -357,6 +371,8 @@ func TestPersistFailure_RollsBackEveryMutationUniformly(t *testing.T) {
 // closed store the very first write in the batch fails, so every one of the 3 affected
 // sessions must roll back, not just it.
 func TestPersistFailure_RailBatchRollsBackEveryQueuedWrite(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		call func(ctx context.Context, mgr *Manager, a, b, c *Session) error
@@ -374,6 +390,8 @@ func TestPersistFailure_RailBatchRollsBackEveryQueuedWrite(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			st := openTestStore(t)
 			rec := &upsertsRecorder{}
 			mgr := newTestManager(t, st, nil, rec.record)
@@ -415,6 +433,8 @@ func TestPersistFailure_RailBatchRollsBackEveryQueuedWrite(t *testing.T) {
 // per-call latency rather than the ticket each call drew under mu, ticket 3 (or 2) would
 // win the shared slice.
 func TestWriteTurns_FinishWriteOrdersPersistsByTicketNotGoroutineStartOrder(t *testing.T) {
+	t.Parallel()
+
 	m := &Manager{}
 	const id = int64(1)
 
@@ -472,5 +492,7 @@ func TestWriteTurns_FinishWriteOrdersPersistsByTicketNotGoroutineStartOrder(t *t
 // once each: a field left out of both would silently survive a failed write's restore, and
 // a field named in both would be ambiguous about whether it can even change after creation.
 func TestCheckSessionFieldCoverage_SessionFieldsFullyPartitioned(t *testing.T) {
+	t.Parallel()
+
 	assert.Empty(t, CheckSessionFieldCoverage())
 }

@@ -29,6 +29,8 @@ func newRevPoller(seen *[]revSeen) *shellActivityPoller {
 }
 
 func TestPollerRev_TransitionsFromEveryStartingList(t *testing.T) {
+	t.Parallel()
+
 	one := []terminalWire{tw(1, "shell 1", false)}
 	two := []terminalWire{tw(1, "shell 1", false), tw(2, "shell 2", false)}
 	tests := []struct {
@@ -48,6 +50,8 @@ func TestPollerRev_TransitionsFromEveryStartingList(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			var seen []revSeen
 			p := newRevPoller(&seen)
 			p.reconcile(map[int64][]terminalWire{2: {tw(1, "shell 1", false)}})
@@ -74,6 +78,8 @@ func TestPollerRev_TransitionsFromEveryStartingList(t *testing.T) {
 }
 
 func TestPollerRev_SessionKeepsItsRevAfterItsListGoesEmpty(t *testing.T) {
+	t.Parallel()
+
 	var seen []revSeen
 	p := newRevPoller(&seen)
 	p.reconcile(map[int64][]terminalWire{1: {tw(1, "shell 1", false)}})
@@ -94,6 +100,8 @@ func TestPollerRev_SessionKeepsItsRevAfterItsListGoesEmpty(t *testing.T) {
 }
 
 func TestPollerRev_OneReconcileOverSeveralSessionsNumbersEachBroadcastInOrder(t *testing.T) {
+	t.Parallel()
+
 	var seen []revSeen
 	p := newRevPoller(&seen)
 	p.reconcile(map[int64][]terminalWire{3: {tw(1, "shell 1", false)}})
@@ -117,6 +125,8 @@ func TestPollerRev_OneReconcileOverSeveralSessionsNumbersEachBroadcastInOrder(t 
 }
 
 func TestPollerRev_SnapshotListsAndRevAgreeAfterReconcile(t *testing.T) {
+	t.Parallel()
+
 	var seen []revSeen
 	p := newRevPoller(&seen)
 	p.reconcile(map[int64][]terminalWire{1: {tw(1, "shell 1", false)}, 2: {tw(1, "a", false), tw(2, "b", false)}})
@@ -138,6 +148,8 @@ func TestPollerRev_SnapshotListsAndRevAgreeAfterReconcile(t *testing.T) {
 // fresh daemon-wide value above every list sent (no broadcast), and the next successful
 // poll broadcasts the session's list even though it is unchanged.
 func TestPollerRev_FailedFollowUpListingAnswersAFreshRevAndForcesNextBroadcast(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	lister := newPaneActivityStub(terminalPane(1, 1, testShellBase, false, ""))
 	b := &recordingActivityBroadcaster{}
@@ -172,6 +184,8 @@ func TestPollerRev_FailedFollowUpListingAnswersAFreshRevAndForcesNextBroadcast(t
 // absent from both the old and the next listing: the forced broadcast carries an empty,
 // non-nil list.
 func TestPollerRev_ForcedSessionWithNoTerminalsBroadcastsAnEmptyList(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	lister := newPaneActivityStub(terminalPane(1, 1, testShellBase, false, ""))
 	b := &recordingActivityBroadcaster{}

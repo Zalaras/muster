@@ -49,6 +49,8 @@ func eventSessionID(t *testing.T, srv *testServer, claudeSessionID string) *int6
 // subsequent raw (non-enveloped) hook for that same claude session id routes to it
 // through the manager's byClaude index, with event.session_id populated both times.
 func TestIngestRouting_EnvelopedSessionStartBindsThenRawHookRoutesByClaudeSessionID(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	srv.Start()
 	t.Cleanup(func() { srv.Shutdown(context.Background()) })
@@ -83,10 +85,12 @@ func TestIngestRouting_EnvelopedSessionStartBindsThenRawHookRoutesByClaudeSessio
 	assert.Equal(t, sess.ID, *id, "D8: a raw hook for a bound claude session id must route to the same Muster session")
 
 	// The Stop must also have reached the state machine (idle) — routing feeds Apply,
-	// not just persistence.
-	got, err := srv.store.GetSession(context.Background(), sess.ID)
-	require.NoError(t, err)
-	assert.Equal(t, "idle", got.State)
+	// not just persistence. The event row is written before Apply runs, so the state is
+	// polled rather than read once.
+	assert.Eventually(t, func() bool {
+		got, err := srv.store.GetSession(context.Background(), sess.ID)
+		return err == nil && got.State == "idle"
+	}, 2*time.Second, 10*time.Millisecond, "the routed Stop must leave the session idle")
 }
 
 // TestIngestRouting_UnknownClaudeSessionIDPersistsUnroutedAndLogs: a raw
@@ -94,6 +98,8 @@ func TestIngestRouting_EnvelopedSessionStartBindsThenRawHookRoutesByClaudeSessio
 // event.session_id, log a line (never the payload), and cause no state effect —
 // nothing to assert state-wise here since no Muster session is even named.
 func TestIngestRouting_UnknownClaudeSessionIDPersistsUnroutedAndLogs(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	srv.Start()
 	t.Cleanup(func() { srv.Shutdown(context.Background()) })
@@ -119,6 +125,8 @@ func TestIngestRouting_UnknownClaudeSessionIDPersistsUnroutedAndLogs(t *testing.
 // e.g. after manual pane surgery) must never be trusted — persist unrouted and log,
 // exactly like an unknown claude session id.
 func TestIngestRouting_EnvelopeNamingAnUnknownMusterSessionPersistsUnrouted(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	srv.Start()
 	t.Cleanup(func() { srv.Shutdown(context.Background()) })
@@ -231,7 +239,9 @@ func setupCorroborationSession(t *testing.T, srv *testServer, binding, state str
 // actually exercised (not merely never reached), a matching pane routes (kb:lesson/invariant-missed-by-per-transition-tests:
 // a per-transition-only test would have missed a corroboration bug reachable only from a
 // non-started source state).
-func TestIngestRouting_CorroborationTable(t *testing.T) {
+func TestIngestRouting_CorroborationTable(t *testing.T) { //nolint:tparallel // Subtests serial: the test defers cleanup its subtests rely on.
+	t.Parallel()
+
 	bindingStates := map[string][]string{
 		"unbound":             {"started"},
 		"bound":               {"started", "working", "needs_input", "idle", "failed"},
@@ -309,6 +319,8 @@ func TestIngestRouting_CorroborationTable(t *testing.T) {
 // ever run) routes and binds on musterSession alone — corroboration is "cannot
 // corroborate", not "cannot match".
 func TestIngestRouting_EmptyStoredPaneRoutesOnMusterSessionAlone(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	srv.Start()
 	t.Cleanup(func() { srv.Shutdown(context.Background()) })

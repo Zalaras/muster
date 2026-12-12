@@ -60,6 +60,8 @@ func writeFileMode(t *testing.T, dir, name string, mode os.FileMode) string {
 // directories, plain directories and symlinks judged by their target. The target is
 // only ever an argument after the configured command.
 func TestHandleOpenPath_ClassifiesByTarget(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 	appDir := filepath.Join(dir, "Thing.app")
 	require.NoError(t, os.Mkdir(appDir, 0o755))
@@ -97,6 +99,8 @@ func TestHandleOpenPath_ClassifiesByTarget(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			rec := &openRecorder{}
 			w := postOpenPath(t, rec, "/usr/bin/fakeopen", pathBody(tt.path))
 
@@ -118,6 +122,7 @@ func TestHandleOpenPath_ClassifiesByTarget(t *testing.T) {
 
 // TestHandleOpenPath_ExpandsTilde covers `~` and `~/…` under the daemon user's home.
 func TestHandleOpenPath_ExpandsTilde(t *testing.T) {
+	// Not parallel: it uses t.Setenv.
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	require.NoError(t, os.WriteFile(filepath.Join(home, "n.txt"), []byte("x"), 0o600))
@@ -144,6 +149,8 @@ func TestHandleOpenPath_ExpandsTilde(t *testing.T) {
 // TestHandleOpenPath_ErrorTable covers every refusal: nothing is ever run for a 4xx, and
 // an open-command failure maps to a fixed 500 phrase that never leaks the error.
 func TestHandleOpenPath_ErrorTable(t *testing.T) {
+	t.Parallel()
+
 	existing := writeFileMode(t, t.TempDir(), "f.txt", 0o644)
 	tests := []struct {
 		name       string
@@ -163,6 +170,8 @@ func TestHandleOpenPath_ErrorTable(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			rec := &openRecorder{err: tt.runErr}
 			w := postOpenPath(t, rec, "open", tt.body)
 
@@ -181,6 +190,8 @@ func TestHandleOpenPath_ErrorTable(t *testing.T) {
 // TestHandleOpenPath_RequiresCookie covers the real mount: the route sits behind the UI
 // cookie guard and Config.OpenCmd is accepted.
 func TestHandleOpenPath_RequiresCookie(t *testing.T) {
+	t.Parallel()
+
 	srv, _ := newFakeTmuxTestServer(t)
 	req := httptest.NewRequest(http.MethodPost, "/api/open-path", strings.NewReader(`{"path":"/"}`))
 	w := httptest.NewRecorder()

@@ -15,6 +15,8 @@ import (
 // ExitPlanMode, and a written path under the default plans directory — never on
 // anything else.
 func TestInterpretFiles(t *testing.T) {
+	t.Parallel()
+
 	const transcriptPath = "/tmp/some-transcript.jsonl"
 
 	tests := []struct {
@@ -110,6 +112,8 @@ func TestInterpretFiles(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			sig := InterpretFiles(tt.eventType, tt.payload)
 			assert.Equal(t, tt.wantWritten, sig.WrittenPath)
 			assert.Equal(t, tt.wantPlanReady, sig.PlanMaybeReady)
@@ -124,6 +128,7 @@ func TestInterpretFiles(t *testing.T) {
 // ExitPlanMode. $HOME is scoped to this test via t.Setenv (IsUnderDefaultPlansDir has no
 // caller-supplied home parameter to thread through instead).
 func TestInterpretFiles_WrittenPathUnderDefaultPlansDirIsAScanTrigger(t *testing.T) {
+	// Not parallel: it uses t.Setenv.
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	planPath := filepath.Join(home, ".claude", "plans", "happy-otter.md")
@@ -140,6 +145,7 @@ func TestInterpretFiles_WrittenPathUnderDefaultPlansDirIsAScanTrigger(t *testing
 // twin: an ordinary write elsewhere under the session directory must not itself trigger
 // a scan (there are exactly three triggers).
 func TestInterpretFiles_WrittenPathOutsideDefaultPlansDirIsNotAScanTrigger(t *testing.T) {
+	// Not parallel: it uses t.Setenv.
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 

@@ -19,6 +19,8 @@ import (
 )
 
 func TestLowestFree_Table(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		ns   []int
@@ -34,12 +36,16 @@ func TestLowestFree_Table(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, tt.want, lowestFree(tt.ns))
 		})
 	}
 }
 
 func TestTerminalNames_SetEffectiveClearForget(t *testing.T) {
+	t.Parallel()
+
 	names := newTerminalNames()
 	assert.Equal(t, "shell 3", names.effective(1, 3), "default name")
 
@@ -58,6 +64,8 @@ func TestTerminalNames_SetEffectiveClearForget(t *testing.T) {
 }
 
 func TestShellRegistry_NumberingAcrossSpawnAndClose(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	reg, fake := newFakeShellRegistry()
 	const id = int64(31)
@@ -94,6 +102,8 @@ func TestShellRegistry_NumberingAcrossSpawnAndClose(t *testing.T) {
 }
 
 func TestShellRegistry_CloseOfAMissingTerminalReportsNotRunning(t *testing.T) {
+	t.Parallel()
+
 	reg, _ := newFakeShellRegistry()
 	_, _, _, err := reg.EnsureAny(context.Background(), 32, t.TempDir())
 	require.NoError(t, err)
@@ -105,6 +115,8 @@ func TestShellRegistry_CloseOfAMissingTerminalReportsNotRunning(t *testing.T) {
 }
 
 func TestShellRegistry_RegistryNeverCrossesSessions(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	reg, fake := newFakeShellRegistry()
 	dir := t.TempDir()
@@ -134,6 +146,8 @@ func TestShellRegistry_RegistryNeverCrossesSessions(t *testing.T) {
 }
 
 func TestShellRegistry_KillWithAFailingListStillKillsTerminalOne(t *testing.T) {
+	t.Parallel()
+
 	fake := &listFailTmux{fakeTmux: newFakeTmux()}
 	reg := newShellRegistry(fake, newTerminalNames(), zerolog.Nop())
 	_, _, err := fake.NewNamedSession(context.Background(), tmux.TerminalSessionName(7, 1), "", nil, nil)
@@ -153,6 +167,8 @@ func (l *listFailTmux) ListSessions(context.Context) ([]string, error) {
 }
 
 func TestShellRegistry_SpawnFailsWhenListingFails(t *testing.T) {
+	t.Parallel()
+
 	fake := &listFailTmux{fakeTmux: newFakeTmux()}
 	reg := newShellRegistry(fake, newTerminalNames(), zerolog.Nop())
 
@@ -183,6 +199,8 @@ func shellsPath(id int64, rest string) string {
 }
 
 func TestHandleNewTerminal_SpawnsLowestFreeAndReportsDefaultName(t *testing.T) {
+	t.Parallel()
+
 	srv, fake := newFakeTmuxTestServer(t)
 	sess := launchRealSession(t, srv, sleepForeverCommand())
 
@@ -208,7 +226,9 @@ func TestHandleNewTerminal_SpawnsLowestFreeAndReportsDefaultName(t *testing.T) {
 	assert.Len(t, listed, 3)
 }
 
-func TestHandleNewTerminal_Errors(t *testing.T) {
+func TestHandleNewTerminal_Errors(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's srv.
+	t.Parallel()
+
 	srv, _ := newFakeTmuxTestServer(t)
 	sess := launchRealSession(t, srv, sleepForeverCommand())
 
@@ -225,6 +245,8 @@ func TestHandleNewTerminal_Errors(t *testing.T) {
 }
 
 func TestHandleCreateShell_ReturnsLowestRunningTerminalWithN(t *testing.T) {
+	t.Parallel()
+
 	srv, _ := newFakeTmuxTestServer(t)
 	sess := launchRealSession(t, srv, sleepForeverCommand())
 
@@ -247,6 +269,8 @@ func TestHandleCreateShell_ReturnsLowestRunningTerminalWithN(t *testing.T) {
 }
 
 func TestHandleRenameTerminal_Table(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name     string
 		n        string
@@ -274,6 +298,8 @@ func TestHandleRenameTerminal_Table(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			srv, _ := newFakeTmuxTestServer(t)
 			sess := launchRealSession(t, srv, sleepForeverCommand())
 			for range 2 {
@@ -299,6 +325,8 @@ func TestHandleRenameTerminal_Table(t *testing.T) {
 }
 
 func TestHandleRenameTerminal_UnknownSessionAndAuth(t *testing.T) {
+	t.Parallel()
+
 	srv, _ := newFakeTmuxTestServer(t)
 
 	rec := terminalsRequest(t, srv, http.MethodPut, shellsPath(999999, "/1/name"), `{"name":"x"}`)
@@ -311,6 +339,8 @@ func TestHandleRenameTerminal_UnknownSessionAndAuth(t *testing.T) {
 }
 
 func TestHandleCloseTerminal_EndsOnlyThatTerminalOfOnlyThatSession(t *testing.T) {
+	t.Parallel()
+
 	srv, fake := newFakeTmuxTestServer(t)
 	a := launchRealSession(t, srv, sleepForeverCommand())
 	b := launchRealSession(t, srv, sleepForeverCommand())
@@ -346,6 +376,8 @@ func TestHandleCloseTerminal_EndsOnlyThatTerminalOfOnlyThatSession(t *testing.T)
 }
 
 func TestHandleRemoveSession_EndsEveryTerminalAndNoOtherSessions(t *testing.T) {
+	t.Parallel()
+
 	srv, fake := newFakeTmuxTestServer(t)
 	a := launchRealSession(t, srv, sleepForeverCommand())
 	b := launchRealSession(t, srv, sleepForeverCommand())
@@ -365,7 +397,9 @@ func TestHandleRemoveSession_EndsEveryTerminalAndNoOtherSessions(t *testing.T) {
 	}, listed, "every terminal of the removed session is gone, the other session's survive")
 }
 
-func TestHandleShellTerminal_PerTerminalAttachRules(t *testing.T) {
+func TestHandleShellTerminal_PerTerminalAttachRules(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's err, httpSrv, resp, sess.
+	t.Parallel()
+
 	srv, _ := newFakeTmuxTestServer(t)
 	sess := launchRealSession(t, srv, sleepForeverCommand())
 	for range 2 {

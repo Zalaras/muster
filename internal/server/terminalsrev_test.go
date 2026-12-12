@@ -79,6 +79,8 @@ func decodeRevBody(t *testing.T, body []byte) map[string]any {
 }
 
 func TestTerminalsRev_RisesByOnePerBroadcastAcrossSessions(t *testing.T) {
+	t.Parallel()
+
 	srv := newRevServer(t)
 	a := launchRealSession(t, srv, sleepForeverCommand())
 	b := launchRealSession(t, srv, sleepForeverCommand())
@@ -99,6 +101,8 @@ func TestTerminalsRev_RisesByOnePerBroadcastAcrossSessions(t *testing.T) {
 }
 
 func TestTerminalsRev_EachRouteReplyCarriesTheSessionsLatestBroadcastRev(t *testing.T) {
+	t.Parallel()
+
 	srv := newRevServer(t)
 	a := launchRealSession(t, srv, sleepForeverCommand())
 	b := launchRealSession(t, srv, sleepForeverCommand())
@@ -143,6 +147,8 @@ func TestTerminalsRev_EachRouteReplyCarriesTheSessionsLatestBroadcastRev(t *test
 }
 
 func TestTerminalsRev_DeleteAnswers200WithRev(t *testing.T) {
+	t.Parallel()
+
 	srv := newRevServer(t)
 	sess := launchRealSession(t, srv, sleepForeverCommand())
 	for range 2 {
@@ -160,6 +166,8 @@ func TestTerminalsRev_DeleteAnswers200WithRev(t *testing.T) {
 }
 
 func TestTerminalsRev_SnapshotCarriesTerminalsRev(t *testing.T) {
+	t.Parallel()
+
 	srv := newRevServer(t)
 	sess := launchRealSession(t, srv, sleepForeverCommand())
 	state := func() map[string]any {

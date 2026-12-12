@@ -11,6 +11,8 @@ import (
 )
 
 func TestNotifyTabPattern(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		tab string
 		ok  bool
@@ -26,12 +28,16 @@ func TestNotifyTabPattern(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(strconv.Itoa(len(tt.tab))+"/"+tt.tab[:min(len(tt.tab), 12)], func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, tt.ok, notifyTabPattern.MatchString(tt.tab))
 		})
 	}
 }
 
 func TestChannelFor(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct{ choice, perm, want string }{
 		{"auto", "granted", "browser"},
 		{"auto", "denied", "inpage"},
@@ -43,6 +49,8 @@ func TestChannelFor(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.choice+"/"+tt.perm, func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, tt.want, channelFor(tt.choice, tt.perm))
 		})
 	}
@@ -60,6 +68,8 @@ func cand(id, perm string, focusedAgo, connectedAgo time.Duration) tabCandidate 
 
 // D11: every presence combination of zero, one and two tabs, for each delivery choice.
 func TestChooseTab(t *testing.T) {
+	t.Parallel()
+
 	never := time.Duration(-1)
 	tests := []struct {
 		name       string
@@ -92,6 +102,8 @@ func TestChooseTab(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			tab, channel, ok, none := chooseTab(tt.cands, tt.choice)
 			require.Equal(t, tt.wantOK, ok)
 			assert.Equal(t, tt.wantNoCand, none)
@@ -103,6 +115,8 @@ func TestChooseTab(t *testing.T) {
 
 // D12: the quiet rule's input.
 func TestAnyLooking(t *testing.T) {
+	t.Parallel()
+
 	mk := func(v, f bool) tabCandidate { return tabCandidate{presence: tabPresence{visible: v, focused: f}} }
 	tests := []struct {
 		name  string
@@ -117,6 +131,8 @@ func TestAnyLooking(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, tt.want, anyLooking(tt.cands))
 		})
 	}

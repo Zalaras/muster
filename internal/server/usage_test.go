@@ -57,6 +57,8 @@ func usageRefreshRequest(t *testing.T, srv *Server, withCookie bool) *httptest.R
 // TestHandleUsageRefresh_DisabledPollingReturns404 covers Edge Case 14, the error
 // clause: -usage-poll 0 means the poller was never constructed, so refresh 404s.
 func TestHandleUsageRefresh_DisabledPollingReturns404(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{}) // UsagePoll left at zero: no poller
 
 	rec := usageRefreshRequest(t, srv.Server, true)
@@ -66,6 +68,8 @@ func TestHandleUsageRefresh_DisabledPollingReturns404(t *testing.T) {
 }
 
 func TestHandleUsageRefresh_RequiresCookie(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	rec := usageRefreshRequest(t, srv.Server, false)
@@ -76,6 +80,8 @@ func TestHandleUsageRefresh_RequiresCookie(t *testing.T) {
 // TestHandleUsageRefresh_EnabledPollingReturns202AndTriggersAFetch covers the happy
 // path end to end through the real HTTP handler.
 func TestHandleUsageRefresh_EnabledPollingReturns202AndTriggersAFetch(t *testing.T) {
+	t.Parallel()
+
 	var requests int32
 	fakeAPI := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		atomic.AddInt32(&requests, 1)
@@ -98,6 +104,8 @@ func TestHandleUsageRefresh_EnabledPollingReturns202AndTriggersAFetch(t *testing
 // layer: a second refresh click while one is already coalesced must still succeed with
 // 202, never an error, even though the daemon serves it as a single coalesced fetch.
 func TestHandleUsageRefresh_TwoRapidPostsBothReturn202(t *testing.T) {
+	t.Parallel()
+
 	release := make(chan struct{})
 	var requests int32
 	fakeAPI := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {

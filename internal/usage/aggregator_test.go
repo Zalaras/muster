@@ -61,6 +61,8 @@ func fullSample(fiveHourPct, sevenDayPct float64) Sample {
 // TestAggregator_Current_BootStateIsUnknown: the aggregator starts
 // unknown at construction — no hydration from persisted usage_sample rows.
 func TestAggregator_Current_BootStateIsUnknown(t *testing.T) {
+	t.Parallel()
+
 	st, _ := openTestStore(t)
 	agg := newTestAggregator(st, nil)
 
@@ -77,6 +79,8 @@ func TestAggregator_Current_BootStateIsUnknown(t *testing.T) {
 // path: a fresh sample updates in-memory state, persists exactly one row, and invokes
 // OnChange once.
 func TestAggregator_Record_FirstSamplePersistsAndBroadcasts(t *testing.T) {
+	t.Parallel()
+
 	st, dbPath := openTestStore(t)
 	var got []Snapshot
 	agg := newTestAggregator(st, func(s Snapshot) { got = append(got, s) })
@@ -102,6 +106,8 @@ func TestAggregator_Record_FirstSamplePersistsAndBroadcasts(t *testing.T) {
 // The exact-dedup requirement directly: the ~435ms pair posts (canary-fields.md) carry identical bucket
 // and model values and must collapse to one usage_sample row and one broadcast, not two.
 func TestAggregator_Record_IdenticalBackToBackSamplesDedupToOneRowAndOneBroadcast(t *testing.T) {
+	t.Parallel()
+
 	st, dbPath := openTestStore(t)
 	var calls int
 	agg := newTestAggregator(st, func(Snapshot) { calls++ })
@@ -124,6 +130,8 @@ func TestAggregator_Record_IdenticalBackToBackSamplesDedupToOneRowAndOneBroadcas
 // TestAggregator_Record_AThirdChangedSampleAfterTwoIdenticalOnesPersistsASecondRow is
 // The same scenario at the unit level: two identical posts, then a changed one.
 func TestAggregator_Record_AThirdChangedSampleAfterTwoIdenticalOnesPersistsASecondRow(t *testing.T) {
+	t.Parallel()
+
 	st, dbPath := openTestStore(t)
 	var calls int
 	agg := newTestAggregator(st, func(Snapshot) { calls++ })
@@ -137,6 +145,8 @@ func TestAggregator_Record_AThirdChangedSampleAfterTwoIdenticalOnesPersistsASeco
 }
 
 func TestAggregator_Record_ChangedFiveHourPctTriggersASecondSample(t *testing.T) {
+	t.Parallel()
+
 	st, dbPath := openTestStore(t)
 	var calls int
 	agg := newTestAggregator(st, func(Snapshot) { calls++ })
@@ -152,6 +162,8 @@ func TestAggregator_Record_ChangedFiveHourPctTriggersASecondSample(t *testing.T)
 }
 
 func TestAggregator_Record_ChangedSevenDayPctTriggersASecondSample(t *testing.T) {
+	t.Parallel()
+
 	st, dbPath := openTestStore(t)
 	var calls int
 	agg := newTestAggregator(st, func(Snapshot) { calls++ })
@@ -168,6 +180,8 @@ func TestAggregator_Record_ChangedSevenDayPctTriggersASecondSample(t *testing.T)
 // rolling over to a new window is a real change even when its percentage is unchanged,
 // unlike SampledAt which is display-only and deliberately excluded from the comparison.
 func TestAggregator_Record_ChangedResetsAtAloneTriggersASecondSample(t *testing.T) {
+	t.Parallel()
+
 	st, dbPath := openTestStore(t)
 	var calls int
 	agg := newTestAggregator(st, func(Snapshot) { calls++ })
@@ -183,6 +197,8 @@ func TestAggregator_Record_ChangedResetsAtAloneTriggersASecondSample(t *testing.
 }
 
 func TestAggregator_Record_ChangedModelAloneTriggersASecondSample(t *testing.T) {
+	t.Parallel()
+
 	st, dbPath := openTestStore(t)
 	var calls int
 	agg := newTestAggregator(st, func(Snapshot) { calls++ })
@@ -202,6 +218,8 @@ func TestAggregator_Record_ChangedModelAloneTriggersASecondSample(t *testing.T) 
 // TestAggregator_Record_SameDisplayNameChangedIDStillCountsAsAChange guards against a
 // dedup comparison that only looked at one of Model's two fields.
 func TestAggregator_Record_SameDisplayNameDifferentIDStillCountsAsAChange(t *testing.T) {
+	t.Parallel()
+
 	st, dbPath := openTestStore(t)
 	var calls int
 	agg := newTestAggregator(st, func(Snapshot) { calls++ })
@@ -216,6 +234,8 @@ func TestAggregator_Record_SameDisplayNameDifferentIDStillCountsAsAChange(t *tes
 }
 
 func TestAggregator_Record_SourceDefaultsToSubscriptionWhenCallerOmitsIt(t *testing.T) {
+	t.Parallel()
+
 	st, _ := openTestStore(t)
 	agg := newTestAggregator(st, nil)
 	s := fullSample(61, 23)
@@ -229,6 +249,8 @@ func TestAggregator_Record_SourceDefaultsToSubscriptionWhenCallerOmitsIt(t *test
 // TestAggregator_Record_NilOnChangeDoesNotPanic mirrors session.Manager's own
 // OnUpsert-nil-in-tests convention (plan Implementation Notes).
 func TestAggregator_Record_NilOnChangeDoesNotPanic(t *testing.T) {
+	t.Parallel()
+
 	st, _ := openTestStore(t)
 	agg := newTestAggregator(st, nil)
 
@@ -241,6 +263,8 @@ func TestAggregator_Record_NilOnChangeDoesNotPanic(t *testing.T) {
 // values, not just the count — the store's own converted-forms contract (RFC3339 reset
 // times, verbatim floats).
 func TestAggregator_Record_PersistsExactRowValues(t *testing.T) {
+	t.Parallel()
+
 	st, dbPath := openTestStore(t)
 	agg := newTestAggregator(st, nil)
 	s := fullSample(61, 23)
@@ -274,6 +298,8 @@ func TestAggregator_Record_PersistsExactRowValues(t *testing.T) {
 // must NOT advance the dedup state — the same values arriving again retry persistence
 // instead of being silently deduped away forever.
 func TestAggregator_Record_PersistFailureLeavesMemoryUnchanged(t *testing.T) {
+	t.Parallel()
+
 	st, _ := openTestStore(t)
 	broadcasts := 0
 	agg := newTestAggregator(st, func(Snapshot) { broadcasts++ })

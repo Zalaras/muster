@@ -124,8 +124,12 @@ func (r *groupsRig) deleteGroup(id int64, d GroupDisposition, to int64) {
 // the database, and again after the daemon restarts and reloads everything through LoadAll —
 // with the sessions byte-for-byte what they were.
 func TestRailInvariants_HoldAfterEverySourceAndAReload(t *testing.T) {
+	t.Parallel()
+
 	for _, src := range groupSources() {
 		t.Run(src.name, func(t *testing.T) {
+			t.Parallel()
+
 			r := newFixtureRig(t)
 
 			src.run(t, r)
@@ -161,6 +165,8 @@ func factsByID(sessions []*Session) map[int64]sessionFacts {
 // itself says the per-section invariant may shift ("then the per-section invariant is
 // re-enforced; every session whose groupId, pinned or railPos changed is broadcast").
 func TestBystanders_AreNeverChangedOrBroadcast(t *testing.T) {
+	t.Parallel()
+
 	type op struct {
 		name    string
 		run     func(t *testing.T, r *groupsRig)
@@ -209,6 +215,8 @@ func TestBystanders_AreNeverChangedOrBroadcast(t *testing.T) {
 	}
 	for _, tt := range ops {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			r := newFixtureRig(t)
 			before := r.snapshotAll()
 
@@ -225,6 +233,8 @@ func TestBystanders_AreNeverChangedOrBroadcast(t *testing.T) {
 // resumes a conversation leaves it where it was, and no upsert in between carries another
 // groupId.
 func TestGroupID_SurvivesClearRebindStragglerLateSessionEndAndResume(t *testing.T) {
+	t.Parallel()
+
 	r := newFixtureRig(t)
 	id := r.id("12") // pinned member of A
 	prompt := "p1"
@@ -273,6 +283,8 @@ func TestGroupID_SurvivesClearRebindStragglerLateSessionEndAndResume(t *testing.
 // --- restart ---
 
 func TestLoadAll_RestoresGroupsLayoutAndMembership(t *testing.T) {
+	t.Parallel()
+
 	r := newFixtureRig(t)
 	name := "Alpha"
 	yes := true
@@ -295,6 +307,8 @@ func TestLoadAll_RestoresGroupsLayoutAndMembership(t *testing.T) {
 }
 
 func TestLoadAll_AnAbsentOrCorruptUngroupedLayoutReadsAsLastPlaceExpanded(t *testing.T) {
+	t.Parallel()
+
 	r := newFixtureRig(t)
 	require.NoError(t, r.st.KVSet(r.ctx, "rail_ungrouped", "{not json"))
 
@@ -305,6 +319,8 @@ func TestLoadAll_AnAbsentOrCorruptUngroupedLayoutReadsAsLastPlaceExpanded(t *tes
 }
 
 func TestLoadAll_WithNoGroupsHasNoSectionsToShow(t *testing.T) {
+	t.Parallel()
+
 	r := newGroupsRig(t)
 	r.launch(nil)
 
@@ -379,6 +395,8 @@ func randomGroupOp(r *groupsRig, rng *rand.Rand, newName string) error {
 // matches memory, and that the last broadcast of each thing is the final state — two group
 // changes can never reach a client out of order. Run under -race by make test-race.
 func TestGroups_ConcurrentMixedOperationsKeepEveryInvariant(t *testing.T) {
+	t.Parallel()
+
 	r := newFixtureRig(t)
 
 	var wg sync.WaitGroup

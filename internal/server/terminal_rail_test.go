@@ -19,6 +19,8 @@ import (
 // entry for that purpose (this test's assertion is never about the PTY/websocket fields
 // inside it).
 func TestTerminalRegistry_Watched(t *testing.T) {
+	t.Parallel()
+
 	r := newTerminalRegistry()
 
 	assert.False(t, r.Watched(1), "no connection registered at all")
@@ -45,6 +47,8 @@ func TestTerminalRegistry_Watched(t *testing.T) {
 // (kb:lesson/detach-on-destroy-misrouted-keystrokes: "nothing else was harmed" is an
 // assertion, not an assumption).
 func TestTerminalRegistry_Watched_MultiSessionIndependence(t *testing.T) {
+	t.Parallel()
+
 	r := newTerminalRegistry()
 	keyA := terminalKey{sessionID: 1, surface: surfaceClaude}
 	keyB := terminalKey{sessionID: 2, surface: surfaceClaude}
@@ -68,6 +72,8 @@ func TestTerminalRegistry_Watched_MultiSessionIndependence(t *testing.T) {
 // very first byte arrives on the socket (MarkSeen is a synchronous call in
 // handleTerminal that runs before the pump goroutines even start, terminal.go).
 func TestHandleTerminal_SuccessfulAttachMarksSessionSeen(t *testing.T) {
+	t.Parallel()
+
 	srv := newTerminalTestServer(t)
 	sess := launchRealSession(t, srv, shellCommand())
 	ctx := context.Background()
@@ -101,6 +107,8 @@ func TestHandleTerminal_SuccessfulAttachMarksSessionSeen(t *testing.T) {
 // half: attaching to a session that was never unread must not produce an extra
 // sessionUpsert (MarkSeen returns early without persisting or broadcasting).
 func TestHandleTerminal_AttachOnAnAlreadyReadSessionDoesNotBroadcast(t *testing.T) {
+	t.Parallel()
+
 	srv := newTerminalTestServer(t)
 	sess := launchRealSession(t, srv, shellCommand())
 	httpSrv := httptest.NewServer(srv.Handler())

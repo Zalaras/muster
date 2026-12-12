@@ -14,6 +14,8 @@ import (
 func ptr[T any](v T) *T { return &v }
 
 func TestParseIngestBody_EnvelopedVsRaw(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		body string
@@ -126,6 +128,8 @@ func TestParseIngestBody_EnvelopedVsRaw(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			ev, err := ParseIngestBody([]byte(tt.body), tt.kind)
 			require.NoError(t, err)
 
@@ -147,23 +151,33 @@ func TestParseIngestBody_EnvelopedVsRaw(t *testing.T) {
 }
 
 func TestParseIngestBody_Drops(t *testing.T) {
+	t.Parallel()
+
 	t.Run("malformed JSON body is an error, not ErrNoSessionID", func(t *testing.T) {
+		t.Parallel()
+
 		_, err := ParseIngestBody([]byte(`not json at all`), KindHook)
 		require.Error(t, err)
 		assert.NotErrorIs(t, err, ErrNoSessionID)
 	})
 
 	t.Run("empty body is an error", func(t *testing.T) {
+		t.Parallel()
+
 		_, err := ParseIngestBody([]byte(``), KindHook)
 		require.Error(t, err)
 	})
 
 	t.Run("JSON array instead of an object is an error", func(t *testing.T) {
+		t.Parallel()
+
 		_, err := ParseIngestBody([]byte(`[1,2,3]`), KindHook)
 		require.Error(t, err)
 	})
 
 	t.Run("valid JSON with no usable session_id is ErrNoSessionID", func(t *testing.T) {
+		t.Parallel()
+
 		// Edge Case 4: every measured hook and status post carries session_id, so
 		// this is a deliberately atypical payload exercising the drop path.
 		_, err := ParseIngestBody([]byte(`{"hook_event_name":"Stop"}`), KindHook)
@@ -172,12 +186,16 @@ func TestParseIngestBody_Drops(t *testing.T) {
 	})
 
 	t.Run("empty-string session_id is treated as no usable session_id", func(t *testing.T) {
+		t.Parallel()
+
 		_, err := ParseIngestBody([]byte(`{"hook_event_name":"Stop","session_id":""}`), KindHook)
 		require.Error(t, err)
 		assert.ErrorIs(t, err, ErrNoSessionID)
 	})
 
 	t.Run("hook body with no hook_event_name and no session_id override is an error", func(t *testing.T) {
+		t.Parallel()
+
 		// KindHook with an inner payload that has session_id but no hook_event_name at all:
 		// distinct code path from ErrNoSessionID (session_id is present here).
 		_, err := ParseIngestBody([]byte(`{"session_id":"e2e-s5"}`), KindHook)
@@ -186,6 +204,8 @@ func TestParseIngestBody_Drops(t *testing.T) {
 	})
 
 	t.Run("enveloped body whose inner payload is malformed is an error", func(t *testing.T) {
+		t.Parallel()
+
 		_, err := ParseIngestBody([]byte(`{"payload":"not-an-object"}`), KindHook)
 		require.Error(t, err)
 	})

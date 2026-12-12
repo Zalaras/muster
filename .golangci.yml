@@ -25,6 +25,7 @@ linters:
     - revive
     - sqlclosecheck
     - testifylint
+    - tparallel
     - unconvert
     - wastedassign
 

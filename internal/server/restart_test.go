@@ -243,6 +243,8 @@ func (h *restartHarness) upsertsFor(id int64) (all, pending int) {
 // one upsert showing restartPending, an already pending one is queued with none; a behind free
 // one is restarted in place, in listed order.
 func TestRestartSessions_ClassifiesEachListedID(t *testing.T) {
+	t.Parallel()
+
 	h := newRestartHarness(t)
 	dead := h.behind("working")
 	_, err := h.mgr.End(t.Context(), dead)
@@ -309,6 +311,8 @@ func TestRestartSessions_ClassifiesEachListedID(t *testing.T) {
 }
 
 func TestRestartSessions_EmptyListsSerialiseAsArrays(t *testing.T) {
+	t.Parallel()
+
 	h := newRestartHarness(t)
 	rec := h.do(`{"ids":[424242]}`)
 	assert.JSONEq(t, `{"done":[],"queued":[],"skipped":[424242],"failed":[]}`, rec.Body.String())
@@ -319,6 +323,8 @@ func TestRestartSessions_EmptyListsSerialiseAsArrays(t *testing.T) {
 // alive:false upsert) then the Resume path (argv with the latched permission mode and effort,
 // the same row, an alive:true upsert with claudeVersion null).
 func TestRestartSessions_RestartsWithTheLatchedModeAndEffortAndClosesTheTerminal(t *testing.T) {
+	t.Parallel()
+
 	h := newRestartHarness(t)
 	id := h.launchBound("idle")
 	h.input(id, claudecode.StateInput{Kind: claudecode.KindTurnActivity, PermissionMode: ptrTo("plan")})
@@ -378,7 +384,11 @@ func TestRestartSessions_RestartsWithTheLatchedModeAndEffortAndClosesTheTerminal
 // with no pending mark; a Resume half that fails leaves it ended and resumable with none; and
 // neither stops the next listed session from being restarted.
 func TestRestartSessions_FailedHalves(t *testing.T) {
+	t.Parallel()
+
 	t.Run("stop half fails, from the batch", func(t *testing.T) {
+		t.Parallel()
+
 		h := newRestartHarness(t)
 		failing, ok := h.behind("idle"), h.behind("idle")
 		h.killer.failKill(fmt.Sprintf("muster-%d", failing))
@@ -395,6 +405,8 @@ func TestRestartSessions_FailedHalves(t *testing.T) {
 	})
 
 	t.Run("stop half fails, from the queue", func(t *testing.T) {
+		t.Parallel()
+
 		h := newRestartHarness(t)
 		id := h.pending("working")
 		h.killer.failKill(fmt.Sprintf("muster-%d", id))
@@ -413,6 +425,8 @@ func TestRestartSessions_FailedHalves(t *testing.T) {
 	})
 
 	t.Run("resume half fails, from the batch", func(t *testing.T) {
+		t.Parallel()
+
 		h := newRestartHarness(t)
 		id := h.behind("idle")
 		h.fake.queueNewSessionErrs(fmt.Errorf("boom: tmux spawn failed"))
@@ -431,6 +445,8 @@ func TestRestartSessions_FailedHalves(t *testing.T) {
 	})
 
 	t.Run("resume half fails, from the queue", func(t *testing.T) {
+		t.Parallel()
+
 		h := newRestartHarness(t)
 		id := h.pending("working")
 		other := h.pending("working")
@@ -453,6 +469,8 @@ func TestRestartSessions_FailedHalves(t *testing.T) {
 // exactly once through each path into free, and not by a Stop that leaves tasks running or a
 // permission prompt.
 func TestRestartQueue_RestartsOnceWhenTheSessionBecomesFree(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name    string
 		state   string
@@ -485,6 +503,8 @@ func TestRestartQueue_RestartsOnceWhenTheSessionBecomesFree(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			h := newRestartHarness(t)
 			id := h.pending(tc.state)
 			bystander := h.behind("idle")
@@ -519,6 +539,8 @@ func TestRestartQueue_RestartsOnceWhenTheSessionBecomesFree(t *testing.T) {
 // session's lock, so a state change since the entry was queued makes it a no-op that keeps the
 // mark; the next free moment restarts it.
 func TestRestartQueue_ASessionBusyAgainBeforeItsTurnIsLeftPending(t *testing.T) {
+	t.Parallel()
+
 	h := newRestartHarness(t)
 	id := h.pending("working")
 	h.stop(id, 0)
@@ -537,6 +559,8 @@ func TestRestartQueue_ASessionBusyAgainBeforeItsTurnIsLeftPending(t *testing.T) 
 // TestRestartQueue_DeathAndRemoveLeaveNothingToFire, at the queue: a queued entry for a
 // session that was stopped, died or removed since is a no-op and the session is not resumed.
 func TestRestartQueue_DeathAndRemoveLeaveNothingToFire(t *testing.T) {
+	t.Parallel()
+
 	ends := map[string]func(h *restartHarness, id int64){
 		"Stop": func(h *restartHarness, id int64) {
 			_, err := h.mgr.End(t.Context(), id)
@@ -546,6 +570,8 @@ func TestRestartQueue_DeathAndRemoveLeaveNothingToFire(t *testing.T) {
 	}
 	for name, end := range ends {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
 			h := newRestartHarness(t)
 			id := h.pending("working")
 			h.stop(id, 0)
@@ -570,6 +596,8 @@ func TestRestartQueue_DeathAndRemoveLeaveNothingToFire(t *testing.T) {
 // current sessions present, a batch stops, resumes and marks only the ids it lists, and a queue
 // firing restarts only its own session.
 func TestRestart_NeverTouchesSessionsOutsideIDs(t *testing.T) {
+	t.Parallel()
+
 	newScene := func() (*restartHarness, map[string]int64) {
 		h := newRestartHarness(t)
 		ids := map[string]int64{
@@ -603,6 +631,8 @@ func TestRestart_NeverTouchesSessionsOutsideIDs(t *testing.T) {
 	}
 
 	t.Run("a restart-now batch", func(t *testing.T) {
+		t.Parallel()
+
 		h, ids := newScene()
 		h.wire.reset()
 		res := h.restart(ids["free"])
@@ -612,6 +642,8 @@ func TestRestart_NeverTouchesSessionsOutsideIDs(t *testing.T) {
 		unchanged(t, h, ids, "free")
 	})
 	t.Run("a queueing batch", func(t *testing.T) {
+		t.Parallel()
+
 		h, ids := newScene()
 		h.wire.reset()
 		res := h.restart(ids["busy"])
@@ -622,6 +654,8 @@ func TestRestart_NeverTouchesSessionsOutsideIDs(t *testing.T) {
 		unchanged(t, h, ids, "busy")
 	})
 	t.Run("a queue firing", func(t *testing.T) {
+		t.Parallel()
+
 		h, ids := newScene()
 		h.wire.reset()
 		h.stop(ids["pending busy"], 0)
@@ -635,6 +669,8 @@ func TestRestart_NeverTouchesSessionsOutsideIDs(t *testing.T) {
 
 // TestRestartSessions_RefusesABadIDsList: a malformed or repeating ids list is a 400 invalid_request that changes nothing.
 func TestRestartSessions_RefusesABadIDsList(t *testing.T) {
+	t.Parallel()
+
 	bodies := map[string]string{
 		"body not JSON":        `{`,
 		"empty body":           ``,
@@ -649,6 +685,8 @@ func TestRestartSessions_RefusesABadIDsList(t *testing.T) {
 	}
 	for name, body := range bodies {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
 			h := newRestartHarness(t)
 			id := h.behind("idle")
 			h.wire.reset()
@@ -668,6 +706,8 @@ func TestRestartSessions_RefusesABadIDsList(t *testing.T) {
 }
 
 func TestRestartSessions_RequiresTheCookie(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	req := httptest.NewRequest(http.MethodPost, pathSessionsRestart, strings.NewReader(`{"ids":[1]}`))
@@ -715,6 +755,8 @@ func (s *heldScene) held() []int64 {
 // queue holds nothing however the sessions move, a batch listing one skips it, and the wire
 // never shows a pending mark.
 func TestRestartHeld_NothingIsDueOrRestartableBeforeTheFirstInstalledResult(t *testing.T) {
+	t.Parallel()
+
 	s := newHeldScene(t)
 
 	for _, id := range s.held() {
@@ -753,6 +795,8 @@ func TestRestartHeld_NothingIsDueOrRestartableBeforeTheFirstInstalledResult(t *t
 // the queue (a stale entry is no second restart) and leaves the busy one pending until it is
 // free; a free session nobody confirmed and an ended one are not touched.
 func TestRestartHeld_TheFirstInstalledResultReleasesTheFreePendingSessionsOnce(t *testing.T) {
+	t.Parallel()
+
 	s := newHeldScene(t)
 
 	s.feature.installedKnown(t.Context(), ptrTo(restartInstalled))
@@ -790,6 +834,8 @@ func TestRestartHeld_TheFirstInstalledResultReleasesTheFreePendingSessionsOnce(t
 // than the running version, or an unknown one (a failed check, an unresolvable binary), drops
 // every held mark, in the store too, and queues and restarts nothing.
 func TestRestartHeld_AResultThatLeavesNothingBehindDropsTheMarks(t *testing.T) {
+	t.Parallel()
+
 	results := map[string]*string{
 		"installed equals the running version":    ptrTo(restartOld),
 		"installed is older than the running one": ptrTo("2.1.300"),
@@ -797,6 +843,8 @@ func TestRestartHeld_AResultThatLeavesNothingBehindDropsTheMarks(t *testing.T) {
 	}
 	for name, installed := range results {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
 			s := newHeldScene(t)
 
 			s.feature.installedKnown(t.Context(), installed)
@@ -820,6 +868,8 @@ func TestRestartHeld_AResultThatLeavesNothingBehindDropsTheMarks(t *testing.T) {
 // TestToWireSession_ClaudeVersionAndRestartPending: both keys on every Session object —
 // claudeVersion an explicit null until a version is held, then {running, behind}.
 func TestToWireSession_ClaudeVersionAndRestartPending(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name    string
 		mutate  func(s *session.Session)
@@ -834,6 +884,8 @@ func TestToWireSession_ClaudeVersionAndRestartPending(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			s := minimalSession()
 			tc.mutate(s)
 

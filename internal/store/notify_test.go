@@ -19,6 +19,8 @@ func seedNotifySession(t *testing.T, st *Store, repoID int64) int64 {
 }
 
 func TestSetNotifySession_RecordsAndReplacesOneRowPerSession(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	id := seedNotifySession(t, st, seedTestRepo(t, st))
@@ -41,6 +43,8 @@ func TestSetNotifySession_RecordsAndReplacesOneRowPerSession(t *testing.T) {
 }
 
 func TestSetNotifySession_UnknownSessionIsIgnored(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 
@@ -54,6 +58,8 @@ func TestSetNotifySession_UnknownSessionIsIgnored(t *testing.T) {
 // D15: removing a session deletes its row (the foreign key cascades) and leaves the
 // rows of the sessions beside it alone.
 func TestDeleteSession_CascadesOnlyItsNotifyRow(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	repoID := seedTestRepo(t, st)

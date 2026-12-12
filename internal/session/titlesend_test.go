@@ -32,6 +32,8 @@ func (r *titleRig) wantPending(wantTitle string, wantPending bool) {
 // state: an override is handed out for sending at most once per value, only while it
 // differs from Claude's name ("Orig"); only a rename to a different value arms a new send.
 func TestTitleToSend(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		run  func(r *titleRig)
@@ -146,6 +148,8 @@ func TestTitleToSend(t *testing.T) {
 	for _, state := range titleDeliveryStates {
 		for _, tt := range tests {
 			t.Run(state.name+"/"+tt.name, func(t *testing.T) {
+				t.Parallel()
+
 				tt.run(newTitleRig(t, state.state, state.alive))
 			})
 		}
@@ -153,6 +157,8 @@ func TestTitleToSend(t *testing.T) {
 }
 
 func TestTitleToSend_UnknownSession(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 
@@ -169,6 +175,8 @@ func TestTitleToSend_UnknownSession(t *testing.T) {
 // at the next prompt, an override Claude already reports is not, and a delivered override
 // the restart forgot is sent once more (accepted loss, edge 17).
 func TestTitleToSend_SurvivesDaemonRestartOnlyAsTheRowDoes(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name        string
 		run         func(r *titleRig)
@@ -193,6 +201,8 @@ func TestTitleToSend_SurvivesDaemonRestartOnlyAsTheRowDoes(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			r := newTitleRig(t, StateIdle, true)
 			tt.run(r)
 

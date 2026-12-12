@@ -85,6 +85,8 @@ func (r *titleRig) get() *Session {
 // — and a straggling report of the pre-delivery name never does. Crossed with every
 // source state: a status post must leave the state machine's fields where they were.
 func TestApplyStatus_TitleOverrideDelivery(t *testing.T) {
+	t.Parallel()
+
 	const mine = "Mine"
 	tests := []struct {
 		name string
@@ -204,6 +206,8 @@ func TestApplyStatus_TitleOverrideDelivery(t *testing.T) {
 	for _, state := range titleDeliveryStates {
 		for _, tt := range tests {
 			t.Run(state.name+"/"+tt.name, func(t *testing.T) {
+				t.Parallel()
+
 				r := newTitleRig(t, state.state, state.alive)
 				r.setTitle(strPtr(mine))
 				if tt.prepare != nil {
@@ -256,8 +260,12 @@ func TestApplyStatus_TitleOverrideDelivery(t *testing.T) {
 }
 
 func TestApplyStatus_PostWithoutANameNeverClears(t *testing.T) {
+	t.Parallel()
+
 	for _, state := range titleDeliveryStates {
 		t.Run(state.name, func(t *testing.T) {
+			t.Parallel()
+
 			r := newTitleRig(t, state.state, state.alive)
 			r.setTitle(strPtr("Mine"))
 			r.takeSend("Mine")
@@ -277,6 +285,8 @@ func TestApplyStatus_PostWithoutANameNeverClears(t *testing.T) {
 // TestApplyStatus_ClearedOverrideStaysClearedForTheSameNameAgain: once cleared, the
 // same Claude name arriving again changes nothing further (no second upsert).
 func TestApplyStatus_ClearedOverrideStaysClearedForTheSameNameAgain(t *testing.T) {
+	t.Parallel()
+
 	r := newTitleRig(t, StateIdle, true)
 	r.setTitle(strPtr("Mine"))
 	r.takeSend("Mine")

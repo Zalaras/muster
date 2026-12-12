@@ -9,6 +9,8 @@ import (
 )
 
 func TestRepoLastPlugin(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	_, err := st.db.ExecContext(ctx, `INSERT INTO repo (path, name, is_git, pinned, last_launched_at, launch_count, created_at) VALUES ('/old', 'old', 0, 0, '2020-01-01T00:00:00Z', 1, '2020-01-01T00:00:00Z')`)
@@ -36,6 +38,8 @@ func TestRepoLastPlugin(t *testing.T) {
 }
 
 func TestSessionPlugin_WrittenAtInsertOnly(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	repoID := seedTestRepo(t, st)

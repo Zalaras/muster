@@ -44,6 +44,8 @@ func noPluginFlags(argv []string) bool {
 }
 
 func TestLaunchPlugin_ArgvWireRepoAndEnv(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name  string
 		extra string
@@ -56,6 +58,8 @@ func TestLaunchPlugin_ArgvWireRepoAndEnv(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			h := newGroupsHarness(t)
 			dataDir := pluginDataDir(t, true)
 			h.launcher.dataDir = dataDir
@@ -86,6 +90,8 @@ func TestLaunchPlugin_ArgvWireRepoAndEnv(t *testing.T) {
 }
 
 func TestLaunchPlugin_NoDataDirPutsNoEnvInThePane(t *testing.T) {
+	t.Parallel()
+
 	h := newGroupsHarness(t)
 
 	rec := h.postLaunch(``)
@@ -96,6 +102,8 @@ func TestLaunchPlugin_NoDataDirPutsNoEnvInThePane(t *testing.T) {
 }
 
 func TestLaunchPlugin_PaneEnvWithOtherSessionsPresent(t *testing.T) {
+	t.Parallel()
+
 	h := newGroupsHarness(t)
 	dataDir := pluginDataDir(t, true)
 	h.launcher.dataDir = dataDir
@@ -116,8 +124,12 @@ func TestLaunchPlugin_PaneEnvWithOtherSessionsPresent(t *testing.T) {
 }
 
 func TestLaunchPlugin_NonBooleanIs400(t *testing.T) {
+	t.Parallel()
+
 	for _, bad := range []string{`"yes"`, `1`, `{}`, `[]`} {
 		t.Run(bad, func(t *testing.T) {
+			t.Parallel()
+
 			h := newGroupsHarness(t)
 			h.launcher.dataDir = pluginDataDir(t, true)
 
@@ -130,6 +142,8 @@ func TestLaunchPlugin_NonBooleanIs400(t *testing.T) {
 }
 
 func TestLaunchPlugin_MissingPluginFolderIs500AndCreatesNothing(t *testing.T) {
+	t.Parallel()
+
 	h := newGroupsHarness(t)
 	h.launcher.dataDir = pluginDataDir(t, false)
 
@@ -147,6 +161,8 @@ func TestLaunchPlugin_MissingPluginFolderIs500AndCreatesNothing(t *testing.T) {
 }
 
 func TestLaunchPlugin_MissingPluginFolderDoesNotBlockAPluginlessLaunch(t *testing.T) {
+	t.Parallel()
+
 	h := newGroupsHarness(t)
 	h.launcher.dataDir = pluginDataDir(t, false)
 
@@ -156,12 +172,16 @@ func TestLaunchPlugin_MissingPluginFolderDoesNotBlockAPluginlessLaunch(t *testin
 }
 
 func TestLaunchPlugin_ResumeFormCarriesPluginAndRepoMemory(t *testing.T) {
+	t.Parallel()
+
 	for _, on := range []bool{true, false} {
 		name := "off"
 		if on {
 			name = "on"
 		}
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
 			h := newGroupsHarness(t)
 			dataDir := pluginDataDir(t, true)
 			h.launcher.dataDir = dataDir
@@ -187,6 +207,8 @@ func TestLaunchPlugin_ResumeFormCarriesPluginAndRepoMemory(t *testing.T) {
 		})
 	}
 	t.Run("missing folder is 500 launch_failed with no row", func(t *testing.T) {
+		t.Parallel()
+
 		h := newGroupsHarness(t)
 		h.launcher.dataDir = pluginDataDir(t, false)
 		root := t.TempDir()
@@ -201,6 +223,8 @@ func TestLaunchPlugin_ResumeFormCarriesPluginAndRepoMemory(t *testing.T) {
 		h.assertNothingHappened(t)
 	})
 	t.Run("non-boolean is 400", func(t *testing.T) {
+		t.Parallel()
+
 		h := newGroupsHarness(t)
 		root := t.TempDir()
 		h.launcher.projectsDir = root
@@ -215,12 +239,16 @@ func TestLaunchPlugin_ResumeFormCarriesPluginAndRepoMemory(t *testing.T) {
 // TestResumePlugin_FlagsFollowTheRowAcrossADaemonRestart covers D6: resuming an ended row passes
 // both flags iff its plugin is true, with a second manager built over the same store.
 func TestResumePlugin_FlagsFollowTheRowAcrossADaemonRestart(t *testing.T) {
+	t.Parallel()
+
 	for _, on := range []bool{true, false} {
 		name := "off"
 		if on {
 			name = "on"
 		}
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
 			h := newRestartHarness(t)
 			dataDir := pluginDataDir(t, true)
 			id := h.launchBoundPlugin("idle", on)
@@ -246,6 +274,8 @@ func TestResumePlugin_FlagsFollowTheRowAcrossADaemonRestart(t *testing.T) {
 }
 
 func TestResumePlugin_MissingFolderRefusesAndLeavesTheRowEnded(t *testing.T) {
+	t.Parallel()
+
 	h := newRestartHarness(t)
 	h.launcher.dataDir = pluginDataDir(t, false)
 	id := h.launchBoundPlugin("idle", true)
@@ -264,6 +294,8 @@ func TestResumePlugin_MissingFolderRefusesAndLeavesTheRowEnded(t *testing.T) {
 // TestRestartPlugin_PassesFlagsAgain covers D7 with a bystander of the other value restarted
 // in the same batch.
 func TestRestartPlugin_PassesFlagsAgain(t *testing.T) {
+	t.Parallel()
+
 	h := newRestartHarness(t)
 	dataDir := pluginDataDir(t, true)
 	h.launcher.dataDir = dataDir
@@ -288,6 +320,8 @@ func TestRestartPlugin_PassesFlagsAgain(t *testing.T) {
 }
 
 func TestShellPanes_CarryTheDataDirAndNoSessionEnv(t *testing.T) {
+	t.Parallel()
+
 	reg, fake := newFakeShellRegistry()
 	reg.dataDir = "/data/dir with space"
 
@@ -306,6 +340,8 @@ func TestShellPanes_CarryTheDataDirAndNoSessionEnv(t *testing.T) {
 }
 
 func TestShellPanes_NoDataDirMeansNoEnv(t *testing.T) {
+	t.Parallel()
+
 	reg, fake := newFakeShellRegistry()
 
 	_, _, _, err := reg.EnsureAny(context.Background(), 5, t.TempDir())
@@ -317,6 +353,8 @@ func TestShellPanes_NoDataDirMeansNoEnv(t *testing.T) {
 // TestReposPlugin_LastPluginWire covers the wire half of D9: the stored value, true or false.
 // The null before any launch is covered at the store (TestRepoLastPlugin).
 func TestReposPlugin_LastPluginWire(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	ctx := context.Background()
 	_, _, err := srv.store.UpsertRepo(ctx, store.UpsertRepoParams{Path: "/tmp/on", Name: "on", Model: "sonnet", PermissionMode: "default", Plugin: true})
@@ -341,6 +379,8 @@ func TestReposPlugin_LastPluginWire(t *testing.T) {
 // TestSessionPlugin_NeverChangesAfterCreate covers D26 through the manager's own
 // write paths that the daemon runs after launch.
 func TestSessionPlugin_NeverChangesAfterCreate(t *testing.T) {
+	t.Parallel()
+
 	h := newRestartHarness(t)
 	ctx := t.Context()
 	id := h.launchBoundPlugin("idle", true)

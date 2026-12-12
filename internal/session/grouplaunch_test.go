@@ -13,6 +13,8 @@ import (
 // member, and a failed launch deletes it without any client having been told.
 
 func TestCreateLaunchGroup_IsInvisibleUntilTheLaunchIsRecorded(t *testing.T) {
+	t.Parallel()
+
 	r := newFixtureRig(t)
 
 	g, err := r.mgr.CreateLaunchGroup(r.ctx, " Hotfix ")
@@ -29,6 +31,8 @@ func TestCreateLaunchGroup_IsInvisibleUntilTheLaunchIsRecorded(t *testing.T) {
 }
 
 func TestCreateLaunchGroup_RefusesAnInvalidName(t *testing.T) {
+	t.Parallel()
+
 	r := newGroupsRig(t)
 
 	_, err := r.mgr.CreateLaunchGroup(r.ctx, "   ")
@@ -41,6 +45,8 @@ func TestCreateLaunchGroup_RefusesAnInvalidName(t *testing.T) {
 // before the upsert that joins": a client applying messages in order never sees a groupId it
 // has no group for.
 func TestRecordLaunch_AnnouncesAPendingGroupBeforeTheSessionUpsert(t *testing.T) {
+	t.Parallel()
+
 	r := newFixtureRig(t)
 	g, err := r.mgr.CreateLaunchGroup(r.ctx, "Hotfix")
 	require.NoError(t, err)
@@ -70,6 +76,8 @@ func TestRecordLaunch_AnnouncesAPendingGroupBeforeTheSessionUpsert(t *testing.T)
 }
 
 func TestDiscardLaunchGroup_BeforeTheAnnouncementDeletesSilently(t *testing.T) {
+	t.Parallel()
+
 	r := newFixtureRig(t)
 	namesBefore := r.sectionNames()
 	g, err := r.mgr.CreateLaunchGroup(r.ctx, "Ghost")
@@ -85,6 +93,8 @@ func TestDiscardLaunchGroup_BeforeTheAnnouncementDeletesSilently(t *testing.T) {
 }
 
 func TestDiscardLaunchGroup_AfterTheAnnouncementDeletesAndAnnouncesWhileEmpty(t *testing.T) {
+	t.Parallel()
+
 	r := newFixtureRig(t)
 	g, err := r.mgr.CreateLaunchGroup(r.ctx, "Late")
 	require.NoError(t, err)
@@ -110,6 +120,8 @@ func TestDiscardLaunchGroup_AfterTheAnnouncementDeletesAndAnnouncesWhileEmpty(t 
 }
 
 func TestDiscardLaunchGroup_LeavesAnAnnouncedGroupThatHasGainedAMember(t *testing.T) {
+	t.Parallel()
+
 	r := newFixtureRig(t)
 	g, err := r.mgr.CreateLaunchGroup(r.ctx, "Kept")
 	require.NoError(t, err)
@@ -129,6 +141,8 @@ func TestDiscardLaunchGroup_LeavesAnAnnouncedGroupThatHasGainedAMember(t *testin
 }
 
 func TestDiscardLaunchGroup_UnknownGroupIsANoOp(t *testing.T) {
+	t.Parallel()
+
 	r := newFixtureRig(t)
 
 	require.NoError(t, r.mgr.DiscardLaunchGroup(r.ctx, 424242))
@@ -140,6 +154,8 @@ func TestDiscardLaunchGroup_UnknownGroupIsANoOp(t *testing.T) {
 // visibleGroupsLocked exists: while a launch holds a group back, another window's group
 // change broadcasts the whole list, and that list must not name the held group.
 func TestLaunchGroup_AnotherGroupChangeInBetweenNeverShowsThePendingGroup(t *testing.T) {
+	t.Parallel()
+
 	r := newFixtureRig(t)
 	held, err := r.mgr.CreateLaunchGroup(r.ctx, "Held")
 	require.NoError(t, err)
@@ -163,6 +179,8 @@ func TestLaunchGroup_AnotherGroupChangeInBetweenNeverShowsThePendingGroup(t *tes
 // --- CreateSession with a group ---
 
 func TestCreateSession_IntoAGroupLandsAtTheEndOfItsSection(t *testing.T) {
+	t.Parallel()
+
 	r := newFixtureRig(t)
 	before := r.snapshotAll()
 
@@ -183,6 +201,8 @@ func TestCreateSession_IntoAGroupLandsAtTheEndOfItsSection(t *testing.T) {
 }
 
 func TestCreateSession_UnknownGroupIsRefusedAndCreatesNoRow(t *testing.T) {
+	t.Parallel()
+
 	r := newFixtureRig(t)
 	rowsBefore, err := r.st.ListSessions(r.ctx)
 	require.NoError(t, err)

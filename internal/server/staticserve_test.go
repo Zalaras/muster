@@ -42,7 +42,9 @@ func withAuthCookie(req *http.Request) *http.Request {
 // exactly that directory's content, and nothing else — a request for a path that exists
 // only in the embedded tree (.gitkeep, always present) 404s rather than
 // silently falling back to the embedded copy.
-func TestStaticServing_DiskOverride(t *testing.T) {
+func TestStaticServing_DiskOverride(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's srv.
+	t.Parallel()
+
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "index.html"), []byte("disk dashboard"), 0o644))
 	srv := newStaticTestServer(t, dir)
@@ -78,7 +80,9 @@ func TestStaticServing_DiskOverride(t *testing.T) {
 // build has run in this checkout (the whole point), while index.html's presence
 // varies with build state and would make this test flaky across machines/CI — see
 // cmd/musterd/webdist_test.go's note on the same non-determinism.
-func TestStaticServing_Embedded(t *testing.T) {
+func TestStaticServing_Embedded(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's srv.
+	t.Parallel()
+
 	srv := newStaticTestServer(t, "")
 
 	t.Run("serves an always-embedded file with no disk override configured", func(t *testing.T) {

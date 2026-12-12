@@ -15,6 +15,8 @@ import (
 // --- PUT /api/sessions/group ---
 
 func TestSetSessionsGroup_MovesAndBroadcastsOnlyWhatChanged(t *testing.T) {
+	t.Parallel()
+
 	h := newGroupsHarness(t)
 	g := h.newGroup("G")
 	a, b, already, bystander := h.launch(nil), h.launch(nil), h.launch(&g), h.launch(nil)
@@ -35,6 +37,8 @@ func TestSetSessionsGroup_MovesAndBroadcastsOnlyWhatChanged(t *testing.T) {
 }
 
 func TestSetSessionsGroup_NullMovesToUngrouped(t *testing.T) {
+	t.Parallel()
+
 	h := newGroupsHarness(t)
 	g := h.newGroup("G")
 	id := h.launch(&g)
@@ -48,6 +52,8 @@ func TestSetSessionsGroup_NullMovesToUngrouped(t *testing.T) {
 }
 
 func TestSetSessionsGroup_NothingToDoIsA204WithNoBroadcast(t *testing.T) {
+	t.Parallel()
+
 	for name, body := range map[string]string{
 		"empty ids":            `{"ids":[],"groupId":null}`,
 		"already ungrouped":    `{"ids":[%d],"groupId":null}`,
@@ -55,6 +61,8 @@ func TestSetSessionsGroup_NothingToDoIsA204WithNoBroadcast(t *testing.T) {
 		"already in the group": `{"ids":[%d],"groupId":%d}`,
 	} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
 			h := newGroupsHarness(t)
 			g := h.newGroup("G")
 			inG, ungrouped := h.launch(&g), h.launch(nil)
@@ -77,6 +85,8 @@ func TestSetSessionsGroup_NothingToDoIsA204WithNoBroadcast(t *testing.T) {
 }
 
 func TestSetSessionsGroup_Refuses(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name   string
 		body   func(id, g int64) string
@@ -95,6 +105,8 @@ func TestSetSessionsGroup_Refuses(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			h := newGroupsHarness(t)
 			g := h.newGroup("G")
 			id := h.launch(nil)
@@ -121,7 +133,9 @@ func TestSetSessionsGroup_Refuses(t *testing.T) {
 
 // TestGroupEndpoints_RequireTheCookie runs every new route against the real server and its
 // real guard: no cookie, no service.
-func TestGroupEndpoints_RequireTheCookie(t *testing.T) {
+func TestGroupEndpoints_RequireTheCookie(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's srv.
+	t.Parallel()
+
 	routes := []struct{ method, path, body string }{
 		{http.MethodPost, pathGroups, `{"name":"x"}`},
 		{http.MethodPut, groupPath(1), `{"collapsed":true}`},
@@ -149,6 +163,8 @@ func TestGroupEndpoints_RequireTheCookie(t *testing.T) {
 // the two keys, a POST reaches a connected socket as a groups message, and GET /api/state then
 // reports the group.
 func TestGroups_RealServerSnapshotAndBroadcast(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	httpSrv := httptest.NewServer(srv.Handler())
 	t.Cleanup(httpSrv.Close)

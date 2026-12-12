@@ -16,6 +16,8 @@ import (
 )
 
 func TestVersionRE(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		out  string
@@ -29,6 +31,8 @@ func TestVersionRE(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			m := versionRE.FindStringSubmatch(tt.out)
 			if tt.want == "" {
 				assert.Nil(t, m)
@@ -71,6 +75,8 @@ func writeVersionLeakStub(t *testing.T) string {
 // a diagnostic instead of hanging the whole `go test` run if WaitDelay is ever reverted or
 // removed; it proves nothing on its own, ErrWaitDelay is what proves the fix held.
 func TestInstalledVersion_DescendantHoldingStdoutDoesNotHangStartup(t *testing.T) {
+	t.Parallel()
+
 	bin := writeVersionLeakStub(t)
 
 	type result struct {
@@ -102,6 +108,8 @@ func TestInstalledVersion_DescendantHoldingStdoutDoesNotHangStartup(t *testing.T
 // ParseObservedVersions / RangeOf / Floor / Verified
 
 func TestParseObservedVersions_ValidRowsCommentsAndBlankLines(t *testing.T) {
+	t.Parallel()
+
 	r := strings.NewReader(strings.Join([]string{
 		"# a leading comment",
 		"",
@@ -120,6 +128,8 @@ func TestParseObservedVersions_ValidRowsCommentsAndBlankLines(t *testing.T) {
 }
 
 func TestParseObservedVersions_NoteMayContainSpaces(t *testing.T) {
+	t.Parallel()
+
 	rows, err := ParseObservedVersions(strings.NewReader("2.1.246 2026-08-29 make canary, forced review run\n"))
 	require.NoError(t, err)
 	require.Len(t, rows, 1)
@@ -127,6 +137,8 @@ func TestParseObservedVersions_NoteMayContainSpaces(t *testing.T) {
 }
 
 func TestParseObservedVersions_RejectsDuplicateVersion(t *testing.T) {
+	t.Parallel()
+
 	_, err := ParseObservedVersions(strings.NewReader(
 		"2.1.246 2026-08-29 first\n2.1.246 2026-09-01 second\n"))
 	require.Error(t, err)
@@ -135,6 +147,8 @@ func TestParseObservedVersions_RejectsDuplicateVersion(t *testing.T) {
 }
 
 func TestParseObservedVersions_RejectsMalformedRow(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		line string
@@ -146,6 +160,8 @@ func TestParseObservedVersions_RejectsMalformedRow(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			_, err := ParseObservedVersions(strings.NewReader(tt.line))
 			require.Error(t, err)
 			assert.Contains(t, err.Error(), "malformed row")
@@ -154,18 +170,24 @@ func TestParseObservedVersions_RejectsMalformedRow(t *testing.T) {
 }
 
 func TestParseObservedVersions_EmptyRecordErrors(t *testing.T) {
+	t.Parallel()
+
 	_, err := ParseObservedVersions(strings.NewReader("# only comments\n\n"))
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "no version rows")
 }
 
 func TestRangeOf_MinMaxIndependentOfRowOrder(t *testing.T) {
+	t.Parallel()
+
 	ascending := []ObservedVersion{{Version: "2.1.246"}, {Version: "2.1.250"}, {Version: "2.1.267"}}
 	descending := []ObservedVersion{{Version: "2.1.267"}, {Version: "2.1.250"}, {Version: "2.1.246"}}
 	shuffled := []ObservedVersion{{Version: "2.1.250"}, {Version: "2.1.267"}, {Version: "2.1.246"}}
 
 	for name, rows := range map[string][]ObservedVersion{"ascending": ascending, "descending": descending, "shuffled": shuffled} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
 			floor, verified := RangeOf(rows)
 			assert.Equal(t, "2.1.246", floor)
 			assert.Equal(t, "2.1.267", verified)
@@ -174,18 +196,24 @@ func TestRangeOf_MinMaxIndependentOfRowOrder(t *testing.T) {
 }
 
 func TestRangeOf_SingleRow_FloorEqualsVerified(t *testing.T) {
+	t.Parallel()
+
 	floor, verified := RangeOf([]ObservedVersion{{Version: "2.1.246"}})
 	assert.Equal(t, "2.1.246", floor)
 	assert.Equal(t, floor, verified)
 }
 
 func TestRangeOf_EmptyRowsYieldsEmptyStrings(t *testing.T) {
+	t.Parallel()
+
 	floor, verified := RangeOf(nil)
 	assert.Empty(t, floor)
 	assert.Empty(t, verified)
 }
 
 func TestRangeOf_ComparesNumericallyNotLexically(t *testing.T) {
+	t.Parallel()
+
 	// A lexical compare would put "2.1.9" after "2.1.267" wrongly; the numeric compare
 	// must not.
 	floor, verified := RangeOf([]ObservedVersion{{Version: "2.1.9"}, {Version: "2.1.267"}})
@@ -200,6 +228,8 @@ func TestRangeOf_ComparesNumericallyNotLexically(t *testing.T) {
 // made every green canary outside the range red `make check` until someone hand-edited this
 // test, which the ritual in docs/claude-code-versions.md never told them to do.
 func TestFloorAndVerified_MatchEmbeddedRecord(t *testing.T) {
+	t.Parallel()
+
 	rows := ObservedVersions()
 	require.NotEmpty(t, rows, "the embedded record must list at least one green version")
 
@@ -240,6 +270,8 @@ func compareTo(t *testing.T, a, b string) int {
 }
 
 func TestObservedVersions_EmbeddedFileParsesWithoutPanicking(t *testing.T) {
+	t.Parallel()
+
 	require.NotPanics(t, func() {
 		rows := ObservedVersions()
 		assert.GreaterOrEqual(t, len(rows), 2, "D6: the embedded record must list every green canary version")
@@ -254,6 +286,8 @@ func TestObservedVersions_EmbeddedFileParsesWithoutPanicking(t *testing.T) {
 // FormatRange
 
 func TestFormatRange(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name            string
 		floor, verified string
@@ -264,6 +298,8 @@ func TestFormatRange(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, tt.want, FormatRange(tt.floor, tt.verified))
 		})
 	}
@@ -274,6 +310,8 @@ func TestFormatRange(t *testing.T) {
 // whatever the embedded record happens to contain.
 
 func TestClassifyAgainst(t *testing.T) {
+	t.Parallel()
+
 	rows := []ObservedVersion{{Version: "2.1.267"}, {Version: "2.1.246"}} // deliberately unsorted
 
 	tests := []struct {
@@ -295,12 +333,16 @@ func TestClassifyAgainst(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, tt.want, ClassifyAgainst(tt.installed, rows))
 		})
 	}
 }
 
 func TestClassifyAgainst_SingleRowRange_EqualIsVerifiedNeighboursAreNot(t *testing.T) {
+	t.Parallel()
+
 	rows := []ObservedVersion{{Version: "2.1.246"}}
 	assert.Equal(t, StatusVerified, ClassifyAgainst("2.1.246", rows))
 	assert.Equal(t, StatusBelow, ClassifyAgainst("2.1.245", rows))
@@ -311,6 +353,8 @@ func TestClassifyAgainst_SingleRowRange_EqualIsVerifiedNeighboursAreNot(t *testi
 // ClassifyAgainst to the real embedded ObservedVersions() (the table above already covers
 // the classification logic exhaustively against synthetic rows).
 func TestClassify_UsesEmbeddedRecord(t *testing.T) {
+	t.Parallel()
+
 	assert.Equal(t, StatusUnknown, Classify(""))
 	assert.Equal(t, StatusVerified, Classify(Floor()))
 	assert.Equal(t, StatusVerified, Classify(Verified()))
@@ -328,6 +372,8 @@ func TestClassify_UsesEmbeddedRecord(t *testing.T) {
 // and TestRunModelCheck_* (real subprocess mechanics only).
 
 func TestVersionChecker_InstalledVersion(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name       string
 		run        func(ctx context.Context, bin string, args ...string) ([]byte, error)
@@ -379,6 +425,8 @@ func TestVersionChecker_InstalledVersion(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			v := &versionChecker{run: tt.run}
 
 			got, err := v.installedVersion(context.Background(), "claude")
@@ -421,6 +469,8 @@ func assertVersionReportInvariants(t *testing.T, report VersionReport) {
 }
 
 func TestCheckVersion(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name          string
 		bin           func(t *testing.T) string
@@ -437,6 +487,8 @@ func TestCheckVersion(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			bin := tt.bin(t)
 			report := CheckVersion(context.Background(), bin)
 

@@ -112,6 +112,8 @@ func buildSignedRelease(t *testing.T, key minisign.PrivateKey, tag string, conte
 }
 
 func TestRunUpdate_DevInstallRefusesWithoutTouchingNetwork(t *testing.T) {
+	t.Parallel()
+
 	var stdout, stderr bytes.Buffer
 	install := selfupdate.Install{Kind: selfupdate.KindDev}
 
@@ -123,6 +125,8 @@ func TestRunUpdate_DevInstallRefusesWithoutTouchingNetwork(t *testing.T) {
 }
 
 func TestRunUpdate_HomebrewAndUnmanagedPrintTheirRemedy(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		kind selfupdate.Kind
@@ -132,6 +136,8 @@ func TestRunUpdate_HomebrewAndUnmanagedPrintTheirRemedy(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			var stdout, stderr bytes.Buffer
 			remedy := "the " + tt.name + " remedy sentence"
 			install := selfupdate.Install{Kind: tt.kind, Remedy: remedy}
@@ -145,6 +151,8 @@ func TestRunUpdate_HomebrewAndUnmanagedPrintTheirRemedy(t *testing.T) {
 }
 
 func TestRunUpdate_AlreadyUpToDatePrintsAndExitsZero(t *testing.T) {
+	t.Parallel()
+
 	origin := newUpdateFakeOrigin(t, "v0.10.0", nil)
 	var stdout, stderr bytes.Buffer
 	install := selfupdate.Install{Kind: selfupdate.KindInstaller}
@@ -162,6 +170,8 @@ func TestRunUpdate_AlreadyUpToDatePrintsAndExitsZero(t *testing.T) {
 }
 
 func TestRunUpdate_OlderLatestThanRunningIsAlsoUpToDate(t *testing.T) {
+	t.Parallel()
+
 	// A rollback / stale mirror (edge case 4): the latest tag is *older* than running.
 	origin := newUpdateFakeOrigin(t, "v0.9.0", nil)
 	var stdout, stderr bytes.Buffer
@@ -174,6 +184,8 @@ func TestRunUpdate_OlderLatestThanRunningIsAlsoUpToDate(t *testing.T) {
 }
 
 func TestRunUpdate_SuccessfulUpdateInstallsAndPrintsRestartMessage(t *testing.T) {
+	t.Parallel()
+
 	_, key, pubFile := newRunUpdateTestKey(t)
 	newContent := []byte("#!/bin/sh\necho new musterd\n")
 	release := buildSignedRelease(t, key, "v0.11.0", newContent)
@@ -194,6 +206,8 @@ func TestRunUpdate_SuccessfulUpdateInstallsAndPrintsRestartMessage(t *testing.T)
 }
 
 func TestRunUpdate_BadSignatureRefusesAndLeavesBinaryUnchanged(t *testing.T) {
+	t.Parallel()
+
 	_, _, pubFile := newRunUpdateTestKey(t)
 	_, foreignPriv, _ := newRunUpdateTestKey(t)
 	release := buildSignedRelease(t, foreignPriv, "v0.11.0", []byte("new content")) // signed by the WRONG key
@@ -215,6 +229,8 @@ func TestRunUpdate_BadSignatureRefusesAndLeavesBinaryUnchanged(t *testing.T) {
 }
 
 func TestRunUpdate_LatestTagFailurePrintsAndFails(t *testing.T) {
+	t.Parallel()
+
 	var stdout, stderr bytes.Buffer
 	install := selfupdate.Install{Kind: selfupdate.KindInstaller}
 
@@ -238,6 +254,7 @@ func newRunUpdateTestKey(t *testing.T) (minisign.PublicKey, minisign.PrivateKey,
 // via the real os.Executable() (this test binary), so only paths that short-circuit
 // before ever reaching AcquireLock/Apply are safe to drive through run() itself.
 func TestRun_UpdateFlag_SafeSubset(t *testing.T) {
+	// Not parallel: it uses t.Setenv.
 	t.Run("dev build (the package's default version) exits non-zero naming the reason", func(t *testing.T) {
 		var stdout, stderr bytes.Buffer
 		err := run([]string{"-update", "-update-base-url", "http://should-never-be-hit.invalid"}, nil, &stdout, &stderr)
@@ -295,6 +312,8 @@ func TestRun_UpdateFlag_SafeSubset(t *testing.T) {
 // TestHelperProcess pattern (see os/exec's tests) so that reexec's real syscall.Exec runs
 // in a disposable subprocess, never in the go test binary that is executing this file.
 func TestReexecHelperProcess(t *testing.T) {
+	t.Parallel()
+
 	if os.Getenv("MUSTERD_REEXEC_HELPER") != "1" {
 		t.Skip("not invoked as the reexec helper subprocess")
 	}
@@ -309,6 +328,8 @@ func TestReexecHelperProcess(t *testing.T) {
 // exactly the harness's own os.Args (verbatim, whatever they happen to be — nothing
 // added, dropped or reordered) plus os.Environ() with MUSTER_RESTARTED=1 appended.
 func TestReexec_PassesArgvAndEnvVerbatim(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 	recordFile := filepath.Join(dir, "record.txt")
 	script := writeStub(t, "recorder.sh", "#!/bin/sh\n{\n  printf 'ARGC:%s\\n' \"$#\"\n  i=0\n  for a in \"$@\"; do i=$((i+1)); printf 'ARG%s:%s\\n' \"$i\" \"$a\"; done\n  env\n} > \"$RECORD_FILE\"\n")

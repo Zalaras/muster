@@ -30,6 +30,8 @@ func minimalSession() *session.Session {
 // optional field null rather than an empty object/string — kb:adr/usage-unknown-renders-word-not-track's honesty rule
 // depends on the client being able to tell "absent" from "zero value".
 func TestToWireSession_MinimalShapeRendersEveryNullableFieldNull(t *testing.T) {
+	t.Parallel()
+
 	w := toWireSession(minimalSession())
 
 	assert.Nil(t, w.Title)
@@ -51,6 +53,8 @@ func TestToWireSession_MinimalShapeRendersEveryNullableFieldNull(t *testing.T) {
 // TestToWireSessionPlan covers kb:anchor/ws.session's plan field: null when unresolved (PlanPath == ""), otherwise the path
 // and exists flag verbatim.
 func TestToWireSessionPlan(t *testing.T) {
+	t.Parallel()
+
 	s := minimalSession()
 	assert.Nil(t, toWireSessionPlan(s), "no plan resolved yet")
 
@@ -68,6 +72,8 @@ func TestToWireSessionPlan(t *testing.T) {
 }
 
 func TestToWireSession_RepoIsPopulatedOnlyWhenBranchIsSet(t *testing.T) {
+	t.Parallel()
+
 	s := minimalSession()
 	branch := "main"
 	s.Branch = &branch
@@ -83,6 +89,8 @@ func TestToWireSession_RepoIsPopulatedOnlyWhenBranchIsSet(t *testing.T) {
 }
 
 func TestToWireSession_ModelCarriesBothFieldsVerbatim(t *testing.T) {
+	t.Parallel()
+
 	s := minimalSession()
 	s.Model = &session.Model{ID: "sonnet", DisplayName: "Sonnet"}
 
@@ -94,6 +102,8 @@ func TestToWireSession_ModelCarriesBothFieldsVerbatim(t *testing.T) {
 }
 
 func TestToWireSession_ClaudeSessionIDOnlyPresentWhenBound(t *testing.T) {
+	t.Parallel()
+
 	s := minimalSession()
 	s.ClaudeSessionID = "claude-1"
 
@@ -104,6 +114,8 @@ func TestToWireSession_ClaudeSessionIDOnlyPresentWhenBound(t *testing.T) {
 }
 
 func TestToWireSession_AttentionAndFailureShapes(t *testing.T) {
+	t.Parallel()
+
 	s := minimalSession()
 	s.State = session.StateNeedsInput
 	s.Attention = &session.Attention{Reason: "permission", Since: time.Date(2026, 8, 22, 12, 30, 0, 0, time.UTC)}
@@ -125,6 +137,8 @@ func TestToWireSession_AttentionAndFailureShapes(t *testing.T) {
 }
 
 func TestToWireSession_EndedAtFormatsAsRFC3339WhenSet(t *testing.T) {
+	t.Parallel()
+
 	s := minimalSession()
 	s.Alive = false
 	ended := time.Date(2026, 8, 22, 13, 0, 0, 0, time.UTC)
@@ -141,6 +155,8 @@ func TestToWireSession_EndedAtFormatsAsRFC3339WhenSet(t *testing.T) {
 // with no Session.Context (no routed status post has carried a used-percentage),
 // usedPct/totalInputTokens/windowSize render null while compactions stays live.
 func TestToWireSession_ContextGaugesAreAlwaysNullExceptCompactions(t *testing.T) {
+	t.Parallel()
+
 	s := minimalSession()
 	s.Compactions = 3
 
@@ -156,6 +172,8 @@ func TestToWireSession_ContextGaugesAreAlwaysNullExceptCompactions(t *testing.T)
 // that once a routed status post has filled Session.Context, all
 // three numeric fields render together (never a partial gauge), alongside compactions.
 func TestToWireSession_ContextGaugesPopulateAllThreeFieldsTogetherWhenPresent(t *testing.T) {
+	t.Parallel()
+
 	s := minimalSession()
 	s.Compactions = 2
 	s.Context = &session.Context{UsedPct: 42, TotalInputTokens: 84000, WindowSize: 200000}
@@ -177,6 +195,8 @@ func TestToWireSession_ContextGaugesPopulateAllThreeFieldsTogetherWhenPresent(t 
 // (unlike Attention/Failure/Model etc., which are pointer fields precisely because they
 // *can* be absent).
 func TestToWireSession_PinnedAndRailPosAreNeverNull(t *testing.T) {
+	t.Parallel()
+
 	s := minimalSession()
 	s.Pinned = true
 	s.RailPos = 12
@@ -196,6 +216,8 @@ func TestToWireSession_PinnedAndRailPosAreNeverNull(t *testing.T) {
 // populated session against the protocol's field names — a regression here means the
 // wire contract silently changed.
 func TestSessionWire_JSONShapeHasNoUnexpectedNulls(t *testing.T) {
+	t.Parallel()
+
 	s := minimalSession()
 	title := "My Session"
 	s.Title = &title
@@ -231,6 +253,8 @@ func TestSessionWire_JSONShapeHasNoUnexpectedNulls(t *testing.T) {
 // every serialized Session carries backgroundTasks as an integer — 0 included, never
 // omitted or null — and the wait owner (AttentionAgent) stays daemon-internal.
 func TestSessionWire_BackgroundTasksIsAlwaysPresentAndAttentionAgentNeverOnTheWire(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		n    int
@@ -243,6 +267,8 @@ func TestSessionWire_BackgroundTasksIsAlwaysPresentAndAttentionAgentNeverOnTheWi
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			s := minimalSession()
 			s.BackgroundTasks = tt.n
 			s.Alive = !tt.dead
@@ -275,6 +301,8 @@ func wireJSON(t *testing.T, s *session.Session) map[string]any {
 // object, JSON null when there is no location, so the dashboard can tell "not moved" from a
 // daemon that predates the field.
 func TestToWireSession_ClaudeLocationKeyIsAlwaysPresent(t *testing.T) {
+	t.Parallel()
+
 	branch := "main"
 	cases := []struct {
 		name   string
@@ -287,6 +315,8 @@ func TestToWireSession_ClaudeLocationKeyIsAlwaysPresent(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			s := minimalSession()
 			tc.mutate(s)
 
@@ -301,6 +331,8 @@ func TestToWireSession_ClaudeLocationKeyIsAlwaysPresent(t *testing.T) {
 // TestToWireSession_ClaudeLocationShape pins the object and the rule that the launch
 // directory stays the wire's `directory` (the shell, reader, drop and resume all read it).
 func TestToWireSession_ClaudeLocationShape(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name string
 		loc  *session.Location
@@ -322,6 +354,8 @@ func TestToWireSession_ClaudeLocationShape(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			s := minimalSession()
 			s.ClaudeDir = tc.loc.Directory
 			s.ClaudeLocation = tc.loc
@@ -339,6 +373,8 @@ func TestToWireSession_ClaudeLocationShape(t *testing.T) {
 // the session's current fields, so a poll's change is what the next upsert carries; a
 // detached HEAD (nil branch) is repo null.
 func TestToWireSession_RepoFollowsTheRefreshedBranch(t *testing.T) {
+	t.Parallel()
+
 	s := minimalSession()
 	first, second := "main", "fix"
 	s.Branch = &first
@@ -359,6 +395,8 @@ func TestToWireSession_RepoFollowsTheRefreshedBranch(t *testing.T) {
 // {expiresAt, ttlSeconds} with expiresAt RFC3339 UTC whatever zone the stored time is in and
 // ttlSeconds an integer.
 func TestToWireSession_CacheKeyIsAlwaysPresent(t *testing.T) {
+	t.Parallel()
+
 	expiry := time.Unix(1790840879, 0)
 	cases := []struct {
 		name        string
@@ -380,6 +418,8 @@ func TestToWireSession_CacheKeyIsAlwaysPresent(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			s := minimalSession()
 			tc.mutate(s)
 

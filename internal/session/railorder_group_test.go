@@ -73,6 +73,8 @@ func changedIDs(changed []railEntry) []int64 {
 }
 
 func TestAssertSectionInvariants_FixtureIsPerSectionNotGlobal(t *testing.T) {
+	t.Parallel()
+
 	full := groupedFixture()
 
 	assertSectionInvariants(t, full)
@@ -87,6 +89,8 @@ func TestAssertSectionInvariants_FixtureIsPerSectionNotGlobal(t *testing.T) {
 // --- rebuild ---
 
 func TestRebuild_PerSection(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name      string
 		candidate []railEntry
@@ -163,6 +167,8 @@ func TestRebuild_PerSection(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			got := rebuild(tt.candidate)
 
 			gotPos := make(map[int64]int64, len(got))
@@ -176,6 +182,8 @@ func TestRebuild_PerSection(t *testing.T) {
 }
 
 func TestRebuild_NeverChangesPinnedOrGroup(t *testing.T) {
+	t.Parallel()
+
 	candidate := sortedByRailPos(groupedFixture())
 
 	got := indexByID(rebuild(candidate))
@@ -187,6 +195,8 @@ func TestRebuild_NeverChangesPinnedOrGroup(t *testing.T) {
 }
 
 func TestDiffChanged_ReportsAGroupChangeEvenWhenPositionAndPinAreUntouched(t *testing.T) {
+	t.Parallel()
+
 	before := []railEntry{{ID: 1, RailPos: 0}, {ID: 2, RailPos: 1, GroupID: 3}}
 	after := []railEntry{{ID: 1, RailPos: 0, GroupID: 3}, {ID: 2, RailPos: 1, GroupID: 3}, {ID: 9, RailPos: 2}}
 
@@ -199,6 +209,8 @@ func TestDiffChanged_ReportsAGroupChangeEvenWhenPositionAndPinAreUntouched(t *te
 // --- validateSessionIDs ---
 
 func TestValidateSessionIDs(t *testing.T) {
+	t.Parallel()
+
 	entries := []railEntry{{ID: 1}, {ID: 2}, {ID: 3}}
 	tests := []struct {
 		name    string
@@ -214,6 +226,8 @@ func TestValidateSessionIDs(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			err := validateSessionIDs(entries, tt.ids)
 			if tt.wantErr == nil {
 				assert.NoError(t, err)
@@ -227,6 +241,8 @@ func TestValidateSessionIDs(t *testing.T) {
 // --- applyPin, scoped to its section ---
 
 func TestApplyPin_ScopedToItsOwnSection(t *testing.T) {
+	t.Parallel()
+
 	before := groupedFixture()
 
 	// 23 (g2, unpinned, last) is pinned: it joins g2's pinned block, taking 22's slot.
@@ -242,6 +258,8 @@ func TestApplyPin_ScopedToItsOwnSection(t *testing.T) {
 }
 
 func TestApplyPin_UnpinningTopOfASectionLeavesOtherSectionsAlone(t *testing.T) {
+	t.Parallel()
+
 	before := groupedFixture()
 
 	changed, err := applyPin(before, 11, false) // g1's first pinned
@@ -259,6 +277,8 @@ func TestApplyPin_UnpinningTopOfASectionLeavesOtherSectionsAlone(t *testing.T) {
 // --- applyOrder with a join section ---
 
 func TestApplyOrder_JoinSection(t *testing.T) {
+	t.Parallel()
+
 	two, zero := int64(2), int64(0)
 	tests := []struct {
 		name        string
@@ -291,6 +311,8 @@ func TestApplyOrder_JoinSection(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			before := groupedFixture()
 
 			changed, err := applyOrder(before, tt.ids, tt.pinnedCount, tt.join)
@@ -310,6 +332,8 @@ func TestApplyOrder_JoinSection(t *testing.T) {
 }
 
 func TestApplyOrder_JoinSectionLeavesTheOtherSectionsByteIdentical(t *testing.T) {
+	t.Parallel()
+
 	two := int64(2)
 	before := groupedFixture()
 
@@ -326,6 +350,8 @@ func TestApplyOrder_JoinSectionLeavesTheOtherSectionsByteIdentical(t *testing.T)
 }
 
 func TestApplyOrder_JoinAppliesThePinnedPrefixToTheListedCards(t *testing.T) {
+	t.Parallel()
+
 	zero := int64(0)
 	before := groupedFixture()
 
@@ -342,6 +368,8 @@ func TestApplyOrder_JoinAppliesThePinnedPrefixToTheListedCards(t *testing.T) {
 // --- applyGroupMove ---
 
 func TestApplyGroupMove(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name      string
 		ids       []int64
@@ -404,6 +432,8 @@ func TestApplyGroupMove(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			before := groupedFixture()
 
 			changed, err := applyGroupMove(before, tt.ids, tt.target, tt.firstPos)
@@ -430,6 +460,8 @@ type entry struct {
 // dissolve rule: railPos is untouched, then the invariant is re-run, so a pinned member whose
 // railPos sits below an unpinned Ungrouped card's moves above it.
 func TestApplyGroupMove_DissolveReEnforcesTheInvariantForAPinnedMember(t *testing.T) {
+	t.Parallel()
+
 	before := []railEntry{
 		{ID: 1, Pinned: false, RailPos: 0},
 		{ID: 5, Pinned: true, RailPos: 1, GroupID: 7},
@@ -445,6 +477,8 @@ func TestApplyGroupMove_DissolveReEnforcesTheInvariantForAPinnedMember(t *testin
 }
 
 func TestApplyGroupMove_NoOpReportsNothing(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name   string
 		before []railEntry
@@ -461,6 +495,8 @@ func TestApplyGroupMove_NoOpReportsNothing(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			changed, err := applyGroupMove(tt.before, tt.ids, tt.target, 100)
 
 			require.NoError(t, err)
@@ -470,6 +506,8 @@ func TestApplyGroupMove_NoOpReportsNothing(t *testing.T) {
 }
 
 func TestApplyGroupMove_RefusesBadIDsBeforeComputing(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name    string
 		ids     []int64
@@ -480,6 +518,8 @@ func TestApplyGroupMove_RefusesBadIDsBeforeComputing(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			changed, err := applyGroupMove(groupedFixture(), tt.ids, 1, 100)
 
 			require.ErrorIs(t, err, tt.wantErr)
@@ -489,6 +529,8 @@ func TestApplyGroupMove_RefusesBadIDsBeforeComputing(t *testing.T) {
 }
 
 func TestApplyGroupMove_DoesNotMutateItsInput(t *testing.T) {
+	t.Parallel()
+
 	before := groupedFixture()
 	snapshot := append([]railEntry(nil), before...)
 
@@ -507,6 +549,8 @@ func TestApplyGroupMove_DoesNotMutateItsInput(t *testing.T) {
 // every section including a brand-new one. Each source also runs from two starts a Remove
 // left a gap in (12 and 2 gone), since a gap is how production leaves a section.
 func TestI1_HoldsFromEveryMutationSource(t *testing.T) {
+	t.Parallel()
+
 	type source struct {
 		name string
 		run  func(before []railEntry) ([]railEntry, error)
@@ -550,6 +594,8 @@ func TestI1_HoldsFromEveryMutationSource(t *testing.T) {
 		}
 		for _, src := range sources {
 			t.Run(start.name+"/"+src.name, func(t *testing.T) {
+				t.Parallel()
+
 				changed, err := src.run(start.entries)
 
 				require.NoError(t, err)

@@ -16,6 +16,8 @@ import (
 // TestShellSessionName_IsMusterDashIDDashShell covers the one definition of the
 // "muster-<id>-shell" naming convention (plan plain-terminal-session, Affected Files).
 func TestShellSessionName_IsMusterDashIDDashShell(t *testing.T) {
+	t.Parallel()
+
 	assert.Equal(t, "muster-7-shell", ShellSessionName(7))
 	assert.Equal(t, "muster-0-shell", ShellSessionName(0))
 }
@@ -25,6 +27,8 @@ func TestShellSessionName_IsMusterDashIDDashShell(t *testing.T) {
 // a name with the suffix but a non-numeric id, and a name whose "middle" after stripping
 // prefix/suffix is itself not a bare integer (e.g. it still contains "-shell").
 func TestIsShellSessionName_Table(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name   string
 		input  string
@@ -44,6 +48,8 @@ func TestIsShellSessionName_Table(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			id, ok := IsShellSessionName(tt.input)
 			assert.Equal(t, tt.wantOK, ok)
 			if tt.wantOK {
@@ -57,6 +63,8 @@ func TestIsShellSessionName_Table(t *testing.T) {
 // of each other across a handful of ids — the property the naming convention actually
 // promises callers (Reconcile builds a name with one and parses it back with the other).
 func TestShellSessionName_IsShellSessionName_RoundTrip(t *testing.T) {
+	t.Parallel()
+
 	for _, id := range []int64{0, 1, 7, 42, 999999} {
 		name := ShellSessionName(id)
 		got, ok := IsShellSessionName(name)
@@ -69,6 +77,8 @@ func TestShellSessionName_IsShellSessionName_RoundTrip(t *testing.T) {
 // NewSession now delegates through: an arbitrary name (not the "muster-<id>" convention)
 // is honored verbatim, including the shell naming convention itself.
 func TestNewNamedSession_CreatesASessionWithTheExactRequestedName(t *testing.T) {
+	t.Parallel()
+
 	c := New(newTestSocket(t))
 	dir := t.TempDir()
 	name := ShellSessionName(nextID(t))
@@ -89,6 +99,8 @@ func TestNewNamedSession_CreatesASessionWithTheExactRequestedName(t *testing.T) 
 // verified here on the arbitrary-name entry point specifically (shells.go passes nil,
 // but the seam itself must still honor a non-nil map for any other caller).
 func TestNewNamedSession_SetsExtraEnvironmentInThePane(t *testing.T) {
+	t.Parallel()
+
 	c := New(newTestSocket(t))
 	dir := t.TempDir()
 	outFile := filepath.Join(dir, "env-output.txt")
@@ -112,6 +124,8 @@ func TestNewNamedSession_SetsExtraEnvironmentInThePane(t *testing.T) {
 // coexistence the plan depends on: two different names for the same underlying id
 // produce two independent tmux sessions, not one shared window.
 func TestNewNamedSession_DistinctNamesCreateDistinctTmuxSessions(t *testing.T) {
+	t.Parallel()
+
 	socket := newTestSocket(t)
 	c := New(socket)
 	dir := t.TempDir()
@@ -132,6 +146,8 @@ func TestNewNamedSession_DistinctNamesCreateDistinctTmuxSessions(t *testing.T) {
 // TestTerminalSessionName_ParseTerminalName_Table is D1: the tmux name <-> (id, n) mapping,
 // both directions, with the names that must not parse as terminals.
 func TestTerminalSessionName_ParseTerminalName_Table(t *testing.T) {
+	t.Parallel()
+
 	valid := []struct {
 		name   string
 		input  string
@@ -147,6 +163,8 @@ func TestTerminalSessionName_ParseTerminalName_Table(t *testing.T) {
 	}
 	for _, tt := range valid {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			id, n, ok := ParseTerminalName(tt.input)
 			require.True(t, ok)
 			assert.Equal(t, tt.wantID, id)
@@ -180,6 +198,8 @@ func TestTerminalSessionName_ParseTerminalName_Table(t *testing.T) {
 	}
 	for _, tt := range invalid {
 		t.Run("rejects "+tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			_, _, ok := ParseTerminalName(tt.input)
 			assert.False(t, ok)
 			_, isShell := IsShellSessionName(tt.input)
@@ -190,6 +210,8 @@ func TestTerminalSessionName_ParseTerminalName_Table(t *testing.T) {
 
 // TestTerminalSessionName_RoundTripAcrossIDsAndNumbers crosses ids against n.
 func TestTerminalSessionName_RoundTripAcrossIDsAndNumbers(t *testing.T) {
+	t.Parallel()
+
 	for _, id := range []int64{0, 1, 42, 999999} {
 		for _, n := range []int{1, 2, 3, 9, 10, 11, 100} {
 			gotID, gotN, ok := ParseTerminalName(TerminalSessionName(id, n))

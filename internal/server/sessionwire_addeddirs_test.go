@@ -13,6 +13,8 @@ import (
 // JSON array, [] when there is nothing, never null, so the dashboard can tell "none" from a
 // daemon that predates the field (kb:anchor/ws.session).
 func TestToWireSession_AddedDirsKeyIsAlwaysAnArray(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name   string
 		mutate func(s *session.Session)
@@ -28,6 +30,8 @@ func TestToWireSession_AddedDirsKeyIsAlwaysAnArray(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			s := minimalSession()
 			tc.mutate(s)
 
@@ -44,6 +48,8 @@ func TestToWireSession_AddedDirsKeyIsAlwaysAnArray(t *testing.T) {
 // or sits on a detached HEAD; wire order is the session's order; the launch directory stays
 // the wire's directory.
 func TestToWireSession_AddedDirsShape(t *testing.T) {
+	t.Parallel()
+
 	s := minimalSession()
 	s.AddedDirs = []session.Location{
 		{Directory: "/Users/bob/code/infra", Repo: &session.LocationRepo{Name: "infra", Branch: "main"}},
@@ -65,6 +71,8 @@ func TestToWireSession_AddedDirsShape(t *testing.T) {
 // TestToWireSession_AddedDirsDoNotAliasTheSession: the wire entries are copies, so a later
 // repo reading on the session cannot change a frame already built.
 func TestToWireSession_AddedDirsDoNotAliasTheSession(t *testing.T) {
+	t.Parallel()
+
 	s := minimalSession()
 	s.AddedDirs = []session.Location{{Directory: "/a", Repo: &session.LocationRepo{Name: "a", Branch: "main"}}}
 	w := toWireSession(s)

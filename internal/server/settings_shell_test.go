@@ -84,6 +84,8 @@ func countStatusLineEventsForSession(t *testing.T, srv *testServer, claudeSessio
 // PATH so CI portability isn't silently broken; that is the only condition under which
 // this test does not run.
 func TestWrapperScriptsShellRoundTrip(t *testing.T) {
+	// Not parallel: it execs freshly written wrapper scripts under a wall-clock bound that parallel load overruns.
+
 	if _, err := exec.LookPath("curl"); err != nil {
 		t.Skip("curl not on PATH; the generated wrapper scripts shell out to curl (Edge Case 7)")
 	}
@@ -176,6 +178,8 @@ func TestWrapperScriptsShellRoundTrip(t *testing.T) {
 // directory), running the generated hook command must make zero HTTP requests, persist
 // zero new event rows, exit 0, and write nothing to stdout or stderr.
 func TestWrapperScriptsShellRoundTrip_UnmanagedSessionProducesZeroRequests(t *testing.T) {
+	// Not parallel: it execs freshly written wrapper scripts under a wall-clock bound that parallel load overruns.
+
 	if _, err := exec.LookPath("curl"); err != nil {
 		t.Skip("curl not on PATH; the generated wrapper scripts shell out to curl (Edge Case 7)")
 	}
@@ -220,6 +224,8 @@ func TestWrapperScriptsShellRoundTrip_UnmanagedSessionProducesZeroRequests(t *te
 // in well under the hook's own 2s curl --max-time, never hanging out to the shell's own
 // timeout.
 func TestWrapperScriptsShellRoundTrip_DaemonUnreachableExitsSilentlyAndFast(t *testing.T) {
+	// Not parallel: it execs freshly written wrapper scripts under a wall-clock bound that parallel load overruns.
+
 	if _, err := exec.LookPath("curl"); err != nil {
 		t.Skip("curl not on PATH; the generated wrapper scripts shell out to curl (Edge Case 7)")
 	}

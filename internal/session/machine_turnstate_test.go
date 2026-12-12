@@ -53,6 +53,8 @@ func intp(n int) *int       { return &n }
 // that follows /clear, kb:fact/clear-idle-prompt-carries-no-prompt-id) changes no field from
 // any of the six states, whoever owns the wait.
 func TestApplyInput_PromptlessIdlePrompt(t *testing.T) {
+	t.Parallel()
+
 	for _, from := range allStates {
 		for _, owner := range []string{"", "agent-a"} {
 			if from != StateNeedsInput && owner != "" {
@@ -63,6 +65,8 @@ func TestApplyInput_PromptlessIdlePrompt(t *testing.T) {
 				name += "/subagent_owned"
 			}
 			t.Run(name, func(t *testing.T) {
+				t.Parallel()
+
 				sess := seededSession(from, owner)
 				before := *sess
 
@@ -76,6 +80,8 @@ func TestApplyInput_PromptlessIdlePrompt(t *testing.T) {
 	}
 
 	t.Run("a prompt-carrying idle_prompt from working lands idle, never needs_input", func(t *testing.T) {
+		t.Parallel()
+
 		sess := seededSession(StateWorking, "")
 		p := "p1"
 
@@ -87,6 +93,8 @@ func TestApplyInput_PromptlessIdlePrompt(t *testing.T) {
 	})
 
 	t.Run("an idle_prompt for a closed prompt changes nothing", func(t *testing.T) {
+		t.Parallel()
+
 		sess := seededSession(StateIdle, "")
 		sess.closedPromptIDs = []string{"p1"}
 		before := *sess
@@ -103,6 +111,8 @@ func TestApplyInput_PromptlessIdlePrompt(t *testing.T) {
 // with attention cleared and the latch updated — the plan-rejected-with-feedback path
 // (kb:fact/plan-feedback-emits-only-post-tool-batch).
 func TestApplyInput_PostToolBatchLandsActive(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name  string
 		mode  string
@@ -115,6 +125,8 @@ func TestApplyInput_PostToolBatchLandsActive(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			sess := seededSession(StateNeedsInput, "")
 			in := claudecode.Interpret("PostToolBatch", []byte(claudecodetest.RawPostToolBatch("c1", claudecodetest.ToolFileOpts{PromptID: "p1", PermissionMode: tt.mode})))
 			p := "p1"
@@ -137,6 +149,8 @@ func TestApplyInput_PostToolBatchLandsActive(t *testing.T) {
 // clears the wait — and INV-A holds either way. A needs_input source is crossed against both
 // prior owners so a re-raised wait records its new owner.
 func TestApplyInput_WaitOwnership_INVB(t *testing.T) {
+	t.Parallel()
+
 	const (
 		main = ""
 		a    = "agent-a"
@@ -158,6 +172,8 @@ func TestApplyInput_WaitOwnership_INVB(t *testing.T) {
 					}
 					name += "/wait_by_" + agentName[owner] + "/activity_from_" + agentName[actor]
 					t.Run(name, func(t *testing.T) {
+						t.Parallel()
+
 						sess := seededSession(from, prior)
 						sess.closedPromptIDs = nil
 						p := "p1"
@@ -201,7 +217,11 @@ func TestApplyInput_WaitOwnership_INVB(t *testing.T) {
 // records LastPrompt and adopts the prompt without transitioning, and a closed prompt with the
 // marker is neither adopted nor a transition.
 func TestApplyInput_OtherAgentActivityStillAdoptsAndRecords(t *testing.T) {
+	t.Parallel()
+
 	t.Run("open unseen prompt is adopted and the prompt text kept", func(t *testing.T) {
+		t.Parallel()
+
 		sess := seededSession(StateNeedsInput, "")
 		sess.currentPromptID = "p-old"
 		p := "p-new"
@@ -216,6 +236,8 @@ func TestApplyInput_OtherAgentActivityStillAdoptsAndRecords(t *testing.T) {
 	})
 
 	t.Run("edge 6: main's unmarked UserPromptSubmit while a subagent owns the wait", func(t *testing.T) {
+		t.Parallel()
+
 		sess := seededSession(StateNeedsInput, "agent-a")
 		p := "p2"
 
@@ -227,6 +249,8 @@ func TestApplyInput_OtherAgentActivityStillAdoptsAndRecords(t *testing.T) {
 	})
 
 	t.Run("edge 3: a marked PostToolBatch for a closed prompt from another agent causes no transition", func(t *testing.T) {
+		t.Parallel()
+
 		sess := seededSession(StateNeedsInput, "")
 		sess.closedPromptIDs = []string{"p0"}
 		sess.currentPromptID = "p1"
@@ -240,6 +264,8 @@ func TestApplyInput_OtherAgentActivityStillAdoptsAndRecords(t *testing.T) {
 	})
 
 	t.Run("a marked PostToolBatch for a closed prompt from the owner lands active without reopening it", func(t *testing.T) {
+		t.Parallel()
+
 		sess := seededSession(StateNeedsInput, "agent-a")
 		sess.closedPromptIDs = []string{"p0"}
 		sess.currentPromptID = ""
@@ -259,6 +285,8 @@ func TestApplyInput_OtherAgentActivityStillAdoptsAndRecords(t *testing.T) {
 // owns a wait takes it over), while a permission_prompt Notification — which cannot name its
 // agent — keeps an existing wait's owner and otherwise records main.
 func TestApplyInput_PermissionOwnerRecorded(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name      string
 		from      State
@@ -278,6 +306,8 @@ func TestApplyInput_PermissionOwnerRecorded(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			sess := seededSession(tt.from, tt.priorOwn)
 			p := "p1"
 
@@ -294,7 +324,9 @@ func TestApplyInput_PermissionOwnerRecorded(t *testing.T) {
 // subagent owns the wait keeps needs_input, attention and the owner, yet still closes the prompt
 // and captures lastActivity, backgroundTasks and the latch; while a main-owned wait still ends
 // at Stop. A main StopFailure or an interrupt ends a subagent's wait (edge 5).
-func TestApplyInput_SubagentOwnedWaitSurvivesMainStop(t *testing.T) {
+func TestApplyInput_SubagentOwnedWaitSurvivesMainStop(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's stop.
+	t.Parallel()
+
 	stop := claudecode.StateInput{
 		Kind: claudecode.KindTurnClosed, PermissionMode: strp("acceptEdits"),
 		LastActivity: strp("all done"), BackgroundTasks: intp(1),
@@ -369,7 +401,9 @@ func TestApplyInput_SubagentOwnedWaitSurvivesMainStop(t *testing.T) {
 }
 
 // TestApplyInput_TurnInterrupted covers the machine arm.
-func TestApplyInput_TurnInterrupted(t *testing.T) {
+func TestApplyInput_TurnInterrupted(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's interrupt.
+	t.Parallel()
+
 	interrupt := claudecode.StateInput{Kind: claudecode.KindTurnInterrupted}
 
 	t.Run("an open turn lands idle from every open state, clearing attention and failure", func(t *testing.T) {
@@ -454,7 +488,11 @@ func TestApplyInput_TurnInterrupted(t *testing.T) {
 // Stop zeroes it, a Stop with no list, StopFailure and every other event leave it alone, and
 // clear-rebind (explicit and escalated) and resume-bind reset it — a plain same-id bind does not.
 func TestApplyInput_BackgroundTasksCount(t *testing.T) {
+	t.Parallel()
+
 	t.Run("Stop sets 2, then a later Stop with an empty list sets 0", func(t *testing.T) {
+		t.Parallel()
+
 		sess := seededSession(StateWorking, "")
 		sess.BackgroundTasks = 0
 		p1, p2 := "p1", "p2"
@@ -470,6 +508,8 @@ func TestApplyInput_BackgroundTasksCount(t *testing.T) {
 	})
 
 	t.Run("a Stop with no list leaves the count", func(t *testing.T) {
+		t.Parallel()
+
 		sess := seededSession(StateWorking, "")
 		p := "p1"
 
@@ -479,6 +519,8 @@ func TestApplyInput_BackgroundTasksCount(t *testing.T) {
 	})
 
 	t.Run("every other input kind leaves the count, from every state", func(t *testing.T) {
+		t.Parallel()
+
 		others := []claudecode.StateInput{
 			{Kind: claudecode.KindTurnActivity},
 			{Kind: claudecode.KindNeedsInputPermission},
@@ -505,6 +547,8 @@ func TestApplyInput_BackgroundTasksCount(t *testing.T) {
 	})
 
 	t.Run("binds that reset it", func(t *testing.T) {
+		t.Parallel()
+
 		tests := []struct {
 			name   string
 			oldID  string
@@ -519,6 +563,8 @@ func TestApplyInput_BackgroundTasksCount(t *testing.T) {
 		for _, tt := range tests {
 			for _, from := range allStates {
 				t.Run(tt.name+"/"+string(from), func(t *testing.T) {
+					t.Parallel()
+
 					sess := seededSession(from, "agent-a")
 					sess.ClaudeSessionID = tt.oldID
 
@@ -538,6 +584,8 @@ func TestApplyInput_BackgroundTasksCount(t *testing.T) {
 // the new owner field must never outlive the attention it belongs to on any path
 // (kb:lesson/invariant-missed-by-per-transition-tests).
 func TestApplyInput_TurnStateInvariantsAcrossEverySourceState(t *testing.T) {
+	t.Parallel()
+
 	inputs := []struct {
 		name     string
 		in       claudecode.StateInput
@@ -568,6 +616,8 @@ func TestApplyInput_TurnStateInvariantsAcrossEverySourceState(t *testing.T) {
 					name = string(from) + "_owned_by_A/" + tt.name
 				}
 				t.Run(name, func(t *testing.T) {
+					t.Parallel()
+
 					sess := seededSession(from, owner)
 					sess.ClaudeSessionID = "c1"
 
@@ -624,6 +674,8 @@ func (r *hookReplay) feedTeammateLifecycle(agentID string) {
 // agent with no UserPromptSubmit, under the prompt id the Stop closed. The awaited main
 // events (PreToolUse, PermissionRequest) reopen it; the unawaited ones stay stragglers.
 func TestApplyInput_TeammateReinvocationOnClosedPrompt(t *testing.T) {
+	t.Parallel()
+
 	r := newHookReplay(t)
 	sess := r.sess
 
@@ -663,6 +715,8 @@ func TestApplyInput_TeammateReinvocationOnClosedPrompt(t *testing.T) {
 // question. The wait is the main agent's, so t1's traffic must not knock it back to working
 // (INV-B), and the answer's PostToolUse lands working.
 func TestApplyInput_TeammateReinvocationAskUserQuestionReadsNeedsInput(t *testing.T) {
+	t.Parallel()
+
 	r := newHookReplay(t)
 	sess := r.sess
 

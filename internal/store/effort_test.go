@@ -14,6 +14,8 @@ import (
 // stored as the pending check with effort still unknown, a Resume-tab seed is stored as a
 // known level with no check, and neither leaves a warning.
 func TestInsertSession_EffortSeeding(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name          string
 		requested     *string
@@ -28,6 +30,8 @@ func TestInsertSession_EffortSeeding(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			st := openTestStore(t)
 			ctx := context.Background()
 			repoID := seedTestRepo(t, st)
@@ -57,6 +61,8 @@ func TestInsertSession_EffortSeeding(t *testing.T) {
 // warning whose actual is NULL; then the warning cleared back to all-NULL without touching
 // effort.
 func TestUpdateSession_EffortNullBearingShapesRoundTrip(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	repoID := seedTestRepo(t, st)
@@ -88,7 +94,11 @@ func TestUpdateSession_EffortNullBearingShapesRoundTrip(t *testing.T) {
 // (a level, or NULL for default, overwriting the previous one either way), TouchRepo leaves
 // it alone and a repo row it creates gets NULL, and GetRepo/ListRepos read it back.
 func TestRepo_LastEffort(t *testing.T) {
+	t.Parallel()
+
 	t.Run("a launch records its level and a later default launch clears it", func(t *testing.T) {
+		t.Parallel()
+
 		st := openTestStore(t)
 		ctx := context.Background()
 		p := UpsertRepoParams{Path: "/tmp/proj", Name: "proj", Model: "sonnet", PermissionMode: "default", Effort: ptr("xhigh")}
@@ -113,6 +123,8 @@ func TestRepo_LastEffort(t *testing.T) {
 	})
 
 	t.Run("TouchRepo leaves an existing level and gives a new row NULL", func(t *testing.T) {
+		t.Parallel()
+
 		st := openTestStore(t)
 		ctx := context.Background()
 		launched, _, err := st.UpsertRepo(ctx, UpsertRepoParams{Path: "/tmp/proj", Name: "proj", Model: "opus", PermissionMode: "plan", Effort: ptr("max")})

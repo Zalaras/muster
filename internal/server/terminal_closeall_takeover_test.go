@@ -69,6 +69,8 @@ func dialRealWSConnCapturingClose(t *testing.T) (*websocket.Conn, <-chan websock
 // failure was against the restored pre-fix internal/server/terminal.go (no closed field, no
 // second check).
 func TestTerminalRegistry_TakeoverAfterCloseAllClosesNewConnWithShutdownCode(t *testing.T) {
+	t.Parallel()
+
 	r := newTerminalRegistry()
 	const sessionID = int64(7)
 	key := terminalKey{sessionID: sessionID, surface: surfaceClaude}
@@ -134,6 +136,8 @@ func TestTerminalRegistry_TakeoverAfterCloseAllClosesNewConnWithShutdownCode(t *
 // conn still unclosed; attachAndPump's own errRegistryClosed branch is what has to give it
 // the shutdown close frame.
 func TestAttachAndPump_RegistryAlreadyClosedGetsShutdownCloseFrame(t *testing.T) {
+	t.Parallel()
+
 	st, err := openCopiedStore(context.Background(), filepath.Join(t.TempDir(), "muster.db"), zerolog.Nop())
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = st.Close() })

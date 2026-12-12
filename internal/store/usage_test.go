@@ -15,6 +15,8 @@ import (
 // store persists the aggregator's already-converted forms (RFC3339 reset times,
 // verbatim floats) and stamps its own receipt time, rather than trusting a caller value.
 func TestInsertUsageSample_PersistsConvertedValues(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 
@@ -57,6 +59,8 @@ func TestInsertUsageSample_PersistsConvertedValues(t *testing.T) {
 // the aggregator's job (internal/usage), not the store's — InsertUsageSample itself is
 // unconditional, so two calls always produce two rows.
 func TestInsertUsageSample_EachCallInsertsARow(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 

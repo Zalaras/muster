@@ -176,6 +176,8 @@ func listFor(id int64, list []terminalWire) map[int64][]terminalWire {
 // point (surfaced by shellactivity.go's own comment) is that AlternateOn/idle-shell skip
 // the ioctl entirely rather than merely overriding its result.
 func TestTick_BusyGating_Table(t *testing.T) {
+	t.Parallel()
+
 	const tty = "/dev/ttys001"
 	tests := []struct {
 		name             string
@@ -244,6 +246,8 @@ func TestTick_BusyGating_Table(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			lister := newPaneActivityStub(tt.pane)
 			canonical := newCanonicalStub()
 			canonical.setResult(tty, tt.canonicalResult)
@@ -263,6 +267,8 @@ func TestTick_BusyGating_Table(t *testing.T) {
 // (which would otherwise read as canonical/busy under this gate) is filtered out by
 // ParseTerminalName before the gate is even consulted.
 func TestTick_IgnoresNonTerminalPanesOnTheSocket(t *testing.T) {
+	t.Parallel()
+
 	lister := newPaneActivityStub(
 		claudePane(1, "claude", false, "/dev/ttys000"),
 		shellPane(2, "sleep", false, "/dev/ttys002"),
@@ -281,6 +287,8 @@ func TestTick_IgnoresNonTerminalPanesOnTheSocket(t *testing.T) {
 // TestTick_TtyErrorReadsOnlyThatTerminalIdle: one terminal's ioctl failing must not fail
 // the tick or affect another terminal's verdict; the errored terminal stays listed, idle.
 func TestTick_TtyErrorReadsOnlyThatTerminalIdle(t *testing.T) {
+	t.Parallel()
+
 	lister := newPaneActivityStub(
 		shellPane(1, "sleep", false, "/dev/ttys-gone"),
 		shellPane(2, "sleep", false, "/dev/ttys-ok"),
@@ -301,6 +309,8 @@ func TestTick_TtyErrorReadsOnlyThatTerminalIdle(t *testing.T) {
 // TestTick_GatesTheListerOnHasShellsUnlessAlreadyListing: hasShells=false with nothing
 // listed must not exec tmux; with terminals already listed it still polls so exits are seen.
 func TestTick_GatesTheListerOnHasShellsUnlessAlreadyListing(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name      string
 		hasShells func() bool
@@ -313,6 +323,8 @@ func TestTick_GatesTheListerOnHasShellsUnlessAlreadyListing(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			lister := newPaneActivityStub(shellPane(1, "sleep", false, "/dev/ttys001"))
 			p := newPollerWith(lister.list, newCanonicalStub().check, alwaysHasShells, newTerminalNames(), &recordingActivityBroadcaster{})
 			if tt.prime {
@@ -333,6 +345,8 @@ func TestTick_GatesTheListerOnHasShellsUnlessAlreadyListing(t *testing.T) {
 // TestTick_ListerErrorLeavesThePreviousListUntouchedAndBroadcastsNothing: a transient tmux
 // failure must not read as "every terminal closed".
 func TestTick_ListerErrorLeavesThePreviousListUntouchedAndBroadcastsNothing(t *testing.T) {
+	t.Parallel()
+
 	lister := newPaneActivityStub(shellPane(1, "sleep", false, "/dev/ttys001"))
 	canonical := newCanonicalStub()
 	canonical.setResult("/dev/ttys001", true)
@@ -354,6 +368,8 @@ func TestTick_ListerErrorLeavesThePreviousListUntouchedAndBroadcastsNothing(t *t
 // tmux in any order, the list is ascending by n (10 after 3), and a developer name
 // replaces "shell N".
 func TestTick_ListsEverySessionsTerminalsSortedWithEffectiveNames(t *testing.T) {
+	t.Parallel()
+
 	lister := newPaneActivityStub(
 		terminalPane(7, 3, testShellBase, false, "/dev/t3"),
 		terminalPane(9, 1, testShellBase, false, "/dev/t4"),
@@ -376,6 +392,8 @@ func TestTick_ListsEverySessionsTerminalsSortedWithEffectiveNames(t *testing.T) 
 // TestSync_BroadcastsAChangeAtOnceAndOnlyOnce: sync is the on-demand tick the spawn, close
 // and rename handlers call, so the change goes out without waiting for the interval.
 func TestSync_BroadcastsAChangeAtOnceAndOnlyOnce(t *testing.T) {
+	t.Parallel()
+
 	lister := newPaneActivityStub(shellPane(1, testShellBase, false, "/dev/t1"))
 	names := newTerminalNames()
 	b := &recordingActivityBroadcaster{}
@@ -394,6 +412,8 @@ func TestSync_BroadcastsAChangeAtOnceAndOnlyOnce(t *testing.T) {
 // TestReconcile_Transitions is the list state machine: each row starts from a previous
 // list and applies the next tick's, checking the broadcast and the stored list.
 func TestReconcile_Transitions(t *testing.T) {
+	t.Parallel()
+
 	one := []terminalWire{tw(1, "shell 1", false)}
 	two := []terminalWire{tw(1, "shell 1", false), tw(2, "shell 2", false)}
 	tests := []struct {
@@ -413,6 +433,8 @@ func TestReconcile_Transitions(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			b := &recordingActivityBroadcaster{}
 			p := newPollerWith(nil, nil, alwaysHasShells, newTerminalNames(), b)
 			p.reconcile(listFor(1, tt.prev))
@@ -438,6 +460,8 @@ func TestReconcile_Transitions(t *testing.T) {
 // TestReconcile_SessionsAreIndependent: a change to one session's terminals never
 // broadcasts or alters another's (shared poller, several sessions coexisting).
 func TestReconcile_SessionsAreIndependent(t *testing.T) {
+	t.Parallel()
+
 	b := &recordingActivityBroadcaster{}
 	p := newPollerWith(nil, nil, alwaysHasShells, newTerminalNames(), b)
 	p.reconcile(map[int64][]terminalWire{1: {tw(1, "shell 1", true)}, 2: {tw(1, "shell 1", false), tw(2, "shell 2", false)}})
@@ -452,6 +476,8 @@ func TestReconcile_SessionsAreIndependent(t *testing.T) {
 // TestReconcile_ForgetsTheNamesOfTerminalsNoLongerListed: a closed terminal's name must not
 // carry over to a later terminal that reuses the number, while survivors keep theirs.
 func TestReconcile_ForgetsTheNamesOfTerminalsNoLongerListed(t *testing.T) {
+	t.Parallel()
+
 	names := newTerminalNames()
 	names.set(1, 1, "api")
 	names.set(1, 2, "web")
@@ -468,6 +494,8 @@ func TestReconcile_ForgetsTheNamesOfTerminalsNoLongerListed(t *testing.T) {
 
 // TestCurrent_AlwaysNonNilEvenWhenEmpty covers snapshot.terminals "{} when none, always present".
 func TestCurrent_AlwaysNonNilEvenWhenEmpty(t *testing.T) {
+	t.Parallel()
+
 	p := newPollerWith(nil, nil, alwaysHasShells, newTerminalNames(), &recordingActivityBroadcaster{})
 
 	got := p.Current()
@@ -478,6 +506,8 @@ func TestCurrent_AlwaysNonNilEvenWhenEmpty(t *testing.T) {
 
 // TestCurrent_ReturnsACopy: mutating the returned lists must not corrupt the poller's own.
 func TestCurrent_ReturnsACopy(t *testing.T) {
+	t.Parallel()
+
 	p := newPollerWith(nil, nil, alwaysHasShells, newTerminalNames(), &recordingActivityBroadcaster{})
 	p.reconcile(map[int64][]terminalWire{1: {tw(1, "shell 1", false)}})
 
@@ -489,6 +519,8 @@ func TestCurrent_ReturnsACopy(t *testing.T) {
 // TestPoller_StartStop_ImmediateFirstTickThenPromptStop mirrors
 // TestThemePoller_StartStop_ImmediateFirstTickThenPromptStop.
 func TestPoller_StartStop_ImmediateFirstTickThenPromptStop(t *testing.T) {
+	t.Parallel()
+
 	lister := newPaneActivityStub(shellPane(1, "sleep", false, "/dev/ttys001"))
 	canonical := newCanonicalStub()
 	canonical.setResult("/dev/ttys001", true)
@@ -508,6 +540,8 @@ func TestPoller_StartStop_ImmediateFirstTickThenPromptStop(t *testing.T) {
 // snapshot-contribution wiring (Snapshot.Terminals) from newShellActivityFeature's own
 // constructor.
 func TestShellActivityFeature_ContributeReflectsCurrentTerminals(t *testing.T) {
+	t.Parallel()
+
 	hub := newWSHub(zerolog.Nop())
 	lister := func(context.Context) ([]tmux.PaneActivity, error) { return nil, nil }
 	f := newShellActivityFeature(alwaysHasShells, lister, newTerminalNames(), hub, zerolog.Nop())

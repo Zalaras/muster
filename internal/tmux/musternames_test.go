@@ -17,6 +17,8 @@ import (
 // TestIsMusterShellName_Table covers the single "is this a terminal's tmux name" predicate:
 // session terminals and the global terminal match; Claude panes and near-misses never do.
 func TestIsMusterShellName_Table(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name  string
 		input string
@@ -33,6 +35,8 @@ func TestIsMusterShellName_Table(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, tt.want, IsMusterShellName(tt.input))
 		})
 	}
@@ -42,6 +46,8 @@ func TestIsMusterShellName_Table(t *testing.T) {
 // private socket: a client attached with TERM=xterm-256color reports `hyperlinks` among its
 // termfeatures, so OSC 8 links reach the outer terminal.
 func TestServerOptions_TerminalFeaturesIncludeHyperlinks(t *testing.T) {
+	t.Parallel()
+
 	socket := newTestSocket(t)
 	c := New(socket)
 	ctx := context.Background()

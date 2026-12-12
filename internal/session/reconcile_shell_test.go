@@ -18,6 +18,8 @@ import (
 // daemon-tests brief's "assert an invariant from every reachable source state, not just
 // the convenient one" rule.
 func TestReconcile_KillsEveryShellSessionUnconditionallyAndCountsThem(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	dir := t.TempDir()
@@ -54,6 +56,8 @@ func TestReconcile_KillsEveryShellSessionUnconditionallyAndCountsThem(t *testing
 // ReconcileReport.UnknownSessions, whether or not its <n> happens to match a session
 // this daemon lifetime actually knows about.
 func TestReconcile_NeverListsAnyShellSessionAsUnknown(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	dir := t.TempDir()
@@ -91,6 +95,8 @@ func TestReconcile_NeverListsAnyShellSessionAsUnknown(t *testing.T) {
 // must still never leak into UnknownSessions — the "never adopted" promise does not
 // depend on the kill actually succeeding.
 func TestReconcile_AFailedShellKillIsNotCountedButStillNeverReportedAsUnknown(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 
@@ -115,6 +121,8 @@ func (assertAnError) Error() string { return "kill failed (test double)" }
 // session with only a later terminal) against known and unknown sessions: each is killed
 // and counted, none is reported unknown, and a bystander Claude name is untouched.
 func TestReconcile_KillsEveryTerminalOfEverySession(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	dir := t.TempDir()
@@ -151,6 +159,8 @@ func TestReconcile_KillsEveryTerminalOfEverySession(t *testing.T) {
 // with n >= 2 is classified as a terminal to kill (by its full name), not unknown, and its
 // session id counts toward the highest id seen.
 func TestClassifyTmuxNames_TerminalNamesRaiseTheWatermarkAndAreKeptAsNames(t *testing.T) {
+	t.Parallel()
+
 	got := classifyTmuxNames([]string{"muster-5", "muster-9-shell-4", "muster-3-shell", "muster-7-shell-x"}, map[int64]bool{5: true})
 
 	assert.Equal(t, []string{"muster-9-shell-4", "muster-3-shell"}, got.shellNames)
@@ -162,6 +172,8 @@ func TestClassifyTmuxNames_TerminalNamesRaiseTheWatermarkAndAreKeptAsNames(t *te
 // TestClassifyTmuxNames_GlobalTerminalIsAShellNameAndNeverRaisesTheWatermark: the global
 // terminal goes through the same single predicate as session terminals, but carries no id.
 func TestClassifyTmuxNames_GlobalTerminalIsAShellNameAndNeverRaisesTheWatermark(t *testing.T) {
+	t.Parallel()
+
 	got := classifyTmuxNames([]string{tmux.GlobalShellSessionName}, map[int64]bool{})
 
 	assert.Equal(t, []string{tmux.GlobalShellSessionName}, got.shellNames)
@@ -171,6 +183,8 @@ func TestClassifyTmuxNames_GlobalTerminalIsAShellNameAndNeverRaisesTheWatermark(
 
 // TestKillAllShells_KillsEveryTerminalNumber: the shutdown kill covers terminals beyond the first.
 func TestKillAllShells_KillsEveryTerminalNumber(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	killer := newFakeTmuxSessions("muster-1", "muster-1-shell", "muster-1-shell-2", "muster-2-shell-3")
 	mgr := newTestManager(t, st, nil, nil, withTmuxSessions(killer))

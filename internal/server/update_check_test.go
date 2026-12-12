@@ -35,6 +35,8 @@ func postCheckUpdate(t *testing.T, srv *testServer) *httptest.ResponseRecorder {
 // set to the time of this check, exactly one broadcast, and the wire presence of
 // canCheck.
 func TestHandleCheckUpdate_Success(t *testing.T) {
+	t.Parallel()
+
 	origin := newFakeOrigin(t)
 	origin.setLatest("v0.11.0")
 	srv := newUpdateTestServer(t, func(c *Config) {
@@ -79,7 +81,11 @@ func TestHandleCheckUpdate_Success(t *testing.T) {
 
 // TestHandleCheckUpdate_Errors covers the error table.
 func TestHandleCheckUpdate_Errors(t *testing.T) {
+	t.Parallel()
+
 	t.Run("release host unreachable is 502 check_failed", func(t *testing.T) {
+		t.Parallel()
+
 		origin := newFakeOrigin(t)
 		origin.setLatest("v0.11.0")
 		origin.setFailNext(true)
@@ -94,6 +100,8 @@ func TestHandleCheckUpdate_Errors(t *testing.T) {
 	})
 
 	t.Run("latest tag is not a release version is 502 check_failed", func(t *testing.T) {
+		t.Parallel()
+
 		origin := newFakeOrigin(t)
 		origin.setLatest("nightly") // fails selfupdate.ParseRelease
 		srv := newUpdateTestServer(t, func(c *Config) {
@@ -107,6 +115,8 @@ func TestHandleCheckUpdate_Errors(t *testing.T) {
 	})
 
 	t.Run("empty update base URL is 404 not_found", func(t *testing.T) {
+		t.Parallel()
+
 		srv := newUpdateTestServer(t, nil) // BaseURL left empty
 		rec := postCheckUpdate(t, srv)
 		assert.Equal(t, http.StatusNotFound, rec.Code)
@@ -114,6 +124,8 @@ func TestHandleCheckUpdate_Errors(t *testing.T) {
 	})
 
 	t.Run("dev install is 404 not_found", func(t *testing.T) {
+		t.Parallel()
+
 		srv := newUpdateTestServer(t, func(c *Config) {
 			c.Update.BaseURL = "http://example.invalid"
 			c.Update.Install = selfupdate.Install{Kind: selfupdate.KindDev}
@@ -125,6 +137,8 @@ func TestHandleCheckUpdate_Errors(t *testing.T) {
 	})
 
 	t.Run("shutting down is 409 shutting_down", func(t *testing.T) {
+		t.Parallel()
+
 		srv := newUpdateTestServer(t, func(c *Config) {
 			c.Update.BaseURL = "http://example.invalid"
 			c.Update.Install = selfupdate.Install{Kind: selfupdate.KindInstaller}
@@ -137,6 +151,8 @@ func TestHandleCheckUpdate_Errors(t *testing.T) {
 	})
 
 	t.Run("requires cookie", func(t *testing.T) {
+		t.Parallel()
+
 		srv := newUpdateTestServer(t, func(c *Config) { c.Update.BaseURL = "http://example.invalid" })
 		req := httptest.NewRequest(http.MethodPost, "/api/update/check", strings.NewReader(""))
 		rec := httptest.NewRecorder()
@@ -150,7 +166,11 @@ func TestHandleCheckUpdate_Errors(t *testing.T) {
 // prefs.updateCheck is off, both when the pref is already off before the request starts
 // and when it is switched off while the request is in flight.
 func TestHandleCheckUpdate_ManualCheckSurvivesTheAutomaticDiscardGuard(t *testing.T) {
+	t.Parallel()
+
 	t.Run("pref already off", func(t *testing.T) {
+		t.Parallel()
+
 		origin := newFakeOrigin(t)
 		origin.setLatest("v0.11.0")
 		srv := newUpdateTestServer(t, func(c *Config) {
@@ -170,6 +190,8 @@ func TestHandleCheckUpdate_ManualCheckSurvivesTheAutomaticDiscardGuard(t *testin
 	})
 
 	t.Run("pref switched off mid-flight", func(t *testing.T) {
+		t.Parallel()
+
 		origin := newFakeOrigin(t)
 		origin.setLatest("v0.11.0")
 		origin.hold()
@@ -198,19 +220,27 @@ func TestHandleCheckUpdate_ManualCheckSurvivesTheAutomaticDiscardGuard(t *testin
 // TestUpdateManager_CanCheck: canCheck is true iff the base URL is non-empty
 // (a manager only exists when it is) and the install kind is not dev.
 func TestUpdateManager_CanCheck(t *testing.T) {
+	t.Parallel()
+
 	for _, kind := range []selfupdate.Kind{selfupdate.KindInstaller, selfupdate.KindHomebrew, selfupdate.KindUnmanaged} {
 		t.Run(string(kind)+" is checkable", func(t *testing.T) {
+			t.Parallel()
+
 			m, _ := newTestUpdateManager(t, func(c *updateManagerConfig) { c.Install = selfupdate.Install{Kind: kind} })
 			assert.True(t, m.Current().CanCheck)
 		})
 	}
 
 	t.Run("dev is not checkable", func(t *testing.T) {
+		t.Parallel()
+
 		m, _ := newTestUpdateManager(t, func(c *updateManagerConfig) { c.Install = selfupdate.Install{Kind: selfupdate.KindDev} })
 		assert.False(t, m.Current().CanCheck)
 	})
 
 	t.Run("empty base URL (no manager at all) is not checkable", func(t *testing.T) {
+		t.Parallel()
+
 		srv := newUpdateTestServer(t, nil) // BaseURL left empty
 		require.Nil(t, srv.update.um, "sanity: an empty base URL must construct no updateManager")
 		assert.False(t, srv.update.current().CanCheck)

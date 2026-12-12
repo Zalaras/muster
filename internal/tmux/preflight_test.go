@@ -18,6 +18,8 @@ import (
 // the digits are ignored, and a version with no numeric match at all reports ok=false
 // (the warning path, not an error).
 func TestParseVersion(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name      string
 		raw       string
@@ -36,6 +38,8 @@ func TestParseVersion(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			got, ok := ParseVersion(tt.raw)
 
 			require.Equal(t, tt.wantOK, ok)
@@ -50,6 +54,8 @@ func TestParseVersion(t *testing.T) {
 // TestParsedVersion_Less covers Edge Case 3: comparison is numeric on (major, minor),
 // never lexical — a string compare would put "3.10" below "3.2".
 func TestParsedVersion_Less(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		a, b ParsedVersion
@@ -64,12 +70,16 @@ func TestParsedVersion_Less(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, tt.want, tt.a.Less(tt.b))
 		})
 	}
 }
 
 func TestParsedVersion_String(t *testing.T) {
+	t.Parallel()
+
 	assert.Equal(t, "3.2", ParsedVersion{Major: 3, Minor: 2}.String())
 	assert.Equal(t, "3.10", ParsedVersion{Major: 3, Minor: 10}.String())
 }
@@ -77,6 +87,8 @@ func TestParsedVersion_String(t *testing.T) {
 // TestMinVersion pins the stated minimum so a future accidental edit is caught here
 // rather than only surfacing as a changed error message elsewhere.
 func TestMinVersion(t *testing.T) {
+	t.Parallel()
+
 	assert.Equal(t, ParsedVersion{Major: 3, Minor: 2}, MinVersion)
 }
 
@@ -102,6 +114,8 @@ func fakePreflighter(stdout string, runErr error) *preflighter {
 // shape: no tmux anywhere on $PATH resolves to StatusNotFound with Found=false and no
 // path to report. lookPath fails exactly as exec.LookPath does for an empty $PATH.
 func TestPreflight_NotFoundOnPath(t *testing.T) {
+	t.Parallel()
+
 	p := fakePreflighter("", nil)
 	p.lookPath = func(string) (string, error) { return "", errors.New("executable file not found in $PATH") }
 
@@ -118,6 +132,8 @@ func TestPreflight_NotFoundOnPath(t *testing.T) {
 // from "not found" by setting Found=true and Path, even though both land on the
 // same fatal StatusNotFound classification (daemon-implementation.md's Decisions).
 func TestPreflight_FoundButFailsToRun(t *testing.T) {
+	t.Parallel()
+
 	p := fakePreflighter("", errors.New("exit status 1"))
 
 	got := p.preflight(context.Background())
@@ -135,6 +151,8 @@ func TestPreflight_FoundButFailsToRun(t *testing.T) {
 // Output() does once it has killed the process; the timeout is injected small so the
 // assertion is about the bound being applied, not about waiting 2 s.
 func TestPreflight_HangingTmuxIsBoundedAndFatal(t *testing.T) {
+	t.Parallel()
+
 	p := fakePreflighter("", nil)
 	p.timeout = 50 * time.Millisecond
 	p.run = func(ctx context.Context, _ string, _ ...string) ([]byte, error) {
@@ -156,6 +174,8 @@ func TestPreflight_HangingTmuxIsBoundedAndFatal(t *testing.T) {
 // TestPreflight_TooOld: a tmux below MinVersion classifies as
 // StatusTooOld and its detected version is reported (not just the pass/fail verdict).
 func TestPreflight_TooOld(t *testing.T) {
+	t.Parallel()
+
 	got := fakePreflighter("tmux 3.1a", nil).preflight(context.Background())
 
 	assert.Equal(t, StatusTooOld, got.Status)
@@ -167,6 +187,8 @@ func TestPreflight_TooOld(t *testing.T) {
 // TestPreflight_ExactlyMinVersionIsOK covers the MinVersion boundary itself: 3.2 is
 // accepted, not rejected — Less must be strict, not <=.
 func TestPreflight_ExactlyMinVersionIsOK(t *testing.T) {
+	t.Parallel()
+
 	got := fakePreflighter("tmux 3.2", nil).preflight(context.Background())
 
 	assert.Equal(t, StatusOK, got.Status)
@@ -177,6 +199,8 @@ func TestPreflight_ExactlyMinVersionIsOK(t *testing.T) {
 // classification end to end: 3.10 must be treated as newer than the 3.2 minimum, not
 // older by a lexical compare.
 func TestPreflight_NewerDoubleDigitMinorIsOK(t *testing.T) {
+	t.Parallel()
+
 	got := fakePreflighter("tmux 3.10", nil).preflight(context.Background())
 
 	assert.Equal(t, StatusOK, got.Status, "3.10 must not be rejected as older than 3.2")
@@ -187,6 +211,8 @@ func TestPreflight_NewerDoubleDigitMinorIsOK(t *testing.T) {
 // StatusNotFound and not StatusTooOld. Muster cannot prove an unrecognized build is too
 // old.
 func TestPreflight_UnrecognizedVersionIsNotFatal(t *testing.T) {
+	t.Parallel()
+
 	got := fakePreflighter("tmux master", nil).preflight(context.Background())
 
 	assert.Equal(t, StatusUnrecognized, got.Status)
@@ -201,6 +227,8 @@ func TestPreflight_UnrecognizedVersionIsNotFatal(t *testing.T) {
 // "tmux" prefix, but ParseVersion's digit matching must still succeed regardless of
 // prefix casing, only the display trimming is affected.
 func TestPreflight_UppercaseProgramNamePrefixIsNotTrimmed(t *testing.T) {
+	t.Parallel()
+
 	got := fakePreflighter("TMUX 3.5", nil).preflight(context.Background())
 
 	assert.Equal(t, StatusOK, got.Status, "version parsing must not depend on the program-name prefix's casing")
@@ -236,6 +264,8 @@ func writeTmuxLeakStub(t *testing.T) string {
 // reverted) fails this test with a clear diagnostic instead of hanging the whole `go
 // test` run for the stub's full sleep.
 func TestRunCommand_DescendantHoldingStdoutDoesNotHang(t *testing.T) {
+	// Not parallel: its freshly written stub's exec queues behind parallel load past the bound.
+
 	path := writeTmuxLeakStub(t)
 
 	type result struct {
@@ -267,6 +297,8 @@ func TestRunCommand_DescendantHoldingStdoutDoesNotHang(t *testing.T) {
 // proves the default construction points at exec (and at the 2 s bound the preflight names)
 // without running anything.
 func TestPreflight_ProductionSeamsAreTheExecPackage(t *testing.T) {
+	t.Parallel()
+
 	p := newPreflighter()
 
 	assert.NotNil(t, p.lookPath)

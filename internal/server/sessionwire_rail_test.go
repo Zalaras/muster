@@ -13,6 +13,8 @@ import (
 // carried verbatim (mirroring pinned/railPos's own test in sessionwire_test.go), and
 // lastPrompt is nil until a first prompt exists.
 func TestToWireSession_UnreadAndLastPromptAreNeverNullExceptLastPrompt(t *testing.T) {
+	t.Parallel()
+
 	s := minimalSession()
 
 	w := toWireSession(s)
@@ -37,6 +39,8 @@ func TestToWireSession_UnreadAndLastPromptAreNeverNullExceptLastPrompt(t *testin
 // (sessionwire_test.go) to the two new required keys: every Session object on
 // snapshot/sessionUpsert carries them.
 func TestSessionWire_JSONShapeHasUnreadAndLastPromptFields(t *testing.T) {
+	t.Parallel()
+
 	s := minimalSession()
 
 	b, err := json.Marshal(toWireSession(s))

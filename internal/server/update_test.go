@@ -228,6 +228,8 @@ func newTestUpdateManager(t *testing.T, mutate func(*updateManagerConfig)) (*upd
 // construction, Start, three direct ticks and Refresh together make zero requests to the
 // update base URL.
 func TestUpdateManager_DisabledCheckingMakesNoRequests(t *testing.T) {
+	t.Parallel()
+
 	origin := newFakeOrigin(t)
 	origin.setLatest("v0.11.0")
 
@@ -250,6 +252,8 @@ func TestUpdateManager_DisabledCheckingMakesNoRequests(t *testing.T) {
 // TestUpdateManager_SetCheckEnabledFalseClearsAndBroadcastsOnce covers the disable
 // half: clears available/checkedAt and broadcasts exactly one update.
 func TestUpdateManager_SetCheckEnabledFalseClearsAndBroadcastsOnce(t *testing.T) {
+	t.Parallel()
+
 	origin := newFakeOrigin(t)
 	origin.setLatest("v0.11.0")
 	m, changes := newTestUpdateManager(t, func(c *updateManagerConfig) { c.Base = origin.URL() })
@@ -274,6 +278,8 @@ func TestUpdateManager_SetCheckEnabledFalseClearsAndBroadcastsOnce(t *testing.T)
 // re-enabling wakes an immediate check rather than waiting for the (here, very long)
 // interval to elapse.
 func TestUpdateManager_SetCheckEnabledTrueTriggersImmediateCheck(t *testing.T) {
+	t.Parallel()
+
 	origin := newFakeOrigin(t)
 	origin.setLatest("v0.11.0")
 	m, changes := newTestUpdateManager(t, func(c *updateManagerConfig) {
@@ -299,6 +305,8 @@ func TestUpdateManager_SetCheckEnabledTrueTriggersImmediateCheck(t *testing.T) {
 // flight when the pref is switched off must not clobber the disable with a stale result,
 // and must broadcast nothing itself.
 func TestUpdateManager_LateResponseAfterDisableIsDiscarded(t *testing.T) {
+	t.Parallel()
+
 	origin := newFakeOrigin(t)
 	origin.setLatest("v0.11.0")
 	origin.hold()
@@ -330,6 +338,8 @@ func TestUpdateManager_LateResponseAfterDisableIsDiscarded(t *testing.T) {
 // TestUpdateManager_FailedCheckKeepsPreviousResultAndBroadcastsNothing: a
 // failed check leaves available/checkedAt exactly as they were and produces no broadcast.
 func TestUpdateManager_FailedCheckKeepsPreviousResultAndBroadcastsNothing(t *testing.T) {
+	t.Parallel()
+
 	origin := newFakeOrigin(t)
 	origin.setLatest("v0.11.0")
 	m, changes := newTestUpdateManager(t, func(c *updateManagerConfig) { c.Base = origin.URL() })
@@ -357,6 +367,8 @@ func TestUpdateManager_FailedCheckKeepsPreviousResultAndBroadcastsNothing(t *tes
 // m.probeVersion (the consumer port over selfupdate.ProbeVersion), never a forked
 // subprocess — docs/conventions.md § Testing.
 func TestUpdateManager_CheckSwap_DetectsAnExternalSwap(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 	exePath := filepath.Join(dir, "musterd")
 	require.NoError(t, os.WriteFile(exePath, []byte("original"), 0o755))
@@ -383,7 +395,11 @@ func TestUpdateManager_CheckSwap_DetectsAnExternalSwap(t *testing.T) {
 // failure half: a probe that errors, or one that never returns before its deadline, must
 // leave Installed null rather than committing a bogus value.
 func TestUpdateManager_CheckSwap_ProbeFailureOrTimeoutLeavesInstalledNull(t *testing.T) {
+	t.Parallel()
+
 	t.Run("probe returns an error", func(t *testing.T) {
+		t.Parallel()
+
 		dir := t.TempDir()
 		exePath := filepath.Join(dir, "musterd")
 		require.NoError(t, os.WriteFile(exePath, []byte("original"), 0o755))
@@ -401,6 +417,8 @@ func TestUpdateManager_CheckSwap_ProbeFailureOrTimeoutLeavesInstalledNull(t *tes
 	})
 
 	t.Run("probe hangs past its deadline", func(t *testing.T) {
+		t.Parallel()
+
 		dir := t.TempDir()
 		exePath := filepath.Join(dir, "musterd")
 		require.NoError(t, os.WriteFile(exePath, []byte("original"), 0o755))
@@ -470,7 +488,11 @@ func getRestartImpact(t *testing.T, srv *testServer) *httptest.ResponseRecorder 
 // TestHandleApplyUpdate_ErrorTable covers the whole error table (bar the "second
 // request in flight" and success cases, covered by their own tests below).
 func TestHandleApplyUpdate_ErrorTable(t *testing.T) {
+	t.Parallel()
+
 	t.Run("bad JSON body is 400", func(t *testing.T) {
+		t.Parallel()
+
 		srv := newUpdateTestServer(t, func(c *Config) { c.Update.BaseURL = "http://example.invalid" })
 		rec := postApplyUpdate(t, srv, `not json`)
 		assert.Equal(t, http.StatusBadRequest, rec.Code)
@@ -478,6 +500,8 @@ func TestHandleApplyUpdate_ErrorTable(t *testing.T) {
 	})
 
 	t.Run("empty body defaults restart to false and is accepted", func(t *testing.T) {
+		t.Parallel()
+
 		origin := newFakeOrigin(t)
 		_, key, pubFile := newUpdateTestKey(t)
 		origin.setLatest("v0.11.0")
@@ -500,6 +524,8 @@ func TestHandleApplyUpdate_ErrorTable(t *testing.T) {
 	})
 
 	t.Run("no update manager (UpdateBaseURL empty) is 404 not_found", func(t *testing.T) {
+		t.Parallel()
+
 		srv := newUpdateTestServer(t, nil) // UpdateBaseURL left empty
 		rec := postApplyUpdate(t, srv, `{}`)
 		assert.Equal(t, http.StatusNotFound, rec.Code)
@@ -507,6 +533,8 @@ func TestHandleApplyUpdate_ErrorTable(t *testing.T) {
 	})
 
 	t.Run("dev install is 404 not_found", func(t *testing.T) {
+		t.Parallel()
+
 		srv := newUpdateTestServer(t, func(c *Config) {
 			c.Update.BaseURL = "http://example.invalid"
 			c.Update.Install = selfupdate.Install{Kind: selfupdate.KindDev}
@@ -519,6 +547,8 @@ func TestHandleApplyUpdate_ErrorTable(t *testing.T) {
 
 	for _, kind := range []selfupdate.Kind{selfupdate.KindHomebrew, selfupdate.KindUnmanaged} {
 		t.Run(string(kind)+" install is 409 update_unsupported with message==remedy", func(t *testing.T) {
+			t.Parallel()
+
 			remedy := "some remedy sentence"
 			srv := newUpdateTestServer(t, func(c *Config) {
 				c.Update.BaseURL = "http://example.invalid"
@@ -532,6 +562,8 @@ func TestHandleApplyUpdate_ErrorTable(t *testing.T) {
 	}
 
 	t.Run("nothing available and nothing installed is 409 nothing_to_apply", func(t *testing.T) {
+		t.Parallel()
+
 		srv := newUpdateTestServer(t, func(c *Config) {
 			c.Update.BaseURL = "http://example.invalid"
 			c.Update.Install = selfupdate.Install{Kind: selfupdate.KindInstaller}
@@ -542,6 +574,8 @@ func TestHandleApplyUpdate_ErrorTable(t *testing.T) {
 	})
 
 	t.Run("shutting down is 409 shutting_down", func(t *testing.T) {
+		t.Parallel()
+
 		srv := newUpdateTestServer(t, func(c *Config) {
 			c.Update.BaseURL = "http://example.invalid"
 			c.Update.Install = selfupdate.Install{Kind: selfupdate.KindInstaller}
@@ -555,6 +589,8 @@ func TestHandleApplyUpdate_ErrorTable(t *testing.T) {
 	})
 
 	t.Run("requires cookie", func(t *testing.T) {
+		t.Parallel()
+
 		srv := newUpdateTestServer(t, func(c *Config) { c.Update.BaseURL = "http://example.invalid" })
 		req := httptest.NewRequest(http.MethodPost, "/api/update/apply", strings.NewReader(`{}`))
 		rec := httptest.NewRecorder()
@@ -580,6 +616,8 @@ func ptr(s string) *string { return &s }
 // covers the in-flight half: a second POST while an apply is downloading returns 202
 // without starting a second download, and the first request's own restart value wins.
 func TestHandleApplyUpdate_SecondRequestWhileInFlightReturns202WithoutASecondDownload(t *testing.T) {
+	t.Parallel()
+
 	origin := newFakeOrigin(t)
 	_, key, pubFile := newUpdateTestKey(t)
 	origin.setLatest("v0.11.0")
@@ -625,6 +663,8 @@ func TestHandleApplyUpdate_SecondRequestWhileInFlightReturns202WithoutASecondDow
 // apply broadcasts downloading -> verifying -> installing -> done in order with version
 // set, and the update invariant holds after every broadcast.
 func TestHandleApplyUpdate_SuccessfulApplyBroadcastsPhasesInOrder(t *testing.T) {
+	t.Parallel()
+
 	origin := newFakeOrigin(t)
 	_, key, pubFile := newUpdateTestKey(t)
 	origin.setLatest("v0.11.0")
@@ -662,6 +702,8 @@ func TestHandleApplyUpdate_SuccessfulApplyBroadcastsPhasesInOrder(t *testing.T) 
 
 // TestHandleApplyUpdate_RestartTrueBroadcastsRestartingAndSignalsExactlyOnce checks.
 func TestHandleApplyUpdate_RestartTrueBroadcastsRestartingAndSignalsExactlyOnce(t *testing.T) {
+	t.Parallel()
+
 	origin := newFakeOrigin(t)
 	_, key, pubFile := newUpdateTestKey(t)
 	origin.setLatest("v0.11.0")
@@ -766,6 +808,8 @@ func createRealShellSession(t *testing.T, socket, name string) {
 
 // TestHandleRestartImpact_EmptyWhenNoShellsAreOpen covers the empty case.
 func TestHandleRestartImpact_EmptyWhenNoShellsAreOpen(t *testing.T) {
+	t.Parallel()
+
 	srv := newRestartImpactTestServer(t)
 
 	rec := getRestartImpact(t, srv)
@@ -781,6 +825,8 @@ func TestHandleRestartImpact_EmptyWhenNoShellsAreOpen(t *testing.T) {
 // presence with the session terminals present: globalShell is true iff the global session
 // exists, and it never appears in `shells` whatever else is running.
 func TestHandleRestartImpact_GlobalShellIsReportedApartFromShells(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name       string
 		global     bool
@@ -794,6 +840,8 @@ func TestHandleRestartImpact_GlobalShellIsReportedApartFromShells(t *testing.T) 
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			srv := newRestartImpactTestServer(t)
 			if tt.global {
 				createRealShellSession(t, srv.tmuxSocket, tmux.GlobalShellSessionName)
@@ -818,6 +866,8 @@ func TestHandleRestartImpact_GlobalShellIsReportedApartFromShells(t *testing.T) 
 // alive muster-<n>-shell session is listed with its owning session's title, and a shell
 // whose id matches no known session lists a null title.
 func TestHandleRestartImpact_ListsEachShellWithItsSessionTitle(t *testing.T) {
+	t.Parallel()
+
 	srv := newRestartImpactTestServer(t)
 
 	title := "fix auth"
@@ -847,6 +897,8 @@ func TestHandleRestartImpact_ListsEachShellWithItsSessionTitle(t *testing.T) {
 
 // TestHandleRestartImpact_RequiresCookie covers the auth wiring for the new endpoint.
 func TestHandleRestartImpact_RequiresCookie(t *testing.T) {
+	t.Parallel()
+
 	srv := newRestartImpactTestServer(t)
 	req := httptest.NewRequest(http.MethodGet, "/api/update/restart-impact", nil)
 	rec := httptest.NewRecorder()
@@ -858,6 +910,8 @@ func TestHandleRestartImpact_RequiresCookie(t *testing.T) {
 // Decision that kb:anchor/update.restart-impact carries "no errors beyond auth", independent of whether an
 // updateManager exists at all (UpdateBaseURL empty in newRestartImpactTestServer above).
 func TestHandleRestartImpact_WorksEvenWhenUpdatesAreDisabled(t *testing.T) {
+	t.Parallel()
+
 	srv := newRestartImpactTestServer(t)
 	require.Nil(t, srv.update.um, "sanity: this server must have updates disabled")
 

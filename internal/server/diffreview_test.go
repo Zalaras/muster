@@ -43,6 +43,8 @@ func commentWith(t *testing.T, key string, value any) string {
 }
 
 func TestHandleDiffReview_EmptyThenRoundTrip(t *testing.T) {
+	t.Parallel()
+
 	r := newDiffRig(t)
 	id := r.seed(t)
 	comments, ticks := r.review(t, id)
@@ -66,6 +68,8 @@ func TestHandleDiffReview_EmptyThenRoundTrip(t *testing.T) {
 }
 
 func TestHandlePutDiffComment_BodyIsKeptExactlyAndIdAndCreatedAtAreIgnored(t *testing.T) {
+	t.Parallel()
+
 	r := newDiffRig(t)
 	id := r.seed(t)
 	body := commentWith(t, "body", "  keep\n  spacing \n")
@@ -81,6 +85,8 @@ func TestHandlePutDiffComment_BodyIsKeptExactlyAndIdAndCreatedAtAreIgnored(t *te
 }
 
 func TestHandlePutDiffComment_Validation(t *testing.T) {
+	t.Parallel()
+
 	long := make([]string, 501)
 	for i := range long {
 		long[i] = "q"
@@ -119,6 +125,8 @@ func TestHandlePutDiffComment_Validation(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			r := newDiffRig(t)
 			id := r.seed(t)
 
@@ -140,6 +148,8 @@ func TestHandlePutDiffComment_Validation(t *testing.T) {
 }
 
 func TestHandleDiffWrites_OversizeBodyIs413(t *testing.T) {
+	t.Parallel()
+
 	huge := strings.Repeat("x", maxDiffReviewBodyBytes+10)
 	tests := []struct {
 		name, method, path, body, msg string
@@ -149,6 +159,8 @@ func TestHandleDiffWrites_OversizeBodyIs413(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			r := newDiffRig(t)
 			id := r.seed(t)
 
@@ -166,6 +178,8 @@ func TestHandleDiffWrites_OversizeBodyIs413(t *testing.T) {
 }
 
 func TestHandleDeleteDiffComment(t *testing.T) {
+	t.Parallel()
+
 	r := newDiffRig(t)
 	id := r.seed(t)
 	for _, c := range []string{"a", "b"} {
@@ -183,6 +197,8 @@ func TestHandleDeleteDiffComment(t *testing.T) {
 }
 
 func TestHandleDiffTicks(t *testing.T) {
+	t.Parallel()
+
 	long := strings.Repeat("é", 256)
 	tests := []struct {
 		name    string
@@ -205,6 +221,8 @@ func TestHandleDiffTicks(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			r := newDiffRig(t)
 			id := r.seed(t)
 
@@ -225,6 +243,8 @@ func TestHandleDiffTicks(t *testing.T) {
 	}
 
 	t.Run("effects: add, dedupe, remove", func(t *testing.T) {
+		t.Parallel()
+
 		r := newDiffRig(t)
 		id := r.seed(t)
 		post := func(body string) {
@@ -240,6 +260,8 @@ func TestHandleDiffTicks(t *testing.T) {
 }
 
 func TestDiffReview_NeverBroadcastAndNeverInTheSessionObject(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	id := seedSessionRow(t, srv, nil)
 	read, none := dialNoteSocket(t, srv)
@@ -269,6 +291,8 @@ func TestDiffReview_NeverBroadcastAndNeverInTheSessionObject(t *testing.T) {
 // TestBuildIssueSnapshot_CarriesNoReviewText (D10): a session with a stored review (a comment
 // body, its quoted lines and a tick) yields a snapshot with none of that text and no review key.
 func TestBuildIssueSnapshot_CarriesNoReviewText(t *testing.T) {
+	t.Parallel()
+
 	r := newDiffRig(t)
 	id := r.seed(t)
 	body := commentWith(t, "body", "sentinel-comment-body-must-never-leak")

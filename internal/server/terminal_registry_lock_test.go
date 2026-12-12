@@ -89,6 +89,8 @@ func dialRealWSConn(t *testing.T) *websocket.Conn {
 // Written to FAIL on the pre-F2 code: see daemon-tests-F2.md for the captured failure
 // against the restored pre-fix internal/server/terminal.go.
 func TestTerminalRegistry_WatchedNeverBlocksOnAnInFlightTakeoverClose(t *testing.T) {
+	t.Parallel()
+
 	r := newTerminalRegistry()
 	const sessionID = int64(42)
 	key := terminalKey{sessionID: sessionID, surface: surfaceClaude}

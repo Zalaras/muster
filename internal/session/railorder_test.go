@@ -59,6 +59,8 @@ func applyChanges(before, changed []railEntry) []railEntry {
 }
 
 func TestApplyPin_UnknownSessionReturnsErrUnknownSession(t *testing.T) {
+	t.Parallel()
+
 	sessions := []railEntry{{ID: 1, Pinned: false, RailPos: 0}}
 
 	_, err := applyPin(sessions, 999, true)
@@ -74,6 +76,8 @@ func TestApplyPin_UnknownSessionReturnsErrUnknownSession(t *testing.T) {
 // lesson: a table that always mutates the same convenient position proves nothing about
 // the invariant).
 func TestApplyPin_InvariantsHoldFromEveryStartingConfiguration(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name    string
 		before  []railEntry
@@ -204,6 +208,8 @@ func TestApplyPin_InvariantsHoldFromEveryStartingConfiguration(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			changed, err := applyPin(tt.before, tt.id, tt.pinned)
 			require.NoError(t, err)
 			assertInvariants(t, tt.before, changed)
@@ -216,6 +222,8 @@ func TestApplyPin_InvariantsHoldFromEveryStartingConfiguration(t *testing.T) {
 // the very top, when nothing was pinned before), never reordering the rest of the
 // pinned block.
 func TestApplyPin_PinMovesToBottomOfPinnedBlock(t *testing.T) {
+	t.Parallel()
+
 	before := []railEntry{
 		{ID: 1, Pinned: true, RailPos: 0},
 		{ID: 2, Pinned: true, RailPos: 1},
@@ -241,6 +249,8 @@ func TestApplyPin_PinMovesToBottomOfPinnedBlock(t *testing.T) {
 // immediately after the last remaining pinned session (top of the unpinned block),
 // ahead of every session that was already unpinned.
 func TestApplyPin_UnpinMovesToTopOfUnpinnedBlock(t *testing.T) {
+	t.Parallel()
+
 	before := []railEntry{
 		{ID: 1, Pinned: true, RailPos: 0},
 		{ID: 2, Pinned: true, RailPos: 1},
@@ -264,6 +274,8 @@ func TestApplyPin_UnpinMovesToTopOfUnpinnedBlock(t *testing.T) {
 // (gap-free) starting rail: pinning/unpinning a session already in the requested state
 // changes nothing at all, for any bystander configuration.
 func TestApplyPin_NoOpWhenFlagAlreadyMatchesBroadcastsNothing(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name   string
 		before []railEntry
@@ -301,6 +313,8 @@ func TestApplyPin_NoOpWhenFlagAlreadyMatchesBroadcastsNothing(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			changed, err := applyPin(tt.before, tt.id, tt.pinned)
 			require.NoError(t, err)
 			assert.Empty(t, changed, "D8: a pin call matching the current flag must broadcast nothing")
@@ -321,6 +335,8 @@ func TestApplyPin_NoOpWhenFlagAlreadyMatchesBroadcastsNothing(t *testing.T) {
 // flag, and a per-transition test that only exercised one direction would have missed a
 // fix that special-cased just that branch.
 func TestApplyPin_NoOpWithPreExistingGapsStillBroadcastsNothing(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name   string
 		before []railEntry
@@ -352,6 +368,8 @@ func TestApplyPin_NoOpWithPreExistingGapsStillBroadcastsNothing(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			changed, err := applyPin(tt.before, tt.id, tt.pinned)
 
 			require.NoError(t, err)
@@ -371,6 +389,8 @@ func indexByID(entries []railEntry) map[int64]railEntry {
 // --- applyOrder ---
 
 func TestApplyOrder_NegativePinnedCountReturnsErrInvalidOrder(t *testing.T) {
+	t.Parallel()
+
 	sessions := []railEntry{{ID: 1, Pinned: false, RailPos: 0}}
 
 	_, err := applyOrder(sessions, []int64{1}, -1, nil)
@@ -379,6 +399,8 @@ func TestApplyOrder_NegativePinnedCountReturnsErrInvalidOrder(t *testing.T) {
 }
 
 func TestApplyOrder_PinnedCountAboveLenIDsReturnsErrInvalidOrder(t *testing.T) {
+	t.Parallel()
+
 	sessions := []railEntry{{ID: 1, Pinned: false, RailPos: 0}}
 
 	_, err := applyOrder(sessions, []int64{1}, 2, nil)
@@ -388,6 +410,8 @@ func TestApplyOrder_PinnedCountAboveLenIDsReturnsErrInvalidOrder(t *testing.T) {
 
 // TestHasRepeat is the one duplicate check the batch lists and rebuild's railPos check share.
 func TestHasRepeat(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name   string
 		values []int64
@@ -404,12 +428,16 @@ func TestHasRepeat(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, tt.want, hasRepeat(tt.values))
 		})
 	}
 }
 
 func TestHasDuplicateRailPos(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name    string
 		entries []railEntry
@@ -422,12 +450,16 @@ func TestHasDuplicateRailPos(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, tt.want, hasDuplicateRailPos(tt.entries))
 		})
 	}
 }
 
 func TestApplyOrder_DuplicateIDReturnsErrInvalidOrder(t *testing.T) {
+	t.Parallel()
+
 	sessions := []railEntry{
 		{ID: 1, Pinned: false, RailPos: 0},
 		{ID: 2, Pinned: false, RailPos: 1},
@@ -439,6 +471,8 @@ func TestApplyOrder_DuplicateIDReturnsErrInvalidOrder(t *testing.T) {
 }
 
 func TestApplyOrder_UnknownIDReturnsErrInvalidOrder(t *testing.T) {
+	t.Parallel()
+
 	sessions := []railEntry{{ID: 1, Pinned: false, RailPos: 0}}
 
 	_, err := applyOrder(sessions, []int64{1, 999}, 0, nil)
@@ -450,6 +484,8 @@ func TestApplyOrder_UnknownIDReturnsErrInvalidOrder(t *testing.T) {
 // invalid-request path, nothing at all is computed (nil), not merely an error alongside
 // a partial result a careless caller might persist.
 func TestApplyOrder_InvalidRequestChangesNothing(t *testing.T) {
+	t.Parallel()
+
 	sessions := []railEntry{{ID: 1, Pinned: false, RailPos: 0}}
 
 	changed, err := applyOrder(sessions, []int64{1, 999}, 0, nil)
@@ -463,6 +499,8 @@ func TestApplyOrder_InvalidRequestChangesNothing(t *testing.T) {
 // bystander's pre-existing gap is never silently closed by a request that is
 // supposed to be a pure no-op.
 func TestApplyOrder_EmptyIDsIsALiteralNoOpEvenWithGaps(t *testing.T) {
+	t.Parallel()
+
 	sessions := []railEntry{
 		{ID: 1, Pinned: false, RailPos: 0},
 		{ID: 3, Pinned: false, RailPos: 2}, // gap at railPos 1 from an earlier Remove
@@ -475,6 +513,8 @@ func TestApplyOrder_EmptyIDsIsALiteralNoOpEvenWithGaps(t *testing.T) {
 }
 
 func TestApplyOrder_EmptyIDsWithNonZeroPinnedCountIsInvalid(t *testing.T) {
+	t.Parallel()
+
 	sessions := []railEntry{{ID: 1, Pinned: false, RailPos: 0}}
 
 	_, err := applyOrder(sessions, []int64{}, 1, nil)
@@ -486,6 +526,8 @@ func TestApplyOrder_EmptyIDsWithNonZeroPinnedCountIsInvalid(t *testing.T) {
 // listed ids become pinned in listed order, the rest unpinned in listed order, railPos
 // = index in the final rebuilt order.
 func TestApplyOrder_AppliesListedIDsAsPositionsAndFlags(t *testing.T) {
+	t.Parallel()
+
 	sessions := []railEntry{
 		{ID: 4, Pinned: false, RailPos: 0},
 		{ID: 9, Pinned: false, RailPos: 1},
@@ -513,6 +555,8 @@ func TestApplyOrder_AppliesListedIDsAsPositionsAndFlags(t *testing.T) {
 // after every listed id, in its own existing relative railPos order among the other
 // unlisted ones.
 func TestApplyOrder_UnlistedSessionsKeepFlagAndFollowInExistingRelativeOrder(t *testing.T) {
+	t.Parallel()
+
 	sessions := []railEntry{
 		{ID: 1, Pinned: false, RailPos: 0},
 		{ID: 2, Pinned: false, RailPos: 1},
@@ -538,6 +582,8 @@ func TestApplyOrder_UnlistedSessionsKeepFlagAndFollowInExistingRelativeOrder(t *
 // "unlisted sessions follow the listed ones" placement rule would otherwise strand it
 // after a listed *unpinned* id.
 func TestApplyOrder_UnlistedPinnedBystanderIsPushedToEndOfPinnedBlockNotStranded(t *testing.T) {
+	t.Parallel()
+
 	sessions := []railEntry{
 		{ID: 1, Pinned: true, RailPos: 0},  // unlisted, pinned bystander
 		{ID: 2, Pinned: false, RailPos: 1}, // listed, becomes unpinned
@@ -558,6 +604,8 @@ func TestApplyOrder_UnlistedPinnedBystanderIsPushedToEndOfPinnedBlockNotStranded
 // with the order-request shapes the request allows (full reorder, partial reorder with
 // bystanders, a boundary-crossing pinnedCount).
 func TestApplyOrder_InvariantsHoldFromEveryStartingConfiguration(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name        string
 		before      []railEntry
@@ -649,6 +697,8 @@ func TestApplyOrder_InvariantsHoldFromEveryStartingConfiguration(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			changed, err := applyOrder(tt.before, tt.ids, tt.pinnedCount, nil)
 			require.NoError(t, err)
 			assertInvariants(t, tt.before, changed)
@@ -660,6 +710,8 @@ func TestApplyOrder_InvariantsHoldFromEveryStartingConfiguration(t *testing.T) {
 // whose pinned flag and railPos both come out identical to before must not appear in
 // the returned diff, even though it was named in ids and rebuild recomputed it.
 func TestApplyOrder_OnlyChangedSessionsAreReturned(t *testing.T) {
+	t.Parallel()
+
 	sessions := []railEntry{
 		{ID: 1, Pinned: false, RailPos: 0},
 		{ID: 2, Pinned: false, RailPos: 1},
@@ -676,6 +728,8 @@ func TestApplyOrder_OnlyChangedSessionsAreReturned(t *testing.T) {
 // more realistic case: reordering two sessions must not report a third, untouched
 // bystander as changed.
 func TestApplyOrder_PartialChangeOnlyReturnsTheSessionsThatActuallyMoved(t *testing.T) {
+	t.Parallel()
+
 	sessions := []railEntry{
 		{ID: 1, Pinned: false, RailPos: 0},
 		{ID: 2, Pinned: false, RailPos: 1},

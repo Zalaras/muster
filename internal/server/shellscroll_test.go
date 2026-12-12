@@ -140,6 +140,8 @@ func spawnFakeShell(t *testing.T, srv *testServer) (sess *session.Session, httpS
 // shape: a `scroll` frame's magnitude reaches ScrollCopyMode already clamped, never the
 // raw requested value.
 func TestHandleShellTerminal_ScrollFrameClampsPositiveLinesTo200(t *testing.T) {
+	t.Parallel()
+
 	srv, _, scroller := newFakeTmuxTestServerWithScroll(t)
 	sess, httpSrv := spawnFakeShell(t, srv)
 
@@ -157,6 +159,8 @@ func TestHandleShellTerminal_ScrollFrameClampsPositiveLinesTo200(t *testing.T) {
 // TestHandleShellTerminal_ScrollFrameClampsNegativeLinesToMinus200 covers the other
 // direction, preserving the sign that carries scroll-down.
 func TestHandleShellTerminal_ScrollFrameClampsNegativeLinesToMinus200(t *testing.T) {
+	t.Parallel()
+
 	srv, _, scroller := newFakeTmuxTestServerWithScroll(t)
 	sess, httpSrv := spawnFakeShell(t, srv)
 
@@ -173,6 +177,8 @@ func TestHandleShellTerminal_ScrollFrameClampsNegativeLinesToMinus200(t *testing
 // clampScrollLines' "0 stays 0" clause reaching all the way to the socket: a frame that
 // carries no actual scroll must never touch tmux at all.
 func TestHandleShellTerminal_ScrollFrameZeroLinesNeverCallsScrollCopyMode(t *testing.T) {
+	t.Parallel()
+
 	srv, fake, scroller := newFakeTmuxTestServerWithScroll(t)
 	sess, httpSrv := spawnFakeShell(t, srv)
 
@@ -196,6 +202,8 @@ func TestHandleShellTerminal_ScrollFrameZeroLinesNeverCallsScrollCopyMode(t *tes
 // (e.g. the real tmux command erroring): the socket must survive it, matching every other
 // unparseable/failed-control-frame path in this package.
 func TestHandleShellTerminal_ScrollErrorIsLoggedNotFatal(t *testing.T) {
+	t.Parallel()
+
 	srv, _, scroller := newFakeTmuxTestServerWithScroll(t)
 	scroller.setScrollErr(errors.New("boom: tmux scroll copy-mode failed"))
 	sess, httpSrv := spawnFakeShell(t, srv)
@@ -219,6 +227,8 @@ func TestHandleShellTerminal_ScrollErrorIsLoggedNotFatal(t *testing.T) {
 // the three cases (entered, not-entered, no scroll at all) differed only in whether a
 // scroll frame was sent first and in the entered value it reported.
 func TestHandleShellTerminal_CopyModeCancelOnNextInput(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name        string
 		scrollFirst bool
@@ -231,6 +241,8 @@ func TestHandleShellTerminal_CopyModeCancelOnNextInput(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			srv, fake, scroller := newFakeTmuxTestServerWithScroll(t)
 			scroller.setEntered(tt.entered)
 			sess, httpSrv := spawnFakeShell(t, srv)
@@ -259,6 +271,8 @@ func TestHandleShellTerminal_CopyModeCancelOnNextInput(t *testing.T) {
 // ordinary resize control frame on /ws/shell/{id}/{n} must still apply, exactly as it does on
 // the Claude socket.
 func TestHandleShellTerminal_ResizeFrameStillDecodesOnTheShellSocket(t *testing.T) {
+	t.Parallel()
+
 	srv, fake, _ := newFakeTmuxTestServerWithScroll(t)
 	sess, httpSrv := spawnFakeShell(t, srv)
 

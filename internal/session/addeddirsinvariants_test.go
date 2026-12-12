@@ -108,9 +108,13 @@ func addedDeaths() []addedDeath {
 // session coexisting on the same manager and store keeps its list and its readings
 // (kb:lesson/invariant-missed-by-per-transition-tests).
 func TestAddedDirsInvariants_EveryDeathFromEveryState(t *testing.T) {
+	t.Parallel()
+
 	for _, start := range addedStartStates() {
 		for _, death := range addedDeaths() {
 			t.Run(start.name+"/"+death.name, func(t *testing.T) {
+				t.Parallel()
+
 				r := newEffortRig(t)
 				f := newAddedFixture(t)
 				id := start.build(r, f)
@@ -149,7 +153,9 @@ func TestAddedDirsInvariants_EveryDeathFromEveryState(t *testing.T) {
 
 // TestAddedDirsInvariants_LaunchDirectoryNeverListed: whatever the spelling of the
 // launch directory in the reported list, from every starting list, it is never in the result.
-func TestAddedDirsInvariants_LaunchDirectoryNeverListed(t *testing.T) {
+func TestAddedDirsInvariants_LaunchDirectoryNeverListed(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's f, r, resolved.
+	t.Parallel()
+
 	r := newEffortRig(t)
 	f := newAddedFixture(t)
 	resolved := ResolvePath(r.dir)

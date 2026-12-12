@@ -47,6 +47,8 @@ func sleepCommand() []string {
 }
 
 func TestNewSession_ReturnsATargetAndPane(t *testing.T) {
+	t.Parallel()
+
 	c := New(newTestSocket(t))
 	dir := t.TempDir()
 
@@ -58,6 +60,8 @@ func TestNewSession_ReturnsATargetAndPane(t *testing.T) {
 }
 
 func TestNewSession_NamesTheTmuxSessionMusterDashID(t *testing.T) {
+	t.Parallel()
+
 	socket := newTestSocket(t)
 	c := New(socket)
 	dir := t.TempDir()
@@ -75,6 +79,8 @@ func TestNewSession_NamesTheTmuxSessionMusterDashID(t *testing.T) {
 }
 
 func TestNewSession_SetsExtraEnvironmentInThePane(t *testing.T) {
+	t.Parallel()
+
 	c := New(newTestSocket(t))
 	dir := t.TempDir()
 	outFile := filepath.Join(dir, "env-output.txt")
@@ -95,6 +101,7 @@ func TestNewSession_SetsExtraEnvironmentInThePane(t *testing.T) {
 }
 
 func TestNewSession_PaneNeverInheritsMusterSessionFromTheClientEnvironment(t *testing.T) {
+	// Not parallel: it uses t.Setenv.
 	t.Setenv("MUSTER_SESSION", "leaked")
 	c := New(newTestSocket(t))
 	dir := t.TempDir()
@@ -115,6 +122,7 @@ func TestNewSession_PaneNeverInheritsMusterSessionFromTheClientEnvironment(t *te
 }
 
 func TestNewSession_PaneNeverInheritsDataDirFromTheClientEnvironmentButTakesTheLaunchEnv(t *testing.T) {
+	// Not parallel: it uses t.Setenv.
 	t.Setenv("MUSTER_DATA_DIR", "leaked")
 	c := New(newTestSocket(t))
 	dir := t.TempDir()
@@ -143,6 +151,8 @@ func TestNewSession_PaneNeverInheritsDataDirFromTheClientEnvironmentButTakesTheL
 }
 
 func TestNewSession_SpawnsInTheGivenDirectory(t *testing.T) {
+	t.Parallel()
+
 	c := New(newTestSocket(t))
 	dir := t.TempDir()
 	outFile := filepath.Join(dir, "pwd-output.txt")
@@ -180,6 +190,8 @@ func trimTrailingNewline(s string) string {
 // different ids must produce two distinct tmux sessions, not two windows in one shared
 // session.
 func TestNewSession_DifferentIDsCreateDistinctTmuxSessions(t *testing.T) {
+	t.Parallel()
+
 	socket := newTestSocket(t)
 	c := New(socket)
 	dir := t.TempDir()
@@ -226,6 +238,8 @@ func splitLines(s string) []string {
 // -tmux-socket value containing "/" is used as a filesystem path (-S), and a session on
 // it actually creates the socket file there.
 func TestNewSession_ASlashContainingSocketCreatesTheSocketFileAtThatPath(t *testing.T) {
+	t.Parallel()
+
 	base, err := os.MkdirTemp("", "muster-tmux-")
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = os.RemoveAll(base) })
@@ -246,6 +260,8 @@ func TestNewSession_ASlashContainingSocketCreatesTheSocketFileAtThatPath(t *test
 // (which would otherwise land a socket in tmux's shared $TMPDIR/tmux-$UID/ directory —
 // exactly what must never happen in tests).
 func TestSocketFlag_PathUsesDashSBareNameUsesDashL(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name   string
 		socket string
@@ -257,6 +273,8 @@ func TestSocketFlag_PathUsesDashSBareNameUsesDashL(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			c := New(tt.socket)
 			assert.Equal(t, tt.want, c.socketFlag())
 		})
@@ -264,6 +282,8 @@ func TestSocketFlag_PathUsesDashSBareNameUsesDashL(t *testing.T) {
 }
 
 func TestPaneExists_TrueForALiveWindowFalseAfterKill(t *testing.T) {
+	t.Parallel()
+
 	c := New(newTestSocket(t))
 	dir := t.TempDir()
 
@@ -290,6 +310,8 @@ func TestPaneExists_TrueForALiveWindowFalseAfterKill(t *testing.T) {
 // make this read (false, nil) instead, exactly the "deadline mistaken for not there" bug
 // the cancelled-context handling exists to close.
 func TestPaneExists_CancelledContextReturnsWrappedContextCanceled(t *testing.T) {
+	t.Parallel()
+
 	c := New(newTestSocket(t))
 	dir := t.TempDir()
 	id := nextID(t)
@@ -312,6 +334,8 @@ func TestPaneExists_CancelledContextReturnsWrappedContextCanceled(t *testing.T) 
 }
 
 func TestPaneExists_EmptyTargetIsFalseWithNoError(t *testing.T) {
+	t.Parallel()
+
 	c := New(newTestSocket(t))
 
 	exists, err := c.PaneExists(context.Background(), "")
@@ -321,6 +345,8 @@ func TestPaneExists_EmptyTargetIsFalseWithNoError(t *testing.T) {
 }
 
 func TestPaneExists_UnknownTargetOnARunningServerIsFalseWithNoError(t *testing.T) {
+	t.Parallel()
+
 	c := New(newTestSocket(t))
 	dir := t.TempDir()
 	// Start the server/session so has-session succeeds, but ask about a window that was
@@ -335,6 +361,8 @@ func TestPaneExists_UnknownTargetOnARunningServerIsFalseWithNoError(t *testing.T
 }
 
 func TestKillWindow_ErrorsForAnUnknownTarget(t *testing.T) {
+	t.Parallel()
+
 	c := New(newTestSocket(t))
 	dir := t.TempDir()
 	_, _, err := c.NewSession(context.Background(), nextID(t), dir, nil, sleepCommand())
@@ -349,6 +377,8 @@ func TestKillWindow_ErrorsForAnUnknownTarget(t *testing.T) {
 // termbridge relies on to spawn the attach process — never invoked via a prefix key
 // (package doc comment), always this literal CLI argv.
 func TestAttachArgv_IncludesTheSocketFlagAndTarget(t *testing.T) {
+	t.Parallel()
+
 	c := New("/tmp/scratch/tmux.sock")
 
 	argv := c.AttachArgv("muster-7:@1")
@@ -360,6 +390,8 @@ func TestAttachArgv_IncludesTheSocketFlagAndTarget(t *testing.T) {
 // resize-window call is reflected exactly by the #{window_width}/#{window_height}
 // oracle (never clipped/padded) — the same oracle daemon-impl's manual smoke test used.
 func TestResizeWindowAndDisplayVar_RoundTripTheRequestedGeometry(t *testing.T) {
+	t.Parallel()
+
 	c := New(newTestSocket(t))
 	dir := t.TempDir()
 
@@ -394,6 +426,8 @@ func TestResizeWindowAndDisplayVar_RoundTripTheRequestedGeometry(t *testing.T) {
 // whichever session lives at the mismatched name (CLAUDE.md: "pty.Setsize AND
 // resize-window").
 func TestResizeWindow_RealTmux_NeverPrefixMatchesADifferentLiveSession(t *testing.T) {
+	t.Parallel()
+
 	c := New(newTestSocket(t))
 	dir := t.TempDir()
 
@@ -417,6 +451,8 @@ func TestResizeWindow_RealTmux_NeverPrefixMatchesADifferentLiveSession(t *testin
 // state source per CLAUDE.md), so this is here to pin the actually-observed behaviour
 // rather than an assumed one, not to test tmux itself.
 func TestDisplayVar_UnknownTargetReturnsEmptyWithNoError(t *testing.T) {
+	t.Parallel()
+
 	c := New(newTestSocket(t))
 	dir := t.TempDir()
 	_, _, err := c.NewSession(context.Background(), nextID(t), dir, nil, sleepCommand())
@@ -432,7 +468,9 @@ func TestDisplayVar_UnknownTargetReturnsEmptyWithNoError(t *testing.T) {
 // the rest of the carry-over config (FINDINGS §7) and the manually-verified `prefix
 // None` (daemon-implementation.md Decisions) — asserted here automatically via
 // show-options rather than only by hand.
-func TestNewSession_AppliesServerOptionsOnFreshServer(t *testing.T) {
+func TestNewSession_AppliesServerOptionsOnFreshServer(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's err, socket.
+	t.Parallel()
+
 	socket := newTestSocket(t)
 	c := New(socket)
 	dir := t.TempDir()
@@ -468,6 +506,8 @@ func TestNewSession_AppliesServerOptionsOnFreshServer(t *testing.T) {
 // tmux versions warn/behave oddly on redundant global sets) and the option must remain
 // exactly as set.
 func TestNewSession_AppliesServerOptionsOnlyOnceOnAnAlreadyRunningServer(t *testing.T) {
+	t.Parallel()
+
 	socket := newTestSocket(t)
 	c := New(socket)
 	dir := t.TempDir()
@@ -491,6 +531,7 @@ func TestNewSession_AppliesServerOptionsOnlyOnceOnAnAlreadyRunningServer(t *test
 // injectable seam — this file is inside package tmux, so it already has access to the
 // unexported var.
 func TestNewNamedSession_ApplyServerOptionsFailureLeavesNoSessionAndReturnsTheOriginalError(t *testing.T) {
+	// Not parallel: it overrides the package variable serverOptions.
 	socket := newTestSocket(t)
 	c := New(socket)
 	dir := t.TempDir()
@@ -520,6 +561,8 @@ func TestNewNamedSession_ApplyServerOptionsFailureLeavesNoSessionAndReturnsTheOr
 // testing it directly covers what calling it from either branch would exercise, without
 // needing to force the branch itself.
 func TestKillLeakedSession_RemovesAnExistingSessionAndIsANoOpForAnUnknownName(t *testing.T) {
+	t.Parallel()
+
 	socket := newTestSocket(t)
 	c := New(socket)
 	dir := t.TempDir()
@@ -543,6 +586,8 @@ func TestKillLeakedSession_RemovesAnExistingSessionAndIsANoOpForAnUnknownName(t 
 // TestMaxSessionID_NoServerReturnsZero: a socket with no tmux server at all
 // (mirroring ListSessions' own "no server yet" shape) floors at 0, never erroring.
 func TestMaxSessionID_NoServerReturnsZero(t *testing.T) {
+	t.Parallel()
+
 	c := New(newTestSocket(t))
 
 	id, err := c.MaxSessionID(context.Background())
@@ -556,6 +601,8 @@ func TestMaxSessionID_NoServerReturnsZero(t *testing.T) {
 // "muster-<id>-shell" — a shell session's id must count too, since the watermark-raise
 // on a killed shell depends on the same primitive.
 func TestMaxSessionID_ReturnsTheHighestIDAcrossBothClaudeAndShellSessionNames(t *testing.T) {
+	t.Parallel()
+
 	socket := newTestSocket(t)
 	c := New(socket)
 	dir := t.TempDir()
@@ -576,6 +623,8 @@ func TestMaxSessionID_ReturnsTheHighestIDAcrossBothClaudeAndShellSessionNames(t 
 // TestMaxSessionID_IgnoresNonMusterSessions covers the other half: a tmux session on
 // the socket that doesn't match either naming convention at all must never move the floor.
 func TestMaxSessionID_IgnoresNonMusterSessions(t *testing.T) {
+	t.Parallel()
+
 	socket := newTestSocket(t)
 	c := New(socket)
 	dir := t.TempDir()
@@ -592,6 +641,8 @@ func TestMaxSessionID_IgnoresNonMusterSessions(t *testing.T) {
 // TestParseSessionName covers the bare "muster-<N>" mirror of IsShellSessionName:
 // only the plain Claude-pane shape parses, never the shell suffix or an unrelated name.
 func TestParseSessionName(t *testing.T) {
+	t.Parallel()
+
 	id, ok := ParseSessionName("muster-42")
 	require.True(t, ok)
 	assert.Equal(t, int64(42), id)
@@ -610,6 +661,8 @@ func TestParseSessionName(t *testing.T) {
 // "duplicate session" failure on new-session is wrapped so callers can branch on it with
 // errors.Is, never by matching tmux's own stderr text themselves.
 func TestNewNamedSession_DuplicateNameWrapsErrSessionExists(t *testing.T) {
+	t.Parallel()
+
 	socket := newTestSocket(t)
 	c := New(socket)
 	dir := t.TempDir()
@@ -630,6 +683,8 @@ func TestNewNamedSession_DuplicateNameWrapsErrSessionExists(t *testing.T) {
 // at all — it just pins the expectation that "muster" (the production default) is never
 // passed to New() anywhere in this file.
 func TestNewClient_UsesAPerTestSocketNeverTheSharedDefault(t *testing.T) {
+	t.Parallel()
+
 	c := New(newTestSocket(t))
 	assert.NotEqual(t, "muster", c.socket)
 }
@@ -643,6 +698,8 @@ func TestNewClient_UsesAPerTestSocketNeverTheSharedDefault(t *testing.T) {
 // earlier assertion that an unknown name must error; the idempotent-kill rule changes that
 // contract deliberately (kb:adr/actions-kill-is-idempotent).
 func TestKillSession_RemovesTheWholeSessionIdempotentForAnUnknownName(t *testing.T) {
+	t.Parallel()
+
 	socket := newTestSocket(t)
 	c := New(socket)
 	dir := t.TempDir()
@@ -680,6 +737,8 @@ func TestKillSession_RemovesTheWholeSessionIdempotentForAnUnknownName(t *testing
 // session instead of reporting "not there", and PaneExists/ResolveSessionTarget
 // ("muster-1") report true/a resolved target instead of absent.
 func TestExactTarget_RealTmux_NeverPrefixMatchesADifferentLiveSession(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name       string
 		colliding  string // a live session name that shares the "muster-1" prefix
@@ -690,6 +749,8 @@ func TestExactTarget_RealTmux_NeverPrefixMatchesADifferentLiveSession(t *testing
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			c := New(newTestSocket(t))
 			dir := t.TempDir()
 
@@ -744,6 +805,8 @@ func TestExactTarget_RealTmux_NeverPrefixMatchesADifferentLiveSession(t *testing
 // manages its own socket directory and registers a chmod-back-then-kill-server cleanup
 // (LIFO: registered after the chmod 000, so it runs before the directory removal).
 func TestKillSession_UnreachableSocketReturnsAnErrorWhileTheSessionIsStillAlive(t *testing.T) {
+	t.Parallel()
+
 	if os.Geteuid() == 0 {
 		t.Skip("running as root can still read a chmod 000 socket, which would invert this test's assertions")
 	}
@@ -788,6 +851,8 @@ func TestKillSession_UnreachableSocketReturnsAnErrorWhileTheSessionIsStillAlive(
 // genuinely alive throughout, proving this never silently reads as the idempotent
 // "already gone" success.
 func TestKillSession_CancelledContextNeverReadsAsASuccessfulKill(t *testing.T) {
+	t.Parallel()
+
 	socket := newTestSocket(t)
 	c := New(socket)
 	dir := t.TempDir()
@@ -820,6 +885,8 @@ func TestKillSession_CancelledContextNeverReadsAsASuccessfulKill(t *testing.T) {
 // implementation-bug row), so this drives it through Client.exec directly — the seam
 // daemon-impl added for exactly this case (tmux.go's exec field doc comment).
 func TestKillSession_PostKillRecheckStillThereReturnsTheOriginalKillError(t *testing.T) {
+	t.Parallel()
+
 	name := "muster-99"
 	const killStderrMarker = "fake-tmux-kill-session-failure-marker"
 
@@ -878,6 +945,8 @@ func TestKillSession_PostKillRecheckStillThereReturnsTheOriginalKillError(t *tes
 //	$ tmux -S <path> new-session -d ...; tmux -S <path> kill-server; tmux -S <path> list-sessions
 //	no server running on <path>                                        # a real socket, server exited
 func TestIsConnectionFailure(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		err  error
@@ -911,6 +980,8 @@ func TestIsConnectionFailure(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, tt.want, isConnectionFailure(tt.err))
 		})
 	}
@@ -926,6 +997,8 @@ func TestIsConnectionFailure(t *testing.T) {
 // unreadable socket and leak the server), chmod 000, restore-then-kill-server registered
 // after the chmod so LIFO ordering runs it first, skipped under a root euid.
 func TestListSessions_UnreachableSocketReturnsAnErrorWhileASessionIsStillAlive(t *testing.T) {
+	t.Parallel()
+
 	if os.Geteuid() == 0 {
 		t.Skip("running as root can still read a chmod 000 socket, which would invert this test's assertion")
 	}
@@ -964,7 +1037,11 @@ func TestListSessions_UnreachableSocketReturnsAnErrorWhileASessionIsStillAlive(t
 // no server running yet (never touched by NewSession) is an empty, non-error result — the
 // same shape PaneExists already treats as "not there" rather than a real failure.
 func TestListSessions_ReturnsEveryNameNoServerIsAnEmptyResultNotAnError(t *testing.T) {
+	t.Parallel()
+
 	t.Run("no server yet is empty, not an error", func(t *testing.T) {
+		t.Parallel()
+
 		c := New(newTestSocket(t))
 
 		names, err := c.ListSessions(context.Background())
@@ -974,6 +1051,8 @@ func TestListSessions_ReturnsEveryNameNoServerIsAnEmptyResultNotAnError(t *testi
 	})
 
 	t.Run("every session name on the socket is returned", func(t *testing.T) {
+		t.Parallel()
+
 		socket := newTestSocket(t)
 		c := New(socket)
 		dir := t.TempDir()
@@ -992,6 +1071,8 @@ func TestListSessions_ReturnsEveryNameNoServerIsAnEmptyResultNotAnError(t *testi
 	})
 
 	t.Run("killing every session leaves an empty, non-error result (mirrors the no-server-yet shape)", func(t *testing.T) {
+		t.Parallel()
+
 		socket := newTestSocket(t)
 		c := New(socket)
 		dir := t.TempDir()
@@ -1012,6 +1093,8 @@ func TestListSessions_ReturnsEveryNameNoServerIsAnEmptyResultNotAnError(t *testi
 // trailing blank lines (capture-pane pads to the pane's height) are trimmed so the UI's
 // pre.snapshot doesn't scroll into emptiness.
 func TestCapturePane_ReturnsPaneTextAndTrimsTrailingBlankLines(t *testing.T) {
+	t.Parallel()
+
 	c := New(newTestSocket(t))
 	dir := t.TempDir()
 	marker := "muster-capture-pane-marker-hello"
@@ -1036,6 +1119,8 @@ func TestCapturePane_ReturnsPaneTextAndTrimsTrailingBlankLines(t *testing.T) {
 // same "tmux exits non-zero for an unresolvable target" shape PaneExists/KillWindow rely
 // on, not DisplayVar's special case.
 func TestCapturePane_UnknownTargetErrors(t *testing.T) {
+	t.Parallel()
+
 	c := New(newTestSocket(t))
 	dir := t.TempDir()
 	_, _, err := c.NewSession(context.Background(), nextID(t), dir, nil, sleepCommand())
@@ -1066,6 +1151,8 @@ func TestCapturePane_UnknownTargetErrors(t *testing.T) {
 // without a fake exec.Cmd seam. Review cycle 2 Minor 8 flagged this distinction; noted
 // here so a future reader doesn't mistake this test for proof a leak once existed.
 func TestCapturePane_FailureNeverLeaksPaneTextIntoTheError(t *testing.T) {
+	t.Parallel()
+
 	c := New(newTestSocket(t))
 	dir := t.TempDir()
 	marker := "muster-capture-leak-marker-should-never-appear-in-an-error"
@@ -1092,6 +1179,8 @@ func TestCapturePane_FailureNeverLeaksPaneTextIntoTheError(t *testing.T) {
 // limit (m2 review cycle-2 Minor 8): without it the failure surfaces later as a bare
 // "File name too long" from inside tmux. Named (-L) sockets are never length-checked.
 func TestValidateSocket(t *testing.T) {
+	t.Parallel()
+
 	long := "/" + strings.Repeat("a", 103) // 104 bytes total, one over the limit
 
 	assert.NoError(t, ValidateSocket("muster"), "named sockets pass")

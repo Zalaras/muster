@@ -30,6 +30,8 @@ func schemaMigrationsCount(t *testing.T, db *sql.DB) int {
 }
 
 func TestMigrate_AppliesInitSchema(t *testing.T) {
+	t.Parallel()
+
 	db := openTestDB(t)
 	ctx := context.Background()
 
@@ -50,6 +52,8 @@ func TestMigrate_AppliesInitSchema(t *testing.T) {
 }
 
 func TestMigrate_SecondCallIsANoOp(t *testing.T) {
+	t.Parallel()
+
 	// Migration idempotence — a second Migrate call against an already-migrated
 	// database applies nothing and errors on nothing.
 	db := openTestDB(t)
@@ -80,6 +84,8 @@ func TestMigrate_SecondCallIsANoOp(t *testing.T) {
 // pass an fstest.MapFS instead of mutating the package-level migrationsFS shared with
 // every other test in this package (docs/conventions.md § Go).
 func TestLoadMigrations_DuplicateVersionIsLoadError(t *testing.T) {
+	t.Parallel()
+
 	fsys := fstest.MapFS{
 		"migrations/0001_a.sql": {Data: []byte("SELECT 1;")},
 		"migrations/0001_b.sql": {Data: []byte("SELECT 1;")}, // shares version 1 with 0001_a.sql on purpose
@@ -94,6 +100,8 @@ func TestLoadMigrations_DuplicateVersionIsLoadError(t *testing.T) {
 }
 
 func TestMigrate_CreatesSchemaMigrationsTableIfAbsent(t *testing.T) {
+	t.Parallel()
+
 	db := openTestDB(t)
 	ctx := context.Background()
 

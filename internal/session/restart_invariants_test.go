@@ -210,6 +210,8 @@ func checkRestartRules(t *testing.T, r *restartRig, in restartInput, id int64, b
 // The reloaded-and-held starts cross every input against a mark a daemon start left off the
 // wire until the first installed result.
 func TestRestartInvariants_EveryInputFromEveryState(t *testing.T) {
+	t.Parallel()
+
 	for _, start := range restartStarts() {
 		for _, in := range restartInputs() {
 			t.Run(start.name+"/"+in.name, func(t *testing.T) {
@@ -253,6 +255,8 @@ func TestRestartInvariants_EveryInputFromEveryState(t *testing.T) {
 // memory and in the store, no restart is offered, a straggler status post leaves them empty and
 // broadcasts nothing, and a coexisting pending session is unaffected.
 func TestRestartDeath_ClearsVersionAndMarkAndNothingRefillsThem(t *testing.T) {
+	t.Parallel()
+
 	deaths := []struct {
 		name string
 		run  func(r *restartRig, id, bystander int64)
@@ -273,6 +277,8 @@ func TestRestartDeath_ClearsVersionAndMarkAndNothingRefillsThem(t *testing.T) {
 	for _, st := range restartStates() {
 		for _, death := range deaths {
 			t.Run(st.name+"/"+death.name, func(t *testing.T) {
+				t.Parallel()
+
 				r := newRestartRig(t)
 				id := r.behindSession(st)
 				r.pend(id)
@@ -311,8 +317,12 @@ func TestRestartDeath_ClearsVersionAndMarkAndNothingRefillsThem(t *testing.T) {
 
 // TestRestartRemove_OfAPendingSessionLeavesNothingToFire: a Remove of a pending session offers nothing to the queue.
 func TestRestartRemove_OfAPendingSessionLeavesNothingToFire(t *testing.T) {
+	t.Parallel()
+
 	for _, st := range restartStates() {
 		t.Run(st.name, func(t *testing.T) {
+			t.Parallel()
+
 			r := newRestartRig(t)
 			id := r.behindSession(st)
 			r.pend(id)
@@ -336,6 +346,8 @@ func TestRestartRemove_OfAPendingSessionLeavesNothingToFire(t *testing.T) {
 // and daemon-restart exceptions: both launch paths empty the version and
 // the mark and the next post refills the version only.
 func TestRestartLaunchAndResume_ClearVersionAndMark(t *testing.T) {
+	t.Parallel()
+
 	paths := map[string]func(r *restartRig, id int64){
 		"Resume button": func(r *restartRig, id int64) { r.resumeButton(id) },
 		"relaunch": func(r *restartRig, id int64) {
@@ -345,6 +357,8 @@ func TestRestartLaunchAndResume_ClearVersionAndMark(t *testing.T) {
 	}
 	for name, run := range paths {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
 			r := newRestartRig(t)
 			id := r.behindSession(restartStates()[2])
 			r.pend(id)
@@ -365,6 +379,8 @@ func TestRestartLaunchAndResume_ClearVersionAndMark(t *testing.T) {
 	}
 
 	t.Run("/clear and a daemon restart keep both", func(t *testing.T) {
+		t.Parallel()
+
 		r := newRestartRig(t)
 		id := r.behindSession(restartStates()[2])
 		r.pend(id)
@@ -428,6 +444,8 @@ func newHeldScene(t *testing.T) *heldScene {
 // due, not classifiable for a restart) and the store keeps it, through every free and busy
 // state, until the first installed-version result.
 func TestLoadAll_HoldsTheReloadedMarkOffTheWireUntilTheInstalledVersionIsKnown(t *testing.T) {
+	t.Parallel()
+
 	h := newHeldScene(t)
 
 	for name, id := range h.ids {
@@ -452,6 +470,8 @@ func TestLoadAll_HoldsTheReloadedMarkOffTheWireUntilTheInstalledVersionIsKnown(t
 // daemon start and the first result: a post of any version leaves the hold, the wire and the
 // store column as they were, and no upsert shows a pending mark.
 func TestLoadAll_AStatusPostBeforeTheFirstInstalledResultKeepsTheHold(t *testing.T) {
+	t.Parallel()
+
 	posts := map[string]func(h *heldScene, id int64){
 		"the same version":  func(h *heldScene, id int64) { h.postVersion(id, verOld) },
 		"a newer version":   func(h *heldScene, id int64) { h.postVersion(id, verNew) },
@@ -462,6 +482,8 @@ func TestLoadAll_AStatusPostBeforeTheFirstInstalledResultKeepsTheHold(t *testing
 	}
 	for name, post := range posts {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
 			h := newHeldScene(t)
 			for stateName, id := range h.ids {
 				post(h, id)
@@ -487,6 +509,8 @@ func TestLoadAll_AStatusPostBeforeTheFirstInstalledResultKeepsTheHold(t *testing
 // offered for a restart, exactly once each; every other result drops the mark and the store
 // column; sessions without a mark and the dead one are not released or dropped.
 func TestLoadAll_TheFirstInstalledResultReleasesOrDropsEveryHeldMark(t *testing.T) {
+	t.Parallel()
+
 	outcomes := []struct {
 		name   string
 		set    func(h *heldScene)
@@ -499,6 +523,8 @@ func TestLoadAll_TheFirstInstalledResultReleasesOrDropsEveryHeldMark(t *testing.
 	}
 	for _, o := range outcomes {
 		t.Run(o.name, func(t *testing.T) {
+			t.Parallel()
+
 			h := newHeldScene(t)
 			beforeUpserts := map[int64]int{}
 			for _, id := range append([]int64{h.notMarks, h.dead}, h.pending...) {
@@ -544,6 +570,8 @@ func TestLoadAll_TheFirstInstalledResultReleasesOrDropsEveryHeldMark(t *testing.
 // hold and the store column with the version, whichever way the session ends; a later result
 // finds nothing to release.
 func TestLoadAll_AHeldMarkDiesWithItsSession(t *testing.T) {
+	t.Parallel()
+
 	ends := map[string]func(h *heldScene, id int64){
 		"liveness death": func(h *heldScene, id int64) { h.die(id) },
 		"Stop": func(h *heldScene, id int64) {
@@ -559,6 +587,8 @@ func TestLoadAll_AHeldMarkDiesWithItsSession(t *testing.T) {
 	}
 	for name, end := range ends {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
 			h := newHeldScene(t)
 			id := h.ids["idle with no background tasks"]
 			other := h.ids["working"]
@@ -584,6 +614,8 @@ func TestLoadAll_AHeldMarkDiesWithItsSession(t *testing.T) {
 // TestLoadAll_AMidRunReloadOnceTheInstalledVersionIsKnownResolvesAtOnce is the render rig's
 // markDead path: a LoadAll on a manager that already knows the installed version never holds.
 func TestLoadAll_AMidRunReloadOnceTheInstalledVersionIsKnownResolvesAtOnce(t *testing.T) {
+	t.Parallel()
+
 	r := newRestartRig(t)
 	id := r.behindSession(restartStates()[2])
 	r.pend(id)

@@ -47,6 +47,8 @@ type kaStep struct {
 // through applyStatusUpdate with real status-line JSON. An unchanged step keeps the cache pointer
 // (the broadcast check compares pointers) and its value.
 func TestCacheKeepAlive_Sequences(t *testing.T) {
+	t.Parallel()
+
 	anchor := kaStep{kaPost{"5m", 300, 3, "true"}, true, 3900, 3900}
 	tests := []struct {
 		name  string
@@ -117,6 +119,8 @@ func TestCacheKeepAlive_Sequences(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			sess := newTestSession()
 			for i, step := range tt.steps {
 				before := sess.Cache
@@ -137,7 +141,9 @@ func TestCacheKeepAlive_Sequences(t *testing.T) {
 
 // TestCacheKeepAlive_HeldFieldsFollowEveryPost: the held count and last reported expiry are updated
 // in place by a keep-alive (no new pointer, so no broadcast) and are what the ended-session expiry cap and the restart restore read.
-func TestCacheKeepAlive_HeldFieldsFollowEveryPost(t *testing.T) {
+func TestCacheKeepAlive_HeldFieldsFollowEveryPost(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's sess.
+	t.Parallel()
+
 	sess := newTestSession()
 	applyStatusUpdate(sess, kaPost{"5m", 300, 3, "true"}.update())
 	anchored := sess.Cache
@@ -192,6 +198,8 @@ func TestCacheKeepAlive_HeldFieldsFollowEveryPost(t *testing.T) {
 // and a keep-alive reordered ahead of the next request's post send nothing and write no row; the
 // request's own post is one upsert again.
 func TestCacheKeepAlive_BroadcastsOnlyAnAnchor(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	st := openTestStore(t)
 	rec := &upsertsRecorder{}
@@ -229,6 +237,8 @@ func TestCacheKeepAlive_BroadcastsOnlyAnAnchor(t *testing.T) {
 // TestCacheKeepAlive_IsPerSession: a keep-alive on one session and a re-anchor on another never
 // move each other's cache or held count.
 func TestCacheKeepAlive_IsPerSession(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	st := openTestStore(t)
 	rec := &upsertsRecorder{}
@@ -261,6 +271,8 @@ func TestCacheKeepAlive_IsPerSession(t *testing.T) {
 // change (no upsert, same pointer); a request after the restart still anchors; and a /clear rebind
 // nulls them on the row with the cache, so the new conversation's identical count anchors fresh.
 func TestCacheKeepAlive_SurvivesARestartAndClearsOnClear(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
@@ -318,6 +330,8 @@ func TestCacheKeepAlive_SurvivesARestartAndClearsOnClear(t *testing.T) {
 // reported expiry, lifetime untouched; unknown stays unknown; a row from before migration 0015
 // (no reported expiry) cannot be capped.
 func TestCapCacheAtExit(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name        string
 		cache       *Cache
@@ -333,6 +347,8 @@ func TestCapCacheAtExit(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			sess := newTestSession()
 			sess.Cache = tt.cache
 			var ttl int64
@@ -353,6 +369,8 @@ func TestCapCacheAtExit(t *testing.T) {
 	}
 
 	t.Run("a cap replaces the pointer, never writes through it", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		held := &Cache{ExpiresAt: kaAt(3900), TTLSeconds: 3900, ReportedExpiresAt: kaAt(630)}
 		sess.Cache = held
@@ -364,6 +382,8 @@ func TestCapCacheAtExit(t *testing.T) {
 	})
 
 	t.Run("an unchanged cap keeps the pointer", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		held := &Cache{ExpiresAt: kaAt(330), TTLSeconds: 3900, ReportedExpiresAt: kaAt(330)}
 		sess.Cache = held
@@ -416,6 +436,8 @@ func launchedOwnTarget(t *testing.T, mgr *Manager) *Session {
 // one-hour-regime or cold session is unchanged, a null cache stays null, and the bystander's cache
 // is untouched.
 func TestCacheKeepAlive_EndedSessionDropsToTheLastReportedExpiry(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name        string
 		posts       []kaPost
@@ -433,6 +455,8 @@ func TestCacheKeepAlive_EndedSessionDropsToTheLastReportedExpiry(t *testing.T) {
 	for _, end := range kaEnds() {
 		for _, tt := range tests {
 			t.Run(end.name+"/"+tt.name, func(t *testing.T) {
+				t.Parallel()
+
 				ctx := context.Background()
 				st := openTestStore(t)
 				pc := newFakePaneChecker()
@@ -490,6 +514,8 @@ func TestCacheKeepAlive_EndedSessionDropsToTheLastReportedExpiry(t *testing.T) {
 // expiry the row carries, while a row whose session is still there keeps its predicted lifetime.
 // A keep-alive in memory is not persisted, so the cap reads the expiry of the last write.
 func TestCacheKeepAlive_ReconcileEndsAtTheLastPersistedReportedExpiry(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	st := openTestStore(t)
 	seed := newTestManager(t, st, nil, nil)
@@ -541,8 +567,12 @@ func TestCacheKeepAlive_ReconcileEndsAtTheLastPersistedReportedExpiry(t *testing
 // restarts at 1 (kb:fact/resume-reads-prior-prompt-cache), so a held count of 1 is the case a
 // "count differs" rule is most likely to miss.
 func TestCacheKeepAlive_ResumeReanchorsOnTheFirstPost(t *testing.T) {
+	t.Parallel()
+
 	for _, held := range []int{7, 2, 1} {
 		t.Run("held count "+strconv.Itoa(held), func(t *testing.T) {
+			t.Parallel()
+
 			ctx := context.Background()
 			st := openTestStore(t)
 			pc := newFakePaneChecker()
@@ -579,6 +609,8 @@ func TestCacheKeepAlive_ResumeReanchorsOnTheFirstPost(t *testing.T) {
 // alive is the same process, so the same-count post stays a keep-alive. A bystander beside it is
 // untouched either way.
 func TestCacheKeepAlive_AdoptingAPaneForgetsTheCountOnlyForAnEndedRow(t *testing.T) {
+	t.Parallel()
+
 	adopts := []struct {
 		name string
 		run  func(ctx context.Context, mgr *Manager, id int64) error
@@ -605,6 +637,8 @@ func TestCacheKeepAlive_AdoptingAPaneForgetsTheCountOnlyForAnEndedRow(t *testing
 	for _, adopt := range adopts {
 		for _, row := range rows {
 			t.Run(adopt.name+"/"+row.name, func(t *testing.T) {
+				t.Parallel()
+
 				ctx := context.Background()
 				st := openTestStore(t)
 				pc := newFakePaneChecker()
@@ -660,7 +694,9 @@ func TestCacheKeepAlive_AdoptingAPaneForgetsTheCountOnlyForAnEndedRow(t *testing
 // TestCacheHeldRowMapping: the held count and reported expiry map both ways between the session
 // and its row; unknown on the row is unset on the session, and the held columns alone never make a
 // cache.
-func TestCacheHeldRowMapping(t *testing.T) {
+func TestCacheHeldRowMapping(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's expires, reported, requests, ttl.
+	t.Parallel()
+
 	requests := int64(3)
 	expires, reported, ttl := kaAt(3900), kaAt(330), int64(3900)
 

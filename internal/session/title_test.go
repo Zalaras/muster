@@ -27,9 +27,13 @@ func assertINV1Holds(t *testing.T, sess *Session, wantOverride string) {
 // m2-terminal retro lesson, each of these is its own subtest against a session that
 // already carries an override, rather than one path lightly touched in passing.
 func TestTitleOverride_INV1_SurvivesEverySourceState(t *testing.T) {
+	t.Parallel()
+
 	const overrideStr = "My Override"
 
 	t.Run("launch (RecordLaunch after the override was set pre-launch)", func(t *testing.T) {
+		t.Parallel()
+
 		st := openTestStore(t)
 		mgr := newTestManager(t, st, nil, nil)
 		ctx := context.Background()
@@ -48,6 +52,8 @@ func TestTitleOverride_INV1_SurvivesEverySourceState(t *testing.T) {
 	})
 
 	t.Run("SessionStart bind", func(t *testing.T) {
+		t.Parallel()
+
 		st := openTestStore(t)
 		mgr := newTestManager(t, st, nil, nil)
 		ctx := context.Background()
@@ -62,6 +68,8 @@ func TestTitleOverride_INV1_SurvivesEverySourceState(t *testing.T) {
 	})
 
 	t.Run("/clear rebind", func(t *testing.T) {
+		t.Parallel()
+
 		st := openTestStore(t)
 		mgr := newTestManager(t, st, nil, nil)
 		ctx := context.Background()
@@ -78,6 +86,8 @@ func TestTitleOverride_INV1_SurvivesEverySourceState(t *testing.T) {
 	})
 
 	t.Run("resume rebind (same claude id, via RecordResume + KindResumeBind)", func(t *testing.T) {
+		t.Parallel()
+
 		st := openTestStore(t)
 		mgr := newTestManager(t, st, nil, nil)
 		ctx := context.Background()
@@ -97,6 +107,8 @@ func TestTitleOverride_INV1_SurvivesEverySourceState(t *testing.T) {
 	})
 
 	t.Run("status post carrying a different session_name", func(t *testing.T) {
+		t.Parallel()
+
 		st := openTestStore(t)
 		mgr := newTestManager(t, st, nil, nil)
 		ctx := context.Background()
@@ -112,6 +124,8 @@ func TestTitleOverride_INV1_SurvivesEverySourceState(t *testing.T) {
 	})
 
 	t.Run("status post carrying no session_name", func(t *testing.T) {
+		t.Parallel()
+
 		st := openTestStore(t)
 		mgr := newTestManager(t, st, nil, nil)
 		ctx := context.Background()
@@ -128,6 +142,8 @@ func TestTitleOverride_INV1_SurvivesEverySourceState(t *testing.T) {
 	})
 
 	t.Run("the liveness sweep marking the session dead", func(t *testing.T) {
+		t.Parallel()
+
 		st := openTestStore(t)
 		pc := newFakePaneChecker()
 		mgr := newTestManager(t, st, pc, nil)
@@ -146,6 +162,8 @@ func TestTitleOverride_INV1_SurvivesEverySourceState(t *testing.T) {
 	})
 
 	t.Run("daemon restart (row reload)", func(t *testing.T) {
+		t.Parallel()
+
 		st := openTestStore(t)
 		mgr1 := newTestManager(t, st, nil, nil)
 		ctx := context.Background()
@@ -162,6 +180,8 @@ func TestTitleOverride_INV1_SurvivesEverySourceState(t *testing.T) {
 	})
 
 	t.Run("PUT .../title itself", func(t *testing.T) {
+		t.Parallel()
+
 		st := openTestStore(t)
 		mgr := newTestManager(t, st, nil, nil)
 		ctx := context.Background()
@@ -186,11 +206,15 @@ func TestTitleOverride_INV1_SurvivesEverySourceState(t *testing.T) {
 // override lives one level up in Manager.ApplyStatus, covered by
 // TestApplyStatus_TitleOverrideDelivery.
 func TestApplyStatusUpdate_NeverTouchesTitleOverride(t *testing.T) {
+	t.Parallel()
+
 	states := []State{StateStarted, StatePlanning, StateWorking, StateNeedsInput, StateFailed, StateIdle}
 	const overrideStr = "Never Touched"
 
 	for _, state := range states {
 		t.Run(string(state), func(t *testing.T) {
+			t.Parallel()
+
 			sess := baselineForState(state)
 			sess.TitleOverride = strPtr(overrideStr)
 
@@ -202,6 +226,8 @@ func TestApplyStatusUpdate_NeverTouchesTitleOverride(t *testing.T) {
 	}
 
 	t.Run("dead session (alive:false)", func(t *testing.T) {
+		t.Parallel()
+
 		sess := baselineForState(StateIdle)
 		sess.Alive = false
 		sess.TitleOverride = strPtr(overrideStr)
@@ -218,7 +244,11 @@ func TestApplyStatusUpdate_NeverTouchesTitleOverride(t *testing.T) {
 // persists-with-broadcast nor reports changed for edge cases 3 (clear when no override
 // exists) and 4 (set to the same string as the current override).
 func TestSetTitle_BroadcastsOnceOnARealChangeZeroOnEdgeCases3And4(t *testing.T) {
+	t.Parallel()
+
 	t.Run("nil to a new override: one broadcast, changed=true", func(t *testing.T) {
+		t.Parallel()
+
 		st := openTestStore(t)
 		rec := &upsertsRecorder{}
 		mgr := newTestManager(t, st, nil, rec.record)
@@ -238,6 +268,8 @@ func TestSetTitle_BroadcastsOnceOnARealChangeZeroOnEdgeCases3And4(t *testing.T) 
 	})
 
 	t.Run("edge case 3: clear when no override exists — zero broadcasts, changed=false", func(t *testing.T) {
+		t.Parallel()
+
 		st := openTestStore(t)
 		rec := &upsertsRecorder{}
 		mgr := newTestManager(t, st, nil, rec.record)
@@ -253,6 +285,8 @@ func TestSetTitle_BroadcastsOnceOnARealChangeZeroOnEdgeCases3And4(t *testing.T) 
 	})
 
 	t.Run("edge case 4: set to the same string as the current override — zero broadcasts, changed=false", func(t *testing.T) {
+		t.Parallel()
+
 		st := openTestStore(t)
 		rec := &upsertsRecorder{}
 		mgr := newTestManager(t, st, nil, rec.record)
@@ -270,6 +304,8 @@ func TestSetTitle_BroadcastsOnceOnARealChangeZeroOnEdgeCases3And4(t *testing.T) 
 	})
 
 	t.Run("clearing an existing override: one broadcast, changed=true, falls back to Claude's name", func(t *testing.T) {
+		t.Parallel()
+
 		st := openTestStore(t)
 		rec := &upsertsRecorder{}
 		mgr := newTestManager(t, st, nil, rec.record)
@@ -295,6 +331,8 @@ func TestSetTitle_BroadcastsOnceOnARealChangeZeroOnEdgeCases3And4(t *testing.T) 
 	})
 
 	t.Run("edge case 5: set to a string equal to Claude's current name while no override exists still broadcasts", func(t *testing.T) {
+		t.Parallel()
+
 		st := openTestStore(t)
 		rec := &upsertsRecorder{}
 		mgr := newTestManager(t, st, nil, rec.record)
@@ -317,6 +355,8 @@ func TestSetTitle_BroadcastsOnceOnARealChangeZeroOnEdgeCases3And4(t *testing.T) 
 	})
 
 	t.Run("unknown session id returns ErrUnknownSession and never broadcasts", func(t *testing.T) {
+		t.Parallel()
+
 		st := openTestStore(t)
 		rec := &upsertsRecorder{}
 		mgr := newTestManager(t, st, nil, rec.record)
@@ -334,6 +374,8 @@ func TestSetTitle_BroadcastsOnceOnARealChangeZeroOnEdgeCases3And4(t *testing.T) 
 // broadcasts nothing — the wire object is unchanged, so kb:anchor/ws.session's no-no-op-upserts rule
 // stands.
 func TestApplyStatus_OverrideSetAndClaudeNameChanges_PersistsButDoesNotBroadcast(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	rec := &upsertsRecorder{}
 	mgr := newTestManager(t, st, nil, rec.record)

@@ -21,6 +21,8 @@ func exitCodeOf(t *testing.T, err error) int {
 }
 
 func TestRunDispatchesCommandWordsToTheClientWithoutStartingADaemon(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name string
 		args []string
@@ -32,6 +34,8 @@ func TestRunDispatchesCommandWordsToTheClientWithoutStartingADaemon(t *testing.T
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			dataDir := filepath.Join(t.TempDir(), "data")
 			var out, errb bytes.Buffer
 			err := run(append(append([]string(nil), tc.args...), "-data-dir", dataDir), nil, &out, &errb)
@@ -45,6 +49,8 @@ func TestRunDispatchesCommandWordsToTheClientWithoutStartingADaemon(t *testing.T
 }
 
 func TestRunWithAFlagThenACommandSaysTheCommandComesFirst(t *testing.T) {
+	t.Parallel()
+
 	var out, errb bytes.Buffer
 	err := run([]string{"-port", "9000", "state"}, nil, &out, &errb)
 	assert.Equal(t, cli.ExitUsage, exitCodeOf(t, err))
@@ -52,12 +58,16 @@ func TestRunWithAFlagThenACommandSaysTheCommandComesFirst(t *testing.T) {
 }
 
 func TestRunHelpWordNeedsNoDaemon(t *testing.T) {
+	t.Parallel()
+
 	var out, errb bytes.Buffer
 	require.NoError(t, run([]string{"help"}, nil, &out, &errb))
 	assert.Contains(t, out.String(), "session launch")
 }
 
 func TestFlagsOnlyStillReachTheDaemonPath(t *testing.T) {
+	t.Parallel()
+
 	var out, errb bytes.Buffer
 	require.NoError(t, run([]string{"-version"}, nil, &out, &errb))
 	assert.Contains(t, out.String(), "Claude Code verified")
@@ -72,6 +82,8 @@ func TestFlagsOnlyStillReachTheDaemonPath(t *testing.T) {
 }
 
 func TestUsageTextMentionsCommands(t *testing.T) {
+	t.Parallel()
+
 	var errb bytes.Buffer
 	_, err := parseFlags([]string{"-h"}, &errb)
 	require.Error(t, err)
@@ -79,6 +91,7 @@ func TestUsageTextMentionsCommands(t *testing.T) {
 }
 
 func TestDaemonDataDirIgnoresMusterDataDirEnv(t *testing.T) {
+	// Not parallel: it uses t.Setenv.
 	t.Setenv("MUSTER_DATA_DIR", t.TempDir())
 	var errb bytes.Buffer
 
@@ -93,6 +106,8 @@ func TestDaemonDataDirIgnoresMusterDataDirEnv(t *testing.T) {
 }
 
 func TestAbsDataDir(t *testing.T) {
+	t.Parallel()
+
 	assert.Equal(t, "/abs/dir", absDataDir("/abs/dir"))
 	got := absDataDir("rel/dir")
 	assert.True(t, filepath.IsAbs(got), got)

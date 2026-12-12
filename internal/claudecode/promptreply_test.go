@@ -9,6 +9,8 @@ import (
 )
 
 func TestIsPromptSubmit(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		event string
 		want  bool
@@ -26,6 +28,8 @@ func TestIsPromptSubmit(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.event, func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, tt.want, IsPromptSubmit(tt.event))
 		})
 	}
@@ -34,6 +38,8 @@ func TestIsPromptSubmit(t *testing.T) {
 // TestPromptTitleReply: the reply body is exactly the Claude Code hook-output
 // shape measured in kb:fact/hook-output-sets-session-title, whatever the title holds.
 func TestPromptTitleReply(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name  string
 		title string
@@ -46,6 +52,8 @@ func TestPromptTitleReply(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			body := PromptTitleReply(tt.title)
 
 			var got struct {
@@ -64,6 +72,8 @@ func TestPromptTitleReply(t *testing.T) {
 	}
 
 	t.Run("exact bytes", func(t *testing.T) {
+		t.Parallel()
+
 		assert.JSONEq(t,
 			`{"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","sessionTitle":"X"}}`,
 			string(PromptTitleReply("X")))

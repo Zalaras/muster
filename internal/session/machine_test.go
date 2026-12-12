@@ -35,7 +35,11 @@ func laterNow() time.Time { return fixedNow.Add(time.Minute) }
 // TestApplyInput_Bind covers kb:anchor/state.transitions's Bind row: a fresh session (no prior Claude
 // session id) transitions to started and binds the id.
 func TestApplyInput_Bind(t *testing.T) {
+	t.Parallel()
+
 	t.Run("binds a fresh session and sets started", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		sess.State = StateStarted // launch seeds started; Bind is the first real transition
 
@@ -46,6 +50,8 @@ func TestApplyInput_Bind(t *testing.T) {
 	})
 
 	t.Run("captures the model id when SessionStart carries one", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		model := claudecodetest.TestModel.ID
 
@@ -56,6 +62,8 @@ func TestApplyInput_Bind(t *testing.T) {
 	})
 
 	t.Run("a different model id shows as itself until the status line confirms a name", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		sess.Model = &Model{ID: "sonnet", DisplayName: "sonnet"} // launch-time value, both fields equal
 		newID := claudecodetest.TestModel.ID
@@ -66,6 +74,8 @@ func TestApplyInput_Bind(t *testing.T) {
 	})
 
 	t.Run("no model field present leaves Model nil", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 
 		applyInput(sess, "claude-1", nil, claudecode.StateInput{Kind: claudecode.KindBind}, fixedNow)
@@ -74,6 +84,8 @@ func TestApplyInput_Bind(t *testing.T) {
 	})
 
 	t.Run("binding the same claude session id twice is not a clear-rebind", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		sess.ClaudeSessionID = "claude-1"
 		sess.Compactions = 3
@@ -93,7 +105,11 @@ func TestApplyInput_Bind(t *testing.T) {
 // (id/tmuxTarget/title) untouched — the manager, not the machine, owns those fields, so
 // this test only asserts what applyInput itself is responsible for.
 func TestApplyInput_ClearRebind(t *testing.T) {
+	t.Parallel()
+
 	t.Run("explicit clear-rebind resets compactions and prompt guards", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		sess.ClaudeSessionID = "old-claude-id"
 		sess.Compactions = 5
@@ -111,6 +127,8 @@ func TestApplyInput_ClearRebind(t *testing.T) {
 	})
 
 	t.Run("a plain Bind escalates to clear-rebind when the claude session id changed without a clear source", func(t *testing.T) {
+		t.Parallel()
+
 		// Edge Case 5: a new claude session id on a known pane without an explicit
 		// source:"clear" is still treated as /clear (kb:anchor/ingest.envelope loss tolerance).
 		sess := newTestSession()
@@ -124,6 +142,8 @@ func TestApplyInput_ClearRebind(t *testing.T) {
 	})
 
 	t.Run("a clear-rebind naming a new model shows the new id as its display name", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		sess.ClaudeSessionID = "old-claude-id"
 		sess.Model = &Model{ID: "old-model", DisplayName: "Old Model"}
@@ -138,6 +158,8 @@ func TestApplyInput_ClearRebind(t *testing.T) {
 	// the stale gauge from the previous conversation must not survive, alongside the
 	// existing compactions/lastActivity reset.
 	t.Run("explicit clear-rebind resets context to nil", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		sess.ClaudeSessionID = "old-claude-id"
 		sess.Context = &Context{UsedPct: 84, TotalInputTokens: 168000, WindowSize: 200000}
@@ -148,6 +170,8 @@ func TestApplyInput_ClearRebind(t *testing.T) {
 	})
 
 	t.Run("id-change escalation to clear-rebind also resets context to nil", func(t *testing.T) {
+		t.Parallel()
+
 		// The loss-tolerant auto-detection path (Edge Case 5) is still a real /clear —
 		// its context reset must fire exactly like the explicit-source path above.
 		sess := newTestSession()
@@ -160,6 +184,8 @@ func TestApplyInput_ClearRebind(t *testing.T) {
 	})
 
 	t.Run("a plain bind with an unchanged claude session id leaves context untouched", func(t *testing.T) {
+		t.Parallel()
+
 		// Not a /clear — the pre-existing context must survive (mirrors the existing
 		// compactions/lastActivity assertions for this same non-clear path below).
 		sess := newTestSession()
@@ -180,6 +206,8 @@ func TestApplyInput_ClearRebind(t *testing.T) {
 	// a real browser per the review. the earlier test only ever cleared from started, which is why
 	// nothing caught this.
 	t.Run("explicit clear-rebind from needs_input clears attention and failure and resets lastActivity", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		sess.ClaudeSessionID = "old-claude-id"
 		sess.State = StateNeedsInput
@@ -196,6 +224,8 @@ func TestApplyInput_ClearRebind(t *testing.T) {
 	})
 
 	t.Run("explicit clear-rebind from failed clears the stale failure and attention", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		sess.ClaudeSessionID = "old-claude-id"
 		sess.State = StateFailed
@@ -212,6 +242,8 @@ func TestApplyInput_ClearRebind(t *testing.T) {
 	})
 
 	t.Run("id-change escalation from needs_input also clears attention and failure", func(t *testing.T) {
+		t.Parallel()
+
 		// Edge Case 5: a new claude session id on a known pane without an explicit
 		// source:"clear" escalates to KindClearRebind inside applyBind itself — the
 		// honesty fix must apply on that path too, not only the explicit-clear one.
@@ -237,6 +269,8 @@ func TestApplyInput_ClearRebind(t *testing.T) {
 	// any other bind while leaving the /clear-only fields (Compactions, prompt guards,
 	// LastActivity) untouched — a plain re-bind is not a fresh conversation.
 	t.Run("plain bind with an unchanged claude session id from needs_input clears attention and failure but leaves clear-only fields untouched", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		sess.ClaudeSessionID = "same-claude-id"
 		sess.State = StateNeedsInput
@@ -260,6 +294,8 @@ func TestApplyInput_ClearRebind(t *testing.T) {
 	})
 
 	t.Run("plain bind with an unchanged claude session id from failed clears failure and attention but leaves clear-only fields untouched", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		sess.ClaudeSessionID = "same-claude-id"
 		sess.State = StateFailed
@@ -289,9 +325,13 @@ func TestApplyInput_ClearRebind(t *testing.T) {
 // with nothing to leak). Also asserts the "history exists, it is waiting for input,
 // not new" contract: compactions/lastActivity/context survive, unlike a clear-rebind.
 func TestApplyInput_ResumeBind_SameClaudeIDFromEveryStateLandsIdleWithAttentionAndFailureCleared(t *testing.T) {
+	t.Parallel()
+
 	states := []State{StateStarted, StatePlanning, StateWorking, StateNeedsInput, StateFailed, StateIdle}
 	for _, from := range states {
 		t.Run(string(from), func(t *testing.T) {
+			t.Parallel()
+
 			sess := newTestSession()
 			sess.ClaudeSessionID = "claude-1"
 			sess.State = from
@@ -324,6 +364,8 @@ func TestApplyInput_ResumeBind_SameClaudeIDFromEveryStateLandsIdleWithAttentionA
 // to the ordinary clear-rebind path exactly like a plain Bind would, landing in started
 // with a full reset rather than idle.
 func TestApplyInput_ResumeBind_DifferentClaudeIDEscalatesToClearRebind(t *testing.T) {
+	t.Parallel()
+
 	sess := newTestSession()
 	sess.ClaudeSessionID = "old-claude-id"
 	sess.State = StateFailed
@@ -345,7 +387,11 @@ func TestApplyInput_ResumeBind_DifferentClaudeIDEscalatesToClearRebind(t *testin
 
 // TestApplyInput_TurnActivity covers the ACTIVE transition and the latch semantics.
 func TestApplyInput_TurnActivity(t *testing.T) {
+	t.Parallel()
+
 	t.Run("enters working when the permission latch is not plan", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		promptID := "p1"
 
@@ -356,6 +402,8 @@ func TestApplyInput_TurnActivity(t *testing.T) {
 	})
 
 	t.Run("enters planning when the permission latch reads plan", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		sess.PermissionMode = PermissionPlan
 		promptID := "p1"
@@ -366,6 +414,8 @@ func TestApplyInput_TurnActivity(t *testing.T) {
 	})
 
 	t.Run("a present permission_mode latches the mode with source hook", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		mode := "acceptEdits"
 
@@ -376,6 +426,8 @@ func TestApplyInput_TurnActivity(t *testing.T) {
 	})
 
 	t.Run("REQ-9: a nil permission_mode never resets the latch", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		sess.PermissionMode = PermissionPlan
 		sess.PermissionModeSource = "seed"
@@ -387,6 +439,8 @@ func TestApplyInput_TurnActivity(t *testing.T) {
 	})
 
 	t.Run("REQ-5/D8: a session seeded auto is corrected to default/hook and lands in working, not planning, on the haiku-fallback UserPromptSubmit", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		sess.PermissionMode = PermissionAuto
 		sess.PermissionModeSource = "seed"
@@ -401,6 +455,8 @@ func TestApplyInput_TurnActivity(t *testing.T) {
 	})
 
 	t.Run("D12: an unseen prompt id opens ACTIVE even with no prior prompt at all", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		require.Empty(t, sess.currentPromptID)
 		require.Empty(t, sess.closedPromptIDs)
@@ -413,6 +469,8 @@ func TestApplyInput_TurnActivity(t *testing.T) {
 	})
 
 	t.Run("D11/Edge Case 2: turn-activity for an already-closed prompt causes no transition", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		sess.State = StateIdle
 		sess.StateSince = fixedNow
@@ -427,6 +485,8 @@ func TestApplyInput_TurnActivity(t *testing.T) {
 	})
 
 	t.Run("a nil prompt id is treated as open (no closed-prompt guard applies)", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		sess.closedPromptIDs = []string{"p1"}
 
@@ -443,6 +503,8 @@ func TestApplyInput_TurnActivity(t *testing.T) {
 // unmarked event carrying ReopensClosedPrompt reopens (the reopen rows of
 // TestApplyInput_CrossStateInvariants).
 func TestApplyInput_TurnActivity_ClosedPromptSubagentMarked(t *testing.T) {
+	t.Parallel()
+
 	sess := newTestSession()
 	sess.State = StateIdle
 	sess.StateSince = fixedNow
@@ -463,6 +525,8 @@ func TestApplyInput_TurnActivity_ClosedPromptSubagentMarked(t *testing.T) {
 // marker corroborates a background permission wait exactly like the open-prompt case —
 // same transition, no prompt reopening (the marker never reopens; only ReopensClosedPrompt does).
 func TestApplyInput_NeedsInputPermission_ClosedPromptSubagentMarked(t *testing.T) {
+	t.Parallel()
+
 	sess := newTestSession()
 	sess.State = StateIdle
 	sess.closedPromptIDs = []string{"p1"}
@@ -486,6 +550,8 @@ func TestApplyInput_NeedsInputPermission_ClosedPromptSubagentMarked(t *testing.T
 // the card stays failed with its failure note (the failure invariant holds as it was), p2 is closed,
 // and the unrelated earlier closed prompt stays closed.
 func TestApplyInput_IdleNotice_FromFailedViaUnseenFreshPromptKeepsFailure(t *testing.T) {
+	t.Parallel()
+
 	sess := newTestSession()
 	sess.State = StateFailed
 	sess.StateSince = fixedNow
@@ -511,6 +577,8 @@ func TestApplyInput_IdleNotice_FromFailedViaUnseenFreshPromptKeepsFailure(t *tes
 // plan-acceptance path) — must land working with attention cleared and the latch
 // corrected to auto, not stuck on the stale plan/permission combination.
 func TestApplyInput_TurnActivity_REQ20Shape(t *testing.T) {
+	t.Parallel()
+
 	sess := newTestSession()
 	sess.State = StateNeedsInput
 	sess.Attention = &Attention{Reason: "permission", Since: fixedNow}
@@ -533,6 +601,8 @@ func TestApplyInput_TurnActivity_REQ20Shape(t *testing.T) {
 // working, failure cleared, lastActivity (set by an earlier successful Stop, untouched
 // by StopFailure itself) left exactly as it was.
 func TestApplyInput_TurnActivity_AfterFailureClearsFailureKeepsLastActivity(t *testing.T) {
+	t.Parallel()
+
 	sess := newTestSession()
 	sess.State = StateFailed
 	sess.Failure = &Failure{Error: "server_error", Message: "boom"}
@@ -554,6 +624,8 @@ func TestApplyInput_TurnActivity_AfterFailureClearsFailureKeepsLastActivity(t *t
 // ACTIVE, clears attention/failure exactly like an unmarked event on the same open
 // prompt would.
 func TestApplyInput_TurnActivity_SubagentMarkedWhileParentPromptStillOpen(t *testing.T) {
+	t.Parallel()
+
 	sess := newTestSession()
 	sess.State = StateWorking
 	sess.currentPromptID = "p1"
@@ -574,6 +646,8 @@ func TestApplyInput_TurnActivity_SubagentMarkedWhileParentPromptStillOpen(t *tes
 // ordinary kb:anchor/state.ordering rule-3 self-heal — the marker is irrelevant when the prompt is open (in
 // the sense of "not known closed"); it is simply adopted.
 func TestApplyInput_TurnActivity_SubagentMarkedUnseenPromptSelfHeals(t *testing.T) {
+	t.Parallel()
+
 	sess := newTestSession()
 	require.Empty(t, sess.currentPromptID)
 	require.Empty(t, sess.closedPromptIDs)
@@ -590,6 +664,8 @@ func TestApplyInput_TurnActivity_SubagentMarkedUnseenPromptSelfHeals(t *testing.
 // closed-prompt guard applies, and since promptID is nil there is nothing to adopt —
 // currentPromptID is left exactly as it was.
 func TestApplyInput_TurnActivity_SubagentMarkedNilPromptIsTreatedAsOpen(t *testing.T) {
+	t.Parallel()
+
 	sess := newTestSession()
 	sess.currentPromptID = "p-old"
 	sess.Attention = &Attention{Reason: "idle", Since: fixedNow}
@@ -615,6 +691,8 @@ func TestApplyInput_TurnActivity_SubagentMarkedNilPromptIsTreatedAsOpen(t *testi
 // state can't hide behind a source state that never carried the stale field to begin
 // with.
 func TestApplyInput_CrossStateInvariants(t *testing.T) {
+	t.Parallel()
+
 	sourceStates := []struct {
 		name  string
 		state State
@@ -647,6 +725,8 @@ func TestApplyInput_CrossStateInvariants(t *testing.T) {
 	for _, from := range sourceStates {
 		for _, st := range steps {
 			t.Run(from.name+"/"+st.name, func(t *testing.T) {
+				t.Parallel()
+
 				sess := newTestSession()
 				sess.State = from.state
 				sess.StateSince = fixedNow
@@ -729,6 +809,8 @@ func TestApplyInput_CrossStateInvariants(t *testing.T) {
 	for _, from := range reopenSources {
 		for _, st := range reopenSteps {
 			t.Run("reopen/"+from.name+"/"+st.name, func(t *testing.T) {
+				t.Parallel()
+
 				sess := newTestSession()
 				sess.State = from.state
 				sess.StateSince = fixedNow
@@ -775,7 +857,11 @@ func TestApplyInput_CrossStateInvariants(t *testing.T) {
 // TestApplyInput_NeedsInput covers the permission notification, the idle notification that
 // never raises needs_input, and the closed-prompt guard.
 func TestApplyInput_NeedsInput(t *testing.T) {
+	t.Parallel()
+
 	t.Run("permission notification sets needs_input with reason permission", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		promptID := "p1"
 
@@ -788,6 +874,8 @@ func TestApplyInput_NeedsInput(t *testing.T) {
 	})
 
 	t.Run("idle notification never sets needs_input", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		promptID := "p1"
 
@@ -798,6 +886,8 @@ func TestApplyInput_NeedsInput(t *testing.T) {
 	})
 
 	t.Run("a needs-input event for an already-closed prompt causes no transition", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		sess.State = StateIdle
 		sess.StateSince = fixedNow
@@ -814,7 +904,11 @@ func TestApplyInput_NeedsInput(t *testing.T) {
 // TestApplyInput_TurnClosed covers Stop's transition to idle, prompt closing,
 // LastActivity truncation, and clearing attention/failure.
 func TestApplyInput_TurnClosed(t *testing.T) {
+	t.Parallel()
+
 	t.Run("closes the prompt and enters idle, clearing attention and failure", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		sess.State = StateNeedsInput
 		sess.Attention = &Attention{Reason: "permission", Since: fixedNow}
@@ -835,6 +929,8 @@ func TestApplyInput_TurnClosed(t *testing.T) {
 	})
 
 	t.Run("truncates lastActivity to 200 chars", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		long := make([]byte, 250)
 		for i := range long {
@@ -850,6 +946,8 @@ func TestApplyInput_TurnClosed(t *testing.T) {
 	})
 
 	t.Run("a nil lastActivity leaves the previous value untouched", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		prior := "previous message"
 		sess.LastActivity = &prior
@@ -862,6 +960,8 @@ func TestApplyInput_TurnClosed(t *testing.T) {
 	})
 
 	t.Run("latches a present permission_mode on close too", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		mode := "plan"
 		promptID := "p1"
@@ -873,6 +973,8 @@ func TestApplyInput_TurnClosed(t *testing.T) {
 	})
 
 	t.Run("reapplying Stop for an already-closed prompt is idempotent (no error, still idle)", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		sess.State = StateIdle
 		sess.closedPromptIDs = []string{"p1"}
@@ -890,7 +992,11 @@ func TestApplyInput_TurnClosed(t *testing.T) {
 // a session failing in plan mode stays planning-latched even though the displayed
 // state is failed.
 func TestApplyInput_TurnFailed(t *testing.T) {
+	t.Parallel()
+
 	t.Run("sets Failure and state failed, clears attention, closes the prompt", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		sess.State = StateWorking
 		sess.Attention = &Attention{Reason: "idle", Since: fixedNow}
@@ -911,6 +1017,8 @@ func TestApplyInput_TurnFailed(t *testing.T) {
 	})
 
 	t.Run("D13: the permission-mode latch is untouched by a failure while seeded in plan mode", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		sess.PermissionMode = PermissionPlan
 		sess.PermissionModeSource = "seed"
@@ -925,6 +1033,8 @@ func TestApplyInput_TurnFailed(t *testing.T) {
 	})
 
 	t.Run("a nil FailureError produces an empty (never nil-panicking) token", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		promptID := "p1"
 
@@ -939,6 +1049,8 @@ func TestApplyInput_TurnFailed(t *testing.T) {
 // TestApplyInput_Compaction: PreCompact increments the counter with no
 // state transition.
 func TestApplyInput_Compaction(t *testing.T) {
+	t.Parallel()
+
 	sess := newTestSession()
 	sess.State = StateWorking
 	sess.StateSince = fixedNow
@@ -958,7 +1070,9 @@ func TestApplyInput_Compaction(t *testing.T) {
 // leave Alive, EndedAt and State byte-identical from every source state and starting
 // liveness — not just the one "currently alive" case a single-row test would exercise
 // (kb:lesson/invariant-missed-by-per-transition-tests).
-func TestApplyInput_SessionEndNeverWritesAlive(t *testing.T) {
+func TestApplyInput_SessionEndNeverWritesAlive(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's priorEnd.
+	t.Parallel()
+
 	sourceStates := []State{
 		StateStarted,
 		StatePlanning,
@@ -1002,8 +1116,12 @@ func TestApplyInput_SessionEndNeverWritesAlive(t *testing.T) {
 // TestApplyInput_ClearDeathHintAndInert cover the other half and kb:anchor/state.transitions's forward-
 // compatibility row: both are pure no-ops.
 func TestApplyInput_ClearDeathHintAndInert(t *testing.T) {
+	t.Parallel()
+
 	for _, kind := range []claudecode.InputKind{claudecode.KindClearDeathHint, claudecode.KindInert} {
 		t.Run(string(kind), func(t *testing.T) {
+			t.Parallel()
+
 			sess := newTestSession()
 			sess.State = StateWorking
 			sess.StateSince = fixedNow
@@ -1021,6 +1139,8 @@ func TestApplyInput_ClearDeathHintAndInert(t *testing.T) {
 // TestSetState_NoopWhenUnchanged covers Edge Case 3: reapplying an event that resolves
 // to the same state must not touch stateSince.
 func TestSetState_NoopWhenUnchanged(t *testing.T) {
+	t.Parallel()
+
 	sess := newTestSession()
 	sess.State = StateWorking
 	sess.StateSince = fixedNow
@@ -1039,6 +1159,8 @@ func TestSetState_NoopWhenUnchanged(t *testing.T) {
 // guard is bounded to the last 8 ids so a long-lived session's memory doesn't grow
 // unboundedly.
 func TestClosePrompt_BoundedRing(t *testing.T) {
+	t.Parallel()
+
 	sess := newTestSession()
 	for i := range 9 {
 		sess.closePrompt(promptIDFor(i))
@@ -1052,6 +1174,8 @@ func TestClosePrompt_BoundedRing(t *testing.T) {
 }
 
 func TestClosePrompt_ClearsCurrentPromptIDWhenItIsTheOneClosed(t *testing.T) {
+	t.Parallel()
+
 	sess := newTestSession()
 	sess.currentPromptID = "p1"
 
@@ -1061,6 +1185,8 @@ func TestClosePrompt_ClearsCurrentPromptIDWhenItIsTheOneClosed(t *testing.T) {
 }
 
 func TestClosePrompt_IdempotentForAnAlreadyClosedID(t *testing.T) {
+	t.Parallel()
+
 	sess := newTestSession()
 	sess.closePrompt("p1")
 	sess.closePrompt("p1")
@@ -1080,6 +1206,8 @@ func promptIDFor(i int) string {
 
 // TestActiveState covers the ACTIVE-state split the permission latch drives.
 func TestActiveState(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		mode PermissionMode
@@ -1092,6 +1220,8 @@ func TestActiveState(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			sess := newTestSession()
 			sess.PermissionMode = tt.mode
 			assert.Equal(t, tt.want, sess.activeState())
@@ -1110,6 +1240,8 @@ func TestActiveState(t *testing.T) {
 // an auto seed getting stuck instead of correcting) can't hide behind the narrower
 // per-transition tests.
 func TestLatchPermissionMode_SeedThenHookInvariant(t *testing.T) {
+	t.Parallel()
+
 	seeds := []PermissionMode{PermissionDefault, PermissionPlan, PermissionAcceptEdits, PermissionAuto}
 	hookValues := []string{"default", "plan", "acceptEdits", "auto"}
 	kinds := []claudecode.InputKind{claudecode.KindTurnActivity, claudecode.KindTurnClosed}
@@ -1119,6 +1251,8 @@ func TestLatchPermissionMode_SeedThenHookInvariant(t *testing.T) {
 			for _, hookValue := range hookValues {
 				name := string(seed) + "_seed/" + kindName(kind) + "/hook_" + hookValue
 				t.Run(name, func(t *testing.T) {
+					t.Parallel()
+
 					sess := newTestSession()
 					sess.PermissionMode = seed
 					sess.PermissionModeSource = "seed"
@@ -1140,6 +1274,8 @@ func TestLatchPermissionMode_SeedThenHookInvariant(t *testing.T) {
 	// TurnActivity); this closes the same gap for TurnClosed/Stop across all four seeds.
 	for _, seed := range seeds {
 		t.Run(string(seed)+"_seed/turn_closed/nil_hook_leaves_seed_untouched", func(t *testing.T) {
+			t.Parallel()
+
 			sess := newTestSession()
 			sess.PermissionMode = seed
 			sess.PermissionModeSource = "seed"
@@ -1166,6 +1302,8 @@ func kindName(k claudecode.InputKind) string {
 
 // TestTruncate covers the helper setState/turn-closed relies on for the 200-char cap.
 func TestTruncate(t *testing.T) {
+	t.Parallel()
+
 	assert.Equal(t, "short", truncate("short", 200))
 	assert.Equal(t, "ab", truncate("abcdef", 2))
 	assert.Empty(t, truncate("", 5))
@@ -1184,6 +1322,8 @@ func TestTruncate(t *testing.T) {
 // both bind kinds and every machine state, because a bind applies from any of them and the
 // "displayName is never empty" invariant must hold after each, not only from idle.
 func TestApplyBind_ModelRule(t *testing.T) {
+	t.Parallel()
+
 	x, y := "claude-sonnet-5-5", claudecodetest.TestModel.ID
 	confirmed := &Model{ID: x, DisplayName: "Sonnet 5.5"}
 
@@ -1208,6 +1348,8 @@ func TestApplyBind_ModelRule(t *testing.T) {
 		for _, kind := range kinds {
 			for _, state := range states {
 				t.Run(tc.name+"/"+string(state)+"/"+string(kind), func(t *testing.T) {
+					t.Parallel()
+
 					sess := baselineForState(state)
 					sess.Model = tc.before
 

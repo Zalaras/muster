@@ -21,6 +21,7 @@ import (
 // TestHandleTerminal_SuccessfulAttachMarksSessionSeen (terminal_rail_test.go) proves it
 // on the Claude one.
 func TestHandleShellTerminal_SuccessfulAttachMarksSessionSeen(t *testing.T) {
+	// Not parallel: it uses t.Setenv.
 	srv := newTerminalTestServer(t)
 	t.Setenv("SHELL", "/bin/sh")
 	sess := launchRealSession(t, srv, sleepForeverCommand())

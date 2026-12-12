@@ -17,6 +17,8 @@ import (
 // override behaves exactly as before). dashboard is an empty fstest.MapFS —
 // the disk branch returns before ever consulting it (the precedence).
 func TestCheckWebDist_DiskOverridePresent(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "index.html"), []byte("<!doctype html>"), 0o644))
 
@@ -35,6 +37,8 @@ func TestCheckWebDist_DiskOverridePresent(t *testing.T) {
 // warning is logged naming the directory, since this is a dev override, not the
 // fail-fast path.
 func TestCheckWebDist_DiskOverrideEmptyDirWarnsButDoesNotFail(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir() // genuinely empty, no index.html
 
 	var buf bytes.Buffer
@@ -52,6 +56,8 @@ func TestCheckWebDist_DiskOverrideEmptyDirWarnsButDoesNotFail(t *testing.T) {
 // same permissive path when the directory doesn't exist at all (os.Stat fails the same
 // way as an existing-but-empty directory) — still a warning, still not fatal.
 func TestCheckWebDist_DiskOverridePointsAtMissingDirectoryWarnsButDoesNotFail(t *testing.T) {
+	t.Parallel()
+
 	missing := filepath.Join(t.TempDir(), "does-not-exist")
 
 	var buf bytes.Buffer
@@ -70,6 +76,8 @@ func TestCheckWebDist_DiskOverridePointsAtMissingDirectoryWarnsButDoesNotFail(t 
 // make the fatal branch's own predicate report true, yet the disk directory (also empty
 // here) is still accepted with only the permissive warning, never the fatal error.
 func TestCheckWebDist_DiskOverridePrecedenceOverNonEmptyDashboard(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir() // empty: proves the disk branch alone decided the outcome
 
 	var buf bytes.Buffer
@@ -89,6 +97,8 @@ func TestCheckWebDist_DiskOverridePrecedenceOverNonEmptyDashboard(t *testing.T) 
 // .gitkeep; a checkout with a prior `make web-build` does not), which is exactly why
 // checkWebDist takes an injected fs.FS instead of calling webui.FS() itself.
 func TestCheckWebDist_NothingOnDiskNothingEmbeddedIsFatal(t *testing.T) {
+	t.Parallel()
+
 	var buf bytes.Buffer
 	log := zerolog.New(&buf)
 
@@ -103,6 +113,8 @@ func TestCheckWebDist_NothingOnDiskNothingEmbeddedIsFatal(t *testing.T) {
 // webDist-unset branch: an embedded fs.FS that does have a dashboard starts cleanly, no
 // error and no warning (warnings are the disk-override branch's own concern only).
 func TestCheckWebDist_EmbeddedDashboardPresentIsFine(t *testing.T) {
+	t.Parallel()
+
 	var buf bytes.Buffer
 	log := zerolog.New(&buf)
 

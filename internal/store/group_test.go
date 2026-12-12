@@ -21,6 +21,8 @@ func groupsByID(t *testing.T, st *Store) map[int64]GroupRow {
 }
 
 func TestListGroups_EmptyStoreHasNoGroups(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 
 	rows, err := st.ListGroups(context.Background())
@@ -30,6 +32,8 @@ func TestListGroups_EmptyStoreHasNoGroups(t *testing.T) {
 }
 
 func TestReadUngroupedLayout(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name      string
 		stored    *string // nil = the kv key was never written
@@ -43,6 +47,8 @@ func TestReadUngroupedLayout(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			st := openTestStore(t)
 			ctx := context.Background()
 			if tt.stored != nil {
@@ -59,6 +65,8 @@ func TestReadUngroupedLayout(t *testing.T) {
 }
 
 func TestInsertGroup_ReturnsTheRowAndWritesTheDisplacedLayoutTogether(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	first, err := st.InsertGroup(ctx, "First", 0, GroupLayout{Ungrouped: UngroupedLayout{Pos: 1}})
@@ -87,6 +95,8 @@ func TestInsertGroup_ReturnsTheRowAndWritesTheDisplacedLayoutTogether(t *testing
 }
 
 func TestInsertGroup_DisplacedLayoutRewritesOtherGroupsPositions(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	a, err := st.InsertGroup(ctx, "A", 0, GroupLayout{Ungrouped: UngroupedLayout{Pos: 1}})
@@ -109,6 +119,8 @@ func TestInsertGroup_DisplacedLayoutRewritesOtherGroupsPositions(t *testing.T) {
 // so a failing layout write takes the inserted row with it. The kv table is dropped to make
 // the Ungrouped blob's write fail after the row's insert has already run.
 func TestInsertGroup_RollsTheRowBackWhenTheLayoutWriteFails(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	_, err := st.db.ExecContext(ctx, `DROP TABLE kv`)
@@ -121,6 +133,8 @@ func TestInsertGroup_RollsTheRowBackWhenTheLayoutWriteFails(t *testing.T) {
 }
 
 func TestSaveGroups_RewritesNameCollapsedPosAndUngroupedInOneWrite(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	a, err := st.InsertGroup(ctx, "A", 0, GroupLayout{Ungrouped: UngroupedLayout{Pos: 1}})
@@ -146,6 +160,8 @@ func TestSaveGroups_RewritesNameCollapsedPosAndUngroupedInOneWrite(t *testing.T)
 }
 
 func TestSaveGroups_LeavesGroupsItDoesNotNameAlone(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	a, err := st.InsertGroup(ctx, "A", 0, GroupLayout{Ungrouped: UngroupedLayout{Pos: 1}})
@@ -159,6 +175,8 @@ func TestSaveGroups_LeavesGroupsItDoesNotNameAlone(t *testing.T) {
 }
 
 func TestDeleteGroup_RemovesTheRowAndRewritesTheRemainingLayout(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	a, err := st.InsertGroup(ctx, "A", 0, GroupLayout{Ungrouped: UngroupedLayout{Pos: 1}})
@@ -183,6 +201,8 @@ func TestDeleteGroup_RemovesTheRowAndRewritesTheRemainingLayout(t *testing.T) {
 // TestSessionGroupID_RoundTripsThroughInsertUpdateAndGet covers the column this plan adds to
 // the session row: set at insert, changed and cleared through UpdateSession, absent by default.
 func TestSessionGroupID_RoundTripsThroughInsertUpdateAndGet(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	repoID := seedTestRepo(t, st)

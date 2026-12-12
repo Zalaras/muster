@@ -22,6 +22,8 @@ func writeThemeFixture(t *testing.T, content string) string {
 // TestReadThemeFamily_UnknownCases: a missing file, an unreadable path, a
 // non-JSON body and a non-string "theme" value must all map to ThemeUnknown.
 func TestReadThemeFamily_UnknownCases(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name  string
 		setup func(t *testing.T) string
@@ -64,6 +66,8 @@ func TestReadThemeFamily_UnknownCases(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			path := tt.setup(t)
 			assert.Equal(t, ThemeUnknown, ReadThemeFamily(path))
 		})
@@ -73,6 +77,8 @@ func TestReadThemeFamily_UnknownCases(t *testing.T) {
 // TestReadThemeFamily_KeyAbsentIsDark: valid JSON with no "theme" key at all
 // (Claude Code's own default) maps to ThemeDark, distinguishable from ThemeUnknown.
 func TestReadThemeFamily_KeyAbsentIsDark(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name    string
 		content string
@@ -82,6 +88,8 @@ func TestReadThemeFamily_KeyAbsentIsDark(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			path := writeThemeFixture(t, tt.content)
 			assert.Equal(t, ThemeDark, ReadThemeFamily(path))
 		})
@@ -91,6 +99,8 @@ func TestReadThemeFamily_KeyAbsentIsDark(t *testing.T) {
 // TestReadThemeFamily_PrefixMapping: every value in the binary's own enum
 // prefix-maps to its family, and an unrecognised value maps to ThemeUnknown.
 func TestReadThemeFamily_PrefixMapping(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		value string
 		want  ThemeFamily
@@ -105,6 +115,8 @@ func TestReadThemeFamily_PrefixMapping(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.value, func(t *testing.T) {
+			t.Parallel()
+
 			path := writeThemeFixture(t, `{"theme":"`+tt.value+`"}`)
 			assert.Equal(t, tt.want, ReadThemeFamily(path))
 		})
@@ -116,6 +128,8 @@ func TestReadThemeFamily_PrefixMapping(t *testing.T) {
 // key correctly — proving claudeConfig's single-field decode struct structurally
 // ignores everything else rather than erroring on the extra shape.
 func TestReadThemeFamily_IgnoresEveryOtherTopLevelKey(t *testing.T) {
+	t.Parallel()
+
 	path := writeThemeFixture(t, `{
 		"installMethod": "brew",
 		"autoUpdates": true,
@@ -132,6 +146,8 @@ func TestReadThemeFamily_IgnoresEveryOtherTopLevelKey(t *testing.T) {
 // level: a read must never modify the file's bytes or mtime, regardless of the value
 // found.
 func TestReadThemeFamily_NeverWritesThePath(t *testing.T) {
+	t.Parallel()
+
 	path := writeThemeFixture(t, `{"theme":"light"}`)
 	before, err := os.ReadFile(path)
 	require.NoError(t, err)
@@ -154,6 +170,8 @@ func TestReadThemeFamily_NeverWritesThePath(t *testing.T) {
 // DefaultConfigPath resolves against the real home directory without erroring in a
 // normal test environment — it does not open or read the path.
 func TestDefaultConfigPath_JoinsHomeAndFileName(t *testing.T) {
+	t.Parallel()
+
 	path, err := DefaultConfigPath()
 	require.NoError(t, err)
 	home, err := os.UserHomeDir()

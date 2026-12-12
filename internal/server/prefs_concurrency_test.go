@@ -20,6 +20,8 @@ import (
 // actually race the load, not just run one after another by scheduling luck) and asserts
 // every field's new value survived.
 func TestHandlePutPrefs_ConcurrentSingleFieldPUTsAllLand(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	tests := []struct {
@@ -67,6 +69,8 @@ func TestHandlePutPrefs_ConcurrentSingleFieldPUTsAllLand(t *testing.T) {
 // see the *full*, correctly-merged object on whichever broadcast(s) they receive — never
 // a broadcast built from a base object that raced ahead of a sibling PUT's own persist.
 func TestHandlePutPrefs_ConcurrentPUTsAllReachTheBroadcastToo(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	httpSrv := httptest.NewServer(srv.Handler())
 	t.Cleanup(httpSrv.Close)

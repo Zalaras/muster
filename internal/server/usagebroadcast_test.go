@@ -79,6 +79,8 @@ func modelOnlyScenario(t *testing.T) (srv *testServer, first, second json.RawMes
 // `usage` broadcast has no `model` key, with known buckets) and Edge Case 2 (a model-only
 // change leaves the wire usage identical to the previous broadcast).
 func TestIngestStatusLine_ModelOnlyChangeBroadcastsNoModelAndLeavesWireUnchanged(t *testing.T) {
+	t.Parallel()
+
 	_, first, second := modelOnlyScenario(t)
 
 	for name, raw := range map[string]json.RawMessage{"first": first, "second": second} {
@@ -103,6 +105,8 @@ func TestIngestStatusLine_ModelOnlyChangeBroadcastsNoModelAndLeavesWireUnchanged
 // that changes only the model still writes a usage_sample row carrying that model, so history
 // keeps the model even though the wire dropped it.
 func TestIngestStatusLine_ModelOnlyChangeRecordsRowCarryingModel(t *testing.T) {
+	t.Parallel()
+
 	srv, _, _ := modelOnlyScenario(t)
 
 	require.Eventually(t, func() bool { return countUsageSampleRows(t, srv) == 2 }, 2*time.Second, 10*time.Millisecond)
@@ -125,6 +129,8 @@ func TestIngestStatusLine_ModelOnlyChangeRecordsRowCarryingModel(t *testing.T) {
 // TestIngestStatusLine_ModelOnlyChangeKeepsStateSnapshotFreeOfModel checks for the
 // GET /api/state snapshot after a model-bearing status post.
 func TestIngestStatusLine_ModelOnlyChangeKeepsStateSnapshotFreeOfModel(t *testing.T) {
+	t.Parallel()
+
 	srv, _, _ := modelOnlyScenario(t)
 
 	req := httptest.NewRequest(http.MethodGet, "/api/state", nil)

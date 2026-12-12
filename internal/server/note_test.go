@@ -72,6 +72,8 @@ func dialNoteSocket(t *testing.T, srv *testServer) (read func(typ string) json.R
 }
 
 func TestHandleSetNote_RequiresCookie(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	id := seedSessionRow(t, srv, nil)
 
@@ -87,6 +89,8 @@ func TestHandleSetNote_RequiresCookie(t *testing.T) {
 // stored byte for byte (whitespace kept), empty, whitespace-only and null store null, and a
 // 204 has no body.
 func TestHandleSetNote_204StoresPerTheContract(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		seed func(*store.SessionRow)
@@ -106,6 +110,8 @@ func TestHandleSetNote_204StoresPerTheContract(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			srv := newTestServer(t, ClaudeCodeInfo{})
 			id := seedSessionRow(t, srv, tt.seed)
 
@@ -125,6 +131,8 @@ func TestHandleSetNote_204StoresPerTheContract(t *testing.T) {
 // key, a body that is not JSON and a non-string non-null value each get the one message
 // the contract gives, in the envelope, and change nothing.
 func TestHandleSetNote_400LeavesTheNoteAndNeverBroadcasts(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct{ name, body string }{
 		{"no body", ``},
 		{"not JSON", `not valid json`},
@@ -138,6 +146,8 @@ func TestHandleSetNote_400LeavesTheNoteAndNeverBroadcasts(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			srv := newTestServer(t, ClaudeCodeInfo{})
 			id := seedSessionRow(t, srv, withNote("kept"))
 			_, none := dialNoteSocket(t, srv)
@@ -154,7 +164,9 @@ func TestHandleSetNote_400LeavesTheNoteAndNeverBroadcasts(t *testing.T) {
 	}
 }
 
-func TestHandleSetNote_404ForAnUnknownSession(t *testing.T) {
+func TestHandleSetNote_404ForAnUnknownSession(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's srv.
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	bystander := seedSessionRow(t, srv, withNote("kept"))
 
@@ -175,7 +187,11 @@ func TestHandleSetNote_404ForAnUnknownSession(t *testing.T) {
 // over 20 MiB is refused in the envelope and stores nothing, while a large body under the
 // bound is accepted whole (the note itself has no length limit).
 func TestHandleSetNote_413OverTheBodyBound(t *testing.T) {
+	t.Parallel()
+
 	t.Run("21 MiB is refused", func(t *testing.T) {
+		t.Parallel()
+
 		srv := newTestServer(t, ClaudeCodeInfo{})
 		id := seedSessionRow(t, srv, withNote("kept"))
 		_, none := dialNoteSocket(t, srv)
@@ -191,6 +207,8 @@ func TestHandleSetNote_413OverTheBodyBound(t *testing.T) {
 	})
 
 	t.Run("a multi-megabyte note under the bound is stored whole", func(t *testing.T) {
+		t.Parallel()
+
 		srv := newTestServer(t, ClaudeCodeInfo{})
 		id := seedSessionRow(t, srv, nil)
 		big := strings.Repeat("a line of the developer's own text\n", 100_000)
@@ -206,6 +224,8 @@ func TestHandleSetNote_413OverTheBodyBound(t *testing.T) {
 // changed note is one sessionUpsert carrying the whole note (null when cleared), the same
 // text again is a 204 and nothing broadcast, and another session is never broadcast.
 func TestHandleSetNote_BroadcastsExactlyOncePerChange(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	id := seedSessionRow(t, srv, nil)
 	bystander := seedSessionRow(t, srv, withNote("bystander"))
@@ -247,6 +267,8 @@ func TestHandleSetNote_BroadcastsExactlyOncePerChange(t *testing.T) {
 // TestHandleSetNote_DeadSessionsNoteCanBeSet: the alive flag is not
 // consulted.
 func TestHandleSetNote_DeadSessionsNoteCanBeSet(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	id := seedSessionRow(t, srv, func(row *store.SessionRow) { row.Alive = false })
 	sess, ok := srv.manager.Get(id)
@@ -274,6 +296,8 @@ func TestHandleSetNote_DeadSessionsNoteCanBeSet(t *testing.T) {
 // session in the snapshot and in toWireSession, null when there is no note and the text
 // verbatim when there is one.
 func TestSessionWire_EverySessionCarriesTheNoteKey(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	seedSessionRow(t, srv, nil)
 	seedSessionRow(t, srv, withNote(" padded note \n"))

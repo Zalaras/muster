@@ -73,7 +73,9 @@ func (r *diffRig) seed(t *testing.T) int64 {
 
 const validComment = `{"path":"a.go","start":{"side":"new","line":3},"end":{"side":"new","line":4},"quote":["x","y"],"body":"fix this","resolved":false}`
 
-func TestDiffRoutes_RequireTheCookie(t *testing.T) {
+func TestDiffRoutes_RequireTheCookie(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's id, srv.
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	id := seedSessionRow(t, srv, nil)
 	routes := []struct{ method, path, body string }{
@@ -97,7 +99,9 @@ func TestDiffRoutes_RequireTheCookie(t *testing.T) {
 	assert.Nil(t, sess.DiffReview, "an unauthenticated write stores nothing")
 }
 
-func TestDiffRoutes_UnknownSession(t *testing.T) {
+func TestDiffRoutes_UnknownSession(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's r.
+	t.Parallel()
+
 	r := newDiffRig(t)
 	routes := []struct{ method, path, body string }{
 		{http.MethodGet, "/diff/summary", ""},
@@ -121,7 +125,11 @@ func TestDiffRoutes_UnknownSession(t *testing.T) {
 }
 
 func TestHandleDiffSummary(t *testing.T) {
+	t.Parallel()
+
 	t.Run("wraps the reader's counts with the open comment count, from the launch directory", func(t *testing.T) {
+		t.Parallel()
+
 		r := newDiffRig(t)
 		id := r.seed(t)
 		sess, _ := r.srv.manager.Get(id)
@@ -143,6 +151,8 @@ func TestHandleDiffSummary(t *testing.T) {
 	})
 
 	t.Run("a reader failure is 500 diff_failed with no raw error on the wire, and a log line", func(t *testing.T) {
+		t.Parallel()
+
 		r := newDiffRig(t)
 		id := r.seed(t)
 		r.reader.err = errors.New("git exploded: secret detail")
@@ -158,6 +168,8 @@ func TestHandleDiffSummary(t *testing.T) {
 	})
 
 	t.Run("a missing directory is 409 directory_missing and git is never asked", func(t *testing.T) {
+		t.Parallel()
+
 		r := newDiffRig(t)
 		gone := t.TempDir() + "/gone"
 		id := seedSessionRow(t, r.srv, func(row *store.SessionRow) { row.Directory = gone })
@@ -172,6 +184,8 @@ func TestHandleDiffSummary(t *testing.T) {
 	})
 
 	t.Run("a directory that is a file counts as missing", func(t *testing.T) {
+		t.Parallel()
+
 		r := newDiffRig(t)
 		file := t.TempDir() + "/f"
 		require.NoError(t, os.WriteFile(file, nil, 0o644))
@@ -184,6 +198,8 @@ func TestHandleDiffSummary(t *testing.T) {
 }
 
 func TestHandleDiffRead(t *testing.T) {
+	t.Parallel()
+
 	scopes := []struct {
 		name, query string
 		want        gitdiff.Scope
@@ -195,6 +211,8 @@ func TestHandleDiffRead(t *testing.T) {
 	}
 	for _, tt := range scopes {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			r := newDiffRig(t)
 			id := r.seed(t)
 			r.reader.diff = gitdiff.Diff{Scope: tt.want, Base: "HEAD (abc)", Fingerprint: "f", Files: []gitdiff.File{}}
@@ -211,6 +229,8 @@ func TestHandleDiffRead(t *testing.T) {
 	}
 
 	t.Run("a bad scope is 400 before the session is looked up", func(t *testing.T) {
+		t.Parallel()
+
 		r := newDiffRig(t)
 		id := r.seed(t)
 
@@ -223,6 +243,8 @@ func TestHandleDiffRead(t *testing.T) {
 	})
 
 	t.Run("not a repository is 409 not_a_repo", func(t *testing.T) {
+		t.Parallel()
+
 		r := newDiffRig(t)
 		id := r.seed(t)
 		r.reader.err = fmt.Errorf("wrapped: %w", gitdiff.ErrNotRepo)
@@ -236,6 +258,8 @@ func TestHandleDiffRead(t *testing.T) {
 	})
 
 	t.Run("another failure is 500 diff_failed", func(t *testing.T) {
+		t.Parallel()
+
 		r := newDiffRig(t)
 		id := r.seed(t)
 		r.reader.err = errors.New("timeout")
@@ -248,6 +272,8 @@ func TestHandleDiffRead(t *testing.T) {
 	})
 
 	t.Run("a missing directory is 409 directory_missing", func(t *testing.T) {
+		t.Parallel()
+
 		r := newDiffRig(t)
 		id := seedSessionRow(t, r.srv, func(row *store.SessionRow) { row.Directory = t.TempDir() + "/gone" })
 
@@ -263,6 +289,8 @@ func TestHandleDiffRead(t *testing.T) {
 // a real checkout reads its diff, summary and fingerprint agree, an ended session reads the same,
 // and a plain directory answers repo false on the summary and 409 on the diff.
 func TestDiffRoutes_RealReaderThroughTheFullServer(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	repo := t.TempDir()
 	for _, args := range [][]string{{"init", "-q", "-b", "main"}, {"-c", "user.email=t@e.c", "-c", "user.name=T", "commit", "-q", "--allow-empty", "-m", "base"}} {

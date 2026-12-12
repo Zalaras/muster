@@ -10,6 +10,8 @@ import (
 )
 
 func TestUpsertRepo_CreatesOnFirstLaunch(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 
@@ -34,6 +36,8 @@ func TestUpsertRepo_CreatesOnFirstLaunch(t *testing.T) {
 // twice into one directory yields one repo row with launch_count == 2 and updated
 // defaults.
 func TestUpsertRepo_SecondLaunchIncrementsCountAndUpdatesDefaults(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 
@@ -68,6 +72,8 @@ func TestUpsertRepo_SecondLaunchIncrementsCountAndUpdatesDefaults(t *testing.T) 
 // inserts in the same test process could otherwise land in the same second and make
 // the ordering assertion flaky.
 func TestListRepos_OrdersPinnedThenMostRecentlyLaunched(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 
@@ -88,6 +94,8 @@ func TestListRepos_OrdersPinnedThenMostRecentlyLaunched(t *testing.T) {
 }
 
 func TestListRepos_PinnedSortsBeforeUnpinnedRegardlessOfRecency(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 
@@ -113,6 +121,8 @@ func setLastLaunchedAt(t *testing.T, st *Store, path string, when time.Time) {
 }
 
 func TestGetRepo_ReturnsErrorForUnknownID(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 
 	_, err := st.GetRepo(context.Background(), 999)
@@ -121,6 +131,8 @@ func TestGetRepo_ReturnsErrorForUnknownID(t *testing.T) {
 }
 
 func TestGetRepo_RoundTrips(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 
@@ -149,6 +161,8 @@ func mustUpsertRepo(t *testing.T, st *Store, path string) Repo {
 // new-directory half: a resume from the list carries no model or Start-in choice of its
 // own, so a first-ever row for its directory gets both columns null, not empty strings.
 func TestTouchRepo_NeverBeforeSeenPathCreatesRowWithNullModelAndMode(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 
@@ -169,6 +183,8 @@ func TestTouchRepo_NeverBeforeSeenPathCreatesRowWithNullModelAndMode(t *testing.
 // last_launched_at like any launch, refreshes name/is_git like UpsertRepo does, but must
 // never clobber the model/mode a real launch last remembered there.
 func TestTouchRepo_ExistingRowAdvancesMRUAndCountButNeverTouchesModelOrMode(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 
@@ -200,6 +216,8 @@ func TestTouchRepo_ExistingRowAdvancesMRUAndCountButNeverTouchesModelOrMode(t *t
 // no UpsertRepo in between — TouchRepo's own repeat-call shape, not just its interaction
 // with UpsertRepo above.
 func TestTouchRepo_TwoCallsIncrementLaunchCountTwice(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 

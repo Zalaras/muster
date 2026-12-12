@@ -189,6 +189,8 @@ func (r *restartRig) behindSession(st restartState) int64 {
 // version and broadcasts once; a post without one, repeating the held one or arriving after the
 // session died changes nothing and broadcasts nothing; the store holds what memory holds.
 func TestApplyStatus_ClaudeVersionAdoption(t *testing.T) {
+	t.Parallel()
+
 	steps := []struct {
 		name        string
 		run         func(r *restartRig, id int64)
@@ -222,6 +224,8 @@ func TestApplyStatus_ClaudeVersionAdoption(t *testing.T) {
 // TestClaudeBehind_FromRunningAndInstalled: behind is exactly alive, both versions known and
 // running older, over every ordering and the absences.
 func TestClaudeBehind_FromRunningAndInstalled(t *testing.T) {
+	t.Parallel()
+
 	unknown := ""
 	cases := []struct {
 		name              string
@@ -246,6 +250,8 @@ func TestClaudeBehind_FromRunningAndInstalled(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			r := newRestartRig(t)
 			id := r.launch("", "")
 			if tc.installed != nil {
@@ -269,6 +275,8 @@ func TestClaudeBehind_FromRunningAndInstalled(t *testing.T) {
 
 // TestClaudeBehind_AStragglerResettingAnOlderVersionIsBehindUntilTheNextPost: a post from the pre-restart process sets the old version back and the next post settles it.
 func TestClaudeBehind_AStragglerResettingAnOlderVersionIsBehindUntilTheNextPost(t *testing.T) {
+	t.Parallel()
+
 	r := newRestartRig(t)
 	id := r.launch("", "")
 	r.installed(verNew)
@@ -285,6 +293,8 @@ func TestClaudeBehind_AStragglerResettingAnOlderVersionIsBehindUntilTheNextPost(
 // TestSetInstalledClaude_BroadcastsOnlySessionsWhoseBehindFlipped: one upsert per session
 // whose behind flipped, none for the rest, the pending mark cleared in the same upsert.
 func TestSetInstalledClaude_BroadcastsOnlySessionsWhoseBehindFlipped(t *testing.T) {
+	t.Parallel()
+
 	r := newRestartRig(t)
 	old := r.launch("", "")
 	current := r.launch("", "")
@@ -335,6 +345,8 @@ func TestSetInstalledClaude_BroadcastsOnlySessionsWhoseBehindFlipped(t *testing.
 // TestSetInstalledClaude_ClearsThePendingMarkInTheUpsertThatTurnsBehindFalse covers edge cases
 // 11, 12 and 13 from every starting state.
 func TestSetInstalledClaude_ClearsThePendingMarkInTheUpsertThatTurnsBehindFalse(t *testing.T) {
+	t.Parallel()
+
 	changes := []struct {
 		name        string
 		set         func(r *restartRig)
@@ -349,6 +361,8 @@ func TestSetInstalledClaude_ClearsThePendingMarkInTheUpsertThatTurnsBehindFalse(
 	for _, st := range restartStates() {
 		for _, ch := range changes {
 			t.Run(st.name+"/"+ch.name, func(t *testing.T) {
+				t.Parallel()
+
 				r := newRestartRig(t)
 				id := r.behindSession(st)
 				r.pend(id)
@@ -381,23 +395,31 @@ func TestSetInstalledClaude_ClearsThePendingMarkInTheUpsertThatTurnsBehindFalse(
 // TestRestartFree_IsIdleWithNoTasksOrFailed pins the free rule through ClassifyRestart over every
 // display state, crossed with the conditions that make a session skipped.
 func TestClassifyRestart_EveryStateAndCondition(t *testing.T) {
+	t.Parallel()
+
 	for _, st := range restartStates() {
 		want := RestartQueue
 		if st.free {
 			want = RestartNow
 		}
 		t.Run(st.name+"/behind", func(t *testing.T) {
+			t.Parallel()
+
 			r := newRestartRig(t)
 			id := r.behindSession(st)
 			assert.Equal(t, want, r.mgr.ClassifyRestart(id))
 		})
 		t.Run(st.name+"/behind and already pending", func(t *testing.T) {
+			t.Parallel()
+
 			r := newRestartRig(t)
 			id := r.behindSession(st)
 			r.pend(id)
 			assert.Equal(t, want, r.mgr.ClassifyRestart(id), "a pending mark does not change what the session is")
 		})
 		t.Run(st.name+"/current", func(t *testing.T) {
+			t.Parallel()
+
 			r := newRestartRig(t)
 			id := r.launch("", "")
 			st.set(r, id)
@@ -406,6 +428,8 @@ func TestClassifyRestart_EveryStateAndCondition(t *testing.T) {
 			assert.Equal(t, RestartSkip, r.mgr.ClassifyRestart(id))
 		})
 		t.Run(st.name+"/newer than installed", func(t *testing.T) {
+			t.Parallel()
+
 			r := newRestartRig(t)
 			id := r.launch("", "")
 			st.set(r, id)
@@ -414,6 +438,8 @@ func TestClassifyRestart_EveryStateAndCondition(t *testing.T) {
 			assert.Equal(t, RestartSkip, r.mgr.ClassifyRestart(id))
 		})
 		t.Run(st.name+"/no version reported", func(t *testing.T) {
+			t.Parallel()
+
 			r := newRestartRig(t)
 			id := r.launch("", "")
 			st.set(r, id)
@@ -421,6 +447,8 @@ func TestClassifyRestart_EveryStateAndCondition(t *testing.T) {
 			assert.Equal(t, RestartSkip, r.mgr.ClassifyRestart(id))
 		})
 		t.Run(st.name+"/dead", func(t *testing.T) {
+			t.Parallel()
+
 			r := newRestartRig(t)
 			id := r.behindSession(st)
 			r.die(id)
@@ -428,9 +456,13 @@ func TestClassifyRestart_EveryStateAndCondition(t *testing.T) {
 		})
 	}
 	t.Run("unknown id", func(t *testing.T) {
+		t.Parallel()
+
 		assert.Equal(t, RestartSkip, newRestartRig(t).mgr.ClassifyRestart(424242))
 	})
 	t.Run("behind but never bound a claude session", func(t *testing.T) {
+		t.Parallel()
+
 		r := newRestartRig(t)
 		sess, err := r.mgr.CreateSession(r.ctx, createParams(r.dir))
 		require.NoError(t, err)
@@ -445,6 +477,8 @@ func TestClassifyRestart_EveryStateAndCondition(t *testing.T) {
 
 // TestSetRestartPending_MarksAndUnmarksWithOneUpsertPerChange.
 func TestSetRestartPending_MarksAndUnmarksWithOneUpsertPerChange(t *testing.T) {
+	t.Parallel()
+
 	r := newRestartRig(t)
 	id := r.behindSession(restartStates()[2])
 	bystander := r.behindSession(restartStates()[2])
@@ -473,11 +507,17 @@ func TestSetRestartPending_MarksAndUnmarksWithOneUpsertPerChange(t *testing.T) {
 }
 
 func TestSetRestartPending_RefusesWhatCannotBePending(t *testing.T) {
+	t.Parallel()
+
 	t.Run("unknown id", func(t *testing.T) {
+		t.Parallel()
+
 		_, err := newRestartRig(t).mgr.SetRestartPending(t.Context(), 99, true)
 		assert.ErrorIs(t, err, ErrUnknownSession)
 	})
 	t.Run("not behind", func(t *testing.T) {
+		t.Parallel()
+
 		r := newRestartRig(t)
 		id := r.launch("", "")
 		r.installed(verNew)
@@ -487,6 +527,8 @@ func TestSetRestartPending_RefusesWhatCannotBePending(t *testing.T) {
 		assert.False(t, r.get(id).RestartPending)
 	})
 	t.Run("no version reported", func(t *testing.T) {
+		t.Parallel()
+
 		r := newRestartRig(t)
 		id := r.launch("", "")
 		r.installed(verNew)
@@ -494,6 +536,8 @@ func TestSetRestartPending_RefusesWhatCannotBePending(t *testing.T) {
 		require.ErrorIs(t, err, ErrNotBehind)
 	})
 	t.Run("dead", func(t *testing.T) {
+		t.Parallel()
+
 		r := newRestartRig(t)
 		id := r.behindSession(restartStates()[2])
 		r.die(id)
@@ -507,6 +551,8 @@ func TestSetRestartPending_RefusesWhatCannotBePending(t *testing.T) {
 // offered the id on exactly the upserts that show a pending, alive, free session, through
 // every path into free and not through the busy ones.
 func TestRestartDue_FiresForAPendingSessionOnlyWhenItIsFree(t *testing.T) {
+	t.Parallel()
+
 	stop := func(tasks int) claudecode.StateInput {
 		return claudecode.StateInput{Kind: claudecode.KindTurnClosed, BackgroundTasks: intp(tasks)}
 	}
@@ -531,6 +577,8 @@ func TestRestartDue_FiresForAPendingSessionOnlyWhenItIsFree(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			r := newRestartRig(t)
 			id := r.behindSession(tc.start)
 			r.pend(id)
@@ -547,6 +595,8 @@ func TestRestartDue_FiresForAPendingSessionOnlyWhenItIsFree(t *testing.T) {
 	}
 
 	t.Run("a free session that is not pending is never offered", func(t *testing.T) {
+		t.Parallel()
+
 		r := newRestartRig(t)
 		id := r.behindSession(restartStates()[2])
 		r.due.reset()
@@ -555,6 +605,8 @@ func TestRestartDue_FiresForAPendingSessionOnlyWhenItIsFree(t *testing.T) {
 		assert.Empty(t, r.due.all())
 	})
 	t.Run("a pending session already free is offered on the mark itself", func(t *testing.T) {
+		t.Parallel()
+
 		r := newRestartRig(t)
 		id := r.behindSession(restartStates()[4])
 		r.due.reset()
@@ -562,6 +614,8 @@ func TestRestartDue_FiresForAPendingSessionOnlyWhenItIsFree(t *testing.T) {
 		assert.Equal(t, 1, r.due.count(id))
 	})
 	t.Run("another session becoming free offers only itself", func(t *testing.T) {
+		t.Parallel()
+
 		r := newRestartRig(t)
 		a := r.behindSession(restartStates()[2])
 		b := r.behindSession(restartStates()[2])
@@ -576,6 +630,8 @@ func TestRestartDue_FiresForAPendingSessionOnlyWhenItIsFree(t *testing.T) {
 
 // TestRestartDueQueries cover RestartDue and IsRestartDue over every display state.
 func TestRestartDueQueries(t *testing.T) {
+	t.Parallel()
+
 	r := newRestartRig(t)
 	var states []int64
 	for _, st := range restartStates() {

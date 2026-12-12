@@ -48,6 +48,8 @@ func assistantModelLine(model string) string {
 }
 
 func TestEncodeProjectsDirName(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		in   string
@@ -66,13 +68,19 @@ func TestEncodeProjectsDirName(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, tt.want, encodeProjectsDirName(tt.in))
 		})
 	}
 }
 
 func TestCandidateFolders(t *testing.T) {
+	t.Parallel()
+
 	t.Run("exact match under the threshold", func(t *testing.T) {
+		t.Parallel()
+
 		root := t.TempDir()
 		require.NoError(t, os.MkdirAll(filepath.Join(root, "-Users-bob-proj"), 0o700))
 
@@ -83,12 +91,16 @@ func TestCandidateFolders(t *testing.T) {
 	})
 
 	t.Run("no folder under the threshold yields nothing", func(t *testing.T) {
+		t.Parallel()
+
 		root := t.TempDir()
 
 		assert.Nil(t, candidateFolders(root, "-Users-bob-missing"))
 	})
 
 	t.Run("a file, not a directory, at the exact name is not a match", func(t *testing.T) {
+		t.Parallel()
+
 		root := t.TempDir()
 		require.NoError(t, os.WriteFile(filepath.Join(root, "-Users-bob-proj"), []byte("x"), 0o600))
 
@@ -96,6 +108,8 @@ func TestCandidateFolders(t *testing.T) {
 	})
 
 	t.Run("over the threshold matches by prefix (D4)", func(t *testing.T) {
+		t.Parallel()
+
 		root := t.TempDir()
 		encoded := "-Users-bob-" + strings.Repeat("x", maxEncodedDirNameLen)
 		folderName := encoded[:maxEncodedDirNameLen] + "-a9ltme" // the unidentified hash suffix
@@ -110,6 +124,8 @@ func TestCandidateFolders(t *testing.T) {
 	})
 
 	t.Run("an unreadable root matches nothing, never errors", func(t *testing.T) {
+		t.Parallel()
+
 		root := filepath.Join(t.TempDir(), "does-not-exist")
 
 		assert.Nil(t, candidateFolders(root, "-Users-bob-proj"))
@@ -120,6 +136,8 @@ func TestCandidateFolders(t *testing.T) {
 // transcript folder ("a.b" and "a-b" both encode to "-a-b") are told apart by each
 // session's own recorded cwd, never by the folder they happen to share.
 func TestPastSessions_SharedFolderFiltersByCwd(t *testing.T) {
+	t.Parallel()
+
 	root := t.TempDir()
 	dirDot := "/home/bob/a.b"
 	dirDash := "/home/bob/a-b"
@@ -146,6 +164,8 @@ func TestPastSessions_SharedFolderFiltersByCwd(t *testing.T) {
 // exceeds 200 characters is found by its folder's 200-char prefix, and the real content
 // is still filtered by cwd exactly like any other directory.
 func TestPastSessions_LongDirectoryFoundByPrefix(t *testing.T) {
+	t.Parallel()
+
 	root := t.TempDir()
 	dir := "/home/bob/" + strings.Repeat("x", 250)
 	require.Greater(t, len(encodeProjectsDirName(dir)), maxEncodedDirNameLen)
@@ -167,7 +187,9 @@ func TestPastSessions_LongDirectoryFoundByPrefix(t *testing.T) {
 // TestPastSessions_TitlePrecedence: last custom-title wins over ai-title, an
 // empty later value never overwrites an earlier non-empty one, and a transcript with
 // neither line yields a nil title.
-func TestPastSessions_TitlePrecedence(t *testing.T) {
+func TestPastSessions_TitlePrecedence(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's folder, root.
+	t.Parallel()
+
 	root := t.TempDir()
 	dir := "/home/bob/proj"
 	folder := filepath.Join(root, encodeProjectsDirName(dir))
@@ -226,6 +248,8 @@ func TestPastSessions_TitlePrecedence(t *testing.T) {
 // three neutral fields PastSessions extracts: each is rewritten by a later line of its
 // own type, exactly like title.
 func TestPastSessions_LastPromptPermissionModeAndModelTakeTheLastLine(t *testing.T) {
+	t.Parallel()
+
 	root := t.TempDir()
 	dir := "/home/bob/proj"
 	folder := filepath.Join(root, encodeProjectsDirName(dir))
@@ -253,6 +277,8 @@ func TestPastSessions_LastPromptPermissionModeAndModelTakeTheLastLine(t *testing
 // nested a level down under the transcript folder is ever read as a session — both are
 // directories os.ReadDir(folder) reports without descending into.
 func TestPastSessions_StubsAndNestedTreesAreNotListed(t *testing.T) {
+	t.Parallel()
+
 	root := t.TempDir()
 	dir := "/home/bob/proj"
 	folder := filepath.Join(root, encodeProjectsDirName(dir))
@@ -285,6 +311,8 @@ func TestPastSessions_StubsAndNestedTreesAreNotListed(t *testing.T) {
 // head instead — the shape a session recorded early (cwd, near the start) and then grew
 // well past the tail-read window without another cwd line ever being written.
 func TestPastSessions_LargeTranscriptTailMissingCwdFallsBackToHead(t *testing.T) {
+	t.Parallel()
+
 	root := t.TempDir()
 	dir := "/home/bob/proj"
 	folder := filepath.Join(root, encodeProjectsDirName(dir))
@@ -327,6 +355,8 @@ func TestPastSessions_LargeTranscriptTailMissingCwdFallsBackToHead(t *testing.T)
 // plan's daemon-tests report for the reproduction. Not fixed here — the constraints bar
 // a test agent from editing implementation code.
 func TestPastSessions_HeadFallbackDoesNotClobberATailFoundValue(t *testing.T) {
+	t.Parallel()
+
 	root := t.TempDir()
 	dir := "/home/bob/proj"
 	folder := filepath.Join(root, encodeProjectsDirName(dir))
@@ -359,6 +389,8 @@ func TestPastSessions_HeadFallbackDoesNotClobberATailFoundValue(t *testing.T) {
 // projects directory that does not exist (a fresh machine's Claude Code may never have
 // created one) degrades to an empty list rather than failing the request.
 func TestPastSessions_AbsentOrUnreadableProjectsDirYieldsEmptyListNotError(t *testing.T) {
+	t.Parallel()
+
 	root := filepath.Join(t.TempDir(), "does-not-exist")
 
 	got, err := PastSessions(root, "/home/bob/proj")
@@ -372,6 +404,8 @@ func TestPastSessions_AbsentOrUnreadableProjectsDirYieldsEmptyListNotError(t *te
 // the projects dir itself exists and holds other directories' folders, just never one
 // for this directory.
 func TestPastSessions_ANeverSeenDirectoryYieldsEmptyListNotError(t *testing.T) {
+	t.Parallel()
+
 	root := t.TempDir()
 	require.NoError(t, os.MkdirAll(filepath.Join(root, encodeProjectsDirName("/home/bob/other")), 0o700))
 
@@ -384,6 +418,8 @@ func TestPastSessions_ANeverSeenDirectoryYieldsEmptyListNotError(t *testing.T) {
 // TestPastSessions_LastActiveAtIsTheFilesModTime covers the neutral LastActiveAt field's
 // source: the transcript file's own modification time, not any line inside it.
 func TestPastSessions_LastActiveAtIsTheFilesModTime(t *testing.T) {
+	t.Parallel()
+
 	root := t.TempDir()
 	dir := "/home/bob/proj"
 	folder := filepath.Join(root, encodeProjectsDirName(dir))
@@ -413,7 +449,9 @@ func mustFind(t *testing.T, sessions []PastSession, claudeSessionID string) Past
 	return PastSession{}
 }
 
-func TestTranscriptPath(t *testing.T) {
+func TestTranscriptPath(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's err, root.
+	t.Parallel()
+
 	root := t.TempDir()
 	realDir := t.TempDir()
 	link := filepath.Join(t.TempDir(), "link")

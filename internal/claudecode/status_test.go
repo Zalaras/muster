@@ -14,6 +14,8 @@ import (
 // pre-first-API-response shape (null percentages, zero tokens, rate_limits entirely
 // absent) must surface as unknown, never as "0%"/an account sample.
 func TestInterpretStatus_PreFirstResponse(t *testing.T) {
+	t.Parallel()
+
 	body := claudecodetest.EnvelopedStatusLinePreFirstResponse("claude-1", claudecodetest.StatusLinePreFirstResponseOpts{MusterSession: 1, TmuxPane: "%12"})
 	payload := innerPayload(t, body)
 
@@ -27,6 +29,8 @@ func TestInterpretStatus_PreFirstResponse(t *testing.T) {
 }
 
 func TestInterpretStatus_PreFirstResponse_SessionNameSurfacesAsTitle(t *testing.T) {
+	t.Parallel()
+
 	body := claudecodetest.EnvelopedStatusLinePreFirstResponse("claude-1", claudecodetest.StatusLinePreFirstResponseOpts{
 		MusterSession: 1, TmuxPane: "%12", SessionName: "Run echo hello bash command",
 	})
@@ -42,6 +46,8 @@ func TestInterpretStatus_PreFirstResponse_SessionNameSurfacesAsTitle(t *testing.
 // every field of StatusUpdate, including the account sample built from the same
 // payload's model object (Edge Case 9).
 func TestInterpretStatus_FullPost(t *testing.T) {
+	t.Parallel()
+
 	body := claudecodetest.EnvelopedStatusLineFull("claude-1", claudecodetest.StatusLineFullOpts{
 		SessionName: "My Session",
 	})
@@ -71,6 +77,8 @@ func TestInterpretStatus_FullPost(t *testing.T) {
 // TestInterpretStatus_ResetsAtConvertsEpochToUTC covers canary-fields.md correction #2:
 // resets_at is a Unix epoch integer on the wire, not an RFC3339 string.
 func TestInterpretStatus_ResetsAtConvertsEpochToUTC(t *testing.T) {
+	t.Parallel()
+
 	body := claudecodetest.EnvelopedStatusLineFull("claude-1", claudecodetest.StatusLineFullOpts{
 		FiveHourResetsAt: 1786897200, // canary-fields.md's own measured sample value
 		SevenDayResetsAt: 1787061600,
@@ -91,6 +99,8 @@ func TestInterpretStatus_ResetsAtConvertsEpochToUTC(t *testing.T) {
 // need a hand-built body (review cycle 1 Minor 6) — the "tests never hand-write
 // wire bodies" stays literal.
 func TestInterpretStatus_ZeroUsedPercentageIsRealDataNotNull(t *testing.T) {
+	t.Parallel()
+
 	zeroPct := 0.0
 	body := claudecodetest.EnvelopedStatusLineFull("claude-1", claudecodetest.StatusLineFullOpts{
 		UsedPct: &zeroPct,
@@ -107,6 +117,8 @@ func TestInterpretStatus_ZeroUsedPercentageIsRealDataNotNull(t *testing.T) {
 // 9: a sample is recorded only when rate_limits and model are present in the *same*
 // payload — never with a stale/last-known model.
 func TestInterpretStatus_RateLimitsPresentButModelAbsentProducesNoSample(t *testing.T) {
+	t.Parallel()
+
 	payload := []byte(`{
 		"session_id": "claude-1",
 		"rate_limits": {
@@ -122,6 +134,8 @@ func TestInterpretStatus_RateLimitsPresentButModelAbsentProducesNoSample(t *test
 }
 
 func TestInterpretStatus_EmptySessionNameDoesNotSurfaceAsATitle(t *testing.T) {
+	t.Parallel()
+
 	payload := []byte(`{"session_id":"claude-1","session_name":""}`)
 
 	got := InterpretStatus(payload)
@@ -133,6 +147,8 @@ func TestInterpretStatus_EmptySessionNameDoesNotSurfaceAsATitle(t *testing.T) {
 // delivery's loss tolerance (CLAUDE.md hard rule: design for loss) — a garbled body
 // must degrade to "nothing surfaced", not a crash.
 func TestInterpretStatus_MalformedPayloadReturnsZeroValueWithoutPanicking(t *testing.T) {
+	t.Parallel()
+
 	got := InterpretStatus([]byte(`not json`))
 
 	assert.Nil(t, got.Title)
@@ -146,6 +162,8 @@ func TestInterpretStatus_MalformedPayloadReturnsZeroValueWithoutPanicking(t *tes
 // else, and an absent key, is nothing (kb:fact/prompt-cache-status-shape: absent means
 // unknown, never cold). The "measured" row is the fact record's full object.
 func TestInterpretStatus_PromptCache(t *testing.T) {
+	t.Parallel()
+
 	const measured = `{"warm":true,"ttl":"1h","expires_at":1790840879,"caching_observed":true,"requests":10,` +
 		`"hit_ratio":0.966,"cache_write_tokens":13797,"recache_tokens_if_cold":null,"misses":0,` +
 		`"miss_recache_tokens":0,"expected_rebuilds":0,"last_miss_at":null,"last_miss_cause":null,"miss_causes":{}}`
@@ -189,6 +207,8 @@ func TestInterpretStatus_PromptCache(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			got := InterpretStatus([]byte(`{"session_id":"claude-1","prompt_cache":` + tt.cache + `}`))
 
 			if tt.wantUnset {
@@ -203,6 +223,8 @@ func TestInterpretStatus_PromptCache(t *testing.T) {
 	}
 
 	t.Run("key absent", func(t *testing.T) {
+		t.Parallel()
+
 		got := InterpretStatus([]byte(`{"session_id":"claude-1","session_name":"a"}`))
 
 		assert.Nil(t, got.Cache, "an absent key is unknown, never cold")
@@ -213,7 +235,9 @@ func TestInterpretStatus_PromptCache(t *testing.T) {
 // TestInterpretStatus_PromptCacheNeverDisturbsTheRestOfThePayload: a malformed
 // prompt_cache must not stop the title, model, context or account sample from decoding,
 // and a valid one rides beside them untouched.
-func TestInterpretStatus_PromptCacheNeverDisturbsTheRestOfThePayload(t *testing.T) {
+func TestInterpretStatus_PromptCacheNeverDisturbsTheRestOfThePayload(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's full, want.
+	t.Parallel()
+
 	full := claudecodetest.StatusLineFullOpts{SessionName: "My Session"}
 	want := InterpretStatus(innerPayload(t, claudecodetest.EnvelopedStatusLineFull("claude-1", full)))
 

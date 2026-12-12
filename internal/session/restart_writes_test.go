@@ -12,7 +12,9 @@ import (
 // TestRestartWrites_FailedPersistRollsBackVersionBehindAndMark: every write that sets or clears
 // the restart fields leaves the in-memory session exactly as it was when the store refuses it,
 // and broadcasts nothing (restoreChangedFields).
-func TestRestartWrites_FailedPersistRollsBackVersionBehindAndMark(t *testing.T) {
+func TestRestartWrites_FailedPersistRollsBackVersionBehindAndMark(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's pendingWorking.
+	t.Parallel()
+
 	working := restartStates()[2]
 	pendingWorking := func(r *restartRig) int64 {
 		id := r.behindSession(working)
@@ -85,8 +87,12 @@ func TestRestartWrites_FailedPersistRollsBackVersionBehindAndMark(t *testing.T) 
 // release or drop a held mark, refused by the store, leaves the hold, the wire fields and the
 // version as they were and broadcasts nothing.
 func TestRestartWrites_FailedPersistKeepsAHeldMarkHeld(t *testing.T) {
+	t.Parallel()
+
 	for name, installed := range map[string]string{"release": verNew, "drop": verOld} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
 			r := newRestartRig(t)
 			id := r.behindSession(restartStates()[2])
 			r.pend(id)

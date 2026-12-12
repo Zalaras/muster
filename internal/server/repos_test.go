@@ -24,6 +24,8 @@ func getReposRequest(t *testing.T, srv *testServer) *httptest.ResponseRecorder {
 }
 
 func TestHandleListRepos_RequiresCookie(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	req := httptest.NewRequest(http.MethodGet, "/api/repos", nil)
@@ -34,6 +36,8 @@ func TestHandleListRepos_RequiresCookie(t *testing.T) {
 }
 
 func TestHandleListRepos_EmptyStoreReturnsEmptyArray(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	rec := getReposRequest(t, srv)
@@ -47,6 +51,8 @@ func TestHandleListRepos_EmptyStoreReturnsEmptyArray(t *testing.T) {
 // TestHandleListRepos_IncludesLaunchDefaultsAndOrdering covers the additive
 // fields and the MRU ordering, exercised through the real HTTP handler.
 func TestHandleListRepos_IncludesLaunchDefaultsAndOrdering(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	ctx := context.Background()
 
@@ -81,6 +87,8 @@ func TestHandleListRepos_IncludesLaunchDefaultsAndOrdering(t *testing.T) {
 // separated by a real branch change on disk must reflect the new branch, proving the
 // handler reads git state fresh on every call rather than trusting a stored value.
 func TestHandleListRepos_BranchIsReadAtRequestTimeNotCached(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	dir := t.TempDir()
 	runGit(t, dir, "init", "-q", "-b", "main")

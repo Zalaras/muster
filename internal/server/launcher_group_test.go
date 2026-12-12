@@ -45,6 +45,8 @@ func (h *groupsHarness) assertNothingHappened(t *testing.T) {
 // --- refusals before any side effect ---
 
 func TestLaunchGroup_RefusesBeforeAnySideEffect(t *testing.T) {
+	t.Parallel()
+
 	long := strings.Repeat("x", 41)
 	tests := []struct {
 		name    string
@@ -64,6 +66,8 @@ func TestLaunchGroup_RefusesBeforeAnySideEffect(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			h := newGroupsHarness(t)
 			g := h.newGroup("Existing")
 			h.preexistingGroups = 1
@@ -80,7 +84,11 @@ func TestLaunchGroup_RefusesBeforeAnySideEffect(t *testing.T) {
 // TestLaunchGroup_GroupRulesRunAfterEveryOtherRule is the contract's ordering: "after every
 // existing invalid_request rule and the model pre-check, before any side effect".
 func TestLaunchGroup_GroupRulesRunAfterEveryOtherRule(t *testing.T) {
+	t.Parallel()
+
 	t.Run("a bad directory is reported before an unknown group", func(t *testing.T) {
+		t.Parallel()
+
 		h := newGroupsHarness(t)
 		body := `{"directory":"/this/does/not/exist/anywhere","model":"sonnet","permissionMode":"default","groupId":424242}`
 
@@ -93,6 +101,8 @@ func TestLaunchGroup_GroupRulesRunAfterEveryOtherRule(t *testing.T) {
 	})
 
 	t.Run("an unrecognised model is reported before an unknown group", func(t *testing.T) {
+		t.Parallel()
+
 		h := newGroupsHarness(t)
 		h.launcher.checkModel = func(context.Context, string, string) (claudecode.ModelVerdict, error) {
 			return claudecode.ModelUnrecognised, nil
@@ -107,6 +117,8 @@ func TestLaunchGroup_GroupRulesRunAfterEveryOtherRule(t *testing.T) {
 	})
 
 	t.Run("a refused model with newGroup creates no group", func(t *testing.T) {
+		t.Parallel()
+
 		h := newGroupsHarness(t)
 		h.launcher.checkModel = func(context.Context, string, string) (claudecode.ModelVerdict, error) {
 			return claudecode.ModelUnrecognised, nil
@@ -123,6 +135,8 @@ func TestLaunchGroup_GroupRulesRunAfterEveryOtherRule(t *testing.T) {
 // --- success ---
 
 func TestLaunchGroup_IntoAnExistingGroup(t *testing.T) {
+	t.Parallel()
+
 	h := newGroupsHarness(t)
 	g := h.newGroup("G")
 	h.launch(nil)
@@ -146,8 +160,12 @@ func TestLaunchGroup_IntoAnExistingGroup(t *testing.T) {
 }
 
 func TestLaunchGroup_NoGroupAndNullGroupBothLandInUngrouped(t *testing.T) {
+	t.Parallel()
+
 	for name, extra := range map[string]string{"absent": "", "null": `,"groupId":null`} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
 			h := newGroupsHarness(t)
 			h.newGroup("G")
 
@@ -162,6 +180,8 @@ func TestLaunchGroup_NoGroupAndNullGroupBothLandInUngrouped(t *testing.T) {
 // TestLaunchGroup_NewGroupIsCreatedWithTheSessionAndAnnouncedFirst is the launch half: the
 // groups message goes out before the session upsert that names it, and only one goes out.
 func TestLaunchGroup_NewGroupIsCreatedWithTheSessionAndAnnouncedFirst(t *testing.T) {
+	t.Parallel()
+
 	h := newGroupsHarness(t)
 	h.newGroup("Existing")
 	h.wire.reset()
@@ -205,6 +225,8 @@ func sectionNamesOf(h *groupsHarness) []string {
 // --- failures after the group row exists ---
 
 func TestLaunchGroup_ASpawnFailureLeavesNoGroupAndAnnouncesNone(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name  string
 		setup func(h *groupsHarness)
@@ -214,6 +236,8 @@ func TestLaunchGroup_ASpawnFailureLeavesNoGroupAndAnnouncesNone(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			h := newGroupsHarness(t)
 			tt.setup(h)
 
@@ -232,6 +256,8 @@ func TestLaunchGroup_ASpawnFailureLeavesNoGroupAndAnnouncesNone(t *testing.T) {
 }
 
 func TestLaunchGroup_ASpawnFailureLeavesAnExistingGroupAlone(t *testing.T) {
+	t.Parallel()
+
 	h := newGroupsHarness(t)
 	g := h.newGroup("Keep")
 	member := h.launch(&g)
@@ -247,6 +273,8 @@ func TestLaunchGroup_ASpawnFailureLeavesAnExistingGroupAlone(t *testing.T) {
 }
 
 func TestLaunchGroup_ARetriedCollisionStillCreatesExactlyOneGroup(t *testing.T) {
+	t.Parallel()
+
 	h := newGroupsHarness(t)
 	h.spawner.queueNewSessionErrs(tmux.ErrSessionExists)
 
@@ -258,7 +286,11 @@ func TestLaunchGroup_ARetriedCollisionStillCreatesExactlyOneGroup(t *testing.T) 
 }
 
 func TestLaunchGroup_ARefusalAfterTheGroupRulesCreatesNoGroup(t *testing.T) {
+	t.Parallel()
+
 	t.Run("a corrupt settings file", func(t *testing.T) {
+		t.Parallel()
+
 		h := newGroupsHarness(t)
 		require.NoError(t, os.MkdirAll(filepath.Join(h.dir, ".claude"), 0o700))
 		require.NoError(t, os.WriteFile(filepath.Join(h.dir, ".claude", "settings.local.json"), []byte(`{not valid json`), 0o600))
@@ -274,6 +306,8 @@ func TestLaunchGroup_ARefusalAfterTheGroupRulesCreatesNoGroup(t *testing.T) {
 // pure check cannot see: the group existed when the request was checked and is gone by the time
 // CreateSession runs.
 func TestSpawnWithRetries_AGroupDeletedBeforeTheSessionRowIs404(t *testing.T) {
+	t.Parallel()
+
 	h := newGroupsHarness(t)
 	missing := int64(424242)
 
@@ -305,7 +339,11 @@ func (h *groupsHarness) postResume(claudeID, extra string) *httptest.ResponseRec
 }
 
 func TestLaunchGroup_ResumeFormAcceptsBothKeys(t *testing.T) {
+	t.Parallel()
+
 	t.Run("an existing group", func(t *testing.T) {
+		t.Parallel()
+
 		h := newGroupsHarness(t)
 		h.resumeFixture(t, "claude-abc")
 		g := h.newGroup("G")
@@ -318,6 +356,8 @@ func TestLaunchGroup_ResumeFormAcceptsBothKeys(t *testing.T) {
 	})
 
 	t.Run("a new group, announced before the session", func(t *testing.T) {
+		t.Parallel()
+
 		h := newGroupsHarness(t)
 		h.resumeFixture(t, "claude-abc")
 
@@ -336,6 +376,8 @@ func TestLaunchGroup_ResumeFormAcceptsBothKeys(t *testing.T) {
 // TestLaunchGroup_ResumeFormChecksTheGroupBeforeLookingUpTheTranscript: the group rules are
 // the resume form's pure prefix too, so a bad group is refused before any transcript read.
 func TestLaunchGroup_ResumeFormChecksTheGroupBeforeLookingUpTheTranscript(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name   string
 		extra  string
@@ -348,6 +390,8 @@ func TestLaunchGroup_ResumeFormChecksTheGroupBeforeLookingUpTheTranscript(t *tes
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			h := newGroupsHarness(t)
 			h.resumeFixture(t, "claude-real")
 
@@ -364,7 +408,11 @@ func TestLaunchGroup_ResumeFormChecksTheGroupBeforeLookingUpTheTranscript(t *tes
 }
 
 func TestLaunchGroup_ResumeFormFailuresCreateNoGroup(t *testing.T) {
+	t.Parallel()
+
 	t.Run("an unknown transcript", func(t *testing.T) {
+		t.Parallel()
+
 		h := newGroupsHarness(t)
 		h.resumeFixture(t, "claude-real")
 
@@ -376,6 +424,8 @@ func TestLaunchGroup_ResumeFormFailuresCreateNoGroup(t *testing.T) {
 	})
 
 	t.Run("a spawn failure", func(t *testing.T) {
+		t.Parallel()
+
 		h := newGroupsHarness(t)
 		h.resumeFixture(t, "claude-real")
 		h.spawner.newSessionErr = errors.New("boom")

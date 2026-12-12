@@ -54,9 +54,13 @@ func authedRequest(t *testing.T, srv *testServer, method, path, body string) *ht
 // test guards against is a *future* divergence now that six sites share one spelling
 // instead of six.
 func TestUnknownSessionEnvelope_ByteIdenticalAcrossMigratedCallSites(t *testing.T) {
+	t.Parallel()
+
 	const missingID = int64(999999)
 
 	t.Run("sessions.go call sites", func(t *testing.T) {
+		t.Parallel()
+
 		cases := []struct {
 			name   string
 			method string
@@ -77,6 +81,8 @@ func TestUnknownSessionEnvelope_ByteIdenticalAcrossMigratedCallSites(t *testing.
 
 		for _, tc := range cases {
 			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
 				srv := newTestServer(t, ClaudeCodeInfo{})
 				rec := authedRequest(t, srv, tc.method, tc.path, tc.body)
 
@@ -87,6 +93,8 @@ func TestUnknownSessionEnvelope_ByteIdenticalAcrossMigratedCallSites(t *testing.
 	})
 
 	t.Run("issue.go handleCreateCapture", func(t *testing.T) {
+		t.Parallel()
+
 		srv := newIssueTestServer(t, "http://example.invalid", "owner/repo", "tok")
 		rec := postCaptureRequest(t, srv, fmt.Sprintf(`{"sessionId":%d}`, missingID))
 

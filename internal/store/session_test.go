@@ -26,6 +26,8 @@ func seedTestRepo(t *testing.T, st *Store) int64 {
 // TestInsertSession_SeedsStartedStateAndSeedSourceLatch covers the row shape:
 // state started, permission mode latch source "seed", alive, a placeholder tmux_target.
 func TestInsertSession_SeedsStartedStateAndSeedSourceLatch(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	repoID := seedTestRepo(t, st)
@@ -56,6 +58,8 @@ func TestInsertSession_SeedsStartedStateAndSeedSourceLatch(t *testing.T) {
 }
 
 func TestInsertSession_NilOptionalFieldsRoundTripAsNil(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	repoID := seedTestRepo(t, st)
@@ -81,6 +85,8 @@ func TestInsertSession_NilOptionalFieldsRoundTripAsNil(t *testing.T) {
 // verbatim, and pinned always starts false regardless of RailPos (a caller has no way to seed pinned:true at
 // insert time — every new session starts pinned:false).
 func TestInsertSession_RailPosRoundTripsPinnedDefaultsFalse(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	repoID := seedTestRepo(t, st)
@@ -98,6 +104,8 @@ func TestInsertSession_RailPosRoundTripsPinnedDefaultsFalse(t *testing.T) {
 // persistence path directly against the store: both fields travel through
 // UpdateSession/GetSession unchanged, in both directions (pinned true->false too).
 func TestUpdateSession_PinnedAndRailPosRoundTrip(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	repoID := seedTestRepo(t, st)
@@ -128,6 +136,8 @@ func TestUpdateSession_PinnedAndRailPosRoundTrip(t *testing.T) {
 // seeded with ids 1..7 allocates 8 for the next InsertSession and persists the watermark
 // (kv['session.id_watermark']) so a later delete can never let that id come back.
 func TestInsertSession_AllocatesAboveHighestExistingIDAndWritesWatermark(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	repoID := seedTestRepo(t, st)
@@ -152,6 +162,8 @@ func TestInsertSession_AllocatesAboveHighestExistingIDAndWritesWatermark(t *test
 // MaxSessionID probe) can exceed every row already in the table, and the new row's id
 // must land strictly above it, not just above the table's own max(id).
 func TestInsertSession_MinIDFloorsAllocationEvenAboveTheExistingMax(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	repoID := seedTestRepo(t, st)
@@ -170,6 +182,8 @@ func TestInsertSession_MinIDFloorsAllocationEvenAboveTheExistingMax(t *testing.T
 }
 
 func TestGetSession_ReturnsErrorForUnknownID(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 
 	_, err := st.GetSession(context.Background(), 999)
@@ -181,6 +195,8 @@ func TestGetSession_ReturnsErrorForUnknownID(t *testing.T) {
 // manager relies on for its every-mutation persistence guarantee
 // (kb:anchor/ws.session's "whole-object sessionUpsert" design).
 func TestUpdateSession_RoundTripsEveryField(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	repoID := seedTestRepo(t, st)
@@ -310,6 +326,8 @@ func TestUpdateSession_RoundTripsEveryField(t *testing.T) {
 // pending-resume hold (kb:adr/launch-resume-pending-hold-persisted): a non-nil id written
 // at insert reads back, a nil one stays NULL, and a whole-row update can clear it.
 func TestInsertSession_PendingResumeClaudeSessionIDRoundTrips(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		in   *string
@@ -319,6 +337,8 @@ func TestInsertSession_PendingResumeClaudeSessionIDRoundTrips(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			st := openTestStore(t)
 			ctx := context.Background()
 			repoID := seedTestRepo(t, st)
@@ -346,6 +366,8 @@ func TestInsertSession_PendingResumeClaudeSessionIDRoundTrips(t *testing.T) {
 // TestUpdateSession_CanClearPointerFieldsBackToNil covers a clear-rebind's reset (no
 // stale attention/failure survives a rebind that never touches those fields again).
 func TestUpdateSession_CanClearPointerFieldsBackToNil(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	repoID := seedTestRepo(t, st)
@@ -373,6 +395,8 @@ func TestUpdateSession_CanClearPointerFieldsBackToNil(t *testing.T) {
 // or all-nil (unknown / the /clear reset) — this locks in both directions of that
 // round trip, not just the fill direction TestUpdateSession_RoundTripsEveryField covers.
 func TestUpdateSession_ContextFieldsRoundTripAllOrNothingIncludingBackToNil(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	repoID := seedTestRepo(t, st)
@@ -408,6 +432,8 @@ func TestUpdateSession_ContextFieldsRoundTripAllOrNothingIncludingBackToNil(t *t
 }
 
 func TestDeleteSession_RemovesTheRow(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	repoID := seedTestRepo(t, st)
@@ -422,6 +448,8 @@ func TestDeleteSession_RemovesTheRow(t *testing.T) {
 }
 
 func TestListSessions_ReturnsEveryRow(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	repoID := seedTestRepo(t, st)
@@ -437,6 +465,8 @@ func TestListSessions_ReturnsEveryRow(t *testing.T) {
 }
 
 func TestListSessions_EmptyStoreReturnsNoRowsNoError(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 
 	rows, err := st.ListSessions(context.Background())
@@ -448,6 +478,8 @@ func TestListSessions_EmptyStoreReturnsNoRowsNoError(t *testing.T) {
 // never starts with an override (the "no default, no backfill" is trivially true for
 // a freshly inserted row too).
 func TestInsertSession_TitleOverrideDefaultsNil(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	repoID := seedTestRepo(t, st)
@@ -462,6 +494,8 @@ func TestInsertSession_TitleOverrideDefaultsNil(t *testing.T) {
 // update -> load, in both directions (setting it, and clearing it back to nil — the
 // "clear the override" path persists a NULL, not an empty string).
 func TestUpdateSession_TitleOverrideRoundTrip(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	repoID := seedTestRepo(t, st)
@@ -492,6 +526,8 @@ func TestUpdateSession_TitleOverrideRoundTrip(t *testing.T) {
 // text come back exactly; a row with no note scans as nil, never as an empty string; and one
 // session's note write never touches another's.
 func TestSession_NoteColumnDefaultsNilAndRoundTripsTextByteForByte(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	repoID := seedTestRepo(t, st)
@@ -549,6 +585,8 @@ func TestSession_NoteColumnDefaultsNilAndRoundTripsTextByteForByte(t *testing.T)
 // TestInsertSession_ReaderFieldsDefaultNilAndFalse covers the schema note: InsertSession is untouched by the new columns — transcript_file/plan_path
 // default NULL and plan_exists defaults 0, until a scan or hook sets them.
 func TestInsertSession_ReaderFieldsDefaultNilAndFalse(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	repoID := seedTestRepo(t, st)
@@ -566,6 +604,8 @@ func TestInsertSession_ReaderFieldsDefaultNilAndFalse(t *testing.T) {
 // directions — setting them, and clearing plan_path back to nil (session.Manager's wire
 // "plan: null").
 func TestUpdateSession_ReaderFieldsRoundTrip(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	repoID := seedTestRepo(t, st)
@@ -604,6 +644,8 @@ func TestUpdateSession_ReaderFieldsRoundTrip(t *testing.T) {
 // attention_agent default to 0 / NULL on a fresh row, round-trip a set value, and a
 // non-nil owner cleared back to nil (main agent / no wait) persists as NULL.
 func TestSession_TurnStateColumnsDefaultAndRoundTrip(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	repoID := seedTestRepo(t, st)
@@ -645,6 +687,8 @@ func TestSession_TurnStateColumnsDefaultAndRoundTrip(t *testing.T) {
 // twin: a fresh row reads both cache columns unknown, a filled pair survives Update and
 // Get and the list path, and the pair travels back to unknown together.
 func TestSession_CacheColumnsRoundTripBothOrNeither(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	repoID := seedTestRepo(t, st)
@@ -684,6 +728,8 @@ func TestSession_CacheColumnsRoundTripBothOrNeither(t *testing.T) {
 // code did not write: a corrupt expiry, or a lifetime with no expiry, reads back with
 // both fields nil, never half a cache, and never fails the row or a sibling.
 func TestScanSession_CorruptCacheReadsUnknownNotHalf(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name    string
 		expires any
@@ -694,6 +740,8 @@ func TestScanSession_CorruptCacheReadsUnknownNotHalf(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			st := openTestStore(t)
 			ctx := context.Background()
 			repoID := seedTestRepo(t, st)
@@ -731,7 +779,9 @@ func TestScanSession_CorruptCacheReadsUnknownNotHalf(t *testing.T) {
 // TestSession_CacheKeepAliveColumnsRoundTrip: the last adopted request count and the last
 // reported expiry (migration 0015) start unknown, survive Update, Get and the list path next to
 // the cache pair, are independent of each other, and go back to unknown when cleared.
-func TestSession_CacheKeepAliveColumnsRoundTrip(t *testing.T) {
+func TestSession_CacheKeepAliveColumnsRoundTrip(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's err, expires, reported, requests, row, st, ttl.
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	repoID := seedTestRepo(t, st)
@@ -786,6 +836,8 @@ func TestSession_CacheKeepAliveColumnsRoundTrip(t *testing.T) {
 // did not write reads back unset, without failing the row or the list, and without taking the
 // cache pair or the request count with it.
 func TestScanSession_CorruptReportedExpiryReadsUnsetAndKeepsTheRow(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	repoID := seedTestRepo(t, st)

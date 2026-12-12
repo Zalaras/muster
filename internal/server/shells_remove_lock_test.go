@@ -79,6 +79,7 @@ func (g *gatedPaneExistsTmux) ListSessions(ctx context.Context) ([]string, error
 // Written to FAIL on the pre-F2 code: see daemon-tests-F2.md for the captured failure
 // against the restored pre-fix internal/server/shells.go.
 func TestHandleCreateShell_BlocksConcurrentRemoveUntilEnsureCompletes(t *testing.T) {
+	// Not parallel: it uses t.Setenv.
 	t.Setenv("SHELL", "/bin/sh") // interactiveShellArgv() reads $SHELL; keeps the spawned shell fast/deterministic
 
 	dbPath := filepath.Join(t.TempDir(), "muster.db")

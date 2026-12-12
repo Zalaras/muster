@@ -25,6 +25,8 @@ import (
 // count from this test's own inserts (never deleted, so table MAX(id) is exact), so the
 // invariant checked after every round is a real, table-verified fact, not a heuristic.
 func TestBumpIDWatermark_ConcurrentWithInsertSessionNeverLowersThePersistedWatermark(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	repoID := seedTestRepo(t, st)

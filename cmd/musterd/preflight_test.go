@@ -30,6 +30,8 @@ func canned(result tmux.PreflightResult) func(context.Context) tmux.PreflightRes
 // $PATH, the returned error names the install remedy, and the report block is printed
 // to stderr naming "not found in $PATH" (the UI spec's exact row).
 func TestRunTmuxPreflight_NotFoundReportsInstallRemedy(t *testing.T) {
+	t.Parallel()
+
 	var stderr bytes.Buffer
 	_, err := runTmuxPreflight(context.Background(), &stderr, canned(tmux.PreflightResult{Status: tmux.StatusNotFound}))
 
@@ -44,6 +46,8 @@ func TestRunTmuxPreflight_NotFoundReportsInstallRemedy(t *testing.T) {
 // TestRunTmuxPreflight_FoundButDidNotRunNamesThePath covers Edge Case 2's rendering: a
 // tmux that resolved but failed to run is reported with its path, not as "not found".
 func TestRunTmuxPreflight_FoundButDidNotRunNamesThePath(t *testing.T) {
+	t.Parallel()
+
 	var stderr bytes.Buffer
 	_, err := runTmuxPreflight(context.Background(), &stderr,
 		canned(tmux.PreflightResult{Found: true, Path: "/opt/bin/tmux", Status: tmux.StatusNotFound}))
@@ -57,6 +61,8 @@ func TestRunTmuxPreflight_FoundButDidNotRunNamesThePath(t *testing.T) {
 // returns an error whose text names the upgrade remedy, and the report names both the
 // detected version and the 3.2 minimum.
 func TestRunTmuxPreflight_TooOldNamesDetectedAndMinimum(t *testing.T) {
+	t.Parallel()
+
 	var stderr bytes.Buffer
 	result, err := runTmuxPreflight(context.Background(), &stderr,
 		canned(tmux.PreflightResult{Found: true, Path: "/opt/bin/tmux", Version: "3.1a", Status: tmux.StatusTooOld}))
@@ -74,6 +80,8 @@ func TestRunTmuxPreflight_TooOldNamesDetectedAndMinimum(t *testing.T) {
 // output must not fail runTmuxPreflight — it prints a warning row and returns a nil
 // error so startup proceeds.
 func TestRunTmuxPreflight_UnrecognizedVersionIsNotFatal(t *testing.T) {
+	t.Parallel()
+
 	var stderr bytes.Buffer
 	result, err := runTmuxPreflight(context.Background(), &stderr,
 		canned(tmux.PreflightResult{Found: true, Path: "/opt/bin/tmux", Version: "master", Status: tmux.StatusUnrecognized}))
@@ -90,6 +98,8 @@ func TestRunTmuxPreflight_UnrecognizedVersionIsNotFatal(t *testing.T) {
 // TestRunTmuxPreflight_OKPrintsNothing: an all-clear preflight must not
 // print the report block at all — only failures and warnings get one.
 func TestRunTmuxPreflight_OKPrintsNothing(t *testing.T) {
+	t.Parallel()
+
 	var stderr bytes.Buffer
 	result, err := runTmuxPreflight(context.Background(), &stderr,
 		canned(tmux.PreflightResult{Found: true, Path: "/opt/bin/tmux", Version: "3.7b", Status: tmux.StatusOK}))
@@ -114,6 +124,7 @@ func freePort(t *testing.T) string {
 // fail before creating the data dir or binding the listen address — both checked
 // directly rather than trusting the code's ordering comment alone.
 func TestRun_FailedPreflightLeavesNoSideEffects(t *testing.T) {
+	// Not parallel: it uses t.Setenv.
 	t.Setenv("PATH", t.TempDir())
 
 	dataDir := filepath.Join(t.TempDir(), "not-yet-created")
@@ -139,6 +150,7 @@ func TestRun_FailedPreflightLeavesNoSideEffects(t *testing.T) {
 // happens before the tmux preflight, so it must succeed even on a machine with no tmux
 // at all.
 func TestRun_VersionFlagSucceedsWithTmuxAbsent(t *testing.T) {
+	// Not parallel: it uses t.Setenv.
 	t.Setenv("PATH", t.TempDir())
 
 	var stdout bytes.Buffer
@@ -153,6 +165,8 @@ func TestRun_VersionFlagSucceedsWithTmuxAbsent(t *testing.T) {
 // must quote the exact same remedy strings the preflight's fatal errors carry — both
 // constants, not merely text that looks similar.
 func TestReadmeTmuxRemedyMatchesPreflight(t *testing.T) {
+	t.Parallel()
+
 	b, err := os.ReadFile(filepath.Join("..", "..", "README.md"))
 	require.NoError(t, err)
 	readme := string(b)

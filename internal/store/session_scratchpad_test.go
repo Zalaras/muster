@@ -9,6 +9,8 @@ import (
 )
 
 func TestSessionRow_ScratchpadDirDefaultsNilAndRoundTrips(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	repoID := seedTestRepo(t, st)

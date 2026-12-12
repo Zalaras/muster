@@ -114,8 +114,12 @@ func (c *closeRecorder) Close() error {
 // The stdlib drops a request whose header completes after Shutdown began, so the grace cannot be
 // observed sparing it over the wire; the tracker is what decides, and is driven here directly.
 func TestStoppableServer_GraceSparesConnectionThatLeftStateNew(t *testing.T) {
+	t.Parallel()
+
 	for _, left := range []http.ConnState{http.StateActive, http.StateIdle, http.StateHijacked, http.StateClosed} {
 		t.Run(left.String(), func(t *testing.T) {
+			t.Parallel()
+
 			srv := newStoppableServer(http.NewServeMux())
 			moved := &closeRecorder{}
 			stillNew := &closeRecorder{}
@@ -132,6 +136,8 @@ func TestStoppableServer_GraceSparesConnectionThatLeftStateNew(t *testing.T) {
 }
 
 func TestStoppableServer_UnusedConnectionSurvivesServingPastGrace(t *testing.T) {
+	t.Parallel()
+
 	f := newStopFixture(t)
 	c := f.dial(t)
 	time.Sleep(2 * unusedConnGrace)
@@ -142,6 +148,8 @@ func TestStoppableServer_UnusedConnectionSurvivesServingPastGrace(t *testing.T) 
 }
 
 func TestStoppableServer_StopLeavesHijackedConnectionOpen(t *testing.T) {
+	t.Parallel()
+
 	f := newStopFixture(t)
 	hold := f.dial(t)
 	_, err := hold.Write([]byte(requestLine("/hold")))

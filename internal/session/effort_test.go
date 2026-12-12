@@ -149,6 +149,8 @@ func (r *effortRig) reloaded(id int64) *Session {
 // to it verbatim, one carrying no level sets {"level": null}, a changed value is exactly
 // one upsert and an unchanged one none, and the value survives a store round trip.
 func TestApplyStatus_EffortAdoption(t *testing.T) {
+	t.Parallel()
+
 	steps := []struct {
 		name        string
 		level       *string
@@ -184,6 +186,8 @@ func TestApplyStatus_EffortAdoption(t *testing.T) {
 // TestApplyStatus_EffortPostWithoutAnEffortReadingLeavesEffortAlone: a StatusUpdate whose
 // Effort is nil (nothing interpreted it) is not a "no effort setting" report.
 func TestApplyStatus_EffortPostWithoutAnEffortReadingLeavesEffortAlone(t *testing.T) {
+	t.Parallel()
+
 	r := newEffortRig(t)
 	id := r.launch("max", "")
 
@@ -201,6 +205,8 @@ func TestApplyStatus_EffortPostWithoutAnEffortReadingLeavesEffortAlone(t *testin
 // (null differs), naming the model after that post; a default launch never warns, and no
 // later report does.
 func TestApplyStatus_FirstReportChecksTheLaunchedEffort(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name      string
 		requested string
@@ -225,6 +231,8 @@ func TestApplyStatus_FirstReportChecksTheLaunchedEffort(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			r := newEffortRig(t)
 			id := r.launch(tt.requested, "")
 			for _, rep := range tt.reports {
@@ -244,7 +252,11 @@ func TestApplyStatus_FirstReportChecksTheLaunchedEffort(t *testing.T) {
 // TestApplyStatus_FirstReportWarningModelFollowsTheSessionModel: the warning names the
 // model as it stands after the first post, and is null only when the session has none.
 func TestApplyStatus_FirstReportWarningModelFollowsTheSessionModel(t *testing.T) {
+	t.Parallel()
+
 	t.Run("a post without a model names the launch model", func(t *testing.T) {
+		t.Parallel()
+
 		r := newEffortRig(t)
 		id := r.launch("max", "")
 
@@ -258,6 +270,8 @@ func TestApplyStatus_FirstReportWarningModelFollowsTheSessionModel(t *testing.T)
 	})
 
 	t.Run("a session with no model has a null warning model", func(t *testing.T) {
+		t.Parallel()
+
 		r := newEffortRig(t)
 		p := createParams(r.dir)
 		p.RepoID = r.repo
@@ -276,6 +290,8 @@ func TestApplyStatus_FirstReportWarningModelFollowsTheSessionModel(t *testing.T)
 	})
 
 	t.Run("the model arriving on the first post is the one named", func(t *testing.T) {
+		t.Parallel()
+
 		r := newEffortRig(t)
 		id := r.launch("max", "")
 
@@ -291,6 +307,8 @@ func TestApplyStatus_FirstReportWarningModelFollowsTheSessionModel(t *testing.T)
 // seeded session has a known effort from creation, a later report is not checked, and an
 // unseeded resume starts null.
 func TestApplyStatus_ResumeTabSeedShowsAtOnceWithNoCheck(t *testing.T) {
+	t.Parallel()
+
 	r := newEffortRig(t)
 	seeded := r.launch("", "medium")
 	unseeded := r.launch("", "")
@@ -313,6 +331,8 @@ func TestApplyStatus_ResumeTabSeedShowsAtOnceWithNoCheck(t *testing.T) {
 // a null warning is a silent success, an unknown id is ErrUnknownSession, and only that
 // session is touched.
 func TestClearEffortWarning(t *testing.T) {
+	t.Parallel()
+
 	r := newEffortRig(t)
 	warned := r.launch("max", "")
 	r.post(warned, lvl("high"))
@@ -346,6 +366,8 @@ func TestClearEffortWarning(t *testing.T) {
 // effort shape survives sessionToRow then rowToSession, including the two null-bearing
 // ones (reported with no level, warning with no actual).
 func TestEffortRowRoundTrip(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		in   *Session
@@ -359,6 +381,8 @@ func TestEffortRowRoundTrip(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			got := rowToSession(sessionToRow(tt.in))
 
 			assert.Equal(t, snapEffort(tt.in), snapEffort(got))

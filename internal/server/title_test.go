@@ -25,6 +25,8 @@ func putSessionTitleRequest(t *testing.T, srv *testServer, id int64, body string
 
 // TestHandleSetTitle_RequiresCookie covers the auth wiring for kb:anchor/sessions.title's new endpoint.
 func TestHandleSetTitle_RequiresCookie(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	req := httptest.NewRequest(http.MethodPut, "/api/sessions/1/title", strings.NewReader(`{"title":"x"}`))
@@ -40,6 +42,8 @@ func TestHandleSetTitle_RequiresCookie(t *testing.T) {
 // spells the key with a JSON null value is a 204 (it clears the override — a no-op here,
 // since none was ever set, but still success, not an error).
 func TestHandleSetTitle_AbsentKeyIs400ButExplicitNullIs204(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	id := seedSessionRow(t, srv, nil)
 
@@ -57,6 +61,8 @@ func TestHandleSetTitle_AbsentKeyIs400ButExplicitNullIs204(t *testing.T) {
 // trimmed string outside the 1-100 rune range (including a whitespace-only string, which
 // trims to empty).
 func TestHandleSetTitle_InvalidBodyIs400(t *testing.T) {
+	t.Parallel()
+
 	tooLong := strings.Repeat("x", 101)
 	// 101 non-ASCII runes (2 bytes each in UTF-8): 202 bytes, 101 runes — this must be
 	// rejected by a rune-count check, and would wrongly pass a byte-length-only check
@@ -80,6 +86,8 @@ func TestHandleSetTitle_InvalidBodyIs400(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			srv := newTestServer(t, ClaudeCodeInfo{})
 			id := seedSessionRow(t, srv, nil)
 
@@ -94,6 +102,8 @@ func TestHandleSetTitle_InvalidBodyIs400(t *testing.T) {
 // TestHandleSetTitle_Exactly100RunesIsValid is InvalidBodyIs400's positive boundary twin:
 // a trimmed title of exactly 100 runes (including multi-byte ones) is accepted.
 func TestHandleSetTitle_Exactly100RunesIsValid(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	id := seedSessionRow(t, srv, nil)
 	exactly100 := strings.Repeat("é", 100)
@@ -110,6 +120,8 @@ func TestHandleSetTitle_Exactly100RunesIsValid(t *testing.T) {
 // TestHandleSetTitle_TrimsLeadingAndTrailingWhitespaceBeforeStorage covers kb:anchor/sessions.title's
 // "leading/trailing whitespace is trimmed before validation and storage" clause.
 func TestHandleSetTitle_TrimsLeadingAndTrailingWhitespaceBeforeStorage(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	id := seedSessionRow(t, srv, nil)
 
@@ -124,6 +136,8 @@ func TestHandleSetTitle_TrimsLeadingAndTrailingWhitespaceBeforeStorage(t *testin
 
 // TestHandleSetTitle_UnknownSessionIs404 covers kb:anchor/sessions.title's 404 unknown_session clause.
 func TestHandleSetTitle_UnknownSessionIs404(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	rec := putSessionTitleRequest(t, srv, 999999, `{"title":"x"}`)
@@ -136,6 +150,8 @@ func TestHandleSetTitle_UnknownSessionIs404(t *testing.T) {
 // (decode -> delegate -> encode): a valid title request returns 204 with no body and the
 // store row reflects the new title_override.
 func TestHandleSetTitle_SuccessIs204AndPersists(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	id := seedSessionRow(t, srv, nil)
 
@@ -153,6 +169,8 @@ func TestHandleSetTitle_SuccessIs204AndPersists(t *testing.T) {
 // clearing a title override that was never set is still a 204, and no sessionUpsert
 // reaches a connected UI socket (mirrors TestHandlePinSession_NoOpIs204WithNoBroadcast).
 func TestHandleSetTitle_NoOpClearIs204WithNoBroadcast(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	id := seedSessionRow(t, srv, nil) // freshly seeded rows start with no title_override
 

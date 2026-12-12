@@ -9,6 +9,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/rs/zerolog"
@@ -262,6 +263,8 @@ func newTestManager(t *testing.T, st *store.Store, pc PaneChecker, onUpsert func
 // panic regardless of which of the three is left nil, not just the first one a caller
 // happens to omit.
 func TestNewManager_PanicsOnMissingRequiredPort(t *testing.T) {
+	t.Parallel()
+
 	base := func() Config {
 		return Config{
 			Store:           openTestStore(t),
@@ -282,6 +285,8 @@ func TestNewManager_PanicsOnMissingRequiredPort(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			cfg := base()
 			tc.omit(&cfg)
 			assert.Panics(t, func() { NewManager(cfg) })
@@ -313,6 +318,8 @@ func seedRepo(t *testing.T, st *store.Store, dir string) int64 {
 // and registers the row but does not broadcast — RecordLaunch is the point at which the
 // session becomes visible, once a real tmux target exists.
 func TestCreateSession_DoesNotBroadcast(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	rec := &upsertsRecorder{}
 	mgr := newTestManager(t, st, nil, rec.record)
@@ -334,6 +341,8 @@ func TestCreateSession_DoesNotBroadcast(t *testing.T) {
 // broadcast before any hook can arrive" — the first (and only, here) broadcast carries
 // the real tmux target/pane.
 func TestRecordLaunch_BroadcastsOnceWithTheRealTarget(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	rec := &upsertsRecorder{}
 	mgr := newTestManager(t, st, nil, rec.record)
@@ -356,6 +365,8 @@ func TestRecordLaunch_BroadcastsOnceWithTheRealTarget(t *testing.T) {
 }
 
 func TestRecordLaunch_UnknownSessionErrors(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 
@@ -368,6 +379,8 @@ func TestRecordLaunch_UnknownSessionErrors(t *testing.T) {
 // rollback path (plan Implementation Notes) — no session row and no dangling claude-id
 // binding survives a rollback.
 func TestDeleteSession_RemovesFromMemoryAndStoreAndByClaudeIndex(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	dir := t.TempDir()
@@ -395,6 +408,8 @@ func TestDeleteSession_RemovesFromMemoryAndStoreAndByClaudeIndex(t *testing.T) {
 // session id, then applying a subsequent input for that id, both persist and broadcast
 // through the same session.
 func TestApply_RoutesByClaudeSessionIDAndBroadcasts(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	rec := &upsertsRecorder{}
 	mgr := newTestManager(t, st, nil, rec.record)
@@ -428,6 +443,8 @@ func TestApply_RoutesByClaudeSessionIDAndBroadcasts(t *testing.T) {
 }
 
 func TestApply_UnknownSessionErrors(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 
@@ -440,6 +457,8 @@ func TestApply_UnknownSessionErrors(t *testing.T) {
 // restart reloads sessions from SQLite, including the claude-session-id binding needed
 // for routing to keep working without waiting for a fresh SessionStart.
 func TestLoadAll_ReconstructsInMemoryStateAndClaudeBinding(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	dir := t.TempDir()
 
@@ -472,6 +491,8 @@ func TestLoadAll_ReconstructsInMemoryStateAndClaudeBinding(t *testing.T) {
 // TestCheckLiveness_FlipsAliveFalseOnMissingPaneAndBroadcasts: the
 // poll flips alive on the first miss and broadcasts, without touching state.
 func TestCheckLiveness_FlipsAliveFalseOnMissingPaneAndBroadcasts(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	pc := newFakePaneChecker()
 	rec := &upsertsRecorder{}
@@ -500,6 +521,8 @@ func TestCheckLiveness_FlipsAliveFalseOnMissingPaneAndBroadcasts(t *testing.T) {
 }
 
 func TestCheckLiveness_LeavesAliveSessionsUntouchedWhenPaneExists(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	pc := newFakePaneChecker()
 	rec := &upsertsRecorder{}
@@ -529,6 +552,8 @@ func TestCheckLiveness_LeavesAliveSessionsUntouchedWhenPaneExists(t *testing.T) 
 // leaves the session alive for the next tick — unlike End, which passes true because it
 // just killed the pane itself (see TestEnd_MarksEndedWhenPostKillPaneCheckErrors).
 func TestCheckLiveness_LeavesAliveUntouchedWhenPaneCheckErrors(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	pc := newFakePaneChecker()
 	rec := &upsertsRecorder{}
@@ -558,6 +583,8 @@ func TestCheckLiveness_LeavesAliveUntouchedWhenPaneCheckErrors(t *testing.T) {
 }
 
 func TestCheckLiveness_SkipsSessionsWithNoTmuxTargetYet(t *testing.T) {
+	t.Parallel()
+
 	// The narrow window between CreateSession and RecordLaunch: TmuxTarget is still the
 	// "" placeholder, and the poll must not treat that as a dead pane.
 	st := openTestStore(t)
@@ -580,6 +607,8 @@ func TestCheckLiveness_SkipsSessionsWithNoTmuxTargetYet(t *testing.T) {
 }
 
 func TestCheckLiveness_NilPaneCheckerIsANoOp(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	dir := t.TempDir()
@@ -596,6 +625,8 @@ func TestCheckLiveness_NilPaneCheckerIsANoOp(t *testing.T) {
 // TestPollLoop_RunsUntilStopped exercises Start/Stop end to end with the real ticker,
 // proving the poll loop actually fires and Stop returns promptly.
 func TestPollLoop_RunsUntilStopped(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	pc := newFakePaneChecker()
 	mgr := newTestManager(t, st, pc, nil)
@@ -623,6 +654,8 @@ func TestPollLoop_RunsUntilStopped(t *testing.T) {
 // TestGet_ReturnsCloneForAKnownSessionFalseForUnknown covers the terminal bridge's
 // pre-upgrade check (kb:anchor/terminal.ws: 404 unknown id / 409 not_attachable).
 func TestGet_ReturnsCloneForAKnownSessionFalseForUnknown(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	dir := t.TempDir()
@@ -647,6 +680,8 @@ func TestGet_ReturnsCloneForAKnownSessionFalseForUnknown(t *testing.T) {
 // here by giving the manager a poll interval far longer than the test's timeout, so any
 // observed alive:false flip can only have come from Nudge itself, never the ticker.
 func TestNudge_FlipsAliveFalseImmediatelyWithoutWaitingForThePollTicker(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	pc := newFakePaneChecker()
 	rec := &upsertsRecorder{}
@@ -677,6 +712,8 @@ func TestNudge_FlipsAliveFalseImmediatelyWithoutWaitingForThePollTicker(t *testi
 }
 
 func TestNudge_PaneStillAliveDoesNotBroadcast(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	pc := newFakePaneChecker()
 	rec := &upsertsRecorder{}
@@ -699,6 +736,8 @@ func TestNudge_PaneStillAliveDoesNotBroadcast(t *testing.T) {
 }
 
 func TestNudge_UnknownSessionIsANoOp(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	pc := newFakePaneChecker()
 	mgr := newTestManager(t, st, pc, nil)
@@ -711,6 +750,8 @@ func TestNudge_UnknownSessionIsANoOp(t *testing.T) {
 // window (mirrors TestCheckLiveness_SkipsSessionsWithNoTmuxTargetYet for the poll path):
 // Nudge must never pane-check a session whose tmux target is still the "" placeholder.
 func TestNudge_PlaceholderTargetIsANoOp(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	pc := newFakePaneChecker()
 	mgr := newTestManager(t, st, pc, nil)
@@ -726,6 +767,8 @@ func TestNudge_PlaceholderTargetIsANoOp(t *testing.T) {
 }
 
 func TestNudge_NilPaneCheckerIsANoOp(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	dir := t.TempDir()
@@ -743,6 +786,8 @@ func TestNudge_NilPaneCheckerIsANoOp(t *testing.T) {
 // Nudge entry point specifically: a second Nudge (e.g. a racing takeover and EOF) after
 // the session is already alive:false must not re-broadcast.
 func TestNudge_AnAlreadyDeadSessionIsANoOp(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	pc := newFakePaneChecker()
 	rec := &upsertsRecorder{}
@@ -773,6 +818,8 @@ func TestNudge_AnAlreadyDeadSessionIsANoOp(t *testing.T) {
 // so it returns at once) — only the atomic flag matters here, not the poll goroutine's
 // own lifecycle, already covered by TestPollLoop_RunsUntilStopped.
 func TestCheckOneLiveness_StoppedGuard_PeriodicPollAndNudgeSkipPersistAfterStop(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		name string
 		run  func(mgr *Manager, id int64)
@@ -781,6 +828,8 @@ func TestCheckOneLiveness_StoppedGuard_PeriodicPollAndNudgeSkipPersistAfterStop(
 		{"nudge", func(mgr *Manager, id int64) { mgr.Nudge(context.Background(), id) }},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			st := openTestStore(t)
 			pc := newFakePaneChecker()
 			rec := &upsertsRecorder{}
@@ -823,6 +872,8 @@ func TestCheckOneLiveness_StoppedGuard_PeriodicPollAndNudgeSkipPersistAfterStop(
 // session stays alive throughout and must be untouched (matches
 // TestEnd_MarksEndedWhenPostKillPaneCheckErrors's shape).
 func TestEnd_StillMarksEndedAfterStop(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	dir := t.TempDir()
@@ -891,6 +942,8 @@ func TestEnd_StillMarksEndedAfterStop(t *testing.T) {
 // window, so the next boot's Reconcile takes the absent+alive=true branch: marked ended
 // and kept, resumable.
 func TestApply_SessionEndAfterStopKeepsResumeChance(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	dir := t.TempDir()
@@ -952,6 +1005,8 @@ func (f *fakePaneChecker) callCount() int {
 // dying instead of waiting for the next poll tick (held at an hour here so only the
 // re-check can end it).
 func TestApply_NonClearSessionEndEndsSessionPromptlyOnceThePaneDies(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	st := openTestStore(t)
 	pc := newFakePaneChecker()
@@ -989,50 +1044,60 @@ func TestApply_NonClearSessionEndEndsSessionPromptlyOnceThePaneDies(t *testing.T
 // reading: after the flip no further pane checks run, so the loop does not outlive the
 // session it was watching.
 func TestApply_SessionEndRecheckEndsOnceTheSessionReadsDead(t *testing.T) {
-	ctx := context.Background()
-	st := openTestStore(t)
-	pc := newFakePaneChecker()
-	mgr := newTestManager(t, st, pc, nil, withPollInterval(time.Hour))
-	sess := launchedSession(t, mgr, "muster-4:@1")
-	pc.setExists("muster-4:@1", true)
+	t.Parallel()
 
-	_, err := mgr.Apply(ctx, sess.ID, "c1", nil, claudecode.StateInput{Kind: claudecode.KindDeathHint}, true)
-	require.NoError(t, err)
-	pc.setExists("muster-4:@1", false)
-	require.Eventually(t, func() bool {
-		got, ok := mgr.Get(sess.ID)
-		return ok && !got.Alive
-	}, 1*time.Second, 20*time.Millisecond)
+	synctest.Test(t, func(t *testing.T) {
+		ctx := context.Background()
+		st := openTestStore(t)
+		pc := newFakePaneChecker()
+		mgr := newTestManager(t, st, pc, nil, withPollInterval(time.Hour))
+		sess := launchedSession(t, mgr, "muster-4:@1")
+		pc.setExists("muster-4:@1", true)
 
-	time.Sleep(2 * sessionEndRecheckEvery) // let any in-flight pass finish
-	settled := pc.callCount()
-	assert.Never(t, func() bool { return pc.callCount() != settled },
-		3*sessionEndRecheckEvery, 20*time.Millisecond, "the watch must stop checking once the session reads dead")
+		_, err := mgr.Apply(ctx, sess.ID, "c1", nil, claudecode.StateInput{Kind: claudecode.KindDeathHint}, true)
+		require.NoError(t, err)
+		pc.setExists("muster-4:@1", false)
+		require.Eventually(t, func() bool {
+			got, ok := mgr.Get(sess.ID)
+			return ok && !got.Alive
+		}, 1*time.Second, 20*time.Millisecond)
+
+		time.Sleep(2 * sessionEndRecheckEvery) // let any in-flight pass finish
+		synctest.Wait()
+		settled := pc.callCount()
+		assert.Never(t, func() bool { return pc.callCount() != settled },
+			3*sessionEndRecheckEvery, 20*time.Millisecond, "the watch must stop checking once the session reads dead")
+	})
 }
 
 // TestApply_SessionEndRecheckExpiresAtTheCapWithThePaneAlive pins the cap: a non-clear
 // SessionEnd whose pane never dies (edge case 2) is re-checked for sessionEndRecheckFor and
 // then left alone, and the death hint alone never ends the session.
 func TestApply_SessionEndRecheckExpiresAtTheCapWithThePaneAlive(t *testing.T) {
-	ctx := context.Background()
-	st := openTestStore(t)
-	pc := newFakePaneChecker()
-	mgr := newTestManager(t, st, pc, nil, withPollInterval(time.Hour))
-	sess := launchedSession(t, mgr, "muster-5:@1")
-	pc.setExists("muster-5:@1", true)
-	before := pc.callCount()
+	t.Parallel()
 
-	_, err := mgr.Apply(ctx, sess.ID, "c1", nil, claudecode.StateInput{Kind: claudecode.KindDeathHint}, true)
-	require.NoError(t, err)
+	synctest.Test(t, func(t *testing.T) {
+		ctx := context.Background()
+		st := openTestStore(t)
+		pc := newFakePaneChecker()
+		mgr := newTestManager(t, st, pc, nil, withPollInterval(time.Hour))
+		sess := launchedSession(t, mgr, "muster-5:@1")
+		pc.setExists("muster-5:@1", true)
+		before := pc.callCount()
 
-	time.Sleep(sessionEndRecheckFor + 2*sessionEndRecheckEvery)
-	settled := pc.callCount()
-	assert.Greater(t, settled-before, 3, "the watch re-checked the live pane while armed")
-	assert.Never(t, func() bool { return pc.callCount() != settled },
-		3*sessionEndRecheckEvery, 20*time.Millisecond, "the watch must stop at the cap")
-	got, ok := mgr.Get(sess.ID)
-	require.True(t, ok)
-	assert.True(t, got.Alive, "a live pane keeps the session alive past the cap")
+		_, err := mgr.Apply(ctx, sess.ID, "c1", nil, claudecode.StateInput{Kind: claudecode.KindDeathHint}, true)
+		require.NoError(t, err)
+
+		time.Sleep(sessionEndRecheckFor + 2*sessionEndRecheckEvery)
+		synctest.Wait()
+		settled := pc.callCount()
+		assert.Greater(t, settled-before, 3, "the watch re-checked the live pane while armed")
+		assert.Never(t, func() bool { return pc.callCount() != settled },
+			3*sessionEndRecheckEvery, 20*time.Millisecond, "the watch must stop at the cap")
+		got, ok := mgr.Get(sess.ID)
+		require.True(t, ok)
+		assert.True(t, got.Alive, "a live pane keeps the session alive past the cap")
+	})
 }
 
 // TestApply_ClearSessionEndStartsNoPaneRecheck covers the first half: a clear
@@ -1040,6 +1105,8 @@ func TestApply_SessionEndRecheckExpiresAtTheCapWithThePaneAlive(t *testing.T) {
 // check count stays put across several re-check cadences and a pane that then dies is left
 // to the ordinary poll. Passes today on purpose: it guards behaviour the fix must keep.
 func TestApply_ClearSessionEndStartsNoPaneRecheck(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	st := openTestStore(t)
 	pc := newFakePaneChecker()
@@ -1066,37 +1133,43 @@ func TestApply_ClearSessionEndStartsNoPaneRecheck(t *testing.T) {
 // re-check path. May pass today (nothing re-checks yet); it guards the stopped guard once
 // the re-check exists.
 func TestApply_SessionEndRecheckDoesNotPersistAfterStop(t *testing.T) {
-	ctx := context.Background()
-	st := openTestStore(t)
-	pc := newFakePaneChecker()
-	rec := &upsertsRecorder{}
-	mgr := newTestManager(t, st, pc, rec.record, withPollInterval(time.Hour))
-	sess := launchedSession(t, mgr, "muster-3:@1")
-	pc.setExists("muster-3:@1", true)
+	t.Parallel()
 
-	_, err := mgr.Apply(ctx, sess.ID, "c1", nil, claudecode.StateInput{Kind: claudecode.KindDeathHint}, true)
-	require.NoError(t, err)
+	synctest.Test(t, func(t *testing.T) {
+		ctx := context.Background()
+		st := openTestStore(t)
+		pc := newFakePaneChecker()
+		rec := &upsertsRecorder{}
+		mgr := newTestManager(t, st, pc, rec.record, withPollInterval(time.Hour))
+		sess := launchedSession(t, mgr, "muster-3:@1")
+		pc.setExists("muster-3:@1", true)
 
-	stopCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
-	defer cancel()
-	mgr.Stop(stopCtx)
-	pc.setExists("muster-3:@1", false)
-	before := len(rec.all())
+		_, err := mgr.Apply(ctx, sess.ID, "c1", nil, claudecode.StateInput{Kind: claudecode.KindDeathHint}, true)
+		require.NoError(t, err)
 
-	assert.Never(t, func() bool {
-		got, ok := mgr.Get(sess.ID)
-		return !ok || !got.Alive
-	}, 700*time.Millisecond, 20*time.Millisecond, "a re-check after Stop must not flip alive")
-	assert.Len(t, rec.all(), before, "no persist means no broadcast either")
+		stopCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+		defer cancel()
+		mgr.Stop(stopCtx)
+		pc.setExists("muster-3:@1", false)
+		before := len(rec.all())
 
-	persisted, err := st.GetSession(ctx, sess.ID)
-	require.NoError(t, err)
-	assert.True(t, persisted.Alive, "the store row must be untouched by a post-Stop re-check")
+		assert.Never(t, func() bool {
+			got, ok := mgr.Get(sess.ID)
+			return !ok || !got.Alive
+		}, 700*time.Millisecond, 20*time.Millisecond, "a re-check after Stop must not flip alive")
+		assert.Len(t, rec.all(), before, "no persist means no broadcast either")
+
+		persisted, err := st.GetSession(ctx, sess.ID)
+		require.NoError(t, err)
+		assert.True(t, persisted.Alive, "the store row must be untouched by a post-Stop re-check")
+	})
 }
 
 // TestApplyStatus_PersistsAndBroadcastsOnAChange covers the happy path: a status
 // post carrying new title/model/context data persists the row and broadcasts once.
 func TestApplyStatus_PersistsAndBroadcastsOnAChange(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	rec := &upsertsRecorder{}
 	mgr := newTestManager(t, st, nil, rec.record)
@@ -1138,6 +1211,8 @@ func TestApplyStatus_PersistsAndBroadcastsOnAChange(t *testing.T) {
 // status posts fire on every tool use, so applying the same data twice must not
 // double-broadcast a no-op sessionUpsert.
 func TestApplyStatus_NoChangeDoesNotBroadcast(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	rec := &upsertsRecorder{}
 	mgr := newTestManager(t, st, nil, rec.record)
@@ -1163,6 +1238,8 @@ func TestApplyStatus_NoChangeDoesNotBroadcast(t *testing.T) {
 }
 
 func TestApplyStatus_UnknownSessionErrors(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 
@@ -1175,6 +1252,8 @@ func TestApplyStatus_UnknownSessionErrors(t *testing.T) {
 // (the unit-level equivalent): a status post applied while a session is needs_input
 // must leave its state and attention exactly as they were.
 func TestApplyStatus_NeverTouchesAttentionWhileNeedsInput(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	dir := t.TempDir()
@@ -1209,6 +1288,8 @@ func TestApplyStatus_NeverTouchesAttentionWhileNeedsInput(t *testing.T) {
 // daemon shows the real display name a status post provided, not one re-derived from
 // the model id.
 func TestApplyStatus_ModelDisplayNamePersistsAcrossARestart(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	dir := t.TempDir()
 	params := createParams(dir)
@@ -1238,6 +1319,8 @@ func TestApplyStatus_ModelDisplayNamePersistsAcrossARestart(t *testing.T) {
 // reached has a null model_display_name column — rowToSession must fall back to the id
 // rather than surfacing an empty display name.
 func TestRowToSession_ModelDisplayNameFallsBackToIDForPreM3Rows(t *testing.T) {
+	t.Parallel()
+
 	modelID := "sonnet"
 	row := store.SessionRow{ID: 1, Model: &modelID, ModelDisplayName: nil}
 
@@ -1255,6 +1338,8 @@ func TestRowToSession_ModelDisplayNameFallsBackToIDForPreM3Rows(t *testing.T) {
 // (alive:false, endedAt set) and keep it, and leave the third byte-identical to its
 // pre-reconcile state.
 func TestReconcile_KeepsEndedRowsMarksDeadPanesEndedLeavesLivePanesByteIdentical(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	dir := t.TempDir()
@@ -1370,6 +1455,8 @@ func requireKeptEnded(t *testing.T, mgr *Manager, st *store.Store, id int64, wan
 // later start with the socket still empty. A bystander already ended before the first
 // start rides along, so a start touching only one of them would show.
 func TestReconcile_ARowWhosePaneDiedWhileDownSurvivesEverySubsequentStartAsEnded(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	dir := t.TempDir()
@@ -1413,6 +1500,8 @@ func TestReconcile_ARowWhosePaneDiedWhileDownSurvivesEverySubsequentStartAsEnded
 // -on-exit kill write. Every row it ends (alive=false, endedAt set) must come back at
 // the next start, and the one after, as an ended row with that same endedAt.
 func TestReconcile_ARowEndedBeforeShutdownComesBackEndedAtTheNextStart(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	dir := t.TempDir()
@@ -1459,6 +1548,8 @@ func TestReconcile_ARowEndedBeforeShutdownComesBackEndedAtTheNextStart(t *testin
 // test noticing — the logger is now a buffer instead of zerolog.Nop() so the warn line
 // itself is asserted, not just observed live by the reviewer.
 func TestReconcile_ReportsUnknownMusterSessionsWithoutCreatingRows(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	dir := t.TempDir()
@@ -1508,6 +1599,8 @@ func TestReconcile_ReportsUnknownMusterSessionsWithoutCreatingRows(t *testing.T)
 // dropping any muster-prefixed name that isn't a bare integer suffix, never reaching the
 // unknown-names report at all.
 func TestReconcile_ReportsAndLogsAMusterPrefixedNameMatchingNeitherShapeAsUnknown(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 
@@ -1544,6 +1637,8 @@ func TestReconcile_ReportsAndLogsAMusterPrefixedNameMatchingNeitherShapeAsUnknow
 // PaneChecker and leaves a row as-is on a check error) — asserted anyway, per the
 // invariant-crossed-from-every-state lesson, alongside the not-alive row that does not.
 func TestReconcile_ListSessionsFailureActsOnNothing(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	dir := t.TempDir()
@@ -1594,6 +1689,8 @@ func TestReconcile_ListSessionsFailureActsOnNothing(t *testing.T) {
 // left exactly as it was — it only becomes idle once the enveloped
 // SessionStart(source:"resume") arrives via the ordinary Apply/KindResumeBind path.
 func TestRecordResume_UpdatesTargetClearsSnapshotLeavesStateUntouched(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	dir := t.TempDir()
@@ -1637,6 +1734,8 @@ func TestRecordResume_UpdatesTargetClearsSnapshotLeavesStateUntouched(t *testing
 // still there, false (with endedAt set) if it died right away (Edge Case 3 in the plan:
 // "resume of an id claude no longer has" exits within seconds).
 func TestRecordResume_AliveTracksPaneExistenceOnTheNextPoll(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name       string
 		paneExists bool
@@ -1646,6 +1745,8 @@ func TestRecordResume_AliveTracksPaneExistenceOnTheNextPoll(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			st := openTestStore(t)
 			ctx := context.Background()
 			dir := t.TempDir()
@@ -1685,6 +1786,8 @@ func TestRecordResume_AliveTracksPaneExistenceOnTheNextPoll(t *testing.T) {
 // LastSnapshot/LastSnapshotAt — every other field (including the unexported prompt-guard
 // fields Clone() also copies) must be byte-identical before and after.
 func TestCaptureSnapshot_NeverMutatesStateFields(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name  string
 		input claudecode.StateInput
@@ -1698,6 +1801,8 @@ func TestCaptureSnapshot_NeverMutatesStateFields(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			st := openTestStore(t)
 			ctx := context.Background()
 			dir := t.TempDir()
@@ -1796,6 +1901,8 @@ func derefSessionPointers(s *Session) sessionPointeeSnapshot {
 // stored snapshot survives untouched and alive is never flipped by a capture error alone
 // (only PaneExists governs liveness).
 func TestCaptureSnapshot_ErrorLeavesThePreviousSnapshotAndNeverTouchesAlive(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	dir := t.TempDir()
@@ -1835,6 +1942,8 @@ func TestCaptureSnapshot_ErrorLeavesThePreviousSnapshotAndNeverTouchesAlive(t *t
 // (review cycle 1 Minor 2): a session with no capture at all must report ok=false, not a
 // zero-value blank text.
 func TestSnapshot_NeverCapturedReturnsNotOK(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	dir := t.TempDir()
@@ -1854,6 +1963,8 @@ func TestSnapshot_NeverCapturedReturnsNotOK(t *testing.T) {
 // TestSnapshot_UnknownSessionReturnsNotOK covers Snapshot's other not-ok branch: an id the
 // manager has no record of at all.
 func TestSnapshot_UnknownSessionReturnsNotOK(t *testing.T) {
+	t.Parallel()
+
 	mgr := newTestManager(t, openTestStore(t), nil, nil)
 	_, _, ok := mgr.Snapshot(999999)
 	assert.False(t, ok)
@@ -1867,6 +1978,8 @@ func TestSnapshot_UnknownSessionReturnsNotOK(t *testing.T) {
 // captured". storeSnapshot only persists on a text change, so the scenario is built by
 // capturing non-blank text first, then a blank capture that changes it.
 func TestSnapshot_GenuinelyBlankCaptureServesTextNotNoSnapshot(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	dir := t.TempDir()
@@ -1906,6 +2019,8 @@ func TestSnapshot_GenuinelyBlankCaptureServesTextNotNoSnapshot(t *testing.T) {
 // skipping, so a first-ever capture always persists and sets LastSnapshotAt regardless
 // of what the captured text is.
 func TestSnapshot_VeryFirstCaptureBlankStillSetsCapturedAt(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	dir := t.TempDir()
@@ -1936,6 +2051,8 @@ func TestSnapshot_VeryFirstCaptureBlankStillSetsCapturedAt(t *testing.T) {
 // touch a bystander session sharing the same manager/tmux socket — its alive, state,
 // tmuxTarget and kill-call count must all be untouched.
 func TestEnd_OnATwoSessionManagerFlipsOnlyTheTargetsAlive(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	dir := t.TempDir()
@@ -1991,6 +2108,8 @@ func TestEnd_OnATwoSessionManagerFlipsOnlyTheTargetsAlive(t *testing.T) {
 // bystander session with a clean (non-erroring) pane check is present throughout and must
 // be unaffected.
 func TestEnd_MarksEndedWhenPostKillPaneCheckErrors(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	dir := t.TempDir()
@@ -2044,6 +2163,8 @@ func TestEnd_MarksEndedWhenPostKillPaneCheckErrors(t *testing.T) {
 // (kb:anchor/sessions.end): an unknown id is ErrUnknownSession, and an already-ended session is
 // ErrSessionNotAlive.
 func TestEnd_UnknownAndAlreadyEndedSessions(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 
@@ -2069,7 +2190,9 @@ func TestEnd_UnknownAndAlreadyEndedSessions(t *testing.T) {
 // only then; a failing kill leaves the row (and the claude-id binding) untouched and
 // propagates the error — never a deleted row with a running pane. A bystander session is
 // present throughout and must be unaffected either way.
-func TestRemove_EndsAnAliveSessionFirstAndLeavesTheRowOnAFailingKill(t *testing.T) {
+func TestRemove_EndsAnAliveSessionFirstAndLeavesTheRowOnAFailingKill(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's params, st.
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	dir := t.TempDir()
@@ -2139,6 +2262,8 @@ func TestRemove_EndsAnAliveSessionFirstAndLeavesTheRowOnAFailingKill(t *testing.
 }
 
 func TestRemove_UnknownSessionIsErrUnknownSession(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 
@@ -2148,6 +2273,8 @@ func TestRemove_UnknownSessionIsErrUnknownSession(t *testing.T) {
 }
 
 func TestList_ReturnsClonesNotLiveReferences(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	dir := t.TempDir()
@@ -2242,6 +2369,8 @@ func assertBindingConsistent(t *testing.T, mgr *Manager, sess *Session) {
 // bound id, one naming a different id (rebind), one on a never-bound session (bind), and
 // a raw event (never binds).
 func TestApply_INV1_BindingMapConsistencyAcrossStatesAndInputClasses(t *testing.T) {
+	t.Parallel()
+
 	type sourceRow struct {
 		name  string
 		state State
@@ -2259,6 +2388,8 @@ func TestApply_INV1_BindingMapConsistencyAcrossStatesAndInputClasses(t *testing.
 
 	for _, row := range rows {
 		t.Run(row.name+"/enveloped_same_id", func(t *testing.T) {
+			t.Parallel()
+
 			st := openTestStore(t)
 			mgr := newTestManager(t, st, nil, nil)
 			sess := createLaunchedSession(t, mgr, st, t.TempDir())
@@ -2277,6 +2408,8 @@ func TestApply_INV1_BindingMapConsistencyAcrossStatesAndInputClasses(t *testing.
 		})
 
 		t.Run(row.name+"/enveloped_different_id", func(t *testing.T) {
+			t.Parallel()
+
 			st := openTestStore(t)
 			mgr := newTestManager(t, st, nil, nil)
 			sess := createLaunchedSession(t, mgr, st, t.TempDir())
@@ -2295,6 +2428,8 @@ func TestApply_INV1_BindingMapConsistencyAcrossStatesAndInputClasses(t *testing.
 		})
 
 		t.Run(row.name+"/enveloped_never_bound", func(t *testing.T) {
+			t.Parallel()
+
 			st := openTestStore(t)
 			mgr := newTestManager(t, st, nil, nil)
 			sess := createLaunchedSession(t, mgr, st, t.TempDir())
@@ -2318,6 +2453,8 @@ func TestApply_INV1_BindingMapConsistencyAcrossStatesAndInputClasses(t *testing.
 		})
 
 		t.Run(row.name+"/raw_event", func(t *testing.T) {
+			t.Parallel()
+
 			st := openTestStore(t)
 			mgr := newTestManager(t, st, nil, nil)
 			sess := createLaunchedSession(t, mgr, st, t.TempDir())
@@ -2345,6 +2482,8 @@ func TestApply_INV1_BindingMapConsistencyAcrossStatesAndInputClasses(t *testing.
 // transition of its own), so any state movement observed would have to have come from
 // the binding step, not the event.
 func TestApply_NeverBoundSessionBindsWithNoTransitionThenAppliesItsOwnEvent(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	sess := createLaunchedSession(t, mgr, st, t.TempDir())
@@ -2363,6 +2502,8 @@ func TestApply_NeverBoundSessionBindsWithNoTransitionThenAppliesItsOwnEvent(t *t
 // SessionEnd(reason:"clear") for the *currently bound* id arriving enveloped is not a
 // death hint and must not rebind — the id matches, so the same-id branch (no-op) applies.
 func TestApply_EnvelopedSameBoundIDNeverRebindsEvenForClearDeathHint(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	sess := createLaunchedSession(t, mgr, st, t.TempDir())
@@ -2382,6 +2523,8 @@ func TestApply_EnvelopedSameBoundIDNeverRebindsEvenForClearDeathHint(t *testing.
 // its own row applies, from every displayed source state, for both a UserPromptSubmit-
 // like trigger (ends working) and a Stop trigger (ends idle).
 func TestApply_INV2_RebindResetsContextAndCompactionsBeforeItsOwnRowApplies(t *testing.T) {
+	t.Parallel()
+
 	states := []State{StateStarted, StatePlanning, StateWorking, StateNeedsInput, StateFailed, StateIdle}
 	triggers := []struct {
 		name      string
@@ -2398,6 +2541,8 @@ func TestApply_INV2_RebindResetsContextAndCompactionsBeforeItsOwnRowApplies(t *t
 	for _, state := range states {
 		for _, trig := range triggers {
 			t.Run(string(state)+"/"+trig.name, func(t *testing.T) {
+				t.Parallel()
+
 				st := openTestStore(t)
 				mgr := newTestManager(t, st, nil, nil)
 				sess := createLaunchedSession(t, mgr, st, t.TempDir())
@@ -2444,6 +2589,8 @@ func TestApply_INV2_RebindResetsContextAndCompactionsBeforeItsOwnRowApplies(t *t
 // enveloped event naming claude-old arrives last, after the new conversation is
 // already live.
 func TestApply_MonotonicRebindGuard_ReorderedStragglerNeverRebindsBackwards(t *testing.T) {
+	t.Parallel()
+
 	// setUpLiveNewConversation drives the common prefix every subtest shares, up to and
 	// including the sanity checkpoint, and returns the manager/store/recorder/session
 	// for the subtest's own reordered-straggler step. The store and recorder are handed
@@ -2487,6 +2634,8 @@ func TestApply_MonotonicRebindGuard_ReorderedStragglerNeverRebindsBackwards(t *t
 	}
 
 	t.Run("reordered SessionEnd(reason=clear) death hint for the old id", func(t *testing.T) {
+		t.Parallel()
+
 		mgr, st, rec, sess := setUpLiveNewConversation(t)
 		before, ok := mgr.Get(sess.ID)
 		require.True(t, ok)
@@ -2517,6 +2666,8 @@ func TestApply_MonotonicRebindGuard_ReorderedStragglerNeverRebindsBackwards(t *t
 	})
 
 	t.Run("reordered non-death-hint PostToolUse straggler for the old id applies its own row without rebinding", func(t *testing.T) {
+		t.Parallel()
+
 		mgr, st, rec, sess := setUpLiveNewConversation(t)
 		before, ok := mgr.Get(sess.ID)
 		require.True(t, ok)
@@ -2554,9 +2705,13 @@ func TestApply_MonotonicRebindGuard_ReorderedStragglerNeverRebindsBackwards(t *t
 // with an unknown session_id changes no session's ClaudeSessionID and creates no
 // byClaude entry, from every displayed source state.
 func TestApply_INV3_RawEventNeverBindsFromAnyState(t *testing.T) {
+	t.Parallel()
+
 	states := []State{StateStarted, StatePlanning, StateWorking, StateNeedsInput, StateFailed, StateIdle}
 	for _, state := range states {
 		t.Run(string(state), func(t *testing.T) {
+			t.Parallel()
+
 			st := openTestStore(t)
 			mgr := newTestManager(t, st, nil, nil)
 			sess := createLaunchedSession(t, mgr, st, t.TempDir())
@@ -2582,9 +2737,13 @@ func TestApply_INV3_RawEventNeverBindsFromAnyState(t *testing.T) {
 // a status post never binds, rebinds, or changes any state-machine-owned field, from
 // every displayed source state (the cross-state twin of the gauge invariant).
 func TestApplyStatus_INV4_NeverTouchesBindingOrStateFromAnyState(t *testing.T) {
+	t.Parallel()
+
 	states := []State{StateStarted, StatePlanning, StateWorking, StateNeedsInput, StateFailed, StateIdle}
 	for _, state := range states {
 		t.Run(string(state), func(t *testing.T) {
+			t.Parallel()
+
 			st := openTestStore(t)
 			mgr := newTestManager(t, st, nil, nil)
 			sess := createLaunchedSession(t, mgr, st, t.TempDir())
@@ -2613,6 +2772,8 @@ func TestApplyStatus_INV4_NeverTouchesBindingOrStateFromAnyState(t *testing.T) {
 // destructive/identity-changing path must be proven safe with a bystander present, not
 // just alone).
 func TestApply_INV7_RebindOnOneSessionLeavesABystanderUntouched(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	dir := t.TempDir()
@@ -2647,6 +2808,8 @@ func TestApply_INV7_RebindOnOneSessionLeavesABystanderUntouched(t *testing.T) {
 // an interface, leaving no seam to install a call-counting fake without touching
 // production code.
 func TestApply_RebindThenApplyPersistsAndBroadcastsExactlyOnce(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	rec := &upsertsRecorder{}
 	mgr := newTestManager(t, st, nil, rec.record)
@@ -2674,6 +2837,8 @@ func TestApply_RebindThenApplyPersistsAndBroadcastsExactlyOnce(t *testing.T) {
 // TestCreateSession_FirstSessionRailPosIsZeroAndUnpinned covers the base case:
 // with no existing sessions, the first one gets railPos 0 and pinned:false.
 func TestCreateSession_FirstSessionRailPosIsZeroAndUnpinned(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	dir := t.TempDir()
@@ -2694,6 +2859,8 @@ func TestCreateSession_FirstSessionRailPosIsZeroAndUnpinned(t *testing.T) {
 // creation, since only "greater than every existing session's railPos",
 // not "greater than every unpinned one's").
 func TestCreateSession_RailPosIsMaxOfExistingPlusOne(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	dir := t.TempDir()
@@ -2720,6 +2887,8 @@ func TestCreateSession_RailPosIsMaxOfExistingPlusOne(t *testing.T) {
 // all-unpinned case) — a pinned existing session (with a high railPos, since pinning
 // renumbers the whole rail) must still be beaten by the new session's railPos.
 func TestCreateSession_RailPosAccountsForAPinnedExistingSession(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	dir := t.TempDir()
@@ -2751,6 +2920,8 @@ func TestCreateSession_RailPosAccountsForAPinnedExistingSession(t *testing.T) {
 // there is no third bystander here to prove the "nothing else" half; that is covered by
 // TestSetOrder_AppliesAndBroadcastsOnlyChangedSessions's unlisted-bystander case instead.
 func TestSetPinned_PinPersistsAndBroadcastsOnlyChangedSessions(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	rec := &upsertsRecorder{}
 	mgr := newTestManager(t, st, nil, rec.record)
@@ -2787,6 +2958,8 @@ func TestSetPinned_PinPersistsAndBroadcastsOnlyChangedSessions(t *testing.T) {
 
 // TestSetPinned_UnpinPersistsAndBroadcasts covers the happy path at the Manager level.
 func TestSetPinned_UnpinPersistsAndBroadcasts(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	rec := &upsertsRecorder{}
 	mgr := newTestManager(t, st, nil, rec.record)
@@ -2809,6 +2982,8 @@ func TestSetPinned_UnpinPersistsAndBroadcasts(t *testing.T) {
 // TestSetPinned_NoOpDoesNotPersistOrBroadcast checks at the Manager level: pinning a
 // session already in the requested state issues no store write and no broadcast at all.
 func TestSetPinned_NoOpDoesNotPersistOrBroadcast(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	rec := &upsertsRecorder{}
 	mgr := newTestManager(t, st, nil, rec.record)
@@ -2834,6 +3009,8 @@ func TestSetPinned_NoOpDoesNotPersistOrBroadcast(t *testing.T) {
 // already matches the current state on one of the survivors must still broadcast and
 // persist nothing — including for the *other*, untouched survivor.
 func TestSetPinned_NoOpWithABystanderGapFromAnEarlierRemoveStillBroadcastsNothing(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	rec := &upsertsRecorder{}
 	mgr := newTestManager(t, st, nil, rec.record)
@@ -2866,6 +3043,8 @@ func TestSetPinned_NoOpWithABystanderGapFromAnEarlierRemoveStillBroadcastsNothin
 // already-pinned/pin-again no-op is equally silent when a bystander's railPos has a
 // pre-existing gap — not just the already-unpinned/unpin-again direction above.
 func TestSetPinned_PinNoOpWithABystanderGapFromAnEarlierRemoveStillBroadcastsNothing(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	rec := &upsertsRecorder{}
 	mgr := newTestManager(t, st, nil, rec.record)
@@ -2895,6 +3074,8 @@ func TestSetPinned_PinNoOpWithABystanderGapFromAnEarlierRemoveStillBroadcastsNot
 }
 
 func TestSetPinned_UnknownSessionReturnsErrUnknownSession(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 
@@ -2909,6 +3090,8 @@ func TestSetPinned_UnknownSessionReturnsErrUnknownSession(t *testing.T) {
 // level: the listed ids/pinnedCount are applied, persisted, and broadcast — a session
 // whose position/flag didn't change is not among the broadcasts.
 func TestSetOrder_AppliesAndBroadcastsOnlyChangedSessions(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	rec := &upsertsRecorder{}
 	mgr := newTestManager(t, st, nil, rec.record)
@@ -2941,6 +3124,8 @@ func TestSetOrder_AppliesAndBroadcastsOnlyChangedSessions(t *testing.T) {
 // the Manager level: a 400-shaped request leaves the store and every broadcast list
 // untouched.
 func TestSetOrder_InvalidRequestReturnsErrInvalidOrderAndChangesNothing(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	rec := &upsertsRecorder{}
 	mgr := newTestManager(t, st, nil, rec.record)
@@ -2967,6 +3152,8 @@ func TestSetOrder_InvalidRequestReturnsErrInvalidOrderAndChangesNothing(t *testi
 // one) — removing one session must leave every other session's pinned/railPos exactly as
 // they were, gaps and all.
 func TestRemove_LeavesBystandersPinnedAndRailPosUnchanged(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	dir := t.TempDir()
@@ -3000,6 +3187,8 @@ func TestRemove_LeavesBystandersPinnedAndRailPosUnchanged(t *testing.T) {
 // session pinned at a non-zero railPos is driven through bind, working, needs_input and
 // idle transitions, and pinned/railPos must be byte-identical throughout.
 func TestApply_NeverTouchesPinnedOrRailPos(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	dir := t.TempDir()
@@ -3036,6 +3225,8 @@ func TestApply_NeverTouchesPinnedOrRailPos(t *testing.T) {
 // TestApplyStatus_NeverTouchesPinnedOrRailPos is TestApply_NeverTouchesPinnedOrRailPos's
 // twin for status-line posts.
 func TestApplyStatus_NeverTouchesPinnedOrRailPos(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	dir := t.TempDir()
@@ -3079,6 +3270,8 @@ func realTmuxManager(t *testing.T, st *store.Store, onUpsert func(*Session)) (*M
 // no AUTOINCREMENT and no watermark (the gap) — deleting the highest row lets the very
 // next insert compute the same max(rowid)+1 and reuse it.
 func TestCreateSession_AfterRemovingTheHighestIDTheNextIDIsStrictlyGreater(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	dir := t.TempDir()
@@ -3107,6 +3300,8 @@ func TestCreateSession_AfterRemovingTheHighestIDTheNextIDIsStrictlyGreater(t *te
 // PaneExists("") as false unconditionally (tmux.go's own empty-target short-circuit) and
 // never consults ListSessions/ownership by name, so this row is marked ended instead.
 func TestReconcile_LiveMusterSessionUnderAPlaceholderTargetIsRepairedAndKeptAlive(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	dir := t.TempDir()
@@ -3143,6 +3338,8 @@ func TestReconcile_LiveMusterSessionUnderAPlaceholderTargetIsRepairedAndKeptAliv
 // classifySessions today short-circuits on `!r.alive` straight to sweep, before any pane
 // check at all.
 func TestReconcile_AliveFalseRowWithALiveMusterSessionIsRevivedNotSwept(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	dir := t.TempDir()
@@ -3184,6 +3381,8 @@ func TestReconcile_AliveFalseRowWithALiveMusterSessionIsRevivedNotSwept(t *testi
 // different window id), must have its target repaired rather than being marked ended —
 // today's PaneExists(staleTarget) check reports false and marks it ended.
 func TestReconcile_AliveRowWithAStaleWindowTargetIsRepairedNotMarkedEnded(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	dir := t.TempDir()
@@ -3225,6 +3424,8 @@ func TestReconcile_AliveRowWithAStaleWindowTargetIsRepairedNotMarkedEnded(t *tes
 // KillSession today has no "already gone" tolerance (unlike PaneExists/ListSessions) and
 // returns a genuine error for a "no such session" tmux exit, which End propagates as a 500.
 func TestEnd_AlreadyGoneTmuxSessionIsSuccessNotError(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	dir := t.TempDir()
@@ -3259,6 +3460,8 @@ func TestEnd_AlreadyGoneTmuxSessionIsSuccessNotError(t *testing.T) {
 // whichever loses the race against the real tmux kill-session gets a genuine "no such
 // session" error back (an already-gone session was not yet treated as success either) instead of ErrSessionNotAlive.
 func TestEnd_ConcurrentEndsProduceExactlyOneMarkEndedAndNeverAKillError(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	dir := t.TempDir()
@@ -3322,6 +3525,8 @@ func TestEnd_ConcurrentEndsProduceExactlyOneMarkEndedAndNeverAKillError(t *testi
 // so memory never disagrees with the DB — today's markEnded flips sess.Alive before the
 // persist and never rolls it back on a persist error.
 func TestMarkEnded_APersistFailureLeavesTheInMemorySessionAliveMatchingTheDB(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	dir := t.TempDir()
@@ -3355,6 +3560,8 @@ func TestMarkEnded_APersistFailureLeavesTheInMemorySessionAliveMatchingTheDB(t *
 // unreachable) must be treated as transient and leave sessions untouched, never as N
 // simultaneous deaths. checkOneLiveness today consults only PaneExists.
 func TestCheckLiveness_ListSessionsFailureLeavesSessionsAsIsDespitePaneExistsFalse(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	dir := t.TempDir()
@@ -3393,6 +3600,8 @@ func TestCheckLiveness_ListSessionsFailureLeavesSessionsAsIsDespitePaneExistsFal
 // fake's KillSession has no notion of "already gone" to fail on, mirroring
 // tmux.Client.KillSession's own idempotence).
 func TestKillAllShells_KillsEveryShellAndNoClaudeSessions(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	killer := newFakeTmuxSessions("muster-1", "muster-2-shell", "muster-3-shell", "other-unrelated")
 	mgr := newTestManager(t, st, nil, nil, withTmuxSessions(killer))
@@ -3410,6 +3619,8 @@ func TestKillAllShells_KillsEveryShellAndNoClaudeSessions(t *testing.T) {
 // stopping the rest — mirroring reportAndSweepUnknown's own "one id's failure does not
 // stop the rest" discipline.
 func TestKillAllShells_OneShellFailingDoesNotStopTheRest(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	killer := newFakeTmuxSessions("muster-1-shell", "muster-2-shell")
 	killer.setKillErr("muster-1-shell", errors.New("kill-session failed"))
@@ -3428,6 +3639,8 @@ func TestKillAllShells_OneShellFailingDoesNotStopTheRest(t *testing.T) {
 // case instead — an empty default fakeTmuxSessions (newTestManager's own default) —
 // which shellNamesOnSocket must still handle without erroring.
 func TestKillAllShells_EmptySocketReadsAsNoShells(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 
@@ -3443,6 +3656,8 @@ func TestKillAllShells_EmptySocketReadsAsNoShells(t *testing.T) {
 // Notes ("ShellCount runs before resolveOnExit... error path logs at Warn and uses 0");
 // the manager method itself just reports the failure honestly.
 func TestKillAllShells_ListSessionsFailureIsReturnedAsAnError(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	killer := newFakeTmuxSessions()
 	killer.setListErr(errors.New("tmux server unreachable"))
@@ -3457,6 +3672,8 @@ func TestKillAllShells_ListSessionsFailureIsReturnedAsAnError(t *testing.T) {
 // muster-<n>-shell name and ignores muster-<n> and unrelated names, without killing
 // anything.
 func TestShellCount_CountsOnlyShellNames(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	killer := newFakeTmuxSessions("muster-1", "muster-2-shell", "muster-3-shell", "other-unrelated")
 	mgr := newTestManager(t, st, nil, nil, withTmuxSessions(killer))
@@ -3471,6 +3688,8 @@ func TestShellCount_CountsOnlyShellNames(t *testing.T) {
 // TestShellCount_ListSessionsFailureIsReturnedAsAnError covers the error-propagation
 // half, the ShellCount-specific twin of TestKillAllShells_ListSessionsFailureIsReturnedAsAnError.
 func TestShellCount_ListSessionsFailureIsReturnedAsAnError(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	killer := newFakeTmuxSessions()
 	killer.setListErr(errors.New("tmux server unreachable"))
@@ -3486,6 +3705,8 @@ func TestShellCount_ListSessionsFailureIsReturnedAsAnError(t *testing.T) {
 // distinguished from an unknown id (ok:false) — INV-EMPTY-PANE-ROUTES depends on that
 // distinction (an empty stored pane is "not yet recorded", not "unknown").
 func TestPaneOf_KnownSessionReturnsItsStoredPaneEmptyPaneIsOKTrue(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	dir := t.TempDir()
@@ -3513,6 +3734,8 @@ func TestPaneOf_KnownSessionReturnsItsStoredPaneEmptyPaneIsOKTrue(t *testing.T) 
 // never heard of reports ok:false, distinct from a known session's empty (not-yet-recorded)
 // pane.
 func TestPaneOf_UnknownSessionIsNotOK(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 
@@ -3544,6 +3767,8 @@ func bindClaudeSession(t *testing.T, mgr *Manager, st *store.Store, dir, claudeS
 }
 
 func TestAliveByClaudeSessionID_UnknownClaudeIDIsNotOK(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 
@@ -3554,6 +3779,8 @@ func TestAliveByClaudeSessionID_UnknownClaudeIDIsNotOK(t *testing.T) {
 }
 
 func TestAliveByClaudeSessionID_BoundAliveSessionReturnsItsID(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	sess := bindClaudeSession(t, mgr, st, t.TempDir(), "claude-1")
@@ -3567,6 +3794,8 @@ func TestAliveByClaudeSessionID_BoundAliveSessionReturnsItsID(t *testing.T) {
 // TestAliveByClaudeSessionID_EndedSessionIsNotOK covers the guard's own reason to exist:
 // a dead session's claude id must never count as "already open".
 func TestAliveByClaudeSessionID_EndedSessionIsNotOK(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	sess := bindClaudeSession(t, mgr, st, t.TempDir(), "claude-1")
@@ -3585,6 +3814,8 @@ func TestAliveByClaudeSessionID_EndedSessionIsNotOK(t *testing.T) {
 // bound to two different claude ids at once, looking one up must never return the
 // other's Muster id.
 func TestAliveByClaudeSessionID_TwoAliveSessionsDoNotCrossOver(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	sessA := bindClaudeSession(t, mgr, st, t.TempDir(), "claude-a")
@@ -3618,6 +3849,8 @@ func TestAliveByClaudeSessionID_TwoAliveSessionsDoNotCrossOver(t *testing.T) {
 // AliveByClaudeSessionID(sess.ClaudeSessionID) check (Resume's not_resumable guard) sees
 // the live row rather than stale data left by the session that died.
 func TestAliveByClaudeSessionID_NewAliveBindWinsOverADeadRowsStaleMapping(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	dead := bindClaudeSession(t, mgr, st, t.TempDir(), "claude-1")
@@ -3640,6 +3873,8 @@ func TestAliveByClaudeSessionID_NewAliveBindWinsOverADeadRowsStaleMapping(t *tes
 // AliveByClaudeSessionID must answer from the row's own current ClaudeSessionID instead,
 // so the old id is released and the new one is held by the same row.
 func TestAliveByClaudeSessionID_ClearRebindReleasesTheOldClaudeID(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	sess := bindClaudeSession(t, mgr, st, t.TempDir(), "claude-x")
@@ -3665,6 +3900,8 @@ func TestAliveByClaudeSessionID_ClearRebindReleasesTheOldClaudeID(t *testing.T) 
 // simulated daemon restart (a fresh Manager's LoadAll over the same store), the lookup
 // must return the alive row either way.
 func TestAliveByClaudeSessionID_LoadAllPicksTheAliveRowRegardlessOfCreationOrder(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name      string
 		deadFirst bool
@@ -3675,6 +3912,8 @@ func TestAliveByClaudeSessionID_LoadAllPicksTheAliveRowRegardlessOfCreationOrder
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			st := openTestStore(t)
 			mgr1 := newTestManager(t, st, nil, nil)
 			var dead, alive *Session
@@ -3707,6 +3946,8 @@ func TestAliveByClaudeSessionID_LoadAllPicksTheAliveRowRegardlessOfCreationOrder
 // claim the moment CreateSession returns, before any hook has arrived to bind it —
 // closing the window a second resume of the same id could otherwise pass through.
 func TestAliveByClaudeSessionID_PendingResumeHoldsIDBeforeBind(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	dir := t.TempDir()
@@ -3728,6 +3969,8 @@ func TestAliveByClaudeSessionID_PendingResumeHoldsIDBeforeBind(t *testing.T) {
 // now-set ClaudeSessionID rather than the pending marker, which applyBind clears the
 // moment any bind lands (machine.go).
 func TestAliveByClaudeSessionID_ResumeBindKeepsHoldingTheID(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	dir := t.TempDir()
@@ -3753,6 +3996,8 @@ func TestAliveByClaudeSessionID_ResumeBindKeepsHoldingTheID(t *testing.T) {
 // ever lands (e.g. stuck at Claude Code's bypass warning, kb:fact/bypass-acceptance-blocks-startup)
 // must stop holding its claim, or a genuinely dead attempt would wedge the id forever.
 func TestAliveByClaudeSessionID_PendingResumeReleasesOnDeath(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	dir := t.TempDir()
@@ -3776,6 +4021,8 @@ func TestAliveByClaudeSessionID_PendingResumeReleasesOnDeath(t *testing.T) {
 // applyBind). The row's held id moves with it: the original claim is released and the
 // newly bound id is held instead.
 func TestAliveByClaudeSessionID_PendingResumeReleasesWhenItBindsADifferentID(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	dir := t.TempDir()
@@ -3804,6 +4051,8 @@ func TestAliveByClaudeSessionID_PendingResumeReleasesWhenItBindsADifferentID(t *
 // LoadAll over the same store still reports the row, each step following the row through
 // its lifecycle (unbound, bound, ended, revived) before the restart.
 func TestAliveByClaudeSessionID_PendingHoldAcrossRestart(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name     string
 		advance  func(t *testing.T, mgr *Manager, sess *Session)
@@ -3828,6 +4077,8 @@ func TestAliveByClaudeSessionID_PendingHoldAcrossRestart(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			st := openTestStore(t)
 			tmux := &fakeResolvingTmuxSessions{fakeTmuxSessions: newFakeTmuxSessions(), target: "muster-revived:@1", pane: "%9"}
 			mgr1 := newTestManager(t, st, nil, nil, withTmuxSessions(tmux))
@@ -3860,6 +4111,8 @@ func TestAliveByClaudeSessionID_PendingHoldAcrossRestart(t *testing.T) {
 // may see the id unclaimed and go on to create the pending-claim row; every other must
 // observe it already held.
 func TestLockClaudeSession_SerializesTheCheckThenClaimRaceForOneClaudeID(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	dir := t.TempDir()
@@ -3905,6 +4158,8 @@ func TestLockClaudeSession_SerializesTheCheckThenClaimRaceForOneClaudeID(t *test
 // per claude session id, not a single global guard, so a resume claim in flight for one
 // id must never stall a concurrent one for a different id.
 func TestLockClaudeSession_DifferentClaudeIDsDoNotBlockEachOther(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 

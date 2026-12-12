@@ -147,6 +147,8 @@ func installedOf(t *testing.T, info ClaudeCodeInfo) string {
 }
 
 func TestClaudeVersion_StartsNotCheckedWithFloorAndVerifiedPopulated(t *testing.T) {
+	t.Parallel()
+
 	f, _ := newVersionFeature(t, time.Hour, nil)
 
 	got := f.Current()
@@ -158,6 +160,8 @@ func TestClaudeVersion_StartsNotCheckedWithFloorAndVerifiedPopulated(t *testing.
 }
 
 func TestClaudeVersion_IdentityChangeRunsExactlyOneCheckAndBroadcastsOnce(t *testing.T) {
+	t.Parallel()
+
 	f, rig := newVersionFeature(t, time.Hour, nil)
 	rig.set(binaryIdentity(1), versionReportFor("99.0.0"))
 
@@ -181,6 +185,8 @@ func TestClaudeVersion_IdentityChangeRunsExactlyOneCheckAndBroadcastsOnce(t *tes
 }
 
 func TestClaudeVersion_UnchangedIdentityRunsNoCheck(t *testing.T) {
+	t.Parallel()
+
 	f, rig := newVersionFeature(t, time.Hour, nil)
 	rig.set(binaryIdentity(1), versionReportFor("99.0.0"))
 	f.tick(context.Background())
@@ -194,7 +200,9 @@ func TestClaudeVersion_UnchangedIdentityRunsNoCheck(t *testing.T) {
 	assert.Len(t, rig.broadcastsSoFar(), 1)
 }
 
-func TestClaudeVersion_IdentityFieldsEachTriggerACheck(t *testing.T) {
+func TestClaudeVersion_IdentityFieldsEachTriggerACheck(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's base.
+	t.Parallel()
+
 	base := binaryIdentity(1)
 	tests := []struct {
 		name string
@@ -219,6 +227,8 @@ func TestClaudeVersion_IdentityFieldsEachTriggerACheck(t *testing.T) {
 }
 
 func TestClaudeVersion_UnchangedResultBroadcastsNothing(t *testing.T) {
+	t.Parallel()
+
 	f, rig := newVersionFeature(t, time.Hour, nil)
 	rig.set(binaryIdentity(1), versionReportFor("99.0.0"))
 	f.tick(context.Background())
@@ -232,6 +242,8 @@ func TestClaudeVersion_UnchangedResultBroadcastsNothing(t *testing.T) {
 }
 
 func TestClaudeVersion_FirstUnknownResultEqualsTheNotCheckedValueAndBroadcastsNothing(t *testing.T) {
+	t.Parallel()
+
 	f, rig := newVersionFeature(t, time.Hour, nil)
 	rig.set(binaryIdentity(1), unknownVersionReport())
 
@@ -243,6 +255,8 @@ func TestClaudeVersion_FirstUnknownResultEqualsTheNotCheckedValueAndBroadcastsNo
 }
 
 func TestClaudeVersion_UnresolvableIdentityRunsNoCheckAndKeepsTheHeldValue(t *testing.T) {
+	t.Parallel()
+
 	f, rig := newVersionFeature(t, time.Hour, nil)
 	rig.set(binaryIdentity(1), versionReportFor("99.0.0"))
 	f.tick(context.Background())
@@ -268,6 +282,8 @@ func TestClaudeVersion_UnresolvableIdentityRunsNoCheckAndKeepsTheHeldValue(t *te
 }
 
 func TestClaudeVersion_UnresolvableIdentityAtTheFirstLookStaysNotChecked(t *testing.T) {
+	t.Parallel()
+
 	f, rig := newVersionFeature(t, time.Hour, nil)
 	rig.setIdentityErr(errors.New("not found"))
 
@@ -283,6 +299,8 @@ func TestClaudeVersion_UnresolvableIdentityAtTheFirstLookStaysNotChecked(t *test
 // value with unknown, pushes it, and still records the identity so a failing claude is not
 // re-run every tick.
 func TestClaudeVersion_FailingCheckAfterAKnownValueReplacesItAndIsBroadcast(t *testing.T) {
+	t.Parallel()
+
 	f, rig := newVersionFeature(t, time.Hour, nil)
 	rig.set(binaryIdentity(1), versionReportFor("99.0.0"))
 	f.tick(context.Background())
@@ -308,6 +326,8 @@ func TestClaudeVersion_FailingCheckAfterAKnownValueReplacesItAndIsBroadcast(t *t
 }
 
 func TestClaudeVersion_CheckRunsUnderADeadline(t *testing.T) {
+	t.Parallel()
+
 	f, rig := newVersionFeature(t, time.Hour, nil)
 	rig.set(binaryIdentity(1), versionReportFor("99.0.0"))
 
@@ -319,6 +339,8 @@ func TestClaudeVersion_CheckRunsUnderADeadline(t *testing.T) {
 }
 
 func TestClaudeVersion_CheckInterruptedByShutdownDiscardsItsResult(t *testing.T) {
+	t.Parallel()
+
 	f, rig := newVersionFeature(t, time.Hour, nil)
 	rig.set(binaryIdentity(1), versionReportFor("99.0.0"))
 	ctx, cancel := context.WithCancel(context.Background())
@@ -333,7 +355,9 @@ func TestClaudeVersion_CheckInterruptedByShutdownDiscardsItsResult(t *testing.T)
 // TestClaudeVersion_InstalledNullIffUnknownFromEveryStateAfterEveryOutcome crosses every
 // outcome against every held state (the invariant is "installed null iff unknown, floor and
 // verified always populated") rather than only the convenient initial state.
-func TestClaudeVersion_InstalledNullIffUnknownFromEveryStateAfterEveryOutcome(t *testing.T) {
+func TestClaudeVersion_InstalledNullIffUnknownFromEveryStateAfterEveryOutcome(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's outcomes.
+	t.Parallel()
+
 	outcomes := versionOutcomes()
 	names := make([]string, 0, len(outcomes))
 	for name := range outcomes {
@@ -368,6 +392,8 @@ func TestClaudeVersion_InstalledNullIffUnknownFromEveryStateAfterEveryOutcome(t 
 }
 
 func TestClaudeVersion_StartDoesNotBlockOnTheFirstCheckAndRunsIt(t *testing.T) {
+	t.Parallel()
+
 	f, rig := newVersionFeature(t, time.Hour, nil)
 	rig.set(binaryIdentity(1), versionReportFor("99.0.0"))
 	started := make(chan struct{})
@@ -401,6 +427,8 @@ func TestClaudeVersion_StartDoesNotBlockOnTheFirstCheckAndRunsIt(t *testing.T) {
 }
 
 func TestClaudeVersion_LoopPicksUpABinaryReplacedBetweenLooks(t *testing.T) {
+	t.Parallel()
+
 	f, rig := newVersionFeature(t, 5*time.Millisecond, nil)
 	rig.set(binaryIdentity(1), versionReportFor("99.0.0"))
 
@@ -420,6 +448,8 @@ func TestClaudeVersion_LoopPicksUpABinaryReplacedBetweenLooks(t *testing.T) {
 }
 
 func TestClaudeVersion_ZeroPollNeverLooksAndNeverChecks(t *testing.T) {
+	t.Parallel()
+
 	f, rig := newVersionFeature(t, 0, nil)
 	rig.set(binaryIdentity(1), versionReportFor("99.0.0"))
 
@@ -431,6 +461,8 @@ func TestClaudeVersion_ZeroPollNeverLooksAndNeverChecks(t *testing.T) {
 }
 
 func TestClaudeVersion_ConfigPollReachesTheFeature(t *testing.T) {
+	t.Parallel()
+
 	srv := New(Config{Logger: zerolog.Nop(), ClaudeVersion: ClaudeVersionConfig{Poll: 7 * time.Second}})
 
 	assert.Equal(t, 7*time.Second, srv.claudeVersion.interval)
@@ -440,6 +472,8 @@ func TestClaudeVersion_ConfigPollReachesTheFeature(t *testing.T) {
 // TestClaudeVersion_WireSendsOneClaudeCodeMessagePerChangedResult drives the real hub: a
 // connected client gets one claudeCode message per changed result and none for an unchanged one.
 func TestClaudeVersion_WireSendsOneClaudeCodeMessagePerChangedResult(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, notCheckedClaudeCode())
 	rig := &versionRig{}
 	srv.claudeVersion.identify, srv.claudeVersion.check = rig.identify, rig.check
@@ -482,6 +516,8 @@ func TestClaudeVersion_WireSendsOneClaudeCodeMessagePerChangedResult(t *testing.
 // TestClaudeVersion_HelloOfALateClientReadsTheLatestValueNotTheStartupOne checks:
 // the hello is built per connection from the held value.
 func TestClaudeVersion_HelloOfALateClientReadsTheLatestValueNotTheStartupOne(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, notCheckedClaudeCode())
 	rig := &versionRig{}
 	srv.claudeVersion.identify, srv.claudeVersion.check = rig.identify, rig.check
@@ -515,6 +551,8 @@ func keysOf(m map[string]any) []string {
 // TestClaudeVersion_IssueSnapshotReadsTheLatestValueNotTheStartupOne checks that the
 // issue snapshot reads the held value.
 func TestClaudeVersion_IssueSnapshotReadsTheLatestValueNotTheStartupOne(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, notCheckedClaudeCode())
 	rig := &versionRig{}
 	srv.claudeVersion.identify, srv.claudeVersion.check = rig.identify, rig.check
@@ -561,6 +599,8 @@ func watchVersionOf(t *testing.T, bin string, logs *bytes.Buffer) *claudeVersion
 // status maps onto the held ClaudeCodeInfo, logs at the documented level (info for
 // verified, warn otherwise), and the below line names the remedy.
 func TestClaudeVersion_MapsEachStatusAndLogsAtTheRightLevel(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name          string
 		output        string
@@ -575,6 +615,8 @@ func TestClaudeVersion_MapsEachStatusAndLogsAtTheRightLevel(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			var buf bytes.Buffer
 
 			f := watchVersionOf(t, versionStub(t, tt.output), &buf)
@@ -605,6 +647,8 @@ func TestClaudeVersion_MapsEachStatusAndLogsAtTheRightLevel(t *testing.T) {
 // defaultClaudeBin maps it to "claude" first
 // (TestClaudeVersion_EmptyClaudeBinNamesClaudeBeforeTheFeatureSeesIt).
 func TestClaudeVersion_UnknownOutcomeNeverFailsStartup(t *testing.T) {
+	t.Parallel()
+
 	failing, err := cachedStub("claude", "#!/bin/sh\necho boom >&2\nexit 3\n")
 	require.NoError(t, err)
 	garbage, err := cachedStub("claude", "#!/bin/sh\necho not-a-version\nexit 0\n")
@@ -619,6 +663,8 @@ func TestClaudeVersion_UnknownOutcomeNeverFailsStartup(t *testing.T) {
 	for name, tc := range bins {
 		bin, wantMsg := tc.bin, tc.wantMsg
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
 			var buf bytes.Buffer
 
 			f := watchVersionOf(t, bin, &buf)
@@ -643,12 +689,16 @@ func TestClaudeVersion_UnknownOutcomeNeverFailsStartup(t *testing.T) {
 }
 
 func TestClaudeVersion_EmptyClaudeBinNamesClaudeBeforeTheFeatureSeesIt(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct{ name, in, want string }{
 		{"empty names claude", "", "claude"},
 		{"explicit path passes through", "/opt/bin/claude", "/opt/bin/claude"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, tt.want, defaultClaudeBin(tt.in))
 		})
 	}
@@ -660,6 +710,8 @@ func TestClaudeVersion_EmptyClaudeBinNamesClaudeBeforeTheFeatureSeesIt(t *testin
 // finds nothing new. A tick that re-identified after the check would record the swapped
 // identity and run only one check.
 func TestClaudeVersion_BinaryChangedWhileACheckRunsIsCheckedAgainOnTheNextLook(t *testing.T) {
+	t.Parallel()
+
 	f, rig := newVersionFeature(t, time.Hour, nil)
 	rig.set(binaryIdentity(1), versionReportFor("99.0.0"))
 	var once sync.Once
@@ -681,6 +733,8 @@ func TestClaudeVersion_BinaryChangedWhileACheckRunsIsCheckedAgainOnTheNextLook(t
 // verified with a held value, plus its installed version); it logs again only after an
 // identity resolved in between.
 func TestClaudeVersion_UnresolvableIdentityLogsOncePerUnresolvedStretch(t *testing.T) {
+	t.Parallel()
+
 	var buf bytes.Buffer
 	f, rig := newVersionFeature(t, time.Hour, &buf)
 	const msg = "could not resolve the claude binary; keeping the last claude code version result"

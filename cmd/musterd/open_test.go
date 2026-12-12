@@ -133,6 +133,8 @@ func terminate(cmd *exec.Cmd) {
 // real terminal stdin, and -open-cmd pointed at a stub, the stub is executed exactly
 // once with the dashboard URL from tokens.json as its only argument.
 func TestOpen_DefaultOpenWithTerminalStdinRunsStubOnce(t *testing.T) {
+	t.Parallel()
+
 	recordFile := filepath.Join(t.TempDir(), "record.txt")
 	stub, recordEnv := newRecordingStub(t, recordFile)
 	args, dataDir := openTestDaemonArgs(t, "-open-cmd", stub) // -open left at its true default
@@ -170,6 +172,8 @@ func TestOpen_DefaultOpenWithTerminalStdinRunsStubOnce(t *testing.T) {
 // TestOpen_OpenFalseNeverRunsStub: -open=false with a terminal stdin must
 // never execute the stub, even though the terminal condition alone would otherwise fire.
 func TestOpen_OpenFalseNeverRunsStub(t *testing.T) {
+	t.Parallel()
+
 	recordFile := filepath.Join(t.TempDir(), "record.txt")
 	stub, recordEnv := newRecordingStub(t, recordFile)
 	args, dataDir := openTestDaemonArgs(t, "-open=false", "-open-cmd", stub)
@@ -193,6 +197,8 @@ func TestOpen_OpenFalseNeverRunsStub(t *testing.T) {
 // stdio: ["ignore", ...] both give musterd) must suppress auto-open even with -open at
 // its true default.
 func TestOpen_DefaultOpenWithDevNullStdinNeverRunsStub(t *testing.T) {
+	t.Parallel()
+
 	recordFile := filepath.Join(t.TempDir(), "record.txt")
 	stub, recordEnv := newRecordingStub(t, recordFile)
 	args, dataDir := openTestDaemonArgs(t, "-open-cmd", stub) // -open defaulted true
@@ -216,6 +222,8 @@ func TestOpen_DefaultOpenWithDevNullStdinNeverRunsStub(t *testing.T) {
 // TestOpen_DefaultOpenWithTerminalStdinRunsStubOnce exactly, except for the added env var
 // and the inverted expectation.
 func TestOpen_MusterRestartedSuppressesAutoOpenEvenWithATerminalStdin(t *testing.T) {
+	t.Parallel()
+
 	recordFile := filepath.Join(t.TempDir(), "record.txt")
 	stub, recordEnv := newRecordingStub(t, recordFile)
 	args, dataDir := openTestDaemonArgs(t, "-open-cmd", stub) // -open left at its true default
@@ -240,6 +248,8 @@ func TestOpen_MusterRestartedSuppressesAutoOpenEvenWithATerminalStdin(t *testing
 // reaches its serving state (tokens.json written, HTTP reachable) and only logs a
 // warning, which must never carry the dashboard URL itself.
 func TestOpen_NonexistentOpenCmdStillReachesServingState(t *testing.T) {
+	t.Parallel()
+
 	args, dataDir := openTestDaemonArgs(t, "-open-cmd", "/nonexistent-binary-xyz-does-not-exist")
 
 	cmd := exec.Command(musterdBinary, args...)

@@ -36,6 +36,8 @@ func resolvedCwd(t *testing.T, dir string) string {
 // ordinary form's validateLaunchRequest — the resume form's pure prefix, checked with no
 // launcher state at all.
 func TestValidateResumeRequest(t *testing.T) {
+	t.Parallel()
+
 	realDir := t.TempDir()
 
 	tests := []struct {
@@ -86,6 +88,8 @@ func TestValidateResumeRequest(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			lerr := validateResumeRequest(tt.req)
 			if tt.wantErr == "" {
 				assert.Nil(t, lerr)
@@ -99,6 +103,8 @@ func TestValidateResumeRequest(t *testing.T) {
 }
 
 func TestFindPastSession(t *testing.T) {
+	t.Parallel()
+
 	sessions := []claudecode.PastSession{{ClaudeSessionID: "a"}, {ClaudeSessionID: "b"}}
 
 	found, ok := findPastSession(sessions, "b")
@@ -126,6 +132,8 @@ func newResumeLauncher(st *store.Store, mgr *session.Manager, fake *fakeTmux, pr
 // carries --resume <id> and the transcript's own permission mode, no --model and no
 // --name, and the returned session is seeded from the listing (title, model, mode).
 func TestLauncher_LaunchResume_SpawnsResumeArgvAndSeedsFromListing(t *testing.T) {
+	t.Parallel()
+
 	st := openLauncherTestStore(t)
 	mgr := newSessionTestManager(t, st)
 	fake := newFakeTmux()
@@ -171,6 +179,8 @@ func TestLauncher_LaunchResume_SpawnsResumeArgvAndSeedsFromListing(t *testing.T)
 // "dontAsk") still reaches argv unchanged, rather than falling back to "default" the way
 // an unrecognized mode used to.
 func TestLauncher_LaunchResume_RecordedUnofferedModeReachesArgvVerbatim(t *testing.T) {
+	t.Parallel()
+
 	st := openLauncherTestStore(t)
 	mgr := newSessionTestManager(t, st)
 	fake := newFakeTmux()
@@ -203,6 +213,8 @@ func TestLauncher_LaunchResume_RecordedUnofferedModeReachesArgvVerbatim(t *testi
 // default and seeds a nil Model, not a Model with an empty id
 // (kb:adr/usage-unknown-renders-word-not-track via CreateSession's own nil-model fix).
 func TestLauncher_LaunchResume_NoRecordedModeOrModeSeedsDefaultAndNilModel(t *testing.T) {
+	t.Parallel()
+
 	st := openLauncherTestStore(t)
 	mgr := newSessionTestManager(t, st)
 	fake := newFakeTmux()
@@ -231,6 +243,8 @@ func TestLauncher_LaunchResume_NoRecordedModeOrModeSeedsDefaultAndNilModel(t *te
 // resumeSessionId naming no transcript in the directory's listing is refused before any
 // repo row is touched or session row created.
 func TestLauncher_LaunchResume_UnknownIDIs404AndWritesNothing(t *testing.T) {
+	t.Parallel()
+
 	st := openLauncherTestStore(t)
 	mgr := newSessionTestManager(t, st)
 	fake := newFakeTmux()
@@ -259,6 +273,8 @@ func TestLauncher_LaunchResume_UnknownIDIs404AndWritesNothing(t *testing.T) {
 // already bound to an alive Muster session is refused before any new row is written,
 // and the envelope names the alive session's own id.
 func TestLauncher_LaunchResume_AlreadyOpenIs409WithID(t *testing.T) {
+	t.Parallel()
+
 	st := openLauncherTestStore(t)
 	mgr := newSessionTestManager(t, st)
 	fake := newFakeTmux()
@@ -294,6 +310,8 @@ func TestLauncher_LaunchResume_AlreadyOpenIs409WithID(t *testing.T) {
 // Launch entry point (not just validateResumeRequest in isolation): a resumeSessionId
 // combined with title/model/permissionMode is refused before any transcript lookup.
 func TestLauncher_LaunchResume_RequestCombinationIsRejectedThroughLaunch(t *testing.T) {
+	t.Parallel()
+
 	st := openLauncherTestStore(t)
 	mgr := newSessionTestManager(t, st)
 	fake := newFakeTmux()
@@ -315,6 +333,8 @@ func TestLauncher_LaunchResume_RequestCombinationIsRejectedThroughLaunch(t *test
 // but leaves the directory's remembered model/Start-in mode exactly as a real launch
 // last set them.
 func TestLauncher_LaunchResume_AdvancesMRUAndCountWithoutTouchingRememberedModelOrMode(t *testing.T) {
+	t.Parallel()
+
 	st := openLauncherTestStore(t)
 	mgr := newSessionTestManager(t, st)
 	fake := newFakeTmux()
@@ -350,6 +370,8 @@ func TestLauncher_LaunchResume_AdvancesMRUAndCountWithoutTouchingRememberedModel
 // *third*, unrelated alive session present too, so the guard is shown not to trip on
 // every alive session, only the one actually bound to this Claude id.
 func TestLauncher_Resume_RefusesADeadSessionWhoseClaudeIDAnAliveSessionHolds(t *testing.T) {
+	t.Parallel()
+
 	st := openLauncherTestStore(t)
 	mgr := newSessionTestManager(t, st)
 	dir := t.TempDir()
@@ -407,6 +429,8 @@ func TestLauncher_Resume_RefusesADeadSessionWhoseClaudeIDAnAliveSessionHolds(t *
 // rather than an ordinary KindBind — the two must be equally visible to
 // AliveByClaudeSessionID's one-alive-row guard (kb:adr/launch-resume-one-alive-row-per-claude-session).
 func TestLauncher_LaunchResume_AlreadyOpenIs409WhenTheOpenRowWasBoundByAResume(t *testing.T) {
+	t.Parallel()
+
 	st := openLauncherTestStore(t)
 	mgr := newSessionTestManager(t, st)
 	fake := newFakeTmux()
@@ -442,6 +466,8 @@ func TestLauncher_LaunchResume_AlreadyOpenIs409WhenTheOpenRowWasBoundByAResume(t
 // action applies (kb:adr/launch-resume-one-alive-row-per-claude-session), this time with
 // the other row bound via KindResumeBind rather than KindBind.
 func TestLauncher_Resume_RefusesADeadSessionWhoseClaudeIDAResumeBoundAliveSessionHolds(t *testing.T) {
+	t.Parallel()
+
 	st := openLauncherTestStore(t)
 	mgr := newSessionTestManager(t, st)
 	dir := t.TempDir()

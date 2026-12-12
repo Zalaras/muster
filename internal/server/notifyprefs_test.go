@@ -13,6 +13,8 @@ import (
 )
 
 func TestMergeNotificationPrefs_Strict(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name    string
 		raw     string
@@ -50,6 +52,8 @@ func TestMergeNotificationPrefs_Strict(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			got, msg := mergeNotificationPrefs(defaultNotificationPrefs(), json.RawMessage(tt.raw), true)
 			assert.Equal(t, tt.wantMsg, msg)
 			if tt.wantMsg != "" {
@@ -63,6 +67,8 @@ func TestMergeNotificationPrefs_Strict(t *testing.T) {
 
 // D3: the lenient path keeps every good key and loads the default for each bad one.
 func TestMergeNotificationPrefs_LenientSkipsBadKeys(t *testing.T) {
+	t.Parallel()
+
 	raw := json.RawMessage(`{"sound":false,"channel":"x","fiveHourAt":7,"events":{"permission":false,"turnFailed":"no","limitReset":true}}`)
 
 	got, msg := mergeNotificationPrefs(defaultNotificationPrefs(), raw, false)
@@ -76,6 +82,8 @@ func TestMergeNotificationPrefs_LenientSkipsBadKeys(t *testing.T) {
 }
 
 func TestMergeNotificationPrefs_LenientToleratesGarbage(t *testing.T) {
+	t.Parallel()
+
 	for _, raw := range []string{``, `null`, `"x"`, `[1]`, `{"events":5}`} {
 		got, msg := mergeNotificationPrefs(defaultNotificationPrefs(), json.RawMessage(raw), false)
 		assert.Empty(t, msg, raw)
@@ -84,6 +92,8 @@ func TestMergeNotificationPrefs_LenientToleratesGarbage(t *testing.T) {
 }
 
 func TestLoadPrefs_NotificationsDefaultsAndPartialCorruption(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name   string
 		stored string
@@ -96,6 +106,8 @@ func TestLoadPrefs_NotificationsDefaultsAndPartialCorruption(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			srv := newTestServer(t, ClaudeCodeInfo{})
 			require.NoError(t, srv.store.KVSet(context.Background(), "prefs", tt.stored))
 
@@ -110,6 +122,8 @@ func TestLoadPrefs_NotificationsDefaultsAndPartialCorruption(t *testing.T) {
 }
 
 func TestLoadPrefs_DefaultNotifications(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	assert.JSONEq(t, defaultNotificationsJSON, mustJSON(t, loadPrefs(context.Background(), srv.store).Notifications))
@@ -125,6 +139,8 @@ func mustJSON(t *testing.T, v any) string {
 // D1: a partial notifications PUT changes only the named keys, persists them and echoes
 // the full object to every socket.
 func TestHandlePutPrefs_PartialNotificationsMergeAndEchoToEverySocket(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	httpSrv := httptest.NewServer(srv.Handler())
 	t.Cleanup(httpSrv.Close)
@@ -170,6 +186,8 @@ func TestHandlePutPrefs_PartialNotificationsMergeAndEchoToEverySocket(t *testing
 
 // D2: a refused value names its dotted field; nothing is persisted or broadcast.
 func TestHandlePutPrefs_InvalidNotificationsIs400NamingTheField(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct{ body, msg string }{
 		{`{"notifications":{"channel":"x"}}`, "notifications.channel must be one of auto, browser, inpage"},
 		{`{"notifications":{"fiveHourAt":85}}`, "notifications.fiveHourAt must be one of 50, 75, 80, 90, 95, 100"},
@@ -179,6 +197,8 @@ func TestHandlePutPrefs_InvalidNotificationsIs400NamingTheField(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.msg, func(t *testing.T) {
+			t.Parallel()
+
 			srv := newTestServer(t, ClaudeCodeInfo{})
 
 			rec := putPrefsRequest(t, srv, tt.body)
@@ -194,6 +214,8 @@ func TestHandlePutPrefs_InvalidNotificationsIs400NamingTheField(t *testing.T) {
 }
 
 func TestHandlePutPrefs_NullNotificationsAloneIsNotAField(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	rec := putPrefsRequest(t, srv, `{"notifications":null}`)

@@ -73,6 +73,8 @@ func (h *repoHarness) get(t *testing.T, id int64) *Session {
 // ClaudeDir and fires the nudge exactly once, after the persist; the same Cwd again, an
 // empty one and an absent one persist nothing and nudge nothing.
 func TestApplyAndApplyStatus_AdoptCwdAndNudgeOnce(t *testing.T) {
+	t.Parallel()
+
 	sources := []struct {
 		name  string
 		apply func(h *repoHarness, s *Session, cwd *string) error
@@ -88,6 +90,8 @@ func TestApplyAndApplyStatus_AdoptCwdAndNudgeOnce(t *testing.T) {
 	}
 	for _, src := range sources {
 		t.Run(src.name, func(t *testing.T) {
+			t.Parallel()
+
 			h := newRepoHarness(t)
 			sess := h.launched(t)
 
@@ -117,6 +121,8 @@ func TestApplyAndApplyStatus_AdoptCwdAndNudgeOnce(t *testing.T) {
 // until the repo poll derives claudeLocation, so a status post that only moves the directory
 // persists quietly; an Apply of the same kind broadcasts as it always did.
 func TestApplyStatus_CwdOnlyChangePersistsWithoutBroadcasting(t *testing.T) {
+	t.Parallel()
+
 	h := newRepoHarness(t)
 	sess := h.launched(t)
 	before := len(h.rec.all())
@@ -134,6 +140,8 @@ func TestApplyStatus_CwdOnlyChangePersistsWithoutBroadcasting(t *testing.T) {
 // TestApply_PersistFailureRollsBackCwdAndDoesNotNudge: a nudge for a directory the DB never
 // recorded would derive a location from state that is about to be rolled back.
 func TestApply_PersistFailureRollsBackCwdAndDoesNotNudge(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name string
 		call func(h *repoHarness, s *Session) error
@@ -149,6 +157,8 @@ func TestApply_PersistFailureRollsBackCwdAndDoesNotNudge(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			h := newRepoHarness(t)
 			sess := h.launched(t)
 			require.NoError(t, h.st.Close())
@@ -164,6 +174,8 @@ func TestApply_PersistFailureRollsBackCwdAndDoesNotNudge(t *testing.T) {
 // TestRecordLaunchAndResume_ClearClaudeDirAndLocation: both clear the recorded
 // directory and the derived location, in memory and in the row.
 func TestRecordLaunchAndResume_ClearClaudeDirAndLocation(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name string
 		call func(h *repoHarness, s *Session) error
@@ -179,6 +191,8 @@ func TestRecordLaunchAndResume_ClearClaudeDirAndLocation(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			h := newRepoHarness(t)
 			sess := h.launched(t)
 			_, err := h.mgr.ApplyStatus(context.Background(), sess.ID, claudecode.StatusUpdate{Cwd: strPtr("/work/wt")})
@@ -205,6 +219,8 @@ func TestRecordLaunchAndResume_ClearClaudeDirAndLocation(t *testing.T) {
 // derived location goes to nil when the pane dies, while the recorded directory stays so the
 // row still says where Claude last was.
 func TestCheckLiveness_DeadSessionHasNoLocationButKeepsItsDirectory(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	pc := newFakePaneChecker()
 	mgr := newTestManager(t, st, pc, nil)
@@ -230,6 +246,8 @@ func TestCheckLiveness_DeadSessionHasNoLocationButKeepsItsDirectory(t *testing.T
 // recorded directory survives a restart, the derived location does not (it is in memory
 // only), so the repo poll's first tick has something to derive from.
 func TestLoadAll_RestoresClaudeDirButNotTheDerivedLocation(t *testing.T) {
+	t.Parallel()
+
 	h := newRepoHarness(t)
 	sess := h.launched(t)
 	_, err := h.mgr.ApplyStatus(context.Background(), sess.ID, claudecode.StatusUpdate{Cwd: strPtr("/work/wt")})
@@ -254,6 +272,8 @@ func TestLoadAll_RestoresClaudeDirButNotTheDerivedLocation(t *testing.T) {
 }
 
 func TestRepoTargets_ListsEverySessionWithItsDirectories(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	pc := newFakePaneChecker()
 	mgr := newTestManager(t, st, pc, nil)
@@ -279,11 +299,15 @@ func TestRepoTargets_ListsEverySessionWithItsDirectories(t *testing.T) {
 
 // TestSetRepoState covers the broadcast-on-real-change contract and the stale-reading guard.
 func TestSetRepoState(t *testing.T) {
+	t.Parallel()
+
 	loc := func(dir, branch string) *Location {
 		return &Location{Directory: dir, Repo: &LocationRepo{Name: "wt", Branch: branch}}
 	}
 
 	t.Run("a changed branch persists and broadcasts once; the same reading again does neither", func(t *testing.T) {
+		t.Parallel()
+
 		h := newRepoHarness(t)
 		sess := h.launched(t)
 		before := len(h.rec.all())
@@ -300,6 +324,8 @@ func TestSetRepoState(t *testing.T) {
 	})
 
 	t.Run("a detached HEAD (nil branch) clears the branch", func(t *testing.T) {
+		t.Parallel()
+
 		h := newRepoHarness(t)
 		sess := h.launched(t)
 		require.NoError(t, h.mgr.SetRepoState(context.Background(), sess.ID, RepoState{Branch: strPtr("fix")}))
@@ -315,6 +341,8 @@ func TestSetRepoState(t *testing.T) {
 	})
 
 	t.Run("only the worktree flag changing is a change", func(t *testing.T) {
+		t.Parallel()
+
 		h := newRepoHarness(t)
 		sess := h.launched(t)
 		require.NoError(t, h.mgr.SetRepoState(context.Background(), sess.ID, RepoState{Branch: strPtr("fix")}))
@@ -326,6 +354,8 @@ func TestSetRepoState(t *testing.T) {
 	})
 
 	t.Run("a re-derived but identical location is not a change", func(t *testing.T) {
+		t.Parallel()
+
 		h := newRepoHarness(t)
 		sess := h.launched(t)
 		_, err := h.mgr.ApplyStatus(context.Background(), sess.ID, claudecode.StatusUpdate{Cwd: strPtr("/work/wt")})
@@ -346,6 +376,8 @@ func TestSetRepoState(t *testing.T) {
 	})
 
 	t.Run("a location for a dead session is dropped", func(t *testing.T) {
+		t.Parallel()
+
 		st := openTestStore(t)
 		pc := newFakePaneChecker()
 		mgr := newTestManager(t, st, pc, nil)
@@ -363,6 +395,8 @@ func TestSetRepoState(t *testing.T) {
 	})
 
 	t.Run("a reading derived from a directory that has since changed or cleared is dropped", func(t *testing.T) {
+		t.Parallel()
+
 		for _, tc := range []struct {
 			name   string
 			finish func(h *repoHarness, s *Session)
@@ -377,6 +411,8 @@ func TestSetRepoState(t *testing.T) {
 			}},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
 				h := newRepoHarness(t)
 				sess := h.launched(t)
 				_, err := h.mgr.ApplyStatus(context.Background(), sess.ID, claudecode.StatusUpdate{Cwd: strPtr("/work/wt")})
@@ -392,12 +428,16 @@ func TestSetRepoState(t *testing.T) {
 	})
 
 	t.Run("an unknown session is ErrUnknownSession", func(t *testing.T) {
+		t.Parallel()
+
 		h := newRepoHarness(t)
 
 		assert.ErrorIs(t, h.mgr.SetRepoState(context.Background(), 999, RepoState{Branch: strPtr("x")}), ErrUnknownSession)
 	})
 
 	t.Run("a persist failure rolls the reading back and broadcasts nothing", func(t *testing.T) {
+		t.Parallel()
+
 		h := newRepoHarness(t)
 		sess := h.launched(t)
 		before := h.get(t, sess.ID)
@@ -411,6 +451,8 @@ func TestSetRepoState(t *testing.T) {
 	})
 
 	t.Run("a bystander session is never touched", func(t *testing.T) {
+		t.Parallel()
+
 		h := newRepoHarness(t)
 		a := h.launched(t)
 		b := h.launched(t)
@@ -479,6 +521,8 @@ func (h *deathHarness) target(t *testing.T, id int64) RepoTarget {
 // "resumed, no recorded directory" row is the one only the death counter can see: Alive is
 // true again and ClaudeDir matches on both sides.
 func TestSetRepoState_DropsAReadingTakenBeforeTheSessionDied(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name   string
 		cwd    string // Claude's recorded directory when the reading was taken ("" = none)
@@ -495,6 +539,8 @@ func TestSetRepoState_DropsAReadingTakenBeforeTheSessionDied(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			ctx := context.Background()
 			h := newDeathHarness(t)
 			sess := h.session(t)
@@ -549,6 +595,8 @@ func TestSetRepoState_DropsAReadingTakenBeforeTheSessionDied(t *testing.T) {
 // Alive and a reading taken before the attempted death still applies. The next real death
 // bumps it again and the same reading is then stale.
 func TestSetRepoState_ADeathThatFailedToPersistDoesNotDropAGoodReading(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	h := newDeathHarness(t)
 	sess := h.session(t)
@@ -579,6 +627,8 @@ func TestSetRepoState_ADeathThatFailedToPersistDoesNotDropAGoodReading(t *testin
 // TestSetRepoState_ASessionsDeathLeavesItsNeighboursReadingsApplying: the epoch is per
 // session, so one session dying drops only its own in-flight reading.
 func TestSetRepoState_ASessionsDeathLeavesItsNeighboursReadingsApplying(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	h := newDeathHarness(t)
 	dying := h.session(t)

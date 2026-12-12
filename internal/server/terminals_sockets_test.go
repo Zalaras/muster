@@ -66,6 +66,8 @@ func spawnTerminals(t *testing.T, srv *testServer, id int64, count int) {
 }
 
 func TestHandleCloseTerminal_SocketsAndBroadcastAcrossSessions1And12(t *testing.T) {
+	t.Parallel()
+
 	srv, fake := newFakeTmuxTestServer(t)
 	fake.panesSurviveBridgeClose = true
 	s1, s12 := launchSessionsUpTo(t, srv, 12)
@@ -120,6 +122,8 @@ func TestHandleCloseTerminal_SocketsAndBroadcastAcrossSessions1And12(t *testing.
 }
 
 func TestHandleRemoveSession_KillOfSession1LeavesSession12Untouched(t *testing.T) {
+	t.Parallel()
+
 	srv, fake := newFakeTmuxTestServer(t)
 	fake.panesSurviveBridgeClose = true
 	s1, s12 := launchSessionsUpTo(t, srv, 12)
@@ -155,6 +159,8 @@ func TestHandleRemoveSession_KillOfSession1LeavesSession12Untouched(t *testing.T
 // TestHandleShellTerminal_PTYEndBroadcastsTheRemainingList: a terminal's attach pump ending on
 // PTY EOF nudges the shell feature's changed (the poller's sync), so the list goes out at once.
 func TestHandleShellTerminal_PTYEndBroadcastsTheRemainingList(t *testing.T) {
+	t.Parallel()
+
 	srv, fake := newFakeTmuxTestServer(t)
 	s1, s12 := launchSessionsUpTo(t, srv, 12)
 	spawnTerminals(t, srv, s1.ID, 2)
@@ -182,6 +188,8 @@ func TestHandleShellTerminal_PTYEndBroadcastsTheRemainingList(t *testing.T) {
 }
 
 func TestSpawnInSession_FailureWritesTheErrorOnlyAndNeverBroadcasts(t *testing.T) {
+	t.Parallel()
+
 	for _, route := range []struct {
 		name string
 		path func(id int64) string
@@ -208,6 +216,8 @@ func TestSpawnInSession_FailureWritesTheErrorOnlyAndNeverBroadcasts(t *testing.T
 			{"success", func(_ *testing.T, _ *fakeTmux, s *session.Session) int64 { return s.ID }, route.ok, ""},
 		} {
 			t.Run(route.name+"/"+tt.name, func(t *testing.T) {
+				t.Parallel()
+
 				srv, fake := newFakeTmuxTestServer(t)
 				sess := launchRealSession(t, srv, sleepForeverCommand())
 				b := wireTerminalList(srv, fake)

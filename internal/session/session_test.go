@@ -11,6 +11,8 @@ import (
 // Title (Claude's last-known name) is the fallback; nil/nil yields nil (the client shows
 // "untitled").
 func TestSession_DisplayTitle(t *testing.T) {
+	t.Parallel()
+
 	override := "User Override"
 	claudeName := "Claude's Name"
 
@@ -28,6 +30,8 @@ func TestSession_DisplayTitle(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			sess := &Session{TitleOverride: tt.override, Title: tt.title}
 
 			got := sess.DisplayTitle()
@@ -48,6 +52,8 @@ func TestSession_DisplayTitle(t *testing.T) {
 // for pointer identity nowhere critical today, but a future accidental copy would be a
 // silent behavior change this test would catch.
 func TestSession_DisplayTitle_ReturnsTheOverridePointerItself(t *testing.T) {
+	t.Parallel()
+
 	override := "Mine"
 	sess := &Session{TitleOverride: &override, Title: nil}
 

@@ -31,6 +31,8 @@ func putPrefsRequest(t *testing.T, srv *testServer, body string) *httptest.Respo
 }
 
 func TestHandlePutPrefs_RequiresCookie(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	req := httptest.NewRequest(http.MethodPut, "/api/prefs", strings.NewReader(`{"view":"tiles"}`))
@@ -41,6 +43,8 @@ func TestHandlePutPrefs_RequiresCookie(t *testing.T) {
 }
 
 func TestHandlePutPrefs_InvalidJSONBodyIs400(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	rec := putPrefsRequest(t, srv, `not valid json`)
@@ -55,6 +59,8 @@ func TestHandlePutPrefs_InvalidJSONBodyIs400(t *testing.T) {
 // socket) completely untouched — see
 // TestHandlePutPrefs_RejectedRequestsNeverPersistOrBroadcast.
 func TestHandlePutPrefs_ValidationErrors(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		body string
@@ -68,6 +74,8 @@ func TestHandlePutPrefs_ValidationErrors(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			srv := newTestServer(t, ClaudeCodeInfo{})
 
 			rec := putPrefsRequest(t, srv, tt.body)
@@ -79,6 +87,8 @@ func TestHandlePutPrefs_ValidationErrors(t *testing.T) {
 }
 
 func TestHandlePutPrefs_UnknownFieldsAlongsideAKnownOneAreIgnored(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	rec := putPrefsRequest(t, srv, `{"view":"tiles","bogus":123}`)
@@ -88,6 +98,8 @@ func TestHandlePutPrefs_UnknownFieldsAlongsideAKnownOneAreIgnored(t *testing.T) 
 }
 
 func TestHandlePutPrefs_SetsViewOnlyLeavesDensityUntouched(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	require.Equal(t, http.StatusNoContent, putPrefsRequest(t, srv, `{"density":"3x2"}`).Code)
 
@@ -100,6 +112,8 @@ func TestHandlePutPrefs_SetsViewOnlyLeavesDensityUntouched(t *testing.T) {
 }
 
 func TestHandlePutPrefs_SetsDensityOnlyLeavesViewUntouched(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	require.Equal(t, http.StatusNoContent, putPrefsRequest(t, srv, `{"view":"tiles"}`).Code)
 
@@ -112,6 +126,8 @@ func TestHandlePutPrefs_SetsDensityOnlyLeavesViewUntouched(t *testing.T) {
 }
 
 func TestHandlePutPrefs_SetsBothFieldsInOneRequest(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	rec := putPrefsRequest(t, srv, `{"view":"tiles","density":"3x2"}`)
@@ -125,6 +141,8 @@ func TestHandlePutPrefs_SetsBothFieldsInOneRequest(t *testing.T) {
 // TestHandlePutPrefs_PersistsToKVUnderOneJSONKey covers the plan's Schema Changes note
 // directly against the store, not just via loadPrefs/GET /api/state.
 func TestHandlePutPrefs_PersistsToKVUnderOneJSONKey(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	rec := putPrefsRequest(t, srv, `{"view":"tiles","density":"3x2"}`)
@@ -137,6 +155,8 @@ func TestHandlePutPrefs_PersistsToKVUnderOneJSONKey(t *testing.T) {
 }
 
 func TestLoadPrefs_DefaultsBeforeAnyPUT(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	got := loadPrefs(context.Background(), srv.store)
@@ -148,6 +168,8 @@ func TestLoadPrefs_DefaultsBeforeAnyPUT(t *testing.T) {
 // TestLoadPrefs_CorruptKVValueFallsBackToDefaults covers loadPrefs' own doc comment: a
 // bad kv row must never fail a snapshot.
 func TestLoadPrefs_CorruptKVValueFallsBackToDefaults(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	require.NoError(t, srv.store.KVSet(context.Background(), "prefs", `{not valid json`))
 
@@ -161,6 +183,8 @@ func TestLoadPrefs_CorruptKVValueFallsBackToDefaults(t *testing.T) {
 // kv row (e.g. hand-edited, or from a future version with a since-removed enum value):
 // each field falls back independently rather than the whole object being discarded.
 func TestLoadPrefs_InvalidEnumValuesInKVFallBackPerField(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	require.NoError(t, srv.store.KVSet(context.Background(), "prefs", `{"view":"sideways","density":"3x2"}`))
 
@@ -176,6 +200,8 @@ func TestLoadPrefs_InvalidEnumValuesInKVFallBackPerField(t *testing.T) {
 // non-default value, then a rejected PUT must change neither the persisted value nor
 // produce a broadcast.
 func TestHandlePutPrefs_RejectedRequestsNeverPersistOrBroadcast(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	require.Equal(t, http.StatusNoContent, putPrefsRequest(t, srv, `{"view":"tiles","density":"3x2"}`).Code)
 
@@ -202,6 +228,8 @@ func TestHandlePutPrefs_RejectedRequestsNeverPersistOrBroadcast(t *testing.T) {
 // Every accepted PUT produces exactly one `prefs` broadcast carrying the
 // full object, fanned out to every connected UI socket (not just the one that PUT).
 func TestHandlePutPrefs_BroadcastsExactlyOnePrefsMessageToEveryConnectedUISocket(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	httpSrv := httptest.NewServer(srv.Handler())
 	t.Cleanup(httpSrv.Close)
@@ -237,6 +265,8 @@ func TestHandlePutPrefs_BroadcastsExactlyOnePrefsMessageToEveryConnectedUISocket
 // a second reachable state — a second accepted PUT (last-write-wins per Edge Case 8)
 // must broadcast again, not be coalesced/deduplicated away.
 func TestHandlePutPrefs_TwoAcceptedPutsProduceTwoBroadcasts(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	httpSrv := httptest.NewServer(srv.Handler())
 	t.Cleanup(httpSrv.Close)
@@ -293,6 +323,8 @@ func restartAndReloadPrefs(t *testing.T, body string) PrefsInfo {
 // against the same path still returns it. Table-driven — the five
 // per-field cases differed only in the PUT body and the fields checked afterward.
 func TestPrefs_PersistAcrossADaemonRestart(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		body string
@@ -338,6 +370,8 @@ func TestPrefs_PersistAcrossADaemonRestart(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			tt.want(t, restartAndReloadPrefs(t, tt.body))
 		})
 	}
@@ -355,6 +389,8 @@ type prefsWire struct {
 // TestLoadPrefs_DefaultUsageModelIsFable covers kb:anchor/prefs.put's default-before-any-PUT clause for
 // the new field.
 func TestLoadPrefs_DefaultUsageModelIsFable(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	got := loadPrefs(context.Background(), srv.store)
@@ -365,6 +401,8 @@ func TestLoadPrefs_DefaultUsageModelIsFable(t *testing.T) {
 // TestHandlePutPrefs_UsageModelValidationErrors covers kb:anchor/prefs.put's 400 invalid_request
 // clause for usageModel: present and empty, or present and over 32 chars after trim.
 func TestHandlePutPrefs_UsageModelValidationErrors(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		body string
@@ -375,6 +413,8 @@ func TestHandlePutPrefs_UsageModelValidationErrors(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			srv := newTestServer(t, ClaudeCodeInfo{})
 
 			rec := putPrefsRequest(t, srv, tt.body)
@@ -388,6 +428,8 @@ func TestHandlePutPrefs_UsageModelValidationErrors(t *testing.T) {
 // TestHandlePutPrefs_UsageModelExactly32CharsIsAccepted covers the boundary of kb:anchor/prefs.put's
 // "1-32 chars after trim" range.
 func TestHandlePutPrefs_UsageModelExactly32CharsIsAccepted(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	name := strings.Repeat("x", 32)
 
@@ -401,6 +443,8 @@ func TestHandlePutPrefs_UsageModelExactly32CharsIsAccepted(t *testing.T) {
 // per-field independence required, mirroring
 // TestHandlePutPrefs_SetsViewOnlyLeavesDensityUntouched for the third field.
 func TestHandlePutPrefs_SetsUsageModelOnlyLeavesViewAndDensityUntouched(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	require.Equal(t, http.StatusNoContent, putPrefsRequest(t, srv, `{"view":"tiles","density":"3x2"}`).Code)
 
@@ -417,6 +461,8 @@ func TestHandlePutPrefs_SetsUsageModelOnlyLeavesViewAndDensityUntouched(t *testi
 // string, 1-32 chars after trim" — the persisted/echoed value itself must be trimmed,
 // not just validated as if it were.
 func TestHandlePutPrefs_UsageModelIsTrimmedBeforePersisting(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	rec := putPrefsRequest(t, srv, `{"usageModel":"  Opus  "}`)
@@ -429,6 +475,8 @@ func TestHandlePutPrefs_UsageModelIsTrimmedBeforePersisting(t *testing.T) {
 // "at least one of view, density or usageModel is required" clause from usageModel's
 // side — a request naming only usageModel must not be rejected as empty.
 func TestHandlePutPrefs_UsageModelPresentAloneSatisfiesAtLeastOneFieldRequired(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	rec := putPrefsRequest(t, srv, `{"usageModel":"Opus"}`)
@@ -439,6 +487,8 @@ func TestHandlePutPrefs_UsageModelPresentAloneSatisfiesAtLeastOneFieldRequired(t
 // TestHandlePutPrefs_UsageModelPersistsToKVAlongsideViewAndDensity covers the plan's
 // Schema Changes note ("Prefs stay in the kv JSON blob") for the new field.
 func TestHandlePutPrefs_UsageModelPersistsToKVAlongsideViewAndDensity(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	rec := putPrefsRequest(t, srv, `{"view":"tiles","density":"3x2","usageModel":"Opus"}`)
@@ -454,6 +504,8 @@ func TestHandlePutPrefs_UsageModelPersistsToKVAlongsideViewAndDensity(t *testing
 // for the new field: an accepted PUT broadcasts the full prefs object including
 // usageModel to every connected UI socket.
 func TestHandlePutPrefs_BroadcastsUsageModelInPrefsMessage(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	httpSrv := httptest.NewServer(srv.Handler())
 	t.Cleanup(httpSrv.Close)
@@ -478,6 +530,8 @@ func TestHandlePutPrefs_BroadcastsUsageModelInPrefsMessage(t *testing.T) {
 // to the third field: an over-length usageModel in a hand-edited/legacy kv row must
 // fall back to the default without discarding the other two fields.
 func TestLoadPrefs_InvalidUsageModelInKVFallsBackToFableIndependently(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	require.NoError(t, srv.store.KVSet(context.Background(), "prefs", `{"view":"tiles","density":"3x2","usageModel":""}`))
 
@@ -491,6 +545,8 @@ func TestLoadPrefs_InvalidUsageModelInKVFallsBackToFableIndependently(t *testing
 // TestLoadPrefs_DefaultRailSortIsManual covers kb:anchor/prefs.put's
 // default-before-any-PUT clause for the new field.
 func TestLoadPrefs_DefaultRailSortIsManual(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	got := loadPrefs(context.Background(), srv.store)
@@ -501,6 +557,8 @@ func TestLoadPrefs_DefaultRailSortIsManual(t *testing.T) {
 // TestHandlePutPrefs_RailSortValidationErrors covers kb:anchor/prefs.put's 400 invalid_request clause
 // for railSort: anything other than "manual" or "attention".
 func TestHandlePutPrefs_RailSortValidationErrors(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		body string
@@ -511,6 +569,8 @@ func TestHandlePutPrefs_RailSortValidationErrors(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			srv := newTestServer(t, ClaudeCodeInfo{})
 
 			rec := putPrefsRequest(t, srv, tt.body)
@@ -524,8 +584,12 @@ func TestHandlePutPrefs_RailSortValidationErrors(t *testing.T) {
 // TestHandlePutPrefs_RailSortAcceptsBothEnumValues covers both accepted values of the
 // new field round-tripping through loadPrefs.
 func TestHandlePutPrefs_RailSortAcceptsBothEnumValues(t *testing.T) {
+	t.Parallel()
+
 	for _, v := range []string{"manual", "attention"} {
 		t.Run(v, func(t *testing.T) {
+			t.Parallel()
+
 			srv := newTestServer(t, ClaudeCodeInfo{})
 
 			rec := putPrefsRequest(t, srv, `{"railSort":"`+v+`"}`)
@@ -539,6 +603,8 @@ func TestHandlePutPrefs_RailSortAcceptsBothEnumValues(t *testing.T) {
 // TestHandlePutPrefs_RailSortPresentAloneSatisfiesAtLeastOneFieldRequired mirrors the
 // usageModel case: a request naming only railSort must not be rejected as empty.
 func TestHandlePutPrefs_RailSortPresentAloneSatisfiesAtLeastOneFieldRequired(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	rec := putPrefsRequest(t, srv, `{"railSort":"attention"}`)
@@ -549,6 +615,8 @@ func TestHandlePutPrefs_RailSortPresentAloneSatisfiesAtLeastOneFieldRequired(t *
 // TestHandlePutPrefs_SetsRailSortOnlyLeavesOtherFieldsUntouched covers the per-field
 // independence required, mirroring the view/density/usageModel equivalents.
 func TestHandlePutPrefs_SetsRailSortOnlyLeavesOtherFieldsUntouched(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	require.Equal(t, http.StatusNoContent, putPrefsRequest(t, srv, `{"view":"tiles","density":"3x2","usageModel":"Opus"}`).Code)
 
@@ -567,6 +635,8 @@ func TestHandlePutPrefs_SetsRailSortOnlyLeavesOtherFieldsUntouched(t *testing.T)
 // a hand-edited/legacy kv row must fall back to the default without discarding the
 // other three fields.
 func TestLoadPrefs_InvalidRailSortInKVFallsBackToManualIndependently(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	require.NoError(t, srv.store.KVSet(context.Background(), "prefs", `{"view":"tiles","density":"3x2","usageModel":"Opus","railSort":"bogus"}`))
 
@@ -582,6 +652,8 @@ func TestLoadPrefs_InvalidRailSortInKVFallsBackToManualIndependently(t *testing.
 // the new field: an accepted PUT broadcasts the full prefs object including railSort to
 // every connected UI socket.
 func TestHandlePutPrefs_BroadcastsRailSortInPrefsMessage(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	httpSrv := httptest.NewServer(srv.Handler())
 	t.Cleanup(httpSrv.Close)
@@ -611,6 +683,8 @@ type prefsWireWithRailSort struct {
 // TestLoadPrefs_DefaultThemeIsFollow covers kb:anchor/prefs.put's default-before-any-PUT clause for the
 // new field.
 func TestLoadPrefs_DefaultThemeIsFollow(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	got := loadPrefs(context.Background(), srv.store)
@@ -622,6 +696,8 @@ func TestLoadPrefs_DefaultThemeIsFollow(t *testing.T) {
 // invalid_request clause for theme: anything not matching
 // ^[a-z][a-z0-9-]{0,31}$.
 func TestHandlePutPrefs_ThemeValidationErrors(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		body string
@@ -635,6 +711,8 @@ func TestHandlePutPrefs_ThemeValidationErrors(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			srv := newTestServer(t, ClaudeCodeInfo{})
 
 			rec := putPrefsRequest(t, srv, tt.body)
@@ -650,9 +728,13 @@ func TestHandlePutPrefs_ThemeValidationErrors(t *testing.T) {
 // client owns the theme registry"), so any 1-32 char lowercase/digit/hyphen string
 // starting with a letter is accepted, known theme name or not.
 func TestHandlePutPrefs_ThemeAcceptsTheOpaquePattern(t *testing.T) {
+	t.Parallel()
+
 	tests := []string{"follow", "dark", "light", "instrument", "a", "dark-daltonized", strings.Repeat("a", 32)}
 	for _, v := range tests {
 		t.Run(v, func(t *testing.T) {
+			t.Parallel()
+
 			srv := newTestServer(t, ClaudeCodeInfo{})
 
 			rec := putPrefsRequest(t, srv, `{"theme":"`+v+`"}`)
@@ -666,6 +748,8 @@ func TestHandlePutPrefs_ThemeAcceptsTheOpaquePattern(t *testing.T) {
 // TestHandlePutPrefs_ThemePersistsToKV: a PUT naming theme lands in the kv
 // blob under the existing single "prefs" key.
 func TestHandlePutPrefs_ThemePersistsToKV(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	rec := putPrefsRequest(t, srv, `{"theme":"dark"}`)
@@ -681,6 +765,8 @@ func TestHandlePutPrefs_ThemePersistsToKV(t *testing.T) {
 // to follow" reachable state, not just the fresh-daemon default: after overriding to
 // "dark", a PUT of "follow" is accepted and the stored value is exactly "follow".
 func TestHandlePutPrefs_ThemeFollowRoundTripsAfterAnOverride(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	require.Equal(t, http.StatusNoContent, putPrefsRequest(t, srv, `{"theme":"dark"}`).Code)
 	require.Equal(t, "dark", loadPrefs(context.Background(), srv.store).Theme)
@@ -694,6 +780,8 @@ func TestHandlePutPrefs_ThemeFollowRoundTripsAfterAnOverride(t *testing.T) {
 // TestHandlePutPrefs_ThemePresentAloneSatisfiesAtLeastOneFieldRequired mirrors the other
 // fields: a request naming only theme must not be rejected as empty.
 func TestHandlePutPrefs_ThemePresentAloneSatisfiesAtLeastOneFieldRequired(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	rec := putPrefsRequest(t, srv, `{"theme":"dark"}`)
@@ -705,6 +793,8 @@ func TestHandlePutPrefs_ThemePresentAloneSatisfiesAtLeastOneFieldRequired(t *tes
 // independence required, mirroring the view/density/usageModel/railSort
 // equivalents.
 func TestHandlePutPrefs_SetsThemeOnlyLeavesOtherFieldsUntouched(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	require.Equal(t, http.StatusNoContent, putPrefsRequest(t, srv, `{"view":"tiles","density":"3x2","usageModel":"Opus","railSort":"attention"}`).Code)
 
@@ -724,6 +814,8 @@ func TestHandlePutPrefs_SetsThemeOnlyLeavesOtherFieldsUntouched(t *testing.T) {
 // falls back to "follow" without discarding the other fields (m1-sessions per-field
 // independence lesson).
 func TestLoadPrefs_InvalidThemeInKVFallsBackToFollowIndependently(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	require.NoError(t, srv.store.KVSet(context.Background(), "prefs", `{"view":"tiles","density":"3x2","usageModel":"Opus","railSort":"attention","theme":"BAD VALUE"}`))
 
@@ -740,6 +832,8 @@ func TestLoadPrefs_InvalidThemeInKVFallsBackToFollowIndependently(t *testing.T) 
 // new field: an accepted PUT broadcasts the full prefs object including theme to every
 // connected UI socket.
 func TestHandlePutPrefs_BroadcastsThemeInPrefsMessage(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	httpSrv := httptest.NewServer(srv.Handler())
 	t.Cleanup(httpSrv.Close)

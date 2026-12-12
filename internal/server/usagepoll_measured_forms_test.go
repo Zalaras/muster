@@ -99,7 +99,9 @@ func (m *measuredForms) rows() int {
 // against RFC3339 micros and an exact value) is one reset instant and one value, so the
 // second arrival sends no `usage` message and writes no row, in both orders, and the
 // snapshot shows the one whole-second reset. A different window afterwards still adopts.
-func TestMeasuredForms_OneWindowFromBothSourcesIsOneChange(t *testing.T) {
+func TestMeasuredForms_OneWindowFromBothSourcesIsOneChange(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's next, old.
+	t.Parallel()
+
 	old := measuredWindow{
 		five:  time.Date(2099, 1, 1, 8, 40, 0, 0, time.UTC),
 		seven: time.Date(2099, 1, 3, 7, 0, 0, 0, time.UTC),

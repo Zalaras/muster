@@ -25,6 +25,8 @@ func statusCache(expires time.Time, ttlSeconds int64) claudecode.StatusUpdate {
 // change even when its time value differs in zone, and a post without one leaves the
 // last-known value untouched.
 func TestApplyStatusUpdate_CacheAdoption(t *testing.T) {
+	t.Parallel()
+
 	held := func() *Cache { return &Cache{ExpiresAt: cacheExpiry, TTLSeconds: 3600} }
 	tests := []struct {
 		name        string
@@ -44,6 +46,8 @@ func TestApplyStatusUpdate_CacheAdoption(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			sess := newTestSession()
 			sess.Cache = tt.start
 			startPtr := sess.Cache
@@ -72,9 +76,13 @@ func TestApplyStatusUpdate_CacheAdoption(t *testing.T) {
 // post with every card source state: the machine-owned fields stay bit-identical and the
 // cache is adopted, from every state and the dead flag (the adoption side).
 func TestApplyStatusUpdate_CacheDoesNotDisturbStateFromEverySource(t *testing.T) {
+	t.Parallel()
+
 	for _, src := range cardSources {
 		for _, alive := range []bool{true, false} {
 			t.Run(src.name+"/alive="+strconv.FormatBool(alive), func(t *testing.T) {
+				t.Parallel()
+
 				sess := cardSession(src)
 				sess.Alive = alive
 				before := *sess
@@ -107,6 +115,8 @@ func launchedSession(t *testing.T, mgr *Manager, target string) *Session {
 // cache is exactly one sessionUpsert carrying it; an unchanged one, and a post without one,
 // broadcast nothing.
 func TestApplyStatus_CacheBroadcasts(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	st := openTestStore(t)
 	rec := &upsertsRecorder{}
@@ -152,6 +162,8 @@ func TestApplyStatus_CacheBroadcasts(t *testing.T) {
 // TestApplyStatus_CacheIsPerSession: a post for one session moves nobody else's cache,
 // and only that session broadcasts.
 func TestApplyStatus_CacheIsPerSession(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	st := openTestStore(t)
 	rec := &upsertsRecorder{}
@@ -197,10 +209,14 @@ func cacheClearInputs() map[string]struct {
 // /clear-shaped input empties the cache from every source state, alive or dead, and a
 // status post of the new conversation refills it (Edge Cases 1 and 2).
 func TestApplyInput_ClearRebindClearsCacheFromEverySource(t *testing.T) {
+	t.Parallel()
+
 	for _, src := range cardSources {
 		for _, alive := range []bool{true, false} {
 			for name, c := range cacheClearInputs() {
 				t.Run(src.name+"/alive="+strconv.FormatBool(alive)+"/"+name, func(t *testing.T) {
+					t.Parallel()
+
 					sess := cardSession(src)
 					sess.Alive = alive
 					sess.Cache = &Cache{ExpiresAt: cacheExpiry, TTLSeconds: 3600}
@@ -223,6 +239,8 @@ func TestApplyInput_ClearRebindClearsCacheFromEverySource(t *testing.T) {
 // other input kind, crossed with every source state and the dead flag, leaves the cache
 // pointer exactly as it was.
 func TestApplyInput_NonClearInputsKeepCacheFromEverySource(t *testing.T) {
+	t.Parallel()
+
 	mode := "plan"
 	inputs := []struct {
 		name   string
@@ -255,6 +273,8 @@ func TestApplyInput_NonClearInputsKeepCacheFromEverySource(t *testing.T) {
 		for _, alive := range []bool{true, false} {
 			for _, tt := range inputs {
 				t.Run(src.name+"/alive="+strconv.FormatBool(alive)+"/"+tt.name, func(t *testing.T) {
+					t.Parallel()
+
 					sess := cardSession(src)
 					sess.Alive = alive
 					if tt.name == "compaction_ended_own_prompt" {
@@ -274,6 +294,8 @@ func TestApplyInput_NonClearInputsKeepCacheFromEverySource(t *testing.T) {
 	}
 
 	t.Run("first bind of a never-bound session", func(t *testing.T) {
+		t.Parallel()
+
 		sess := newTestSession()
 		sess.State = StateStarted
 		held := &Cache{ExpiresAt: cacheExpiry, TTLSeconds: 3600}
@@ -290,6 +312,8 @@ func TestApplyInput_NonClearInputsKeepCacheFromEverySource(t *testing.T) {
 // (in memory and in the row) and never touch the bystander's; a /clear rebind clears only
 // the target's; and a restart reads both back.
 func TestManager_CacheLifecycleWithABystander(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	st := openTestStore(t)
 	pc := newFakePaneChecker()
@@ -399,6 +423,8 @@ func TestManager_CacheLifecycleWithABystander(t *testing.T) {
 // (kb:adr/ingest-envelope-authoritative-binding) and clears the cache; an event for the
 // id already held does not.
 func TestApply_EnvelopedEventWithANewClaudeSessionIDClearsCache(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
@@ -421,7 +447,9 @@ func TestApply_EnvelopedEventWithANewClaudeSessionIDClearsCache(t *testing.T) {
 // TestCacheRowMapping checks the row boundary: a row with both columns is a cache,
 // a row with either missing is unknown, never half a cache, and a cache maps back to both
 // columns together.
-func TestCacheRowMapping(t *testing.T) {
+func TestCacheRowMapping(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's ttl.
+	t.Parallel()
+
 	ttl := int64(3600)
 	tests := []struct {
 		name    string
@@ -459,6 +487,8 @@ func TestCacheRowMapping(t *testing.T) {
 // rebind that clears it, both roll the in-memory cache back when the row cannot be written,
 // and neither broadcasts (restoreChangedFields covers Cache like Context).
 func TestPersistFailure_RollsBackCacheChanges(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		call func(ctx context.Context, mgr *Manager, id int64) error
@@ -474,6 +504,8 @@ func TestPersistFailure_RollsBackCacheChanges(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			ctx := context.Background()
 			st := openTestStore(t)
 			rec := &upsertsRecorder{}
@@ -512,6 +544,8 @@ func promptCachePost(expiresAt time.Time, requests int, warm bool) claudecode.St
 // keep-alive post (same count) changes nothing, and warm false drops the expiry to the
 // post's own reported time.
 func TestCacheKeepAlive(t *testing.T) {
+	t.Parallel()
+
 	sess := newTestSession()
 	request := time.Unix(1790840879, 0).UTC()
 

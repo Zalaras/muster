@@ -24,6 +24,8 @@ func getBrowseRequest(t *testing.T, srv *testServer, query string) *httptest.Res
 }
 
 func TestHandleBrowse_RequiresCookie(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	req := httptest.NewRequest(http.MethodGet, "/api/browse", nil)
@@ -36,6 +38,8 @@ func TestHandleBrowse_RequiresCookie(t *testing.T) {
 // TestHandleBrowse_ListsSubdirectoriesSortedByNameExcludingDotfilesAndFiles covers
 // the response contract.
 func TestHandleBrowse_ListsSubdirectoriesSortedByNameExcludingDotfilesAndFiles(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	dir := t.TempDir()
 	require.NoError(t, os.Mkdir(filepath.Join(dir, "zeta"), 0o755))
@@ -60,6 +64,8 @@ func TestHandleBrowse_ListsSubdirectoriesSortedByNameExcludingDotfilesAndFiles(t
 }
 
 func TestHandleBrowse_MarksGitCheckoutsAmongSubdirectories(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	dir := t.TempDir()
 	gitDir := filepath.Join(dir, "gitrepo")
@@ -83,6 +89,8 @@ func TestHandleBrowse_MarksGitCheckoutsAmongSubdirectories(t *testing.T) {
 }
 
 func TestHandleBrowse_NoPathDefaultsToHomeDirectory(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	rec := getBrowseRequest(t, srv, "")
@@ -97,6 +105,8 @@ func TestHandleBrowse_NoPathDefaultsToHomeDirectory(t *testing.T) {
 }
 
 func TestHandleBrowse_RelativePathIs400(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	rec := getBrowseRequest(t, srv, "?path=relative/dir")
@@ -112,6 +122,8 @@ func TestHandleBrowse_RelativePathIs400(t *testing.T) {
 }
 
 func TestHandleBrowse_NonExistentPathIs404(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	rec := getBrowseRequest(t, srv, "?path=/this/path/does/not/exist/anywhere")
@@ -127,6 +139,8 @@ func TestHandleBrowse_NonExistentPathIs404(t *testing.T) {
 }
 
 func TestHandleBrowse_APathThatIsAFileIs404(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	dir := t.TempDir()
 	file := filepath.Join(dir, "not-a-dir.txt")
@@ -156,6 +170,8 @@ func newBrowseRootTestServer(t *testing.T) (*testServer, string) {
 }
 
 func TestHandleBrowse_NoPathDefaultsToConfiguredBrowseRoot(t *testing.T) {
+	t.Parallel()
+
 	srv, root := newBrowseRootTestServer(t)
 	require.NoError(t, os.Mkdir(filepath.Join(root, "inside"), 0o755))
 
@@ -171,6 +187,8 @@ func TestHandleBrowse_NoPathDefaultsToConfiguredBrowseRoot(t *testing.T) {
 }
 
 func TestHandleBrowse_ConfiguredBrowseRootIsTheUpCeilingButExplicitPathsElsewhereStillWork(t *testing.T) {
+	t.Parallel()
+
 	srv, root := newBrowseRootTestServer(t)
 	inside := filepath.Join(root, "inside")
 	require.NoError(t, os.Mkdir(inside, 0o755))
@@ -195,6 +213,8 @@ func TestHandleBrowse_ConfiguredBrowseRootIsTheUpCeilingButExplicitPathsElsewher
 }
 
 func TestHandleBrowse_RootHasNilParent(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	rec := getBrowseRequest(t, srv, "?path=/")

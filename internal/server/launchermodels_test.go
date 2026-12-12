@@ -40,6 +40,8 @@ func newTestModelsFeature(t *testing.T) *modelsFeature {
 // under the current identity is served from the cache — a second lookup runs no
 // subprocess.
 func TestModelsFeature_TwoLookupsSameIdentityOneCheckRun(t *testing.T) {
+	t.Parallel()
+
 	f := newTestModelsFeature(t)
 	var calls int32
 	f.check = func(context.Context, string, string, string) (claudecode.ModelVerdict, error) {
@@ -59,6 +61,8 @@ func TestModelsFeature_TwoLookupsSameIdentityOneCheckRun(t *testing.T) {
 // goroutine per requested model, so four cold checks run concurrently rather than one
 // after another — proven by having the fake run block until all four have started.
 func TestModelsFeature_FourUncachedModelsCheckedConcurrently(t *testing.T) {
+	t.Parallel()
+
 	f := newTestModelsFeature(t)
 	var started int32
 	allStarted := make(chan struct{})
@@ -87,6 +91,8 @@ func TestModelsFeature_FourUncachedModelsCheckedConcurrently(t *testing.T) {
 // identity (a Claude Code update, or any in-place replacement of the resolved binary)
 // re-runs the check and never returns the superseded identity's cached verdict.
 func TestModelsFeature_ChangedIdentityNeverReturnsOldVerdict(t *testing.T) {
+	t.Parallel()
+
 	f := newTestModelsFeature(t)
 	identityA := claudecode.BinaryIdentity{Path: "/bin/claude", Size: 1, ModTime: time.Unix(1, 0)}
 	identityB := claudecode.BinaryIdentity{Path: "/bin/claude", Size: 2, ModTime: time.Unix(2, 0)}
@@ -119,6 +125,8 @@ func TestModelsFeature_ChangedIdentityNeverReturnsOldVerdict(t *testing.T) {
 // timeout half: an errored check answers unchecked and is never cached, so every
 // subsequent lookup runs it again.
 func TestModelsFeature_CheckError_UncheckedAndNeverCached(t *testing.T) {
+	t.Parallel()
+
 	f := newTestModelsFeature(t)
 	var calls int32
 	f.check = func(context.Context, string, string, string) (claudecode.ModelVerdict, error) {
@@ -139,6 +147,8 @@ func TestModelsFeature_CheckError_UncheckedAndNeverCached(t *testing.T) {
 // other half: an identity that cannot be resolved (not on $PATH, a dangling symlink)
 // answers unchecked without ever invoking the check subprocess.
 func TestModelsFeature_UnresolvableIdentity_UncheckedWithoutRunningCheck(t *testing.T) {
+	t.Parallel()
+
 	f := newTestModelsFeature(t)
 	f.identify = func() (claudecode.BinaryIdentity, error) {
 		return claudecode.BinaryIdentity{}, errors.New("claude: not on $PATH")
@@ -159,6 +169,8 @@ func TestModelsFeature_UnresolvableIdentity_UncheckedWithoutRunningCheck(t *test
 // one (identity, model) must share one run rather than spawning a second check —
 // covering the dialog's open-time request racing a Launch pressed before it answers.
 func TestModelsFeature_ConcurrentLookupsShareOneRun(t *testing.T) {
+	t.Parallel()
+
 	f := newTestModelsFeature(t)
 	var calls int32
 	release := make(chan struct{})
@@ -201,6 +213,8 @@ func TestModelsFeature_ConcurrentLookupsShareOneRun(t *testing.T) {
 // than starting a second one for the same model. A's own verdict must still reach its own
 // caller, and must never be cached over the top of the verdict B's run produces.
 func TestModelsFeature_CheckInFlightWhenIdentityChanges_NotCachedNorServed(t *testing.T) {
+	t.Parallel()
+
 	f := newTestModelsFeature(t)
 	identityA := claudecode.BinaryIdentity{Path: "/bin/claude", Size: 1, ModTime: time.Unix(1, 0)}
 	identityB := claudecode.BinaryIdentity{Path: "/bin/claude", Size: 2, ModTime: time.Unix(2, 0)}
@@ -290,6 +304,8 @@ func TestModelsFeature_CheckInFlightWhenIdentityChanges_NotCachedNorServed(t *te
 // whose own ctx is already cancelled when it joins must return promptly with unchecked,
 // never waiting on the run it can no longer use.
 func TestModelsFeature_LeaderCancellation_JoinerGetsRealVerdictAndOwnCancelReturnsPromptly(t *testing.T) {
+	t.Parallel()
+
 	f := newTestModelsFeature(t)
 	checkStarted := make(chan struct{})
 	release := make(chan struct{})
@@ -377,6 +393,8 @@ func getModelsRequest(t *testing.T, h http.Handler, query string, withCookie boo
 }
 
 func TestHandleModels_RequiresCookie(t *testing.T) {
+	t.Parallel()
+
 	f := newTestModelsFeature(t)
 	f.check = func(context.Context, string, string, string) (claudecode.ModelVerdict, error) {
 		return claudecode.ModelRecognised, nil
@@ -392,6 +410,8 @@ func TestHandleModels_RequiresCookie(t *testing.T) {
 // model in first-seen order, and message present iff the verdict is
 // unrecognized (Protocol Contract).
 func TestHandleModels_ResponseShape(t *testing.T) {
+	t.Parallel()
+
 	f := newTestModelsFeature(t)
 	f.check = func(_ context.Context, _, _, model string) (claudecode.ModelVerdict, error) {
 		if model == "fable" {
@@ -443,6 +463,8 @@ func TestHandleModels_ResponseShape(t *testing.T) {
 // TestHandleModels_EightDistinctModelsAllowed is the boundary: exactly 8 distinct
 // values is the documented cap, not yet a refusal (kb:lesson/threshold-tested-only-far-from-its-boundary).
 func TestHandleModels_EightDistinctModelsAllowed(t *testing.T) {
+	t.Parallel()
+
 	f := newTestModelsFeature(t)
 	f.check = func(context.Context, string, string, string) (claudecode.ModelVerdict, error) {
 		return claudecode.ModelRecognised, nil
@@ -459,7 +481,9 @@ func TestHandleModels_EightDistinctModelsAllowed(t *testing.T) {
 
 // TestHandleModels_InvalidRequest covers the error cases: no model parameter, an
 // empty value (alone or among others), and more than 8 distinct values.
-func TestHandleModels_InvalidRequest(t *testing.T) {
+func TestHandleModels_InvalidRequest(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's h.
+	t.Parallel()
+
 	f := newTestModelsFeature(t)
 	f.check = func(context.Context, string, string, string) (claudecode.ModelVerdict, error) {
 		return claudecode.ModelRecognised, nil
@@ -492,6 +516,8 @@ func TestHandleModels_InvalidRequest(t *testing.T) {
 // recognized one (proceeds) — the same cache a prior GET /api/models call would have
 // already filled.
 func TestLauncher_CachedVerdict_LaunchRunsNoCheck(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name         string
 		checkVerdict claudecode.ModelVerdict
@@ -503,6 +529,8 @@ func TestLauncher_CachedVerdict_LaunchRunsNoCheck(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			st := openLauncherTestStore(t)
 			mgr := newSessionTestManager(t, st)
 			fake := newFakeTmux()

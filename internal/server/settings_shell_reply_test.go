@@ -75,6 +75,8 @@ func runWrapperCapture(t *testing.T, cmdString string, env []string, stdin strin
 // stdout is the status-line text, never prints whatever the daemon answers. The
 // daemon-down case is TestWrapperScriptsShellRoundTrip_DaemonUnreachableExitsSilentlyAndFast.
 func TestWrapperReply_PrintsTheBodyOnlyOnA2xx(t *testing.T) {
+	// Not parallel: it execs freshly written wrapper scripts under a wall-clock bound that parallel load overruns.
+
 	requireShellTools(t)
 	reply := string(claudecode.PromptTitleReply("Mine"))
 	tests := []struct {
@@ -138,6 +140,8 @@ func TestWrapperReply_PrintsTheBodyOnlyOnA2xx(t *testing.T) {
 // TestWrapperReply_AnAnswerThatNeverComesPrintsNothing covers the timeout case: curl's
 // own 2 s limit ends the post, nothing reaches stdout, and the wrapper still exits 0.
 func TestWrapperReply_AnAnswerThatNeverComesPrintsNothing(t *testing.T) {
+	// Not parallel: it execs freshly written wrapper scripts under a wall-clock bound that parallel load overruns.
+
 	requireShellTools(t)
 	// The handler reads the post and then never answers; the release channel lets Close
 	// return once curl has given up (a handler that has not read its body is never told the
@@ -168,6 +172,8 @@ func TestWrapperReply_AnAnswerThatNeverComesPrintsNothing(t *testing.T) {
 // reply on stdout, the second prints nothing, and a non-prompt hook prints nothing even
 // with a rename waiting. This is the whole chain end to end.
 func TestWrapperReply_RenameRoundTripThroughTheRealIngest(t *testing.T) {
+	// Not parallel: it execs freshly written wrapper scripts under a wall-clock bound that parallel load overruns.
+
 	requireShellTools(t)
 	r := newRenameRig(t)
 	hs := httptest.NewServer(r.srv.Handler())

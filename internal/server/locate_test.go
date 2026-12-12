@@ -180,6 +180,8 @@ func dataDirSnapshot(t *testing.T, srv *testServer) map[string]struct{} {
 }
 
 func TestHandleLocateFile_RequiresCookie(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	req := buildLocateRequest(t, 1, "x.txt", []byte("hello"), false)
 
@@ -190,6 +192,8 @@ func TestHandleLocateFile_RequiresCookie(t *testing.T) {
 }
 
 func TestHandleLocateFile_UnknownSession(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	req := buildLocateRequest(t, 999999, "x.txt", []byte("hello"), true)
 
@@ -203,6 +207,8 @@ func TestHandleLocateFile_UnknownSession(t *testing.T) {
 }
 
 func TestHandleLocateFile_MissingFilePart(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	id := newLocateTestSession(t, srv, t.TempDir())
 	req := buildLocateRequestNoFilePart(t, id)
@@ -217,6 +223,8 @@ func TestHandleLocateFile_MissingFilePart(t *testing.T) {
 }
 
 func TestHandleLocateFile_NotMultipartBody(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	id := newLocateTestSession(t, srv, t.TempDir())
 
@@ -253,6 +261,8 @@ func TestHandleLocateFile_NotMultipartBody(t *testing.T) {
 // implementation-bug: the observable contract ("no path component is ever trusted") is
 // still met, just via net/http's normalization rather than the handler's own check.
 func TestHandleLocateFile_BadFilename(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	id := newLocateTestSession(t, srv, t.TempDir())
 	req := buildLocateRequest(t, id, "", []byte("hello"), true)
@@ -267,6 +277,8 @@ func TestHandleLocateFile_BadFilename(t *testing.T) {
 }
 
 func TestHandleLocateFile_TooLarge(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	id := newLocateTestSession(t, srv, t.TempDir())
 	req := buildOversizeLocateRequest(t, id)
@@ -293,7 +305,11 @@ func walkOnlyLocator() *locate.Locator {
 // walk-only Locator, which for a session directory under os.TempDir() is exactly the
 // path the real daemon's Spotlight-then-walk Locator takes.
 func TestHandleLocateFile_OutcomesMatchLocatorResult(t *testing.T) {
+	t.Parallel()
+
 	t.Run("200: exactly one byte-identical file", func(t *testing.T) {
+		t.Parallel()
+
 		srv := newTestServer(t, ClaudeCodeInfo{})
 		srv.locate.locator = walkOnlyLocator()
 		dir := t.TempDir()
@@ -319,6 +335,8 @@ func TestHandleLocateFile_OutcomesMatchLocatorResult(t *testing.T) {
 	})
 
 	t.Run("404 not_located: no matching file on disk", func(t *testing.T) {
+		t.Parallel()
+
 		srv := newTestServer(t, ClaudeCodeInfo{})
 		srv.locate.locator = walkOnlyLocator()
 		dir := t.TempDir()
@@ -339,6 +357,8 @@ func TestHandleLocateFile_OutcomesMatchLocatorResult(t *testing.T) {
 	})
 
 	t.Run("404 not_located: same name and size but different bytes", func(t *testing.T) {
+		t.Parallel()
+
 		srv := newTestServer(t, ClaudeCodeInfo{})
 		srv.locate.locator = walkOnlyLocator()
 		dir := t.TempDir()
@@ -363,6 +383,8 @@ func TestHandleLocateFile_OutcomesMatchLocatorResult(t *testing.T) {
 	})
 
 	t.Run("409 ambiguous: two identical files, paths listed", func(t *testing.T) {
+		t.Parallel()
+
 		srv := newTestServer(t, ClaudeCodeInfo{})
 		srv.locate.locator = walkOnlyLocator()
 		dir := t.TempDir()
@@ -407,6 +429,8 @@ func TestHandleLocateFile_OutcomesMatchLocatorResult(t *testing.T) {
 // error branch that never reaches the Locator at all (400/413), plus 404 unknown_session
 // — none of these have any business creating a file anywhere.
 func TestHandleLocateFile_NeverWritesUploadToDisk(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	dir := t.TempDir()
 	id := newLocateTestSession(t, srv, dir)
@@ -440,6 +464,8 @@ func TestHandleLocateFile_NeverWritesUploadToDisk(t *testing.T) {
 // TestLocate_WrapsAndReturnsARealFinderError. Before this test, the Protocol Contract's
 // 500 internal_error branch had no server-side coverage at all (review Minor 4).
 func TestHandleLocateFile_FinderErrorReturnsInternalError(t *testing.T) {
+	t.Parallel()
+
 	if os.Geteuid() == 0 {
 		t.Skip("root ignores directory permission bits")
 	}
@@ -468,6 +494,8 @@ func TestHandleLocateFile_FinderErrorReturnsInternalError(t *testing.T) {
 // at all, which a panic reaching net/http's handler goroutine would not guarantee.
 // newTestServer never sets Config.Locator, so this needs no explicit srv.locate.locator = nil.
 func TestHandleLocateFile_NilLocatorIs500NotAPanic(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	require.Nil(t, srv.locate.locator, "this test's premise: no Locator configured")
 	id := newLocateTestSession(t, srv, t.TempDir())
@@ -497,7 +525,9 @@ func TestHandleLocateFile_NilLocatorIs500NotAPanic(t *testing.T) {
 // Attempt 1" and this file's TestHandleLocateFile_MissingFilePart/_TooLarge, which this
 // test complements by asserting the same outcomes hold with no Locator configured at
 // all, rather than relying on newTestServer's default happening to be nil elsewhere).
-func TestHandleLocateFile_NilLocatorStillValidatesBodyFirst(t *testing.T) {
+func TestHandleLocateFile_NilLocatorStillValidatesBodyFirst(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's id, srv.
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	require.Nil(t, srv.locate.locator, "this test's premise: no Locator configured")
 	id := newLocateTestSession(t, srv, t.TempDir())

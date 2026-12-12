@@ -108,6 +108,8 @@ func exitCode(t *testing.T, cmd *exec.Cmd) int {
 // that the flag's port is the bound one, that a saved port is read back by the next start
 // in the same data dir, and that the start binds it without prompting.
 func TestPortProc_YesSavesAndTheNextStartBindsTheSavedPort(t *testing.T) {
+	t.Parallel()
+
 	port := freePort(t)
 	args := portDaemonArgs(t, "", port)
 	dataDir := dataDirOf(t, args)
@@ -141,6 +143,8 @@ func TestPortProc_YesSavesAndTheNextStartBindsTheSavedPort(t *testing.T) {
 // goes unanswered — and a later "n" saves nothing, then startup continues and the same
 // POST is answered 200 and the startup line is logged.
 func TestPortProc_DeclineSavesNothingAndServingStartsOnlyAfterThePromptIsAnswered(t *testing.T) {
+	t.Parallel()
+
 	port := freePort(t)
 	args := portDaemonArgs(t, "", port)
 	dataDir := dataDirOf(t, args)
@@ -186,6 +190,8 @@ func TestPortProc_DeclineSavesNothingAndServingStartsOnlyAfterThePromptIsAnswere
 // checks (the usage poll against an unreachable URL warns once serving starts) — and a
 // "y" saves the port, after which startup continues.
 func TestPortProc_SavePromptIsAskedBeforeServingAndStaysTheLastLine(t *testing.T) {
+	t.Parallel()
+
 	port := freePort(t)
 	args := append(portDaemonArgs(t, "", port), "-usage-poll", "100ms", "-usage-api-url", "http://127.0.0.1:1")
 	dataDir := dataDirOf(t, args)
@@ -221,8 +227,12 @@ func TestPortProc_SavePromptIsAskedBeforeServingAndStaysTheLastLine(t *testing.T
 // TestPortProc_InterruptAtSavePromptSavesNothingAndExitsZero: a signal while the prompt
 // waits saves nothing, ends the prompt line with a newline, and exits 0 without serving.
 func TestPortProc_InterruptAtSavePromptSavesNothingAndExitsZero(t *testing.T) {
+	t.Parallel()
+
 	for _, sig := range []os.Signal{syscall.SIGINT, syscall.SIGTERM} {
 		t.Run(sig.String(), func(t *testing.T) {
+			t.Parallel()
+
 			port := freePort(t)
 			args := portDaemonArgs(t, "", port)
 			dataDir := dataDirOf(t, args)
@@ -249,6 +259,8 @@ func TestPortProc_InterruptAtSavePromptSavesNothingAndExitsZero(t *testing.T) {
 // TestPortProc_NeverPrompts checks against the real fd 0: each row has
 // "y" already waiting on stdin, so a prompt that wrongly appeared would also save.
 func TestPortProc_NeverPrompts(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name      string
 		port      func(t *testing.T) string
@@ -263,6 +275,8 @@ func TestPortProc_NeverPrompts(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			port := tc.port(t)
 			args := portDaemonArgs(t, "", port)
 			dataDir := dataDirOf(t, args)
@@ -311,6 +325,8 @@ func TestPortProc_NeverPrompts(t *testing.T) {
 // TestPortProc_BusyPortExitsNamingThePortAndTheFlag: no fallback
 // port, nothing saved, non-zero exit.
 func TestPortProc_BusyPortExitsNamingThePortAndTheFlag(t *testing.T) {
+	t.Parallel()
+
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = ln.Close() })
@@ -331,7 +347,11 @@ func TestPortProc_BusyPortExitsNamingThePortAndTheFlag(t *testing.T) {
 // TestPortProc_CorruptSavedPort: without -port it is fatal and names the
 // remedy; with -port it starts, so the remedy works.
 func TestPortProc_CorruptSavedPort(t *testing.T) {
+	t.Parallel()
+
 	t.Run("no flag exits naming -port default", func(t *testing.T) {
+		t.Parallel()
+
 		args := portDaemonArgs(t, "", "")
 		dataDir := dataDirOf(t, args)
 		writeSavedPort(t, dataDir, "not-a-port\n")
@@ -345,6 +365,8 @@ func TestPortProc_CorruptSavedPort(t *testing.T) {
 	})
 
 	t.Run("a -port flag starts anyway", func(t *testing.T) {
+		t.Parallel()
+
 		port := freePort(t)
 		args := portDaemonArgs(t, "", port)
 		dataDir := dataDirOf(t, args)
@@ -362,6 +384,8 @@ func TestPortProc_CorruptSavedPort(t *testing.T) {
 // "y" kills the session and its shell and the port stays saved. No goroutine is left reading
 // fd 0 for the save prompt's answer.
 func TestPortProc_ShutdownAskPromptAnswerNeverReachesTheSavePrompt(t *testing.T) {
+	t.Parallel()
+
 	port := freePort(t)
 	args := append(portDaemonArgs(t, "", port), "-on-exit", "ask")
 	dataDir := dataDirOf(t, args)

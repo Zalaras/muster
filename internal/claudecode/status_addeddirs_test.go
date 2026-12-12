@@ -13,6 +13,8 @@ import (
 // reported list reaches StatusUpdate untouched (normalising is the session package's job),
 // and an absent or null key stays nil so "reported none" and "did not report" differ.
 func TestInterpretStatus_AddedDirs(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name    string
 		payload string
@@ -47,6 +49,8 @@ func TestInterpretStatus_AddedDirs(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			got := InterpretStatus([]byte(tc.payload))
 
 			if tc.want == nil {
@@ -62,6 +66,8 @@ func TestInterpretStatus_AddedDirs(t *testing.T) {
 // TestInterpretStatus_AddedDirsLeavesTheWorkingDirectoryAlone: reading the list must not
 // disturb the directory Claude reports from the same workspace object.
 func TestInterpretStatus_AddedDirsLeavesTheWorkingDirectoryAlone(t *testing.T) {
+	t.Parallel()
+
 	got := InterpretStatus([]byte(`{"workspace":{"added_dirs":["/a","/b"],"current_dir":"/private/a"}}`))
 
 	require.NotNil(t, got.Cwd)

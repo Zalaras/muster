@@ -13,7 +13,11 @@ import (
 // (kb:fact/background-completion-new-prompt-id) — a finished background task's synthetic
 // re-invocation, never a real user prompt.
 func TestInterpret_UserPromptSubmit_Prompt(t *testing.T) {
+	t.Parallel()
+
 	t.Run("a genuine prompt is carried through verbatim", func(t *testing.T) {
+		t.Parallel()
+
 		payload := []byte(`{"hook_event_name":"UserPromptSubmit","session_id":"c1","prompt_id":"p1","prompt":"fix the flaky retry and rerun the suite"}`)
 
 		in := Interpret("UserPromptSubmit", payload)
@@ -23,6 +27,8 @@ func TestInterpret_UserPromptSubmit_Prompt(t *testing.T) {
 	})
 
 	t.Run("an absent prompt field yields nil", func(t *testing.T) {
+		t.Parallel()
+
 		payload := []byte(`{"hook_event_name":"UserPromptSubmit","session_id":"c1","prompt_id":"p1"}`)
 
 		in := Interpret("UserPromptSubmit", payload)
@@ -31,6 +37,8 @@ func TestInterpret_UserPromptSubmit_Prompt(t *testing.T) {
 	})
 
 	t.Run("a prompt beginning with the background-completion tag yields nil", func(t *testing.T) {
+		t.Parallel()
+
 		payload := []byte(`{"hook_event_name":"UserPromptSubmit","session_id":"c1","prompt_id":"p1","prompt":"` + backgroundCompletionTag + `resuming after the background task finished"}`)
 
 		in := Interpret("UserPromptSubmit", payload)
@@ -39,6 +47,8 @@ func TestInterpret_UserPromptSubmit_Prompt(t *testing.T) {
 	})
 
 	t.Run("a prompt beginning <agent-message yields nil", func(t *testing.T) {
+		t.Parallel()
+
 		payload := []byte(`{"hook_event_name":"UserPromptSubmit","session_id":"c1","prompt_id":"p1","prompt":"<agent-message from=\"alice\">please review the diff</agent-message>"}`)
 
 		in := Interpret("UserPromptSubmit", payload)
@@ -47,6 +57,8 @@ func TestInterpret_UserPromptSubmit_Prompt(t *testing.T) {
 	})
 
 	t.Run("the tag appearing mid-string, not as a prefix, does not suppress the prompt", func(t *testing.T) {
+		t.Parallel()
+
 		payload := []byte(`{"hook_event_name":"UserPromptSubmit","session_id":"c1","prompt_id":"p1","prompt":"please handle ` + backgroundCompletionTag + ` literally"}`)
 
 		in := Interpret("UserPromptSubmit", payload)
@@ -55,6 +67,8 @@ func TestInterpret_UserPromptSubmit_Prompt(t *testing.T) {
 	})
 
 	t.Run("still yields KindTurnActivity and the subagent marker independently of Prompt", func(t *testing.T) {
+		t.Parallel()
+
 		payload := []byte(`{"hook_event_name":"UserPromptSubmit","session_id":"c1","prompt_id":"p1","prompt":"hi","agent_id":"a1"}`)
 
 		in := Interpret("UserPromptSubmit", payload)
@@ -72,8 +86,12 @@ func TestInterpret_UserPromptSubmit_Prompt(t *testing.T) {
 // carry one per kb:fact/hook-payload-fields; this proves the interpreter doesn't even
 // look, not just that the fixture never supplies one).
 func TestInterpret_ToolUseEvents_NeverSetPrompt(t *testing.T) {
+	t.Parallel()
+
 	for _, event := range []string{"PreToolUse", "PostToolUse"} {
 		t.Run(event, func(t *testing.T) {
+			t.Parallel()
+
 			payload := []byte(`{"hook_event_name":"` + event + `","session_id":"c1","prompt_id":"p1","prompt":"should never be read"}`)
 
 			in := Interpret(event, payload)
@@ -88,6 +106,8 @@ func TestInterpret_ToolUseEvents_NeverSetPrompt(t *testing.T) {
 // PermissionRequest without the subagent marker — the awaited main-agent events
 // (kb:fact/hook-await-per-event) — and false for every other event.
 func TestInterpret_ReopensClosedPromptFlag(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		event string
 		extra string
@@ -109,6 +129,8 @@ func TestInterpret_ReopensClosedPromptFlag(t *testing.T) {
 			name += tt.extra
 		}
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
 			payload := []byte(`{"hook_event_name":"` + tt.event + `","session_id":"c1","prompt_id":"p1"` + tt.extra + `}`)
 
 			in := Interpret(tt.event, payload)

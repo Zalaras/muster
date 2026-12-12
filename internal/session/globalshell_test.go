@@ -14,6 +14,8 @@ import (
 // against what else is on the socket: it is always killed and counted, never reported as
 // unknown, and — carrying no id — never raises the id watermark.
 func TestReconcile_GlobalShellIsKilledWithoutRaisingTheWatermark(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name       string
 		others     []string
@@ -27,6 +29,8 @@ func TestReconcile_GlobalShellIsKilledWithoutRaisingTheWatermark(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			names := append([]string{tmux.GlobalShellSessionName}, tt.others...)
 
 			got := classifyTmuxNames(names, nil)
@@ -51,6 +55,8 @@ func TestReconcile_GlobalShellIsKilledWithoutRaisingTheWatermark(t *testing.T) {
 // KillAllShells see the global shell beside session terminals, and none of them touch a
 // Claude session or an unrelated tmux session.
 func TestShellNamesAndCountIncludeTheGlobalShell(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name      string
 		sessions  []string
@@ -63,6 +69,8 @@ func TestShellNamesAndCountIncludeTheGlobalShell(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			st := openTestStore(t)
 			killer := newFakeTmuxSessions(tt.sessions...)
 			mgr := newTestManager(t, st, nil, nil, withTmuxSessions(killer))

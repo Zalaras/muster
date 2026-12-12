@@ -43,6 +43,8 @@ func (f *fakeWatcher) setWatched(id int64, v bool) {
 // this suite's other tests build it), which must count as unwatched exactly like
 // watched:false.
 func TestApply_TurnClosed_SetsUnreadFromWatcher(t *testing.T) {
+	t.Parallel()
+
 	states := []State{StateStarted, StatePlanning, StateWorking, StateNeedsInput, StateFailed, StateIdle}
 	type watcherCase struct {
 		name       string
@@ -59,6 +61,8 @@ func TestApply_TurnClosed_SetsUnreadFromWatcher(t *testing.T) {
 	for _, from := range states {
 		for _, tc := range cases {
 			t.Run(string(from)+"/"+tc.name, func(t *testing.T) {
+				t.Parallel()
+
 				st := openTestStore(t)
 				rec := &upsertsRecorder{}
 				var watcher *fakeWatcher
@@ -98,6 +102,8 @@ func TestApply_TurnClosed_SetsUnreadFromWatcher(t *testing.T) {
 // never the other's ("nothing else was harmed" is an assertion, not an assumption,
 // kb:lesson/detach-on-destroy-misrouted-keystrokes).
 func TestApply_TurnClosed_WatcherIsPerSessionIndependence(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	rec := &upsertsRecorder{}
 	watcher := newFakeWatcher()
@@ -132,6 +138,8 @@ func TestApply_TurnClosed_WatcherIsPerSessionIndependence(t *testing.T) {
 // TestApply_MonotonicRebindGuard_ReorderedStragglerNeverRebindsBackwards, extended with a
 // watcher).
 func TestApply_MonotonicRebindGuard_StragglerTurnClosedBehavesLikeAnyOther(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	st := openTestStore(t)
 	rec := &upsertsRecorder{}
@@ -164,7 +172,11 @@ func TestApply_MonotonicRebindGuard_StragglerTurnClosedBehavesLikeAnyOther(t *te
 // reaching the store write, manager.go) when the session was already read; an unknown id
 // returns ErrUnknownSession.
 func TestManager_MarkSeen(t *testing.T) {
+	t.Parallel()
+
 	t.Run("clears Unread, persists and broadcasts once", func(t *testing.T) {
+		t.Parallel()
+
 		st := openTestStore(t)
 		rec := &upsertsRecorder{}
 		watcher := newFakeWatcher()
@@ -192,6 +204,8 @@ func TestManager_MarkSeen(t *testing.T) {
 	})
 
 	t.Run("already-read session: no broadcast", func(t *testing.T) {
+		t.Parallel()
+
 		st := openTestStore(t)
 		rec := &upsertsRecorder{}
 		mgr := newTestManager(t, st, nil, rec.record)
@@ -205,6 +219,8 @@ func TestManager_MarkSeen(t *testing.T) {
 	})
 
 	t.Run("unknown session returns ErrUnknownSession", func(t *testing.T) {
+		t.Parallel()
+
 		st := openTestStore(t)
 		mgr := newTestManager(t, st, nil, nil)
 
@@ -219,6 +235,8 @@ func TestManager_MarkSeen(t *testing.T) {
 // exists) and for a row it marks ended (pane gone) — the two row classes Reconcile
 // acts on; an already-ended row is skipped outright.
 func TestReconcile_LeavesUnreadAndLastPromptUntouchedAcrossRowClasses(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	dir := t.TempDir()

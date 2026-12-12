@@ -12,6 +12,8 @@ import (
 )
 
 func TestRenderfixNormalise_Rules(t *testing.T) {
+	t.Parallel()
+
 	root := "/private/var/folders/xy/renderfix-123"
 	decode := func(s string) any {
 		v, err := decodeFaithful([]byte(s))
@@ -84,6 +86,8 @@ func TestRenderfixNormalise_Rules(t *testing.T) {
 }
 
 func TestRenderfixNormalise_LeavesForeignStringsAlone(t *testing.T) {
+	t.Parallel()
+
 	in := RenderFixture{Snapshot: map[string]any{"sessions": []any{}, "prefs": map[string]any{"theme": "/home/other"}}}
 	got := normaliseRenderFixture(in, "/tmp/renderfix-1")
 	assert.Equal(t, "/home/other", got.Snapshot.(map[string]any)["prefs"].(map[string]any)["theme"])
@@ -93,6 +97,8 @@ func TestRenderfixNormalise_LeavesForeignStringsAlone(t *testing.T) {
 // TestRenderfixScenarios_GenerateDeterministically drives every scenario twice and
 // requires byte-identical output, which is what `check` rests on.
 func TestRenderfixScenarios_GenerateDeterministically(t *testing.T) {
+	t.Parallel()
+
 	for _, name := range RenderScenarioNames() {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -120,6 +126,8 @@ func TestRenderfixScenarios_GenerateDeterministically(t *testing.T) {
 }
 
 func TestRenderfixGenerate_UnknownScenario(t *testing.T) {
+	t.Parallel()
+
 	_, err := GenerateRenderFixture(context.Background(), "nope")
 	require.ErrorContains(t, err, `unknown render scenario "nope"`)
 }

@@ -13,6 +13,8 @@ import (
 // TestLoadPrefs_DefaultRailDensityAndRailActivity covers kb:anchor/prefs.put's
 // default-before-any-PUT clause for the two new fields.
 func TestLoadPrefs_DefaultRailDensityAndRailActivity(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	got := loadPrefs(context.Background(), srv.store)
@@ -24,6 +26,8 @@ func TestLoadPrefs_DefaultRailDensityAndRailActivity(t *testing.T) {
 // TestHandlePutPrefs_RailDensityValidationErrors covers the 400 invalid_request clause
 // for railDensity, including the plan's exact error message.
 func TestHandlePutPrefs_RailDensityValidationErrors(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		body string
@@ -34,6 +38,8 @@ func TestHandlePutPrefs_RailDensityValidationErrors(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			srv := newTestServer(t, ClaudeCodeInfo{})
 
 			rec := putPrefsRequest(t, srv, tt.body)
@@ -48,6 +54,8 @@ func TestHandlePutPrefs_RailDensityValidationErrors(t *testing.T) {
 // TestHandlePutPrefs_RailActivityValidationErrors covers the 400 invalid_request
 // clause for railActivity, including the plan's exact error message.
 func TestHandlePutPrefs_RailActivityValidationErrors(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		body string
@@ -58,6 +66,8 @@ func TestHandlePutPrefs_RailActivityValidationErrors(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			srv := newTestServer(t, ClaudeCodeInfo{})
 
 			rec := putPrefsRequest(t, srv, tt.body)
@@ -72,8 +82,12 @@ func TestHandlePutPrefs_RailActivityValidationErrors(t *testing.T) {
 // TestHandlePutPrefs_RailDensityAcceptsAllThreeEnumValues covers the accepted half for
 // railDensity.
 func TestHandlePutPrefs_RailDensityAcceptsAllThreeEnumValues(t *testing.T) {
+	t.Parallel()
+
 	for _, v := range []string{"compact", "comfortable", "expanded"} {
 		t.Run(v, func(t *testing.T) {
+			t.Parallel()
+
 			srv := newTestServer(t, ClaudeCodeInfo{})
 
 			rec := putPrefsRequest(t, srv, `{"railDensity":"`+v+`"}`)
@@ -87,8 +101,12 @@ func TestHandlePutPrefs_RailDensityAcceptsAllThreeEnumValues(t *testing.T) {
 // TestHandlePutPrefs_RailActivityAcceptsAllFourEnumValues covers the accepted half for
 // railActivity.
 func TestHandlePutPrefs_RailActivityAcceptsAllFourEnumValues(t *testing.T) {
+	t.Parallel()
+
 	for _, v := range []string{"turn", "prompt", "reply", "both"} {
 		t.Run(v, func(t *testing.T) {
+			t.Parallel()
+
 			srv := newTestServer(t, ClaudeCodeInfo{})
 
 			rec := putPrefsRequest(t, srv, `{"railActivity":"`+v+`"}`)
@@ -103,12 +121,18 @@ func TestHandlePutPrefs_RailActivityAcceptsAllFourEnumValues(t *testing.T) {
 // mirrors the other fields' own version of this test: a request naming only one of the
 // two new fields must not be rejected as empty.
 func TestHandlePutPrefs_RailDensityAndRailActivityPresentAloneSatisfyAtLeastOneFieldRequired(t *testing.T) {
+	t.Parallel()
+
 	t.Run("railDensity alone", func(t *testing.T) {
+		t.Parallel()
+
 		srv := newTestServer(t, ClaudeCodeInfo{})
 		rec := putPrefsRequest(t, srv, `{"railDensity":"expanded"}`)
 		assert.Equal(t, http.StatusNoContent, rec.Code)
 	})
 	t.Run("railActivity alone", func(t *testing.T) {
+		t.Parallel()
+
 		srv := newTestServer(t, ClaudeCodeInfo{})
 		rec := putPrefsRequest(t, srv, `{"railActivity":"both"}`)
 		assert.Equal(t, http.StatusNoContent, rec.Code)
@@ -118,6 +142,8 @@ func TestHandlePutPrefs_RailDensityAndRailActivityPresentAloneSatisfyAtLeastOneF
 // TestHandlePutPrefs_SetsRailDensityOnlyLeavesOtherFieldsUntouched covers the per-field
 // independence every other pref field already has, extended to the two new ones.
 func TestHandlePutPrefs_SetsRailDensityOnlyLeavesOtherFieldsUntouched(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	require.Equal(t, http.StatusNoContent, putPrefsRequest(t, srv, `{"view":"tiles","density":"3x2","railActivity":"prompt"}`).Code)
 
@@ -134,6 +160,8 @@ func TestHandlePutPrefs_SetsRailDensityOnlyLeavesOtherFieldsUntouched(t *testing
 // TestHandlePutPrefs_SetsRailActivityOnlyLeavesOtherFieldsUntouched is the same test for
 // the other new field.
 func TestHandlePutPrefs_SetsRailActivityOnlyLeavesOtherFieldsUntouched(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	require.Equal(t, http.StatusNoContent, putPrefsRequest(t, srv, `{"view":"tiles","railDensity":"expanded"}`).Code)
 
@@ -151,6 +179,8 @@ func TestHandlePutPrefs_SetsRailActivityOnlyLeavesOtherFieldsUntouched(t *testin
 // has: an invalid persisted value falls back to that field's own default, leaving every
 // other field's own persisted value (valid or not) alone.
 func TestLoadPrefs_InvalidRailDensityInKVFallsBackToComfortableIndependently(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	require.NoError(t, srv.store.KVSet(context.Background(), "prefs", `{"view":"tiles","railDensity":"cosy","railActivity":"prompt"}`))
 
@@ -162,6 +192,8 @@ func TestLoadPrefs_InvalidRailDensityInKVFallsBackToComfortableIndependently(t *
 }
 
 func TestLoadPrefs_InvalidRailActivityInKVFallsBackToTurnIndependently(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	require.NoError(t, srv.store.KVSet(context.Background(), "prefs", `{"view":"tiles","railDensity":"expanded","railActivity":"summary"}`))
 
@@ -175,6 +207,8 @@ func TestLoadPrefs_InvalidRailActivityInKVFallsBackToTurnIndependently(t *testin
 // clause directly against the store, pinning the exact full-object shape (including
 // both new keys) the way the other fields' own "PersistsToKV" tests do.
 func TestHandlePutPrefs_PersistsRailDensityAndRailActivityToKV(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	rec := putPrefsRequest(t, srv, `{"railDensity":"compact","railActivity":"both"}`)
@@ -190,6 +224,8 @@ func TestHandlePutPrefs_PersistsRailDensityAndRailActivityToKV(t *testing.T) {
 // echo clause for the two new fields: an accepted PUT broadcasts the full prefs object
 // including both to every connected UI socket.
 func TestHandlePutPrefs_BroadcastsRailDensityAndRailActivityInPrefsMessage(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	httpSrv := httptest.NewServer(srv.Handler())
 	t.Cleanup(httpSrv.Close)

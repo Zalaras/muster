@@ -30,6 +30,8 @@ func writeSavedPort(t *testing.T, dataDir, content string) {
 }
 
 func TestParsePortFlag(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name    string
 		arg     string
@@ -53,6 +55,8 @@ func TestParsePortFlag(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			got, err := parsePortFlag(tc.arg)
 			if tc.wantErr {
 				require.Error(t, err)
@@ -67,6 +71,8 @@ func TestParsePortFlag(t *testing.T) {
 }
 
 func TestPortFromArg_AbsentIsNotGiven(t *testing.T) {
+	t.Parallel()
+
 	zero := "0"
 	def := "default"
 	bad := "nope"
@@ -83,6 +89,8 @@ func TestPortFromArg_AbsentIsNotGiven(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			got, err := portFromArg(tc.arg)
 			if tc.wantErr {
 				require.Error(t, err)
@@ -97,6 +105,8 @@ func TestPortFromArg_AbsentIsNotGiven(t *testing.T) {
 // TestParseFlags_Port checks at the flag set: -addr is gone, -port is validated by
 // parseFlags itself with the message unwrapped, and absent differs from -port 0.
 func TestParseFlags_Port(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name    string
 		args    []string
@@ -115,6 +125,8 @@ func TestParseFlags_Port(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			var stderr bytes.Buffer
 			f, err := parseFlags(tc.args, &stderr)
 			if tc.wantErr != "" {
@@ -132,6 +144,7 @@ func TestParseFlags_Port(t *testing.T) {
 // would fail the preflight, so an error naming -port instead proves the flag is checked
 // first, and the data dir proves nothing else ran.
 func TestRun_InvalidPortFailsBeforePreflightAndDataDir(t *testing.T) {
+	// Not parallel: it uses t.Setenv.
 	for _, bad := range []string{"abc", "70000", "-1", ""} {
 		t.Run("value_"+bad, func(t *testing.T) {
 			t.Setenv("PATH", t.TempDir())
@@ -149,6 +162,8 @@ func TestRun_InvalidPortFailsBeforePreflightAndDataDir(t *testing.T) {
 }
 
 func TestLoadSavedPort(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name     string
 		content  *string
@@ -170,6 +185,8 @@ func TestLoadSavedPort(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			dataDir := t.TempDir()
 			if tc.content != nil {
 				writeSavedPort(t, dataDir, *tc.content)
@@ -191,6 +208,8 @@ func TestLoadSavedPort(t *testing.T) {
 }
 
 func TestLoadSavedPort_UnreadableFileIsAnError(t *testing.T) {
+	t.Parallel()
+
 	dataDir := t.TempDir()
 	require.NoError(t, os.Mkdir(savedPortPath(dataDir), 0o700), "a directory where the file belongs cannot be read")
 
@@ -205,6 +224,8 @@ func ptr(s string) *string { return &s }
 // TestResolvePort is the "differs from what it would pick without the flag"
 // rule over every combination of flag and saved state.
 func TestResolvePort(t *testing.T) {
+	t.Parallel()
+
 	given := func(n int) portFlag { return portFlag{value: n, given: true} }
 	tests := []struct {
 		name    string
@@ -232,6 +253,8 @@ func TestResolvePort(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			dataDir := t.TempDir()
 			if tc.saved != nil {
 				writeSavedPort(t, dataDir, *tc.saved)
@@ -255,6 +278,8 @@ func TestResolvePort(t *testing.T) {
 // TestResolvePort_SavedPortIsScopedToTheDataDir: -data-dir scopes the saved
 // port, so two profiles keep their own.
 func TestResolvePort_SavedPortIsScopedToTheDataDir(t *testing.T) {
+	t.Parallel()
+
 	a, b := t.TempDir(), t.TempDir()
 	require.NoError(t, savePort(a, 18765))
 	require.NoError(t, savePort(b, 18766))
@@ -274,6 +299,8 @@ func TestResolvePort_SavedPortIsScopedToTheDataDir(t *testing.T) {
 // TestSavePort covers a saved port being read back and saving the default
 // clearing it, from every starting state.
 func TestSavePort(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name      string
 		before    *string
@@ -290,6 +317,8 @@ func TestSavePort(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			dataDir := t.TempDir()
 			if tc.before != nil {
 				writeSavedPort(t, dataDir, *tc.before)
@@ -318,6 +347,8 @@ func TestSavePort(t *testing.T) {
 }
 
 func TestSavePort_FailsWhenTheDataDirIsMissing(t *testing.T) {
+	t.Parallel()
+
 	err := savePort(filepath.Join(t.TempDir(), "missing"), 18765)
 
 	require.Error(t, err)
@@ -327,6 +358,8 @@ func TestSavePort_FailsWhenTheDataDirIsMissing(t *testing.T) {
 // TestOfferSavePort covers the exact prompt text, and only y or yes in
 // any case saving.
 func TestOfferSavePort(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name      string
 		input     string
@@ -350,6 +383,8 @@ func TestOfferSavePort(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			dataDir := t.TempDir()
 			var stderr bytes.Buffer
 
@@ -370,6 +405,8 @@ func TestOfferSavePort(t *testing.T) {
 // TestOfferSavePort_NoAnswerNeverTouchesAnExistingSavedPort is the other half of the offer test: a
 // declined prompt leaves what was saved before exactly as it was.
 func TestOfferSavePort_NoAnswerNeverTouchesAnExistingSavedPort(t *testing.T) {
+	t.Parallel()
+
 	dataDir := t.TempDir()
 	writeSavedPort(t, dataDir, "18765\n")
 
@@ -383,6 +420,8 @@ func TestOfferSavePort_NoAnswerNeverTouchesAnExistingSavedPort(t *testing.T) {
 // TestOfferSavePort_DefaultAnsweredYesClearsTheSavedPort checks end to end over the
 // pure pieces: the start that would prompt, the answer, and the next resolution.
 func TestOfferSavePort_DefaultAnsweredYesClearsTheSavedPort(t *testing.T) {
+	t.Parallel()
+
 	dataDir := t.TempDir()
 	require.NoError(t, savePort(dataDir, 18765))
 
@@ -403,6 +442,8 @@ func TestOfferSavePort_DefaultAnsweredYesClearsTheSavedPort(t *testing.T) {
 }
 
 func TestOfferSavePort_AFailedSaveIsLoggedNotFatal(t *testing.T) {
+	t.Parallel()
+
 	missing := filepath.Join(t.TempDir(), "missing")
 	var logs bytes.Buffer
 
@@ -418,6 +459,8 @@ func TestOfferSavePort_AFailedSaveIsLoggedNotFatal(t *testing.T) {
 // The call blocks while a prompt waits, so a prompting row returns once the typed y is consumed.
 // The call blocks while a prompt waits, so each row returns only once the typed y is consumed.
 func TestMaybeOfferSavePort_Guards(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name       string
 		offer      bool
@@ -434,6 +477,8 @@ func TestMaybeOfferSavePort_Guards(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			dataDir := t.TempDir()
 			var stdin *os.File
 			switch tc.stdin {
@@ -477,6 +522,8 @@ func TestMaybeOfferSavePort_Guards(t *testing.T) {
 // *lineInput run builds, driven in run's order; the blocking save prompt cannot be
 // unanswered while serving, so every row answers it first.
 func TestSavePromptThenKillPrompt_OneTerminalOneReader(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name        string
 		saveAnswer  string
@@ -491,6 +538,8 @@ func TestSavePromptThenKillPrompt_OneTerminalOneReader(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			dataDir := t.TempDir()
 			ptmx, tty := newPTYPair(t)
 			in := newLineInput(tty, true)
@@ -546,6 +595,8 @@ func callWithin(t *testing.T, name string, fn func()) {
 // blocking call: with the prompt shown and unanswered, cancelling its context returns the
 // call promptly, ends the line the prompt left open, and saves nothing.
 func TestMaybeOfferSavePort_CancelledContextEndsAnUnansweredPrompt(t *testing.T) {
+	t.Parallel()
+
 	dataDir := t.TempDir()
 	_, tty := newPTYPair(t)
 	stderr := &syncBuf{}
@@ -583,6 +634,8 @@ func TestMaybeOfferSavePort_CancelledContextEndsAnUnansweredPrompt(t *testing.T)
 // offered and a cancelled parent context all report not-signalled and leave the signal
 // channel unread for run's select.
 func TestOfferSavePortUnlessSignalled(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name         string
 		offer        bool
@@ -604,6 +657,8 @@ func TestOfferSavePortUnlessSignalled(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			dataDir := t.TempDir()
 			ptmx, tty := newPTYPair(t)
 			in := newLineInput(tty, true)

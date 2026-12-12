@@ -28,6 +28,8 @@ func putSessionOrderRequest(t *testing.T, srv *testServer, body string) *httptes
 // TestHandlePinSession_RequiresCookie covers the auth wiring for the
 // new endpoint.
 func TestHandlePinSession_RequiresCookie(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	req := httptest.NewRequest(http.MethodPut, "/api/sessions/1/pin", strings.NewReader(`{"pinned":true}`))
@@ -40,6 +42,8 @@ func TestHandlePinSession_RequiresCookie(t *testing.T) {
 // TestHandlePinSession_InvalidBodyIs400 covers kb:anchor/sessions.pin's 400 invalid_request clause: body
 // not JSON, or pinned missing/not a boolean.
 func TestHandlePinSession_InvalidBodyIs400(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		body string
@@ -51,6 +55,8 @@ func TestHandlePinSession_InvalidBodyIs400(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			srv := newTestServer(t, ClaudeCodeInfo{})
 			id := seedSessionRow(t, srv, nil)
 
@@ -63,6 +69,8 @@ func TestHandlePinSession_InvalidBodyIs400(t *testing.T) {
 }
 
 func TestHandlePinSession_UnknownSessionIs404(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	rec := putSessionPinRequest(t, srv, 999999, `{"pinned":true}`)
@@ -75,6 +83,8 @@ func TestHandlePinSession_UnknownSessionIs404(t *testing.T) {
 // (decode -> delegate -> encode): a valid pin request returns 204 with no body and the
 // store row reflects the new pinned flag.
 func TestHandlePinSession_SuccessIs204AndPersists(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	id := seedSessionRow(t, srv, nil)
 
@@ -91,6 +101,8 @@ func TestHandlePinSession_SuccessIs204AndPersists(t *testing.T) {
 // session already in the requested state is still a 204, and no sessionUpsert reaches a
 // connected UI socket.
 func TestHandlePinSession_NoOpIs204WithNoBroadcast(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	id := seedSessionRow(t, srv, nil) // freshly seeded rows start pinned:false
 
@@ -112,6 +124,8 @@ func TestHandlePinSession_NoOpIs204WithNoBroadcast(t *testing.T) {
 // TestSessionOrderAndPinHandlers_RequireCookie extends the shared cookie-check table
 // with the two new endpoints.
 func TestSessionOrderAndPinHandlers_RequireCookie(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name   string
 		method string
@@ -123,6 +137,8 @@ func TestSessionOrderAndPinHandlers_RequireCookie(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			srv := newTestServer(t, ClaudeCodeInfo{})
 
 			req := httptest.NewRequest(tt.method, tt.path, strings.NewReader(tt.body))
@@ -137,7 +153,9 @@ func TestSessionOrderAndPinHandlers_RequireCookie(t *testing.T) {
 // TestHandleSetOrder_InvalidBodyIs400 covers kb:anchor/sessions.order's 400 invalid_request clause: body
 // not JSON, ids/pinnedCount missing, a duplicate/unknown id, or pinnedCount out of
 // range — exercised through the real HTTP handler.
-func TestHandleSetOrder_InvalidBodyIs400(t *testing.T) {
+func TestHandleSetOrder_InvalidBodyIs400(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's srv.
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	id := seedSessionRow(t, srv, nil)
 
@@ -167,6 +185,8 @@ func TestHandleSetOrder_InvalidBodyIs400(t *testing.T) {
 // handler: a valid order request returns 204 and the store reflects the new
 // pinned/railPos values.
 func TestHandleSetOrder_SuccessIs204AndAppliesTheOrder(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	idA := seedSessionRow(t, srv, nil)
 	idB := seedSessionRow(t, srv, nil)
@@ -186,6 +206,8 @@ func TestHandleSetOrder_SuccessIs204AndAppliesTheOrder(t *testing.T) {
 // TestHandleSetOrder_EmptyIDsIs204AndChangesNothing covers kb:anchor/sessions.order's explicit "empty ids
 // is valid (a no-op ...)" clause through the real HTTP handler.
 func TestHandleSetOrder_EmptyIDsIs204AndChangesNothing(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	id := seedSessionRow(t, srv, nil)
 	before, err := srv.store.GetSession(context.Background(), id)
@@ -216,6 +238,8 @@ func TestHandleSetOrder_EmptyIDsIs204AndChangesNothing(t *testing.T) {
 // json.RawMessage (kb:adr/connection-absent-vs-null-json-fields-decode-as-raw-message): absent
 // leaves membership alone, null names Ungrouped, an integer names a group.
 func TestSetOrder_GroupIDDistinguishesAbsentNullAndAnInteger(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name      string
 		groupJSON func(g int64) string // the groupId member, with its leading comma, or ""
@@ -227,6 +251,8 @@ func TestSetOrder_GroupIDDistinguishesAbsentNullAndAnInteger(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			h := newGroupsHarness(t)
 			g := h.newGroup("G")
 			id := h.launch(&g)
@@ -243,6 +269,8 @@ func TestSetOrder_GroupIDDistinguishesAbsentNullAndAnInteger(t *testing.T) {
 }
 
 func TestSetOrder_GroupIDJoinsTheListedCardsAndBroadcastsTheMove(t *testing.T) {
+	t.Parallel()
+
 	h := newGroupsHarness(t)
 	g := h.newGroup("G")
 	inGroup, dragged := h.launch(&g), h.launch(nil)
@@ -259,6 +287,8 @@ func TestSetOrder_GroupIDJoinsTheListedCardsAndBroadcastsTheMove(t *testing.T) {
 }
 
 func TestSetOrder_GroupIDRefuses(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name    string
 		group   string
@@ -272,6 +302,8 @@ func TestSetOrder_GroupIDRefuses(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			h := newGroupsHarness(t)
 			g := h.newGroup("G")
 			id := h.launch(&g)
@@ -287,6 +319,8 @@ func TestSetOrder_GroupIDRefuses(t *testing.T) {
 }
 
 func TestSetOrder_StillRefusesABadOrderWhenAGroupIsNamed(t *testing.T) {
+	t.Parallel()
+
 	h := newGroupsHarness(t)
 	g := h.newGroup("G")
 	id := h.launch(nil)
@@ -314,6 +348,8 @@ func seedUnreadRow(state string, unread bool) func(*store.SessionRow) {
 }
 
 func TestHandleUnreadSession_RequiresCookie(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	id := seedSessionRow(t, srv, seedUnreadRow("idle", false))
 
@@ -328,6 +364,8 @@ func TestHandleUnreadSession_RequiresCookie(t *testing.T) {
 }
 
 func TestHandleUnreadSession_InvalidBodyIs400(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		body string
@@ -339,6 +377,8 @@ func TestHandleUnreadSession_InvalidBodyIs400(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			srv := newTestServer(t, ClaudeCodeInfo{})
 			id := seedSessionRow(t, srv, seedUnreadRow("idle", false))
 
@@ -351,6 +391,8 @@ func TestHandleUnreadSession_InvalidBodyIs400(t *testing.T) {
 }
 
 func TestHandleUnreadSession_UnknownSessionIs404(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	rec := putSessionUnreadRequest(t, srv, 999999, `{"unread":true}`)
@@ -365,6 +407,8 @@ func TestHandleUnreadSession_UnknownSessionIs404(t *testing.T) {
 // session) is a bare 204 with nothing broadcast, and true on a non-idle session is
 // 409 not_idle with nothing written or broadcast.
 func TestHandleUnreadSession_Is204AndBroadcastsOnlyAChange(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name       string
 		state      string
@@ -386,6 +430,8 @@ func TestHandleUnreadSession_Is204AndBroadcastsOnlyAChange(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			srv := newTestServer(t, ClaudeCodeInfo{})
 			id := seedSessionRow(t, srv, seedUnreadRow(tt.state, tt.seed))
 			bystander := seedSessionRow(t, srv, seedUnreadRow("idle", true))

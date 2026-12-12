@@ -9,6 +9,8 @@ import (
 )
 
 func TestInterpretFiles_ScratchpadDirOnlyWhenWellFormedForItsOwnSession(t *testing.T) {
+	t.Parallel()
+
 	const good = "/private/tmp/claude-501/-proj/claude-1/scratchpad"
 	const goodNew = "/private/tmp/claude-501/s/123456789012/scratchpad"
 
@@ -58,27 +60,39 @@ func TestInterpretFiles_ScratchpadDirOnlyWhenWellFormedForItsOwnSession(t *testi
 	for _, ev := range events {
 		for _, tt := range tests {
 			t.Run(ev.name+"/"+tt.name, func(t *testing.T) {
+				t.Parallel()
+
 				assert.Equal(t, tt.want, InterpretFiles(ev.typ, ev.payload(tt.dir)).ScratchpadDir)
 			})
 		}
 	}
 
 	t.Run("a payload with no session_id never qualifies", func(t *testing.T) {
+		t.Parallel()
+
 		assert.Empty(t, InterpretFiles("Stop", []byte(`{"scratchpad_dir":"/a/b/scratchpad"}`)).ScratchpadDir)
 	})
 	t.Run("a null scratchpad_dir yields none", func(t *testing.T) {
+		t.Parallel()
+
 		assert.Empty(t, InterpretFiles("Stop", []byte(`{"session_id":"claude-1","scratchpad_dir":null}`)).ScratchpadDir)
 	})
 	t.Run("malformed JSON yields none", func(t *testing.T) {
+		t.Parallel()
+
 		assert.Empty(t, InterpretFiles("Stop", []byte(`{`)).ScratchpadDir)
 	})
 	t.Run("the new shape names no session, so any session id accepts it", func(t *testing.T) {
+		t.Parallel()
+
 		for _, id := range []string{"claude-1", "claude-2", ""} {
 			body := []byte(`{"session_id":"` + id + `","scratchpad_dir":"` + goodNew + `"}`)
 			assert.Equal(t, goodNew, InterpretFiles("PostToolUse", body).ScratchpadDir, "session_id %q", id)
 		}
 	})
 	t.Run("both shapes coexist per payload with no shared state", func(t *testing.T) {
+		t.Parallel()
+
 		oldBody := []byte(`{"session_id":"claude-1","scratchpad_dir":"` + good + `"}`)
 		newBody := []byte(`{"session_id":"claude-9","scratchpad_dir":"` + goodNew + `"}`)
 		assert.Equal(t, good, InterpretFiles("PostToolUse", oldBody).ScratchpadDir)

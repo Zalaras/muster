@@ -34,6 +34,8 @@ const measuredUsageBody = `{
 }`
 
 func TestInterpretUsageReport_MeasuredLiveShape(t *testing.T) {
+	t.Parallel()
+
 	got, err := InterpretUsageReport([]byte(measuredUsageBody))
 
 	require.NoError(t, err)
@@ -49,6 +51,8 @@ func TestInterpretUsageReport_MeasuredLiveShape(t *testing.T) {
 // top-level windows become buckets (resets_at rounded up to the whole second), and each window is read on its own — a missing, null,
 // non-object, incomplete or unparseable one yields nil for that bucket only.
 func TestInterpretUsageReport_FiveHourAndSevenDayBuckets(t *testing.T) {
+	t.Parallel()
+
 	five := time.Date(2026, 8, 30, 13, 40, 0, 0, time.UTC)
 	seven := time.Date(2026, 9, 1, 6, 0, 0, 0, time.UTC)
 	const goodFive = `"five_hour": {"utilization": 7.0, "resets_at": "2026-08-30T13:39:59.522275+00:00"}`
@@ -76,6 +80,8 @@ func TestInterpretUsageReport_FiveHourAndSevenDayBuckets(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			got, err := InterpretUsageReport([]byte(tc.body))
 
 			require.NoError(t, err, "a bad window never fails the decode")
@@ -89,6 +95,8 @@ func TestInterpretUsageReport_FiveHourAndSevenDayBuckets(t *testing.T) {
 // a sub-second instant rounds up, an instant already on a whole second is unchanged, and an
 // epoch-seconds value (always whole) is untouched; the offset never changes the instant.
 func TestParseResetsAt_RoundsRFC3339UpToTheSecond(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name string
 		raw  string
@@ -105,6 +113,8 @@ func TestParseResetsAt_RoundsRFC3339UpToTheSecond(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			got, err := parseResetsAt(json.RawMessage(tc.raw))
 
 			require.NoError(t, err)
@@ -128,6 +138,8 @@ func assertBucket(t *testing.T, want, got *StatusBucket, label string) {
 // TestInterpretUsageReport_BucketsDoNotDisturbModelWindows covers the independence the
 // other way: the model-scoped list reads the same whether the top-level windows are good or not.
 func TestInterpretUsageReport_BucketsDoNotDisturbModelWindows(t *testing.T) {
+	t.Parallel()
+
 	body := `{"five_hour": "garbage", "seven_day": null, "limits": [
 		{"kind": "weekly_scoped", "percent": 61, "resets_at": "2026-09-01T13:59:59Z", "scope": {"model": {"display_name": "Fable"}}}
 	]}`
@@ -142,6 +154,8 @@ func TestInterpretUsageReport_BucketsDoNotDisturbModelWindows(t *testing.T) {
 }
 
 func TestInterpretUsageReport_EpochSecondsResetsAt(t *testing.T) {
+	t.Parallel()
+
 	body := `{"limits": [
 		{"kind": "weekly_scoped", "percent": 40, "resets_at": 1798000000, "scope": {"model": {"display_name": "Fable"}}}
 	]}`
@@ -154,6 +168,8 @@ func TestInterpretUsageReport_EpochSecondsResetsAt(t *testing.T) {
 }
 
 func TestInterpretUsageReport_MissingLimitsKeyIsNilNotError(t *testing.T) {
+	t.Parallel()
+
 	got, err := InterpretUsageReport([]byte(`{"five_hour": {"utilization": 7.0}}`))
 
 	require.NoError(t, err)
@@ -161,6 +177,8 @@ func TestInterpretUsageReport_MissingLimitsKeyIsNilNotError(t *testing.T) {
 }
 
 func TestInterpretUsageReport_EmptyLimitsArrayIsNil(t *testing.T) {
+	t.Parallel()
+
 	got, err := InterpretUsageReport([]byte(`{"limits": []}`))
 
 	require.NoError(t, err)
@@ -168,6 +186,8 @@ func TestInterpretUsageReport_EmptyLimitsArrayIsNil(t *testing.T) {
 }
 
 func TestInterpretUsageReport_NonWeeklyScopedKindsAreIgnored(t *testing.T) {
+	t.Parallel()
+
 	body := `{"limits": [
 		{"kind": "session", "percent": 12, "resets_at": "2026-08-30T13:39:59Z", "scope": null},
 		{"kind": "weekly_all", "percent": 30, "resets_at": "2026-08-30T13:39:59Z", "scope": null}
@@ -180,6 +200,8 @@ func TestInterpretUsageReport_NonWeeklyScopedKindsAreIgnored(t *testing.T) {
 }
 
 func TestInterpretUsageReport_NullScopeIsIgnored(t *testing.T) {
+	t.Parallel()
+
 	body := `{"limits": [{"kind": "weekly_scoped", "percent": 61, "resets_at": "2026-08-30T13:39:59Z", "scope": null}]}`
 
 	got, err := InterpretUsageReport([]byte(body))
@@ -189,6 +211,8 @@ func TestInterpretUsageReport_NullScopeIsIgnored(t *testing.T) {
 }
 
 func TestInterpretUsageReport_NullDisplayNameIsIgnored(t *testing.T) {
+	t.Parallel()
+
 	body := `{"limits": [{"kind": "weekly_scoped", "percent": 61, "resets_at": "2026-08-30T13:39:59Z", "scope": {"model": {"id": null, "display_name": null}}}]}`
 
 	got, err := InterpretUsageReport([]byte(body))
@@ -198,6 +222,8 @@ func TestInterpretUsageReport_NullDisplayNameIsIgnored(t *testing.T) {
 }
 
 func TestInterpretUsageReport_EmptyDisplayNameIsIgnored(t *testing.T) {
+	t.Parallel()
+
 	body := `{"limits": [{"kind": "weekly_scoped", "percent": 61, "resets_at": "2026-08-30T13:39:59Z", "scope": {"model": {"display_name": ""}}}]}`
 
 	got, err := InterpretUsageReport([]byte(body))
@@ -210,6 +236,8 @@ func TestInterpretUsageReport_EmptyDisplayNameIsIgnored(t *testing.T) {
 // "other kinds/unparseable resets_at ... are ignored rather than erroring" — an
 // undocumented, evolving endpoint must not break the whole poll over one bad entry.
 func TestInterpretUsageReport_UnparseableResetsAtOnOneEntrySkipsOnlyThatEntry(t *testing.T) {
+	t.Parallel()
+
 	body := `{"limits": [
 		{"kind": "weekly_scoped", "percent": 40, "resets_at": "not-a-date", "scope": {"model": {"display_name": "Opus"}}},
 		{"kind": "weekly_scoped", "percent": 61, "resets_at": "2026-08-30T13:39:59Z", "scope": {"model": {"display_name": "Fable"}}}
@@ -223,6 +251,8 @@ func TestInterpretUsageReport_UnparseableResetsAtOnOneEntrySkipsOnlyThatEntry(t 
 }
 
 func TestInterpretUsageReport_UnknownTopLevelKeysAreIgnored(t *testing.T) {
+	t.Parallel()
+
 	got, err := InterpretUsageReport([]byte(measuredUsageBody))
 
 	require.NoError(t, err)
@@ -230,6 +260,8 @@ func TestInterpretUsageReport_UnknownTopLevelKeysAreIgnored(t *testing.T) {
 }
 
 func TestInterpretUsageReport_MultipleWeeklyScopedEntries(t *testing.T) {
+	t.Parallel()
+
 	body := `{"limits": [
 		{"kind": "weekly_scoped", "percent": 61, "resets_at": "2026-09-01T13:59:59Z", "scope": {"model": {"display_name": "Fable"}}},
 		{"kind": "weekly_scoped", "percent": 10, "resets_at": "2026-09-02T06:00:00Z", "scope": {"model": {"display_name": "Opus"}}}
@@ -242,12 +274,16 @@ func TestInterpretUsageReport_MultipleWeeklyScopedEntries(t *testing.T) {
 }
 
 func TestInterpretUsageReport_MalformedJSONReturnsError(t *testing.T) {
+	t.Parallel()
+
 	_, err := InterpretUsageReport([]byte(`not json at all`))
 
 	require.Error(t, err)
 }
 
 func TestInterpretUsageReport_ResetsAtWithoutFractionalSecondsStillParses(t *testing.T) {
+	t.Parallel()
+
 	body := `{"limits": [{"kind": "weekly_scoped", "percent": 61, "resets_at": "2026-09-01T13:59:59+02:00", "scope": {"model": {"display_name": "Fable"}}}]}`
 
 	got, err := InterpretUsageReport([]byte(body))
@@ -260,6 +296,8 @@ func TestInterpretUsageReport_ResetsAtWithoutFractionalSecondsStillParses(t *tes
 // --- FetchUsage ---
 
 func TestFetchUsage_Success_SendsMeasuredHeadersAndPath(t *testing.T) {
+	t.Parallel()
+
 	var gotPath, gotAuth, gotBeta, gotContentType string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotPath = r.URL.Path
@@ -282,6 +320,8 @@ func TestFetchUsage_Success_SendsMeasuredHeadersAndPath(t *testing.T) {
 }
 
 func TestFetchUsage_401ReturnsErrUnauthorized(t *testing.T) {
+	t.Parallel()
+
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusUnauthorized)
 	}))
@@ -293,6 +333,8 @@ func TestFetchUsage_401ReturnsErrUnauthorized(t *testing.T) {
 }
 
 func TestFetchUsage_403ReturnsErrUnauthorized(t *testing.T) {
+	t.Parallel()
+
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusForbidden)
 	}))
@@ -304,6 +346,8 @@ func TestFetchUsage_403ReturnsErrUnauthorized(t *testing.T) {
 }
 
 func TestFetchUsage_5xxReturnsGenericErrorNotUnauthorized(t *testing.T) {
+	t.Parallel()
+
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusInternalServerError)
 	}))
@@ -316,6 +360,8 @@ func TestFetchUsage_5xxReturnsGenericErrorNotUnauthorized(t *testing.T) {
 }
 
 func TestFetchUsage_ConnectionRefusedReturnsError(t *testing.T) {
+	t.Parallel()
+
 	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, _ *http.Request) {}))
 	closedURL := srv.URL
 	srv.Close() // server is now gone; the port refuses connections
@@ -326,6 +372,8 @@ func TestFetchUsage_ConnectionRefusedReturnsError(t *testing.T) {
 }
 
 func TestFetchUsage_MalformedBodyReturnsDecodeError(t *testing.T) {
+	t.Parallel()
+
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte(`not json`))
@@ -341,6 +389,8 @@ func TestFetchUsage_MalformedBodyReturnsDecodeError(t *testing.T) {
 // "the token string never appears in any log line": FetchUsage's own returned
 // errors — which a careless caller might log — must never echo the token back.
 func TestFetchUsage_ErrorMessagesNeverContainTheToken(t *testing.T) {
+	t.Parallel()
+
 	const token = "super-secret-oauth-token-value"
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusInternalServerError)

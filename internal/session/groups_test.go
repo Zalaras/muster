@@ -11,6 +11,8 @@ import (
 )
 
 func TestNormalizeGroupName(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name   string
 		raw    string
@@ -32,6 +34,8 @@ func TestNormalizeGroupName(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			got, ok := NormalizeGroupName(tt.raw)
 
 			assert.Equal(t, tt.wantOK, ok)
@@ -41,6 +45,8 @@ func TestNormalizeGroupName(t *testing.T) {
 }
 
 func TestGroupIDConversions(t *testing.T) {
+	t.Parallel()
+
 	assert.Equal(t, ungroupedSection, groupIDVal(nil))
 	three := int64(3)
 	assert.Equal(t, int64(3), groupIDVal(&three))
@@ -53,6 +59,8 @@ func TestGroupIDConversions(t *testing.T) {
 // --- CreateGroup ---
 
 func TestCreateGroup_LandsAboveUngroupedAndRenumbersEverySection(t *testing.T) {
+	t.Parallel()
+
 	r := newGroupsRig(t)
 
 	first, err := r.mgr.CreateGroup(r.ctx, "  First ", nil)
@@ -78,6 +86,8 @@ func TestCreateGroup_LandsAboveUngroupedAndRenumbersEverySection(t *testing.T) {
 }
 
 func TestCreateGroup_AppearsDirectlyAboveUngroupedWhereverItHasBeenDragged(t *testing.T) {
+	t.Parallel()
+
 	r := newGroupsRig(t)
 	a := r.newGroup("A")
 	b := r.newGroup("B")
@@ -92,8 +102,12 @@ func TestCreateGroup_AppearsDirectlyAboveUngroupedWhereverItHasBeenDragged(t *te
 }
 
 func TestCreateGroup_RefusesAnInvalidNameAndCreatesNothing(t *testing.T) {
+	t.Parallel()
+
 	for _, name := range []string{"", "   ", "\t", strings.Repeat("a", 41), strings.Repeat("é", 41)} {
 		t.Run(strings.ReplaceAll(name, "\t", "tab"), func(t *testing.T) {
+			t.Parallel()
+
 			r := newGroupsRig(t)
 
 			_, err := r.mgr.CreateGroup(r.ctx, name, nil)
@@ -108,6 +122,8 @@ func TestCreateGroup_RefusesAnInvalidNameAndCreatesNothing(t *testing.T) {
 }
 
 func TestCreateGroup_WithSessionsBroadcastsGroupsBeforeTheUpserts(t *testing.T) {
+	t.Parallel()
+
 	r := newFixtureRig(t)
 	before := r.snapshotAll()
 	// 12 is pinned, 2 and 23 are not; listed with the unpinned one first to prove the pin
@@ -135,6 +151,8 @@ func TestCreateGroup_WithSessionsBroadcastsGroupsBeforeTheUpserts(t *testing.T) 
 }
 
 func TestCreateGroup_RefusesBadSessionIDsAndCreatesNothing(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name    string
 		ids     func(r *groupsRig) []int64
@@ -145,6 +163,8 @@ func TestCreateGroup_RefusesBadSessionIDsAndCreatesNothing(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			r := newFixtureRig(t)
 			before := r.snapshotAll()
 			groupsBefore, _ := r.mgr.Groups()
@@ -172,6 +192,8 @@ func upserts(ids []int64) []string {
 // --- UpdateGroup ---
 
 func TestUpdateGroup(t *testing.T) {
+	t.Parallel()
+
 	str := func(s string) *string { return &s }
 	boolp := func(b bool) *bool { return &b }
 	tests := []struct {
@@ -199,6 +221,8 @@ func TestUpdateGroup(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			r := newGroupsRig(t)
 			r.groupA = r.newGroup("A")
 			r.log.reset()
@@ -221,6 +245,8 @@ func TestUpdateGroup(t *testing.T) {
 }
 
 func TestUpdateGroup_UngroupedCollapsedFlag(t *testing.T) {
+	t.Parallel()
+
 	r := newGroupsRig(t)
 	r.groupA = r.newGroup("A")
 	r.log.reset()
@@ -244,6 +270,8 @@ func TestUpdateGroup_UngroupedCollapsedFlag(t *testing.T) {
 }
 
 func TestUpdateGroup_NeverTouchesAnotherGroupOrAnySession(t *testing.T) {
+	t.Parallel()
+
 	r := newFixtureRig(t)
 	before := r.snapshotAll()
 	name := "Renamed"
@@ -265,6 +293,8 @@ func TestUpdateGroup_NeverTouchesAnotherGroupOrAnySession(t *testing.T) {
 // --- SetGroupsOrder ---
 
 func TestSetGroupsOrder_ReordersAndBroadcastsOnce(t *testing.T) {
+	t.Parallel()
+
 	r := newGroupsRig(t)
 	a := r.newGroup("A")
 	b := r.newGroup("B")
@@ -286,6 +316,8 @@ func TestSetGroupsOrder_ReordersAndBroadcastsOnce(t *testing.T) {
 }
 
 func TestSetGroupsOrder_UnchangedOrderBroadcastsNothing(t *testing.T) {
+	t.Parallel()
+
 	r := newGroupsRig(t)
 	a := r.newGroup("A")
 	b := r.newGroup("B")
@@ -298,6 +330,8 @@ func TestSetGroupsOrder_UnchangedOrderBroadcastsNothing(t *testing.T) {
 
 // TestSetGroupsOrder_RefusesAnInvalidOrderAndChangesNothing checks the manager's section-order refusal.
 func TestSetGroupsOrder_RefusesAnInvalidOrderAndChangesNothing(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name  string
 		order func(a, b int64) []int64
@@ -311,6 +345,8 @@ func TestSetGroupsOrder_RefusesAnInvalidOrderAndChangesNothing(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			r := newGroupsRig(t)
 			a := r.newGroup("A")
 			b := r.newGroup("B")
@@ -339,6 +375,8 @@ func fullSectionOrder(r *groupsRig) []int64 {
 // told of, so the order it sends lists the visible sections only. The held group is validated
 // out of the list and slotted back just above Ungrouped, two held ones in ascending id order.
 func TestSetGroupsOrder_WithLaunchHeldGroups(t *testing.T) {
+	t.Parallel()
+
 	// held names how many launch groups are in flight; order builds the client's order from
 	// the visible ids (a, b) and the held ids; want is the full layout the store ends with.
 	tests := []struct {
@@ -374,6 +412,8 @@ func TestSetGroupsOrder_WithLaunchHeldGroups(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			r := newGroupsRig(t)
 			a := r.newGroup("A")
 			b := r.newGroup("B")
@@ -411,6 +451,8 @@ func TestSetGroupsOrder_WithLaunchHeldGroups(t *testing.T) {
 // launch in flight: the held id is unknown to the client, so naming it is refused, and a
 // visible group left out is still refused — either way nothing changes.
 func TestSetGroupsOrder_HeldGroupIsNotPartOfTheClientsOrder(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name  string
 		order func(a, b, held int64) []int64
@@ -422,6 +464,8 @@ func TestSetGroupsOrder_HeldGroupIsNotPartOfTheClientsOrder(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			r := newGroupsRig(t)
 			a := r.newGroup("A")
 			b := r.newGroup("B")
@@ -442,6 +486,8 @@ func TestSetGroupsOrder_HeldGroupIsNotPartOfTheClientsOrder(t *testing.T) {
 // TestSetGroupsOrder_UnchangedOrderWithAHeldGroupBroadcastsNothing: the held group's own slot
 // is not a change, so re-sending the order a client already has stays a silent no-op.
 func TestSetGroupsOrder_UnchangedOrderWithAHeldGroupBroadcastsNothing(t *testing.T) {
+	t.Parallel()
+
 	r := newGroupsRig(t)
 	a := r.newGroup("A")
 	b := r.newGroup("B")
@@ -460,6 +506,8 @@ func TestSetGroupsOrder_UnchangedOrderWithAHeldGroupBroadcastsNothing(t *testing
 // TestSetGroupsOrder_TheHeldGroupIsAnnouncedWhereTheReorderLeftIt: once RecordLaunch announces
 // the group, a client sees it in the slot above Ungrouped the reorder kept for it.
 func TestSetGroupsOrder_TheHeldGroupIsAnnouncedWhereTheReorderLeftIt(t *testing.T) {
+	t.Parallel()
+
 	r := newGroupsRig(t)
 	a := r.newGroup("A")
 	b := r.newGroup("B")
@@ -483,6 +531,8 @@ func TestSetGroupsOrder_TheHeldGroupIsAnnouncedWhereTheReorderLeftIt(t *testing.
 // --- SetAllCollapsed ---
 
 func TestSetAllCollapsed(t *testing.T) {
+	t.Parallel()
+
 	r := newGroupsRig(t)
 	r.newGroup("A")
 	r.newGroup("B")
@@ -518,6 +568,8 @@ func TestSetAllCollapsed(t *testing.T) {
 // TestSetAllCollapsed_WithNoGroupsStillFlipsUngrouped is edge case 23: a no-groups call is a
 // success, and Ungrouped's flag moves (invisible until a group exists).
 func TestSetAllCollapsed_WithNoGroupsStillFlipsUngrouped(t *testing.T) {
+	t.Parallel()
+
 	r := newGroupsRig(t)
 
 	require.NoError(t, r.mgr.SetAllCollapsed(r.ctx, true))
@@ -530,6 +582,8 @@ func TestSetAllCollapsed_WithNoGroupsStillFlipsUngrouped(t *testing.T) {
 // --- SetSessionsGroup ---
 
 func TestSetSessionsGroup(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name        string
 		ids         []string
@@ -576,6 +630,8 @@ func TestSetSessionsGroup(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			r := newFixtureRig(t)
 			before := r.snapshotAll()
 			var target *int64
@@ -602,6 +658,8 @@ func TestSetSessionsGroup(t *testing.T) {
 }
 
 func TestSetSessionsGroup_RefusesAndChangesNothing(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name    string
 		ids     func(r *groupsRig) []int64
@@ -615,6 +673,8 @@ func TestSetSessionsGroup_RefusesAndChangesNothing(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			r := newFixtureRig(t)
 			before := r.snapshotAll()
 
@@ -632,6 +692,8 @@ func TestSetSessionsGroup_RefusesAndChangesNothing(t *testing.T) {
 // --- SetOrder with a group ---
 
 func TestSetOrder_WithAGroupMovesTheListedCardsIntoIt(t *testing.T) {
+	t.Parallel()
+
 	r := newFixtureRig(t)
 	before := r.snapshotAll()
 	b := r.groupB
@@ -647,6 +709,8 @@ func TestSetOrder_WithAGroupMovesTheListedCardsIntoIt(t *testing.T) {
 }
 
 func TestSetOrder_WithANullGroupMovesTheListedCardsToUngrouped(t *testing.T) {
+	t.Parallel()
+
 	r := newFixtureRig(t)
 
 	require.NoError(t, r.mgr.SetOrder(r.ctx, r.ids("13", "2"), 0, &GroupRef{ID: nil}))
@@ -656,6 +720,8 @@ func TestSetOrder_WithANullGroupMovesTheListedCardsToUngrouped(t *testing.T) {
 }
 
 func TestSetOrder_WithoutAGroupLeavesMembershipAlone(t *testing.T) {
+	t.Parallel()
+
 	r := newFixtureRig(t)
 	before := r.snapshotAll()
 
@@ -669,6 +735,8 @@ func TestSetOrder_WithoutAGroupLeavesMembershipAlone(t *testing.T) {
 }
 
 func TestSetOrder_UnknownGroupIsRefusedAndChangesNothing(t *testing.T) {
+	t.Parallel()
+
 	r := newFixtureRig(t)
 	before := r.snapshotAll()
 	missing := int64(31337)
@@ -683,6 +751,8 @@ func TestSetOrder_UnknownGroupIsRefusedAndChangesNothing(t *testing.T) {
 // --- DeleteGroup ---
 
 func TestDeleteGroup_Ungroup(t *testing.T) {
+	t.Parallel()
+
 	r := newFixtureRig(t)
 	before := r.snapshotAll()
 
@@ -708,6 +778,8 @@ func TestDeleteGroup_Ungroup(t *testing.T) {
 }
 
 func TestDeleteGroup_Move(t *testing.T) {
+	t.Parallel()
+
 	r := newFixtureRig(t)
 	before := r.snapshotAll()
 
@@ -734,6 +806,8 @@ func TestDeleteGroup_Move(t *testing.T) {
 }
 
 func TestDeleteGroup_Remove(t *testing.T) {
+	t.Parallel()
+
 	r := newFixtureRig(t)
 	before := r.snapshotAll()
 
@@ -758,8 +832,12 @@ func TestDeleteGroup_Remove(t *testing.T) {
 }
 
 func TestDeleteGroup_EmptyGroupDeletesWithAnyDisposition(t *testing.T) {
+	t.Parallel()
+
 	for _, d := range []GroupDisposition{DispositionUngroup, DispositionMove, DispositionRemove} {
 		t.Run(string(d), func(t *testing.T) {
+			t.Parallel()
+
 			r := newGroupsRig(t)
 			empty := r.newGroup("Empty")
 			keep := r.newGroup("Keep")
@@ -778,6 +856,8 @@ func TestDeleteGroup_EmptyGroupDeletesWithAnyDisposition(t *testing.T) {
 }
 
 func TestDeleteGroup_RenumbersTheSectionsThatRemain(t *testing.T) {
+	t.Parallel()
+
 	r := newGroupsRig(t)
 	a := r.newGroup("A")
 	r.newGroup("B")
@@ -810,6 +890,8 @@ func (r *groupsRig) groupIDByName(name string) int64 {
 // TestDeleteGroup_RefusesAndChangesNothing checks and the other refusals: every one
 // leaves the group, its members and the layout exactly as they were.
 func TestDeleteGroup_RefusesAndChangesNothing(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name    string
 		id      func(r *groupsRig) int64
@@ -829,6 +911,8 @@ func TestDeleteGroup_RefusesAndChangesNothing(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			r := newFixtureRig(t)
 			before := r.snapshotAll()
 			groupsBefore, ungroupedBefore := r.mgr.Groups()
@@ -852,6 +936,8 @@ func TestDeleteGroup_RefusesAndChangesNothing(t *testing.T) {
 // the kill that genuinely fails leaves its session in the group, the group is kept and
 // reports Deleted false, and the other members are gone.
 func TestDeleteGroup_RemoveWithAFailedKillKeepsTheGroupAndTheMember(t *testing.T) {
+	t.Parallel()
+
 	r := newFixtureRig(t)
 	before := r.snapshotAll()
 	r.killer.setKillErr(tmuxName(r.id("12")), assert.AnError)
@@ -886,6 +972,8 @@ func TestDeleteGroup_RemoveWithAFailedKillKeepsTheGroupAndTheMember(t *testing.T
 // deleting one group's sessions leaves the other group's sessions alive with their tmux
 // sessions unkilled.
 func TestDeleteGroup_TwoGroupsCoexisting(t *testing.T) {
+	t.Parallel()
+
 	r := newFixtureRig(t)
 
 	_, err := r.mgr.DeleteGroup(r.ctx, r.groupB, DispositionRemove, 0)

@@ -34,6 +34,8 @@ var mainAgentEvents = []string{
 // (kb:fact/cwd-changed-hook: a cd outside the allowed directories makes new_cwd name the
 // target while cwd is already the reset project root).
 func TestInterpret_Cwd(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name  string
 		extra map[string]any
@@ -49,6 +51,8 @@ func TestInterpret_Cwd(t *testing.T) {
 	for _, event := range mainAgentEvents {
 		for _, tc := range cases {
 			t.Run(event+"/"+tc.name, func(t *testing.T) {
+				t.Parallel()
+
 				got := Interpret(event, cwdPayload(t, event, tc.extra))
 
 				assert.Equal(t, tc.want, got.Cwd)
@@ -60,8 +64,12 @@ func TestInterpret_Cwd(t *testing.T) {
 // TestInterpret_CwdNeverChangesTheTransition: cwd is display-only, so adding it to a payload
 // changes nothing but StateInput.Cwd.
 func TestInterpret_CwdNeverChangesTheTransition(t *testing.T) {
+	t.Parallel()
+
 	for _, event := range mainAgentEvents {
 		t.Run(event, func(t *testing.T) {
+			t.Parallel()
+
 			without := Interpret(event, cwdPayload(t, event, nil))
 			with := Interpret(event, cwdPayload(t, event, map[string]any{"cwd": "/repo/sub"}))
 
@@ -75,7 +83,9 @@ func TestInterpret_CwdNeverChangesTheTransition(t *testing.T) {
 // TestInterpret_CwdIgnoredForSubagents: an event carrying the agent marker
 // (kb:fact/subagent-hooks-carry-agent-id) and SubagentStart/SubagentStop never report a
 // directory, whatever its cwd says.
-func TestInterpret_CwdIgnoredForSubagents(t *testing.T) {
+func TestInterpret_CwdIgnoredForSubagents(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's marked.
+	t.Parallel()
+
 	marked := map[string]any{"cwd": "/repo/.claude/worktrees/sub", "agent_id": "agent-1", "agent_type": "general-purpose"}
 	for _, event := range []string{"PreToolUse", "PostToolUse", "PostToolBatch", "PermissionRequest", "UserPromptSubmit", "Notification", "Stop"} {
 		t.Run("marked "+event, func(t *testing.T) {
@@ -95,6 +105,8 @@ func TestInterpret_CwdIgnoredForSubagents(t *testing.T) {
 // TestInterpret_CwdNotTakenFromAStatusLineEventType: a status-line post is read by
 // InterpretStatus only; routed through Interpret it stays inert and reports no directory.
 func TestInterpret_CwdNotTakenFromAStatusLineEventType(t *testing.T) {
+	t.Parallel()
+
 	got := Interpret("status_line", []byte(`{"cwd":"/repo/sub","workspace":{"current_dir":"/repo/sub"}}`))
 
 	assert.Equal(t, KindInert, got.Kind)
@@ -104,6 +116,8 @@ func TestInterpret_CwdNotTakenFromAStatusLineEventType(t *testing.T) {
 // TestInterpret_CwdMalformedPayloadIsNil: a body that is not JSON must not panic or invent a
 // directory.
 func TestInterpret_CwdMalformedPayloadIsNil(t *testing.T) {
+	t.Parallel()
+
 	assert.Nil(t, Interpret("PostToolUse", []byte(`{not json`)).Cwd)
 }
 
@@ -113,6 +127,8 @@ func strPtr(s string) *string { return &s }
 // cwd is the fallback, project_dir is never read, and empty or absent values report nothing
 // (kb:fact/status-line-keys, kb:fact/enter-worktree-moves-project-dir).
 func TestInterpretStatus_Cwd(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name    string
 		payload string
@@ -129,6 +145,8 @@ func TestInterpretStatus_Cwd(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, tc.want, InterpretStatus([]byte(tc.payload)).Cwd)
 		})
 	}

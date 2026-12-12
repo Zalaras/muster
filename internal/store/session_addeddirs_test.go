@@ -21,6 +21,8 @@ func storedAddedDirs(t *testing.T, st *Store, id int64) *string {
 // order, an empty or nil list is NULL (never "[]" or an empty string), a new row starts NULL,
 // and each row reads back its own list.
 func TestSession_AddedDirsColumn(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name    string
 		dirs    []string
@@ -37,6 +39,8 @@ func TestSession_AddedDirsColumn(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			st := openTestStore(t)
 			ctx := context.Background()
 			row, err := st.InsertSession(ctx, InsertSessionParams{RepoID: seedTestRepo(t, st), Directory: "/tmp/proj", PermissionMode: "default"})
@@ -58,6 +62,8 @@ func TestSession_AddedDirsColumn(t *testing.T) {
 // TestSession_AddedDirsClearBackToNull: launch, resume and every death write the list empty
 // over a held one, and the column goes back to NULL.
 func TestSession_AddedDirsClearBackToNull(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	row, err := st.InsertSession(ctx, InsertSessionParams{RepoID: seedTestRepo(t, st), Directory: "/tmp/proj", PermissionMode: "default"})
@@ -78,6 +84,8 @@ func TestSession_AddedDirsClearBackToNull(t *testing.T) {
 // TestListSessions_EachRowReadsItsOwnAddedDirs: the list query selects the same column as the
 // single-row one, in the right scan position, and rows do not share a list.
 func TestListSessions_EachRowReadsItsOwnAddedDirs(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	ctx := context.Background()
 	repoID := seedTestRepo(t, st)
@@ -104,8 +112,12 @@ func TestListSessions_EachRowReadsItsOwnAddedDirs(t *testing.T) {
 // (a hand edit, a truncated write) must not fail the load of every session; it reads as none
 // and the row's other fields are intact.
 func TestSession_CorruptAddedDirsColumnReadsAsNone(t *testing.T) {
+	t.Parallel()
+
 	for _, corrupt := range []string{"not json", `{"a":1}`, `[1,2]`, ""} {
 		t.Run(corrupt, func(t *testing.T) {
+			t.Parallel()
+
 			st := openTestStore(t)
 			ctx := context.Background()
 			row, err := st.InsertSession(ctx, InsertSessionParams{RepoID: seedTestRepo(t, st), Directory: "/tmp/proj", PermissionMode: "default"})

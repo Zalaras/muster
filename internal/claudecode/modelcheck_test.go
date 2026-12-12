@@ -16,6 +16,8 @@ import (
 // --- stderrSaysUnrecognised (only the measured sentence blocks) ---
 
 func TestStderrSaysUnrecognised(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name   string
 		stderr string
@@ -64,6 +66,8 @@ Claude Code doesn't recognize the model "zephyr", so it assumes a context window
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, tt.want, stderrSaysUnrecognised([]byte(tt.stderr)))
 		})
 	}
@@ -74,6 +78,8 @@ Claude Code doesn't recognize the model "zephyr", so it assumes a context window
 // TestCheckModel_ArgvAndDir: CheckModel invokes its run func with exactly the seven
 // argv elements, in the given directory.
 func TestCheckModel_ArgvAndDir(t *testing.T) {
+	t.Parallel()
+
 	var gotDir string
 	var gotArgv []string
 	run := func(_ context.Context, dir, name string, args ...string) ([]byte, error) {
@@ -94,6 +100,8 @@ func TestCheckModel_ArgvAndDir(t *testing.T) {
 // TestStderrSaysUnrecognised above; this only checks the two outcomes reach the caller
 // as the right ModelVerdict.
 func TestCheckModel_VerdictFollowsStderr(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name   string
 		stderr string
@@ -105,6 +113,8 @@ func TestCheckModel_VerdictFollowsStderr(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			run := func(context.Context, string, string, ...string) ([]byte, error) {
 				return []byte(tt.stderr), nil
 			}
@@ -122,6 +132,8 @@ func TestCheckModel_VerdictFollowsStderr(t *testing.T) {
 // exited non-zero (the shape runModelCheck itself never returns as an error, since it
 // unwraps *exec.ExitError) must not surface as a CheckModel error either.
 func TestCheckModel_ExitErrorIsNotAFailure(t *testing.T) {
+	t.Parallel()
+
 	run := func(context.Context, string, string, ...string) ([]byte, error) {
 		return []byte("some stderr"), nil // runModelCheck's own contract: exit 1 -> nil error
 	}
@@ -138,6 +150,8 @@ func TestCheckModel_ExitErrorIsNotAFailure(t *testing.T) {
 // that ignores the error and only branches on ModelUnrecognised never blocks a launch on
 // a broken check.
 func TestCheckModel_RunError_FailsOpen(t *testing.T) {
+	t.Parallel()
+
 	wantErr := errors.New("exec: \"claude\": executable file not found in $PATH")
 	run := func(context.Context, string, string, ...string) ([]byte, error) {
 		return nil, wantErr
@@ -153,6 +167,8 @@ func TestCheckModel_RunError_FailsOpen(t *testing.T) {
 // reports the context's own deadline error (the shape a blocked-past-deadline run
 // produces) is treated the same as any other run error.
 func TestCheckModel_ContextDeadlineExceeded_FailsOpen(t *testing.T) {
+	t.Parallel()
+
 	ctx, cancel := context.WithTimeout(context.Background(), time.Nanosecond)
 	defer cancel()
 	<-ctx.Done()
@@ -173,6 +189,8 @@ func TestCheckModel_ContextDeadlineExceeded_FailsOpen(t *testing.T) {
 // signal" at the seam that actually runs a process: a plain non-zero exit must not be
 // reported as an error, and stderr must come back byte for byte.
 func TestRunModelCheck_ReturnsStderrRegardlessOfExitCode(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 
 	stderr, err := runModelCheck(context.Background(), dir, "sh", "-c", "printf hello-stderr 1>&2; exit 1")
@@ -185,6 +203,8 @@ func TestRunModelCheck_ReturnsStderrRegardlessOfExitCode(t *testing.T) {
 // test process's stdin — a `cat` fed runModelCheck's stdin exits at once with nothing to
 // echo, which would hang instead if a live terminal or pipe were attached.
 func TestRunModelCheck_StdinIsEmpty(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 
 	stderr, err := runModelCheck(context.Background(), dir, "sh", "-c", "cat 1>&2")
@@ -195,6 +215,8 @@ func TestRunModelCheck_StdinIsEmpty(t *testing.T) {
 
 // TestRunModelCheck_UsesGivenDirectory is the dir clause.
 func TestRunModelCheck_UsesGivenDirectory(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 
 	stderr, err := runModelCheck(context.Background(), dir, "sh", "-c", "pwd 1>&2")
@@ -206,6 +228,8 @@ func TestRunModelCheck_UsesGivenDirectory(t *testing.T) {
 // TestRunModelCheck_CommandCannotStart_ReturnsError covers "the binary can't start" half
 // of the fail-open trigger.
 func TestRunModelCheck_CommandCannotStart_ReturnsError(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 
 	_, err := runModelCheck(context.Background(), dir, filepath.Join(dir, "does-not-exist"))
@@ -220,6 +244,8 @@ func TestRunModelCheck_CommandCannotStart_ReturnsError(t *testing.T) {
 // at all — CheckModel's fail-open path only fires the warning when runModelCheck reports
 // one.
 func TestRunModelCheck_ContextDeadlineBoundsAHungProcess(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
 	defer cancel()
@@ -239,6 +265,8 @@ func TestRunModelCheck_ContextDeadlineBoundsAHungProcess(t *testing.T) {
 // this is the one place runModelCheck itself runs, against a harmless, always-installed
 // binary.
 func TestRunModelCheck_HarmlessSmokeTestNeverUsesRealClaude(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 
 	stderr, err := runModelCheck(context.Background(), dir, "echo", "harmless")
@@ -262,6 +290,7 @@ func writeExecutableOnPath(t *testing.T, dir, name string) string {
 }
 
 func TestResolveBinaryIdentity_ResolvesPathSizeAndModTime(t *testing.T) {
+	// Not parallel: writeExecutableOnPath uses t.Setenv.
 	dir := t.TempDir()
 	path := writeExecutableOnPath(t, dir, "claude")
 	info, err := os.Stat(path)
@@ -281,6 +310,7 @@ func TestResolveBinaryIdentity_ResolvesPathSizeAndModTime(t *testing.T) {
 // $PATH is a symlink into a versioned Cellar path. The identity must be the resolved
 // target's own path, size and mtime, not the symlink's.
 func TestResolveBinaryIdentity_FollowsSymlink(t *testing.T) {
+	// Not parallel: it uses t.Setenv.
 	realDir := t.TempDir()
 	realPath := filepath.Join(realDir, "claude-real")
 	require.NoError(t, os.WriteFile(realPath, []byte("#!/bin/sh\n"), 0o755))
@@ -302,6 +332,7 @@ func TestResolveBinaryIdentity_FollowsSymlink(t *testing.T) {
 // TestResolveBinaryIdentity_DanglingSymlink_Errors is the "cannot resolve the
 // binary's identity" trigger: modelsFeature treats either as unchecked, never cached.
 func TestResolveBinaryIdentity_NotOnPath_Errors(t *testing.T) {
+	// Not parallel: it uses t.Setenv.
 	t.Setenv("PATH", t.TempDir()) // an empty dir: nothing named this is on $PATH
 
 	_, err := ResolveBinaryIdentity("claude-does-not-exist-anywhere")
@@ -310,6 +341,7 @@ func TestResolveBinaryIdentity_NotOnPath_Errors(t *testing.T) {
 }
 
 func TestResolveBinaryIdentity_DanglingSymlink_Errors(t *testing.T) {
+	// Not parallel: it uses t.Setenv.
 	dir := t.TempDir()
 	link := filepath.Join(dir, "claude")
 	require.NoError(t, os.Symlink(filepath.Join(dir, "does-not-exist"), link))
@@ -325,6 +357,7 @@ func TestResolveBinaryIdentity_DanglingSymlink_Errors(t *testing.T) {
 // size, which is the whole invalidation signal modelsFeature relies on — never
 // Claude Code's own versions/ layout.
 func TestResolveBinaryIdentity_ChangedContentChangesIdentity(t *testing.T) {
+	// Not parallel: writeExecutableOnPath uses t.Setenv.
 	dir := t.TempDir()
 	path := writeExecutableOnPath(t, dir, "claude")
 	before, err := ResolveBinaryIdentity("claude")

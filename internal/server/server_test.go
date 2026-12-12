@@ -15,6 +15,8 @@ import (
 // ingest/usage/theme/shellActivity registrations) — since Start
 // and Shutdown both iterate s.features in registration order, unreversed.
 func TestNew_RegistersLifecycleFeaturesInStartOrder(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	var lifecycles []feature
@@ -42,6 +44,8 @@ func TestNew_RegistersLifecycleFeaturesInStartOrder(t *testing.T) {
 // to sessionLauncher.Launch's own request-time defaults (kb:anchor/sessions.create's create
 // path is exercised elsewhere; this pins New's construction-time default in isolation).
 func TestNew_ZeroValueLaunchConfigDefaultsClaudeBin(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{}) // Config.Launch left at its zero value
 
 	assert.Equal(t, "claude", srv.launch.launcher.claudeBin, "a zero-value LaunchConfig.ClaudeBin must default to \"claude\"")
@@ -68,6 +72,8 @@ func (f *recordingLifecycleFeature) Stop(context.Context)                       
 // itself, asserting the Stop calls land in the same forward order as registration
 // (unreversed, since these four run independent goroutines with no dependency on one another).
 func TestServerShutdown_StopsLifecycleFeaturesInStartOrderUnreversed(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	var log []string

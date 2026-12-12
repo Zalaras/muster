@@ -52,6 +52,8 @@ func (r *effortRig) restart() {
 // run of steps on one session: the changed flag and the upsert count of each, the stored
 // value, and that the store holds what memory holds.
 func TestSetNote_StoresTextVerbatimAndBlankAsNull(t *testing.T) {
+	t.Parallel()
+
 	frontmatter := "---\ntitle: x\n---\n\n```mermaid\ngraph TD\n```\n"
 	long := strings.Repeat("a line of the developer's own text\n", 3000)
 
@@ -105,6 +107,8 @@ func TestSetNote_StoresTextVerbatimAndBlankAsNull(t *testing.T) {
 }
 
 func TestSetNote_UnknownSession(t *testing.T) {
+	t.Parallel()
+
 	r := newEffortRig(t)
 	before := len(r.rec.all())
 
@@ -118,6 +122,8 @@ func TestSetNote_UnknownSession(t *testing.T) {
 // TestSetNote_DoesNotMutateAnEarlierClone: Get hands out a shallow clone, so a changed note
 // must arrive as a fresh pointer, never written through the one a clone already holds.
 func TestSetNote_DoesNotMutateAnEarlierClone(t *testing.T) {
+	t.Parallel()
+
 	r := newEffortRig(t)
 	id := r.launch("", "")
 	r.setNote(id, lvl("first"))
@@ -133,7 +139,9 @@ func TestSetNote_DoesNotMutateAnEarlierClone(t *testing.T) {
 // TestSetNote_NoteSurvivesTheSessionsLifeAndRemoveDeletesIt: a dead
 // session's note can be set and read, Stop (End), resume and a daemon restart keep it, and
 // Remove deletes it with the session while a second session's note stays.
-func TestSetNote_NoteSurvivesTheSessionsLifeAndRemoveDeletesIt(t *testing.T) {
+func TestSetNote_NoteSurvivesTheSessionsLifeAndRemoveDeletesIt(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's id, r.
+	t.Parallel()
+
 	r := newEffortRig(t)
 	id := r.launch("", "")
 	other := r.launch("", "")
@@ -189,6 +197,8 @@ func TestSetNote_NoteSurvivesTheSessionsLifeAndRemoveDeletesIt(t *testing.T) {
 // TestSetNote_ConcurrentWritesLeaveMemoryAndStoreAgreeing: whichever write the manager
 // applies last wins, and the store holds that same value (last write wins across windows).
 func TestSetNote_ConcurrentWritesLeaveMemoryAndStoreAgreeing(t *testing.T) {
+	t.Parallel()
+
 	r := newEffortRig(t)
 	id := r.launch("", "")
 
@@ -395,6 +405,8 @@ func noteDaemonInputs() []noteInput {
 // with a second session beside it whose note must come out untouched, and each result
 // compared with what a restarted daemon loads from the store.
 func TestNote_INV1_EveryInputFromEveryState(t *testing.T) {
+	t.Parallel()
+
 	const target, bystander = "the target's note, kept as written \n", "the bystander's note"
 	for _, start := range noteSourceStates() {
 		for _, in := range noteInputs() {
@@ -428,6 +440,8 @@ func TestNote_INV1_EveryInputFromEveryState(t *testing.T) {
 // TestNote_INV1_ASessionWithNoNoteGainsNoneFromAnyInput is the other half: a null note
 // stays null (no input invents text), checked from every state for every input.
 func TestNote_INV1_ASessionWithNoNoteGainsNoneFromAnyInput(t *testing.T) {
+	t.Parallel()
+
 	for _, start := range noteSourceStates() {
 		for _, in := range noteInputs() {
 			t.Run(start.name+"/"+in.name, func(t *testing.T) {

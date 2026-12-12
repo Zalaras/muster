@@ -37,6 +37,8 @@ type probeMessage struct {
 // enough times to have caught the race reliably on the pre-fix code (see daemon-tests.md
 // for the throwaway-copy repro this test was proven against).
 func TestWSHub_CloseAllDeliversQueuedBroadcastBeforeClosing(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	httpSrv := httptest.NewServer(srv.Handler())
 	t.Cleanup(httpSrv.Close)
@@ -98,6 +100,8 @@ func TestWSHub_CloseAllDeliversQueuedBroadcastBeforeClosing(t *testing.T) {
 // adds a queued broadcast before closeAll, so the drain wait and the close handshake both
 // contribute to the bound this test checks.
 func TestWSHub_CloseAllBoundedWithQueuedMessageOnNonReadingPeer(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	httpSrv := httptest.NewServer(srv.Handler())
 	t.Cleanup(httpSrv.Close)
@@ -135,6 +139,8 @@ func TestWSHub_CloseAllBoundedWithQueuedMessageOnNonReadingPeer(t *testing.T) {
 // marker immediately, so drainOutboxes returns as soon as that happens rather than waiting
 // out closeDrainTimeout.
 func TestDrainOutboxes_AckedClientReturnsWellUnderTheBound(t *testing.T) {
+	t.Parallel()
+
 	ch := make(chan any, outboxSize)
 	clients := map[*websocket.Conn]chan any{nil: ch}
 
@@ -168,6 +174,8 @@ func TestDrainOutboxes_AckedClientReturnsWellUnderTheBound(t *testing.T) {
 // marker enqueues fine (the outbox isn't full) but is never closed, so drainOutboxes must
 // still return once closeDrainTimeout elapses rather than waiting forever.
 func TestDrainOutboxes_DeadReaderHitsTheBound(t *testing.T) {
+	t.Parallel()
+
 	ch := make(chan any, outboxSize)
 	clients := map[*websocket.Conn]chan any{nil: ch}
 	// Nothing ever reads ch.

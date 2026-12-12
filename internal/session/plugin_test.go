@@ -29,6 +29,8 @@ func createBoundSession(t *testing.T, mgr *Manager, repoID int64, dir, claudeID 
 }
 
 func TestCreateSession_PluginPersistsAndReloads(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	dir := t.TempDir()
@@ -47,7 +49,9 @@ func TestCreateSession_PluginPersistsAndReloads(t *testing.T) {
 	assert.False(t, gotOff.Plugin)
 }
 
-func TestPluginByClaudeSessionID(t *testing.T) {
+func TestPluginByClaudeSessionID(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's mgr.
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	dir := t.TempDir()

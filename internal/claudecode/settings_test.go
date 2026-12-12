@@ -67,6 +67,8 @@ func migrationFixture() []byte {
 // (httpHookEvents + SessionStart), each pointing at the single-quoted hook script path
 // with the 2s timeout — and it must never gain an allowedHttpHookUrls key.
 func TestMergeSettings_FreshFileRegistersCommandEntryOnAllTwelveEvents(t *testing.T) {
+	t.Parallel()
+
 	require.Len(t, allHookEvents, 12, "sanity: twelve events, PostToolBatch among them")
 	assert.Contains(t, allHookEvents, "PostToolBatch", "D16: REQ-2 registers PostToolBatch")
 	cfg := testSettingsConfig()
@@ -103,6 +105,8 @@ func TestMergeSettings_FreshFileRegistersCommandEntryOnAllTwelveEvents(t *testin
 // TestMergeSettings_FreshFileHasNoHTTPEntry covers the fresh-file half: no event, on a
 // brand-new file, ever carries a type:"http" entry.
 func TestMergeSettings_FreshFileHasNoHTTPEntry(t *testing.T) {
+	t.Parallel()
+
 	out, err := MergeSettings(nil, testSettingsConfig())
 	require.NoError(t, err)
 
@@ -115,6 +119,8 @@ func TestMergeSettings_FreshFileHasNoHTTPEntry(t *testing.T) {
 // ingest token nor any http(s) URL at all — since m4-hook-lifetime SettingsConfig itself
 // carries no URL/token field, so this is really "the merge never manufactures one".
 func TestMergeSettings_OutputContainsNoTokenOrURL(t *testing.T) {
+	t.Parallel()
+
 	cfg := SettingsConfig{
 		HookCommand:       "/Users/bob/Library/Application Support/Muster/hook.sh",
 		StatusLineCommand: "/Users/bob/Bob's stuff/status-line.sh",
@@ -137,6 +143,8 @@ func TestMergeSettings_OutputContainsNoTokenOrURL(t *testing.T) {
 // After the merge: twelve command entries (one each), no http entries anywhere, and
 // neither legacy form of hook-sessionstart.sh survives.
 func TestMergeSettings_MigrationFixture_ExactlyOneMusterEntryPerEventNoLegacySurvives(t *testing.T) {
+	t.Parallel()
+
 	cfg := testSettingsConfig()
 
 	out, err := MergeSettings(migrationFixture(), cfg)
@@ -186,6 +194,8 @@ func TestMergeSettings_MigrationFixture_ExactlyOneMusterEntryPerEventNoLegacySur
 // Muster owns, must survive the migration untouched — only Muster's own stale http
 // entry on that event is dropped.
 func TestMergeSettings_MigrationFixture_ForeignHTTPEntryOnARemoteHostSurvives(t *testing.T) {
+	t.Parallel()
+
 	out, err := MergeSettings(migrationFixture(), testSettingsConfig())
 	require.NoError(t, err)
 
@@ -210,6 +220,8 @@ func TestMergeSettings_MigrationFixture_ForeignHTTPEntryOnARemoteHostSurvives(t 
 // Case 3's first variant: Muster's own ingest URL is removed from an existing
 // allowedHttpHookUrls array, and a foreign entry on the same array survives.
 func TestMergeSettings_StripsMustersURLFromAllowedListPreservingForeign(t *testing.T) {
+	t.Parallel()
+
 	out, err := MergeSettings(migrationFixture(), testSettingsConfig())
 	require.NoError(t, err)
 
@@ -226,6 +238,8 @@ func TestMergeSettings_StripsMustersURLFromAllowedListPreservingForeign(t *testi
 // the second variant: once nothing foreign is left in the array, the key
 // is deleted entirely rather than kept as an empty array.
 func TestMergeSettings_DeletesAllowedHttpHookUrlsKeyWhenOnlyMustersURLRemains(t *testing.T) {
+	t.Parallel()
+
 	existing := []byte(`{"allowedHttpHookUrls": ["http://127.0.0.1:8765/ingest/oldtok/hook"]}`)
 
 	out, err := MergeSettings(existing, testSettingsConfig())
@@ -241,6 +255,8 @@ func TestMergeSettings_DeletesAllowedHttpHookUrlsKeyWhenOnlyMustersURLRemains(t 
 // that never had the key must never gain one, regardless of whether existing content is
 // present at all (nil vs. a minimal existing doc with unrelated keys).
 func TestMergeSettings_NeverAddsAllowedHttpHookUrlsKey(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name     string
 		existing []byte
@@ -250,6 +266,8 @@ func TestMergeSettings_NeverAddsAllowedHttpHookUrlsKey(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			out, err := MergeSettings(tt.existing, testSettingsConfig())
 			require.NoError(t, err)
 
@@ -264,6 +282,8 @@ func TestMergeSettings_NeverAddsAllowedHttpHookUrlsKey(t *testing.T) {
 // TestMergeSettings_CalledTwiceProducesByteIdenticalOutput: a repeated launch
 // into the same directory must be a true no-op on disk.
 func TestMergeSettings_CalledTwiceProducesByteIdenticalOutput(t *testing.T) {
+	t.Parallel()
+
 	cfg := testSettingsConfig()
 
 	first, err := MergeSettings(nil, cfg)
@@ -279,6 +299,8 @@ func TestMergeSettings_CalledTwiceProducesByteIdenticalOutput(t *testing.T) {
 // migration case specifically: once the legacy shape has been healed once, re-merging
 // must not reintroduce or duplicate anything.
 func TestMergeSettings_MigrationFixtureIsIdempotentAfterFirstMerge(t *testing.T) {
+	t.Parallel()
+
 	cfg := testSettingsConfig()
 
 	first, err := MergeSettings(migrationFixture(), cfg)
@@ -295,6 +317,8 @@ func TestMergeSettings_MigrationFixtureIsIdempotentAfterFirstMerge(t *testing.T)
 // Muster no longer adds its own URL to allowedHttpHookUrls, so a foreign-only array is
 // left untouched.
 func TestMergeSettings_PreservesKeysMusterDoesNotOwn(t *testing.T) {
+	t.Parallel()
+
 	existing := []byte(`{
 		"permissions": {"allow": ["Bash(git *)"]},
 		"hooks": {
@@ -329,6 +353,8 @@ func TestMergeSettings_PreservesKeysMusterDoesNotOwn(t *testing.T) {
 // are replaced — a foreign entry in that event's array must survive, and repeated merges
 // must not duplicate it.
 func TestMergeSettings_ForeignCommandHookOnAMusterOwnedEventSurvives(t *testing.T) {
+	t.Parallel()
+
 	existing := []byte(`{
 		"hooks": {
 			"PostToolUse": [{"hooks": [{"type": "command", "command": "/Users/x/bin/my-formatter.sh", "timeout": 10}]}]
@@ -366,6 +392,8 @@ func TestMergeSettings_ForeignCommandHookOnAMusterOwnedEventSurvives(t *testing.
 // /ingest/<token>/(hook|status) shape on a non-loopback (remote) host must survive the
 // merge even though its path shape matches exactly — Muster only ever binds loopback.
 func TestMergeSettings_ForeignHTTPEntryOnNonLoopbackHostWithMusterPathShapeSurvives(t *testing.T) {
+	t.Parallel()
+
 	existing := []byte(`{
 		"hooks": {
 			"PostToolUse": [{"hooks": [{"type": "http", "url": "https://example.com/ingest/othertok/hook", "timeout": 5}]}]
@@ -401,24 +429,32 @@ func TestMergeSettings_ForeignHTTPEntryOnNonLoopbackHostWithMusterPathShapeSurvi
 // that isn't valid JSON must refuse rather than guess, so the caller can surface the
 // plan's 500 launch_failed naming the file.
 func TestMergeSettings_RejectsInvalidJSON(t *testing.T) {
+	t.Parallel()
+
 	_, err := MergeSettings([]byte(`{not valid json`), testSettingsConfig())
 
 	assert.Error(t, err)
 }
 
 func TestMergeSettings_RejectsInvalidHooksShape(t *testing.T) {
+	t.Parallel()
+
 	_, err := MergeSettings([]byte(`{"hooks": "not an object"}`), testSettingsConfig())
 
 	assert.Error(t, err)
 }
 
 func TestMergeSettings_RejectsInvalidAllowedHttpHookUrlsShape(t *testing.T) {
+	t.Parallel()
+
 	_, err := MergeSettings([]byte(`{"allowedHttpHookUrls": "not an array"}`), testSettingsConfig())
 
 	assert.Error(t, err)
 }
 
 func TestMergeSettings_EmptyExistingBehavesLikeNilExisting(t *testing.T) {
+	t.Parallel()
+
 	fromNil, err := MergeSettings(nil, testSettingsConfig())
 	require.NoError(t, err)
 
@@ -433,6 +469,8 @@ func TestMergeSettings_EmptyExistingBehavesLikeNilExisting(t *testing.T) {
 // own plain-join shape (plan_test.go, theme_test.go) rather than a caller spelling
 // ".claude/settings.local.json" itself.
 func TestProjectSettingsPath(t *testing.T) {
+	t.Parallel()
+
 	assert.Equal(t, filepath.Join("/home/bob/project", ".claude", "settings.local.json"), ProjectSettingsPath("/home/bob/project"))
 }
 
@@ -440,6 +478,8 @@ func TestProjectSettingsPath(t *testing.T) {
 // close-escape-reopen replacement for an embedded quote, independent of MergeSettings'
 // JSON plumbing.
 func TestShellQuote(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		in   string
@@ -453,6 +493,8 @@ func TestShellQuote(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, tt.want, shellQuote(tt.in))
 		})
 	}
@@ -463,6 +505,8 @@ func TestShellQuote(t *testing.T) {
 // the configured path when that path contains a space — the default macOS data dir
 // shape (spikes/FINDINGS.md 2026-08-25 addendum).
 func TestMergeSettings_CommandFieldIsShellQuotedForSpaceBearingPath(t *testing.T) {
+	t.Parallel()
+
 	cfg := SettingsConfig{
 		HookCommand:       "/Users/bob/Library/Application Support/Muster/hook.sh",
 		StatusLineCommand: "/Users/bob/Library/Application Support/Muster/status-line.sh",
@@ -491,6 +535,8 @@ func TestMergeSettings_CommandFieldIsShellQuotedForSpaceBearingPath(t *testing.T
 // path containing a literal single quote: the close-escape-reopen replacement fires at
 // that point, and a second merge on that output is byte-identical to the first.
 func TestMergeSettings_ShellQuoteEscapesSingleQuoteAndStaysIdempotent(t *testing.T) {
+	t.Parallel()
+
 	cfg := SettingsConfig{
 		HookCommand:       "/Users/bob/Bob's stuff/hook.sh",
 		StatusLineCommand: "/Users/bob/Bob's stuff/status-line.sh",
@@ -519,7 +565,9 @@ func TestMergeSettings_ShellQuoteEscapesSingleQuoteAndStaysIdempotent(t *testing
 // isMusterEntry's command branch: it must recognize HookCommand, StatusLineCommand and
 // every LegacyCommands entry, in both the bare and shellQuote'd form MergeSettings
 // itself writes.
-func TestIsMusterEntry_RecognizesHookStatusLineAndLegacyCommandsBothForms(t *testing.T) {
+func TestIsMusterEntry_RecognizesHookStatusLineAndLegacyCommandsBothForms(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's cfg.
+	t.Parallel()
+
 	cfg := testSettingsConfig()
 
 	tests := []struct {
@@ -546,6 +594,8 @@ func TestIsMusterEntry_RecognizesHookStatusLineAndLegacyCommandsBothForms(t *tes
 // foreign script sharing a legacy script's filename in a different directory is never
 // mistaken for Muster's own.
 func TestIsMusterEntry_LegacyRecognitionIsExactPathNotBasename(t *testing.T) {
+	t.Parallel()
+
 	cfg := testSettingsConfig() // LegacyCommands: []string{"/data/hook-sessionstart.sh"}
 	entry := hookEntry{Type: "command", Command: "/some/other/dir/hook-sessionstart.sh"}
 
@@ -558,6 +608,8 @@ func TestIsMusterEntry_LegacyRecognitionIsExactPathNotBasename(t *testing.T) {
 // than the one HookCommand normally uses) is still replaced by the merge, not preserved
 // as foreign — isMusterEntry cannot distinguish it from Muster's own by construction.
 func TestMergeSettings_ForeignCommandMatchingStatusLinePathIsTreatedAsMusters(t *testing.T) {
+	t.Parallel()
+
 	cfg := testSettingsConfig()
 	existing := []byte(`{
 		"hooks": {
@@ -583,6 +635,8 @@ func TestMergeSettings_ForeignCommandMatchingStatusLinePathIsTreatedAsMusters(t 
 // LegacyCommands set at all) must never match a foreign command entry that also happens
 // to have an empty command string.
 func TestIsMusterEntry_EmptyConfiguredPathsNeverMatchAnEmptyForeignCommand(t *testing.T) {
+	t.Parallel()
+
 	entry := hookEntry{Type: "command", Command: "", Timeout: 5}
 
 	assert.False(t, isMusterEntry(entry, SettingsConfig{}), "an empty configured path must never match a foreign empty command")
@@ -593,6 +647,8 @@ func TestIsMusterEntry_EmptyConfiguredPathsNeverMatchAnEmptyForeignCommand(t *te
 // tool's own instrumentation, not Muster's) must survive the merge alongside Muster's
 // own quoted entry, and a re-merge must not duplicate the foreign one.
 func TestMergeSettings_ForeignCommandHookOnSessionStartSurvives(t *testing.T) {
+	t.Parallel()
+
 	existing := []byte(`{
 		"hooks": {
 			"SessionStart": [{"hooks": [{"type": "command", "command": "/Users/x/bin/my-other-tool.sh", "timeout": 10}]}]
@@ -644,6 +700,8 @@ func TestMergeSettings_ForeignCommandHookOnSessionStartSurvives(t *testing.T) {
 // rule), always exit 0, and the envelope fields built from the pane environment — one
 // hook.sh script now serves all twelve events.
 func TestWriteWrapperScripts(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 
 	hookScript, statusLinePath, legacyScript, err := WriteWrapperScripts(dir, "http://127.0.0.1:8765", "tok123")
@@ -680,6 +738,8 @@ func TestWriteWrapperScripts(t *testing.T) {
 // directory instrumented by a pre-m4 daemon has hook-sessionstart.sh on disk; a fresh
 // WriteWrapperScripts call best-effort removes it.
 func TestWriteWrapperScripts_RemovesPreExistingLegacyScript(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 	legacyPath := filepath.Join(dir, "hook-sessionstart.sh")
 	require.NoError(t, os.WriteFile(legacyPath, []byte("#!/bin/sh\necho old\n"), 0o700))
@@ -696,6 +756,8 @@ func TestWriteWrapperScripts_RemovesPreExistingLegacyScript(t *testing.T) {
 // happy-path converse: a directory that never had the legacy script (a fresh install)
 // must not fail WriteWrapperScripts — the removal is best-effort.
 func TestWriteWrapperScripts_MissingLegacyScriptIsNotAnError(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 
 	_, _, _, err := WriteWrapperScripts(dir, "http://127.0.0.1:8765", "tok123")
@@ -708,6 +770,8 @@ func TestWriteWrapperScripts_MissingLegacyScriptIsNotAnError(t *testing.T) {
 // line must be the very first thing after the shebang/comment block — not buried after
 // other logic that could itself have a side effect first.
 func TestWriteEnvelopeScript_EarlyExitIsTheFirstNonCommentLine(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 	hookScript, statusLineScript, _, err := WriteWrapperScripts(dir, "http://127.0.0.1:8765", "tok123")
 	require.NoError(t, err)
@@ -738,7 +802,9 @@ func TestWriteEnvelopeScript_EarlyExitIsTheFirstNonCommentLine(t *testing.T) {
 // inside a 2xx case arm; curl is silenced in both and both end in an unconditional exit 0.
 // The real behaviour end to end (a 2xx body, a non-2xx, a timeout, the daemon unreachable
 // and MUSTER_SESSION unset) is exercised by internal/server's shell round trips.
-func TestWriteEnvelopeScript_StdoutOnlyOnA2xxHookReply(t *testing.T) {
+func TestWriteEnvelopeScript_StdoutOnlyOnA2xxHookReply(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's read.
+	t.Parallel()
+
 	dir := t.TempDir()
 	hookScript, statusLineScript, _, err := WriteWrapperScripts(dir, "http://127.0.0.1:8765", "tok123")
 	require.NoError(t, err)
@@ -787,6 +853,8 @@ func TestWriteEnvelopeScript_StdoutOnlyOnA2xxHookReply(t *testing.T) {
 // a rewrite lands new content at the same path, no temp file survives the rewrite, and
 // the new file's mode is 0o700.
 func TestWriteScriptAtomically_ReplacesByRenameAndFdKeepsReadingOldContent(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 	path := filepath.Join(dir, "hook.sh")
 	oldContent := []byte("#!/bin/sh\necho old\n")
@@ -823,6 +891,8 @@ func TestWriteScriptAtomically_ReplacesByRenameAndFdKeepsReadingOldContent(t *te
 // the common daemon-restart case, where every wrapper script's content is unchanged,
 // must be a complete no-op — no write, no rename, the same inode and mtime.
 func TestWriteScriptAtomically_UnchangedContentLeavesInodeAndMtimeUntouched(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 	path := filepath.Join(dir, "hook.sh")
 	content := []byte("#!/bin/sh\necho same\n")
@@ -850,6 +920,8 @@ func TestWriteScriptAtomically_UnchangedContentLeavesInodeAndMtimeUntouched(t *t
 // prior file at path, the daemon's first start): the "does content already match" read
 // must treat a missing path as "no existing content", not an error.
 func TestWriteScriptAtomically_FreshPathWritesContent(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 	path := filepath.Join(dir, "status-line.sh")
 	content := []byte("#!/bin/sh\necho fresh\n")

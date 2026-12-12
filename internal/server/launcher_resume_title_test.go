@@ -61,6 +61,8 @@ func argvFlagValue(argv []string, flag string) (string, bool) {
 // carries it as --name beside --resume and counts as that value's one send (the next prompt
 // sends nothing); every other shape resumes with no --name.
 func TestLauncher_Resume_CarriesTheUnsentTitleAsName(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		// claudeName is Claude's last-known name on the row; override is the dashboard rename.
@@ -79,6 +81,8 @@ func TestLauncher_Resume_CarriesTheUnsentTitleAsName(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			st := openLauncherTestStore(t)
 			mgr := newSessionTestManager(t, st)
 			fake := newFakeTmux()
@@ -133,6 +137,8 @@ func indexOf(s []string, v string) int {
 // one send": only a resume that actually spawned counts, so a spawn that failed leaves the
 // override for the next resume or prompt.
 func TestLauncher_Resume_AFailedSpawnDoesNotSpendTheSend(t *testing.T) {
+	t.Parallel()
+
 	st := openLauncherTestStore(t)
 	mgr := newSessionTestManager(t, st)
 	fake := newFakeTmux()
@@ -153,6 +159,8 @@ func TestLauncher_Resume_AFailedSpawnDoesNotSpendTheSend(t *testing.T) {
 // TestLauncher_Resume_OnlyTheResumedSessionSpendsItsSend: two dead sessions each with a
 // pending rename; resuming one leaves the other's untouched.
 func TestLauncher_Resume_OnlyTheResumedSessionSpendsItsSend(t *testing.T) {
+	t.Parallel()
+
 	st := openLauncherTestStore(t)
 	mgr := newSessionTestManager(t, st)
 	fake := newFakeTmux()

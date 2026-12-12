@@ -15,6 +15,8 @@ import (
 // session whose override was set by SetTitle answers with the Claude Code reply body
 // naming that override, and the next UserPromptSubmit answers with an empty body.
 func TestIngestRename_PromptHookReplyCarriesOverrideOnce(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	srv.Start()
 	t.Cleanup(func() { srv.Shutdown(context.Background()) })

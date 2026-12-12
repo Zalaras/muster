@@ -57,6 +57,8 @@ func (rt *blockForeverRoundTripper) RoundTrip(req *http.Request) (*http.Response
 // 2026-10-06; the original capture was also a -race report). Five
 // trials keep a margin without the 30 s that 200 cost.
 func TestUpdateManager_StopNeverRacesAnApplyThatHasRegistered(t *testing.T) {
+	t.Parallel()
+
 	const trials = 5
 	const stoppers = 24
 	const stopTimeout = 150 * time.Millisecond
@@ -89,9 +91,11 @@ func TestUpdateManager_StopNeverRacesAnApplyThatHasRegistered(t *testing.T) {
 						break
 					}
 				}
+				// t0 is taken before the deadline starts, so a stopper descheduled between
+				// the two cannot shorten its measured wait.
+				t0 := time.Now()
 				ctx, cancel := context.WithTimeout(context.Background(), stopTimeout)
 				defer cancel()
-				t0 := time.Now()
 				m.Stop(ctx)
 				elapsed <- time.Since(t0)
 			}()

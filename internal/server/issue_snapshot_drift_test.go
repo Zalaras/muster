@@ -23,6 +23,8 @@ import (
 // emits (claudeCode.pinned and .drift, which issue #9 still carries), and those must
 // survive precisely because old issues are still open.
 func TestIssueSnapshotSchemaDrift(t *testing.T) {
+	t.Parallel()
+
 	emitted := map[string]triage.Kind{}
 	walkSnapshotType(t, reflect.TypeOf(issueSnapshot{}), "", emitted)
 

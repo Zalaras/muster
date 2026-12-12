@@ -16,6 +16,8 @@ import (
 // global name parses as a session terminal never, so a sweep asking only
 // IsShellSessionName would miss it (the reason both predicates exist).
 func TestIsGlobalShellSessionName_Table(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name  string
 		input string
@@ -33,6 +35,8 @@ func TestIsGlobalShellSessionName_Table(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, tt.want, IsGlobalShellSessionName(tt.input))
 		})
 	}
@@ -45,6 +49,8 @@ func TestIsGlobalShellSessionName_Table(t *testing.T) {
 // Ctrl-L must reach the shell before history is dropped (scroll-on-clear would otherwise
 // push the old screen back into history), and a pane in copy-mode is left first.
 func TestClearPane_CommandSequence(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name     string
 		display  string
@@ -55,6 +61,8 @@ func TestClearPane_CommandSequence(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			var calls []string
 			c := fakeActivityExec(t, func(args []string) ([]byte, error) {
 				calls = append(calls, strings.Join(args, " "))
@@ -80,6 +88,8 @@ func TestClearPane_CommandSequence(t *testing.T) {
 // later steps must not run (clear-history before the redraw would leave the old screen
 // scrollable).
 func TestClearPane_ErrorsPropagateAndStopTheSequence(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name   string
 		failOn string
@@ -91,6 +101,8 @@ func TestClearPane_ErrorsPropagateAndStopTheSequence(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			var calls []string
 			c := fakeActivityExec(t, func(args []string) ([]byte, error) {
 				joined := strings.Join(args, " ")
@@ -115,6 +127,8 @@ func TestClearPane_ErrorsPropagateAndStopTheSequence(t *testing.T) {
 // TestClearPane_CancelledDuringRedrawWaitSkipsClearHistory covers the ctx path: a daemon
 // shutting down mid-clear returns the context error and never drops history early.
 func TestClearPane_CancelledDuringRedrawWaitSkipsClearHistory(t *testing.T) {
+	t.Parallel()
+
 	ctx, cancel := context.WithCancel(context.Background())
 	var calls []string
 	c := fakeActivityExec(t, func(args []string) ([]byte, error) {
@@ -140,6 +154,8 @@ func TestClearPane_CancelledDuringRedrawWaitSkipsClearHistory(t *testing.T) {
 // a private socket with two sessions coexisting: the target's history_size reaches 0 and
 // the neighbour's is untouched.
 func TestClearPane_RealTmux_DropsOnlyTheTargetsHistory(t *testing.T) {
+	t.Parallel()
+
 	c := New(newTestSocket(t))
 	ctx := context.Background()
 	target, _, err := c.NewSession(ctx, nextID(t), t.TempDir(), nil, scrollableRealSessionCommand())

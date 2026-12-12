@@ -20,6 +20,8 @@ import (
 // passed here — a real *os.File would panic isCharDevice-adjacent code if it were
 // consulted, so a nil that's never touched proves the short-circuit).
 func TestResolveOnExit_ExplicitLeaveAndKillNeverConsultStdin(t *testing.T) {
+	t.Parallel()
+
 	assert.Equal(t, onExitLeave, resolveOnExit("leave", nil, io.Discard, 3, 0, "muster"))
 	assert.Equal(t, onExitKill, resolveOnExit("kill", nil, io.Discard, 3, 0, "muster"))
 }
@@ -29,6 +31,8 @@ func TestResolveOnExit_ExplicitLeaveAndKillNeverConsultStdin(t *testing.T) {
 // records run()'s stdin parameter exists to inject in tests — never a real terminal,
 // unlike a pty) resolves to leave without ever reading a line.
 func TestResolveOnExit_AskWithNonTTYStdinIsLeave(t *testing.T) {
+	t.Parallel()
+
 	r, w, err := os.Pipe()
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = r.Close(); _ = w.Close() })
@@ -39,6 +43,8 @@ func TestResolveOnExit_AskWithNonTTYStdinIsLeave(t *testing.T) {
 }
 
 func TestResolveOnExit_InvalidFlagValueFallsThroughToTheAskPath(t *testing.T) {
+	t.Parallel()
+
 	// fs.Parse already rejects an invalid -on-exit value before resolveOnExit is ever
 	// reached in production (main's own switch), but resolveOnExit itself has no case for
 	// anything but "kill"/"leave" — everything else takes the ask path. Pinning this so a
@@ -59,11 +65,17 @@ func TestResolveOnExit_InvalidFlagValueFallsThroughToTheAskPath(t *testing.T) {
 // mode=Dcrw-rw-rw- charDevice=true) and the old isCharDevice check wrongly treated it as
 // a terminal — and true for a real pty opened with creack/pty.
 func TestIsTerminal(t *testing.T) {
+	t.Parallel()
+
 	t.Run("nil file is false", func(t *testing.T) {
+		t.Parallel()
+
 		assert.False(t, isTerminal(nil))
 	})
 
 	t.Run("a pipe is not a terminal", func(t *testing.T) {
+		t.Parallel()
+
 		r, w, err := os.Pipe()
 		require.NoError(t, err)
 		t.Cleanup(func() { _ = r.Close(); _ = w.Close() })
@@ -72,6 +84,8 @@ func TestIsTerminal(t *testing.T) {
 	})
 
 	t.Run("a regular file is not a terminal", func(t *testing.T) {
+		t.Parallel()
+
 		f, err := os.CreateTemp(t.TempDir(), "regular")
 		require.NoError(t, err)
 		t.Cleanup(func() { _ = f.Close() })
@@ -80,6 +94,8 @@ func TestIsTerminal(t *testing.T) {
 	})
 
 	t.Run("dev null is not a terminal, D12's regression case", func(t *testing.T) {
+		t.Parallel()
+
 		f, err := os.Open(os.DevNull)
 		require.NoError(t, err)
 		t.Cleanup(func() { _ = f.Close() })
@@ -88,6 +104,8 @@ func TestIsTerminal(t *testing.T) {
 	})
 
 	t.Run("a real pty is a terminal", func(t *testing.T) {
+		t.Parallel()
+
 		ptmx, tty, err := pty.Open()
 		require.NoError(t, err)
 		t.Cleanup(func() { _ = ptmx.Close(); _ = tty.Close() })
@@ -101,6 +119,8 @@ func TestIsTerminal(t *testing.T) {
 // (case-insensitive) answers kill; anything else — including an empty line — answers
 // leave. Every case also asserts the prompt text names the live-session count and socket.
 func TestAskKillPrompt(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name  string
 		input string
@@ -116,6 +136,8 @@ func TestAskKillPrompt(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			r, w, err := os.Pipe()
 			require.NoError(t, err)
 			t.Cleanup(func() { _ = r.Close() })
@@ -136,6 +158,8 @@ func TestAskKillPrompt(t *testing.T) {
 // any line at all (e.g. piped from a command that produced no output) — ReadString
 // returns io.EOF with an empty string, which must resolve to leave, not kill.
 func TestAskKillPrompt_EOFWithNoInputAnswersLeave(t *testing.T) {
+	t.Parallel()
+
 	r, w, err := os.Pipe()
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = r.Close() })
@@ -150,6 +174,8 @@ func TestAskKillPrompt_EOFWithNoInputAnswersLeave(t *testing.T) {
 // resolveOnExit: an unrecognized -on-exit value must fail fast at startup rather than
 // silently falling back to a default policy.
 func TestRun_InvalidOnExitValueIsRejected(t *testing.T) {
+	t.Parallel()
+
 	err := run([]string{"-on-exit", "bogus", "-port", "0"}, nil, io.Discard, io.Discard)
 
 	require.Error(t, err)
@@ -162,6 +188,8 @@ func TestRun_InvalidOnExitValueIsRejected(t *testing.T) {
 // else; it surfaces only as a feature quietly not working in E2E, or not at all. Every
 // value below is deliberately distinct so a crossed pair cannot pass.
 func TestBuildServerConfig_MapsEveryFlagOntoTheServerConfig(t *testing.T) {
+	t.Parallel()
+
 	f := &cliFlags{
 		webDist:             "/web/dist",
 		claudeBin:           "/bin/claude-stub",
@@ -237,37 +265,51 @@ func TestBuildServerConfig_MapsEveryFlagOntoTheServerConfig(t *testing.T) {
 // TestParseFlags_RejectsInvalidValues covers the two post-parse validations parseFlags
 // owns; the defaults themselves are covered by the E2E daemon that runs with none set.
 func TestParseFlags_RejectsInvalidValues(t *testing.T) {
+	t.Parallel()
+
 	t.Run("on-exit must be one of the three policies", func(t *testing.T) {
+		t.Parallel()
+
 		_, err := parseFlags([]string{"-on-exit=maybe"}, io.Discard)
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "must be ask, leave, or kill")
 	})
 
 	t.Run("update-check-interval must be positive", func(t *testing.T) {
+		t.Parallel()
+
 		_, err := parseFlags([]string{"-update-check-interval=0"}, io.Discard)
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "must be > 0")
 	})
 
 	t.Run("repo-poll must not be negative", func(t *testing.T) {
+		t.Parallel()
+
 		_, err := parseFlags([]string{"-repo-poll=-1s"}, io.Discard)
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "invalid -repo-poll value")
 	})
 
 	t.Run("repo-poll 0 is valid: no timer, nudges only", func(t *testing.T) {
+		t.Parallel()
+
 		f, err := parseFlags([]string{"-repo-poll=0"}, io.Discard)
 		require.NoError(t, err)
 		assert.Zero(t, f.repoPoll)
 	})
 
 	t.Run("repo-poll takes a duration", func(t *testing.T) {
+		t.Parallel()
+
 		f, err := parseFlags([]string{"-repo-poll=200ms"}, io.Discard)
 		require.NoError(t, err)
 		assert.Equal(t, 200*time.Millisecond, f.repoPoll)
 	})
 
 	t.Run("defaults parse", func(t *testing.T) {
+		t.Parallel()
+
 		f, err := parseFlags(nil, io.Discard)
 		require.NoError(t, err)
 		assert.Equal(t, 5*time.Second, f.repoPoll, "the liveness poll's cadence")

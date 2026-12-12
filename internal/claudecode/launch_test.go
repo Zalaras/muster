@@ -13,14 +13,20 @@ import (
 // and each constant's own name lowercased/uppercased (a case-sensitivity check; Claude
 // Code's own values are case-sensitive) must all be rejected.
 func TestValidPermissionMode(t *testing.T) {
+	t.Parallel()
+
 	for _, mode := range []string{PermissionDefault, PermissionPlan, PermissionAcceptEdits, PermissionAuto, PermissionBypass} {
 		t.Run(mode+" is valid", func(t *testing.T) {
+			t.Parallel()
+
 			assert.True(t, ValidPermissionMode(mode))
 		})
 	}
 
 	for _, mode := range []string{"", "bogus", "BYPASSPERMISSIONS", "Default"} {
 		t.Run(mode+" is invalid", func(t *testing.T) {
+			t.Parallel()
+
 			assert.False(t, ValidPermissionMode(mode))
 		})
 	}
@@ -30,6 +36,8 @@ func TestValidPermissionMode(t *testing.T) {
 // list validateLaunchRequest's error message is built from (internal/server/launcher.go) —
 // a regression here would silently drop it from that message's enumeration.
 func TestPermissionModes_IncludesBypass(t *testing.T) {
+	t.Parallel()
+
 	assert.Contains(t, PermissionModes, PermissionBypass)
 	assert.Equal(t, []string{"default", "plan", "acceptEdits", "auto", "bypassPermissions"}, PermissionModes)
 }
@@ -40,6 +48,8 @@ func TestPermissionModes_IncludesBypass(t *testing.T) {
 // starts in its own configured default, which is not always manual), and --name is only
 // added when a title was given.
 func TestBuildArgv(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name   string
 		params LaunchParams
@@ -143,6 +153,8 @@ func TestBuildArgv(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			got := BuildArgv("claude", tt.params)
 			assert.Equal(t, tt.want, got)
 		})
@@ -152,10 +164,14 @@ func TestBuildArgv(t *testing.T) {
 // TestBuildArgv_PermissionModeAlwaysExplicit: every accepted mode emits
 // --permission-mode <mode> exactly once, on both a plain launch and a resume relaunch.
 func TestBuildArgv_PermissionModeAlwaysExplicit(t *testing.T) {
+	t.Parallel()
+
 	for _, mode := range []string{"default", "plan", "acceptEdits", "auto", "bypassPermissions"} {
 		for _, resumeID := range []string{"", "abc-123"} {
 			name := mode + " resume=" + resumeID
 			t.Run(name, func(t *testing.T) {
+				t.Parallel()
+
 				got := BuildArgv("claude", LaunchParams{
 					Model:           "sonnet",
 					PermissionMode:  mode,
@@ -177,6 +193,8 @@ func TestBuildArgv_PermissionModeAlwaysExplicit(t *testing.T) {
 }
 
 func TestBuildArgv_UsesTheGivenBinaryName(t *testing.T) {
+	t.Parallel()
+
 	// The -claude-bin flag lets E2E launch a stub binary instead of the real one.
 	got := BuildArgv("/tmp/stub-claude.sh", LaunchParams{Model: "sonnet", PermissionMode: "default"})
 
@@ -189,6 +207,8 @@ func TestBuildArgv_UsesTheGivenBinaryName(t *testing.T) {
 // will show. The value is checked as a positive integer rather than a literal so tuning
 // ScrollSpeed doesn't churn the test.
 func TestLaunchEnv(t *testing.T) {
+	t.Parallel()
+
 	env := LaunchEnv()
 
 	v, ok := env["CLAUDE_CODE_SCROLL_SPEED"]
@@ -203,6 +223,8 @@ func TestLaunchEnv(t *testing.T) {
 // the result into their own env map: handing back a shared map would let one launch's
 // mutation leak into the next.
 func TestLaunchEnv_ReturnsAFreshMap(t *testing.T) {
+	t.Parallel()
+
 	first := LaunchEnv()
 	first["CLAUDE_CODE_SCROLL_SPEED"] = "999"
 

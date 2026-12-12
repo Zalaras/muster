@@ -12,6 +12,8 @@ import (
 )
 
 func TestValidEffort(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		in   string
 		want bool
@@ -21,6 +23,8 @@ func TestValidEffort(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run("["+tt.in+"]", func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, tt.want, ValidEffort(tt.in))
 		})
 	}
@@ -31,6 +35,8 @@ func TestValidEffort(t *testing.T) {
 // --permission-mode on a launch and on a resume, appears only for a non-empty level, and
 // appears exactly once.
 func TestBuildArgv_Effort(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name   string
 		params LaunchParams
@@ -69,6 +75,8 @@ func TestBuildArgv_Effort(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, tt.want, BuildArgv("claude", tt.params))
 		})
 	}
@@ -83,6 +91,8 @@ func assistantEffortLine(model, effort string) string {
 // "effort" beside message.model, the last such line wins, and a session with no completed
 // turn records none.
 func TestPastSessions_Effort(t *testing.T) {
+	t.Parallel()
+
 	dir := "/home/bob/proj"
 	tests := []struct {
 		name  string
@@ -117,6 +127,8 @@ func TestPastSessions_Effort(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			root := t.TempDir()
 			folder := filepath.Join(root, encodeProjectsDirName(dir))
 			writePastTranscript(t, folder, "s1", append([]string{cwdLine(dir)}, tt.lines...)...)
@@ -149,6 +161,8 @@ func statusBodyWithEffort(t *testing.T, keyJSON string) []byte {
 // no effort setting, kb:fact/status-line-effort-key) and for the defensive null, empty and
 // wrong-shape readings; a level comes through verbatim.
 func TestInterpretStatus_Effort(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name    string
 		keyJSON string
@@ -164,6 +178,8 @@ func TestInterpretStatus_Effort(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			got := InterpretStatus(statusBodyWithEffort(t, tt.keyJSON))
 
 			require.NotNil(t, got.Effort, "REQ-5: every interpreted post reports an effort reading")
@@ -172,6 +188,8 @@ func TestInterpretStatus_Effort(t *testing.T) {
 	}
 
 	t.Run("builder: a level and its absence on the full post", func(t *testing.T) {
+		t.Parallel()
+
 		withLevel := InterpretStatus(innerPayload(t, claudecodetest.EnvelopedStatusLineFull("claude-1", claudecodetest.StatusLineFullOpts{EffortLevel: "high"})))
 		require.NotNil(t, withLevel.Effort)
 		assert.Equal(t, ptr("high"), withLevel.Effort.Level)
@@ -185,6 +203,8 @@ func TestInterpretStatus_Effort(t *testing.T) {
 // TestInterpretStatus_EffortReadingsAreIndependent: the neutral reading owns its string,
 // so a caller that keeps it is not tied to the decoder's buffers.
 func TestInterpretStatus_EffortReadingsAreIndependent(t *testing.T) {
+	t.Parallel()
+
 	payload := statusBodyWithEffort(t, `{"level":"high"}`)
 
 	a := InterpretStatus(payload)

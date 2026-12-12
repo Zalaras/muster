@@ -30,6 +30,8 @@ func (c *installedCalls) record(_ context.Context, installed *string) {
 // runs after each changed result with the installed version (nil for unknown), and not for an
 // unchanged one.
 func TestClaudeVersion_FollowInstalledIsToldEveryChangedResult(t *testing.T) {
+	t.Parallel()
+
 	calls := &installedCalls{}
 	f, rig := newVersionFeatureTold(t, time.Hour, nil, calls.record)
 
@@ -71,6 +73,8 @@ func reloadedHeld(t *testing.T) (*restartHarness, int64) {
 // the held mark is dropped, in the store too, rather than the wire showing behind and
 // restartPending beside claudeCode.installed null.
 func TestClaudeVersion_FirstFailedCheckTellsTheManagerThatInstalledIsUnknown(t *testing.T) {
+	t.Parallel()
+
 	h, id := reloadedHeld(t)
 	f, rig := newVersionFeatureTold(t, time.Hour, nil, h.feature.installedKnown)
 	rig.set(binaryIdentity(1), unknownVersionReport())
@@ -91,6 +95,8 @@ func TestClaudeVersion_FirstFailedCheckTellsTheManagerThatInstalledIsUnknown(t *
 // cannot be resolved — exactly once, and later unchanged or unresolved looks do not tell it
 // again. A first known result is told as before.
 func TestClaudeVersion_FirstTickToldOnceWhateverItFinds(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name  string
 		setup func(rig *versionRig)
@@ -102,6 +108,8 @@ func TestClaudeVersion_FirstTickToldOnceWhateverItFinds(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+
 			calls := &installedCalls{}
 			f, rig := newVersionFeatureTold(t, time.Hour, nil, calls.record)
 			c.setup(rig)
@@ -119,6 +127,8 @@ func TestClaudeVersion_FirstTickToldOnceWhateverItFinds(t *testing.T) {
 // of the unresolved-first-tick path: no claude on PATH is "installed unknown", so a mark
 // reloaded from the row and held is dropped, in the store too, and never due.
 func TestClaudeVersion_UnresolvedBinaryOnFirstTickClearsAReloadedPendingMark(t *testing.T) {
+	t.Parallel()
+
 	h, id := reloadedHeld(t)
 	f, rig := newVersionFeatureTold(t, time.Hour, nil, h.feature.installedKnown)
 	rig.setIdentityErr(errors.New("resolving claude on PATH: not found"))
@@ -136,6 +146,8 @@ func TestClaudeVersion_UnresolvedBinaryOnFirstTickClearsAReloadedPendingMark(t *
 // TestClaudeVersion_UnresolvedAfterKnownDoesNotTellTheManagerAgain: once a result has been
 // told, a later unresolved stretch holds the value and says nothing to the manager.
 func TestClaudeVersion_UnresolvedAfterKnownDoesNotTellTheManagerAgain(t *testing.T) {
+	t.Parallel()
+
 	calls := &installedCalls{}
 	f, rig := newVersionFeatureTold(t, time.Hour, nil, calls.record)
 	rig.set(binaryIdentity(1), versionReportFor("2.1.318"))
@@ -152,6 +164,8 @@ func TestClaudeVersion_UnresolvedAfterKnownDoesNotTellTheManagerAgain(t *testing
 // result reaches the manager, so a session behind the new installed version flips and is
 // broadcast.
 func TestNew_FollowsTheInstalledVersionIntoTheManager(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	ctx := t.Context()
 	repo, _, err := srv.store.UpsertRepo(ctx, store.UpsertRepoParams{Path: t.TempDir(), Name: "proj", Model: "sonnet", PermissionMode: "default"})

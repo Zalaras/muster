@@ -14,6 +14,8 @@ const (
 )
 
 func TestSetScratchpad_BroadcastsAndPersistsOnlyOnAChange(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	rec := &upsertsRecorder{}
 	mgr := newTestManager(t, st, nil, rec.record)
@@ -40,6 +42,8 @@ func TestSetScratchpad_BroadcastsAndPersistsOnlyOnAChange(t *testing.T) {
 }
 
 func TestSetScratchpad_NeverClearsAndSurvivesReload(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	ctx := context.Background()
@@ -62,6 +66,8 @@ func TestSetScratchpad_NeverClearsAndSurvivesReload(t *testing.T) {
 }
 
 func TestSetScratchpad_ClaudeSessionIDGate(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name      string
 		bound     []string
@@ -82,6 +88,8 @@ func TestSetScratchpad_ClaudeSessionIDGate(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			ctx := context.Background()
 			h := newDeathHarness(t)
 			sess := h.session(t)
@@ -111,6 +119,8 @@ func TestSetScratchpad_ClaudeSessionIDGate(t *testing.T) {
 }
 
 func TestSetScratchpad_ResumeRebindMovesFolderBackAndBroadcasts(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	rec := &upsertsRecorder{}
 	mgr := newTestManager(t, st, nil, rec.record)
@@ -136,6 +146,8 @@ func TestSetScratchpad_ResumeRebindMovesFolderBackAndBroadcasts(t *testing.T) {
 }
 
 func TestSetScratchpad_ReorderedClearPairNeverMovesBack(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	ctx := context.Background()
@@ -154,6 +166,8 @@ func TestSetScratchpad_ReorderedClearPairNeverMovesBack(t *testing.T) {
 }
 
 func TestSetScratchpad_LeavesOtherSessionsAlone(t *testing.T) {
+	t.Parallel()
+
 	st := openTestStore(t)
 	mgr := newTestManager(t, st, nil, nil)
 	a := createLaunchedSession(t, mgr, st, t.TempDir())
@@ -169,6 +183,8 @@ func TestSetScratchpad_LeavesOtherSessionsAlone(t *testing.T) {
 }
 
 func TestSetScratchpad_UnknownSession(t *testing.T) {
+	t.Parallel()
+
 	mgr := newTestManager(t, openTestStore(t), nil, nil)
 	_, err := mgr.SetScratchpad(context.Background(), 999999, "claude-A", scratchA)
 	assert.ErrorIs(t, err, ErrUnknownSession)

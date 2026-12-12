@@ -23,6 +23,8 @@ import (
 // Written to FAIL on the pre-F2 code: see daemon-tests-F2.md for the captured failure
 // against the restored pre-fix internal/server/ws.go.
 func TestWSHub_CloseAllDoesNotBlockBroadcastOnASlowPeer(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	httpSrv := httptest.NewServer(srv.Handler())
 	t.Cleanup(httpSrv.Close)

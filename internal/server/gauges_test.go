@@ -29,6 +29,8 @@ func countUsageSampleRows(t *testing.T, srv *testServer) int {
 // sample, via the real ingest → InterpretStatus → ApplyStatus/aggregator path
 // (posts are processed "sequentially, on this single ingest worker goroutine").
 func TestIngestStatusLine_UpdatesSessionAndRecordsUsageSample(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	srv.Start()
 	t.Cleanup(func() { srv.Shutdown(context.Background()) })
@@ -75,6 +77,8 @@ func TestIngestStatusLine_UpdatesSessionAndRecordsUsageSample(t *testing.T) {
 // (null percentages, zero tokens, rate_limits entirely absent) must never surface as
 // "0%" and must never produce an account sample.
 func TestIngestStatusLine_PreFirstResponsePostLeavesContextUnknownAndRecordsNoSample(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	srv.Start()
 	t.Cleanup(func() { srv.Shutdown(context.Background()) })
@@ -104,6 +108,8 @@ func TestIngestStatusLine_PreFirstResponsePostLeavesContextUnknownAndRecordsNoSa
 // calling the aggregator directly: two identical rapid status posts must persist
 // exactly one usage_sample row, and a third with changed values must add a second.
 func TestIngestStatusLine_IdenticalPairPostDedupsThenAThirdChangedPostAddsASecondRow(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	srv.Start()
 	t.Cleanup(func() { srv.Shutdown(context.Background()) })
@@ -133,6 +139,8 @@ func TestIngestStatusLine_IdenticalPairPostDedupsThenAThirdChangedPostAddsASecon
 // wiring twin: a status post applied through the real ingest path while a session
 // is needs_input must leave its state and attention untouched.
 func TestIngestStatusLine_NeverTouchesSessionStateWhileNeedsInput(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	srv.Start()
 	t.Cleanup(func() { srv.Shutdown(context.Background()) })
@@ -177,6 +185,8 @@ func TestIngestStatusLine_NeverTouchesSessionStateWhileNeedsInput(t *testing.T) 
 // nothing on the other's session object, while the account-global usage aggregator
 // updates regardless of which session's post drove it.
 func TestIngestStatusLine_RoutedToOneSessionLeavesTheOtherUnaffected(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	srv.Start()
 	t.Cleanup(func() { srv.Shutdown(context.Background()) })
@@ -227,6 +237,8 @@ func TestIngestStatusLine_RoutedToOneSessionLeavesTheOtherUnaffected(t *testing.
 // claude-session-id hook is (ingest_routing_test.go's own pattern) — it persists as an
 // event only, never reaching ApplyStatus or the usage aggregator.
 func TestIngestStatusLine_UnroutedPostFeedsNothing(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	srv.Start()
 	t.Cleanup(func() { srv.Shutdown(context.Background()) })
@@ -248,6 +260,8 @@ func TestIngestStatusLine_UnroutedPostFeedsNothing(t *testing.T) {
 // later routed post without one leaves it as it was (absent means unknown for that post,
 // never cold).
 func TestIngestStatusLine_PromptCacheIsAdoptedAndKeptThroughIngest(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	srv.Start()
 	t.Cleanup(func() { srv.Shutdown(context.Background()) })

@@ -13,7 +13,9 @@ import (
 // each directory still listed, an unchanged one broadcasts nothing, a nil value means "read,
 // not a checkout", an absent key keeps the last-known reading, and a reading that names a
 // directory the list no longer holds is ignored for it.
-func TestSetRepoState_AddedRepos(t *testing.T) {
+func TestSetRepoState_AddedRepos(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's a, b.
+	t.Parallel()
+
 	root := scratchDir(t)
 	a := mkdir(t, filepath.Join(root, "a"))
 	b := mkdir(t, filepath.Join(root, "b"))
@@ -119,6 +121,8 @@ func TestSetRepoState_AddedRepos(t *testing.T) {
 // TestSetRepoState_AddedReposPersistFailureRollsBack: a reading whose persist fails leaves the
 // held readings as they were and broadcasts nothing.
 func TestSetRepoState_AddedReposPersistFailureRollsBack(t *testing.T) {
+	t.Parallel()
+
 	h := newRepoHarness(t)
 	sess := h.launched(t)
 	root := scratchDir(t)
@@ -139,7 +143,9 @@ func TestSetRepoState_AddedReposPersistFailureRollsBack(t *testing.T) {
 // TestSetRepoState_AddedReposOfADeadOrResumedSession is the death half: a reading of added
 // directories taken while the session was alive and applied after it died, or after a death
 // and a resume, is dropped whole; the resumed session's own reading applies.
-func TestSetRepoState_AddedReposOfADeadOrResumedSession(t *testing.T) {
+func TestSetRepoState_AddedReposOfADeadOrResumedSession(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's a.
+	t.Parallel()
+
 	root := scratchDir(t)
 	a := mkdir(t, filepath.Join(root, "a"))
 	for _, resume := range []bool{false, true} {

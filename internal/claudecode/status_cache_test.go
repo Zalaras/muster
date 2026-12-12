@@ -17,6 +17,8 @@ func requestsPtr(n int64) *int64 { return &n }
 // kb:fact/prompt-cache-5m-keepalive): requests only as a JSON integer, and cold only for a
 // JSON false. An absent key, a null or a string is unknown, never a count and never cold.
 func TestInterpretStatus_PromptCacheRequestsAndWarm(t *testing.T) {
+	t.Parallel()
+
 	const measured1h = `{"warm":true,"ttl":"1h","expires_at":1790840879,"caching_observed":true,"requests":10,` +
 		`"hit_ratio":0.966,"cache_write_tokens":13797,"recache_tokens_if_cold":null,"misses":0}`
 	const cold5m = `{"warm":false,"ttl":"5m","expires_at":1790840879,"caching_observed":true,"requests":4,` +
@@ -45,6 +47,8 @@ func TestInterpretStatus_PromptCacheRequestsAndWarm(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			got := InterpretStatus([]byte(`{"session_id":"claude-1","prompt_cache":` + tt.cache + `}`))
 
 			require.NotNil(t, got.Cache)
@@ -55,6 +59,8 @@ func TestInterpretStatus_PromptCacheRequestsAndWarm(t *testing.T) {
 	}
 
 	t.Run("an unusable expiry or ttl is no cache even with requests and warm false", func(t *testing.T) {
+		t.Parallel()
+
 		got := InterpretStatus([]byte(`{"session_id":"claude-1","prompt_cache":{"warm":false,"expires_at":null,"ttl":"5m","requests":3}}`))
 
 		assert.Nil(t, got.Cache)
@@ -67,6 +73,8 @@ func TestInterpretStatus_PromptCacheRequestsAndWarm(t *testing.T) {
 // adopted); warm false is the post's own expiry; a ttl of an hour or more, or no count, is the
 // report as it came.
 func TestStatusCacheLifetime(t *testing.T) {
+	t.Parallel()
+
 	at := func(s int64) time.Time { return cacheAnchor.Add(time.Duration(s) * time.Second) }
 	tests := []struct {
 		name   string
@@ -112,6 +120,8 @@ func TestStatusCacheLifetime(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			got, ok := tt.cache.Lifetime(tt.last)
 
 			assert.Equal(t, tt.wantOK, ok)
@@ -124,6 +134,8 @@ func TestStatusCacheLifetime(t *testing.T) {
 // TestStatusCacheLifetime_IsAPureReading: the prediction reads neither a clock nor its inputs'
 // pointers, so asking twice, or after mutating the held count, gives the same answer.
 func TestStatusCacheLifetime_IsAPureReading(t *testing.T) {
+	t.Parallel()
+
 	cache := StatusCache{ExpiresAt: cacheAnchor.Add(300 * time.Second), TTLSeconds: 300, Requests: requestsPtr(3)}
 	last := requestsPtr(2)
 
@@ -139,6 +151,8 @@ func TestStatusCacheLifetime_IsAPureReading(t *testing.T) {
 // TestCacheAtExit: an ended session's keep-alives are over, so its warmth is the earlier of the
 // predicted expiry and the last one Claude Code reported.
 func TestCacheAtExit(t *testing.T) {
+	t.Parallel()
+
 	at := func(s int64) time.Time { return cacheAnchor.Add(time.Duration(s) * time.Second) }
 	tests := []struct {
 		name                  string
@@ -152,6 +166,8 @@ func TestCacheAtExit(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			got := CacheAtExit(tt.predicted, tt.lastReport)
 
 			assert.True(t, tt.want.Equal(got), "want %s got %s", tt.want, got)

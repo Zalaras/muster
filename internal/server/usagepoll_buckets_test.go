@@ -49,7 +49,9 @@ func newBucketPoller(t *testing.T, stub *usageAPIStub, reader claudecode.TokenRe
 
 // TestUsagePoller_Tick_SuccessFeedsBucketsAndWindows: a successful call
 // offers the 5h and 7d windows to the aggregator alongside the per-model windows.
-func TestUsagePoller_Tick_SuccessFeedsBucketsAndWindows(t *testing.T) {
+func TestUsagePoller_Tick_SuccessFeedsBucketsAndWindows(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's five, seven.
+	t.Parallel()
+
 	five := &claudecodetest.UsageBucketOpt{Percent: 40, ResetsAt: rfc3339(time.Now().Add(time.Hour))}
 	seven := &claudecodetest.UsageBucketOpt{Percent: 25, ResetsAt: rfc3339(time.Now().Add(48 * time.Hour))}
 	cases := []struct {
@@ -90,6 +92,8 @@ func TestUsagePoller_Tick_SuccessFeedsBucketsAndWindows(t *testing.T) {
 // TestUsagePoller_Tick_PastResetBucketsAreNotAdopted checks at the seam: a call
 // answering with the old window (its reset already passed) leaves the bars as they were.
 func TestUsagePoller_Tick_PastResetBucketsAreNotAdopted(t *testing.T) {
+	t.Parallel()
+
 	stub := newUsageAPIStub("success")
 	defer stub.Close()
 	past := rfc3339(time.Now().Add(-time.Hour))
@@ -108,6 +112,8 @@ func TestUsagePoller_Tick_PastResetBucketsAreNotAdopted(t *testing.T) {
 // TestUsagePoller_Tick_RepeatedIdenticalCallBroadcastsNothingNew checks at the
 // seam: the second identical call changes neither holder, so neither notifies.
 func TestUsagePoller_Tick_RepeatedIdenticalCallBroadcastsNothingNew(t *testing.T) {
+	t.Parallel()
+
 	stub := newUsageAPIStub("success")
 	defer stub.Close()
 	stub.setBody(bucketsBody(
@@ -126,7 +132,9 @@ func TestUsagePoller_Tick_RepeatedIdenticalCallBroadcastsNothingNew(t *testing.T
 
 // TestUsagePoller_Tick_FailureLeavesBucketsAsTheyWere checks from both source
 // states (never fetched, a good fetch before) for every failure kind.
-func TestUsagePoller_Tick_FailureLeavesBucketsAsTheyWere(t *testing.T) {
+func TestUsagePoller_Tick_FailureLeavesBucketsAsTheyWere(t *testing.T) { //nolint:tparallel // Subtests serial: the test defers cleanup its subtests rely on.
+	t.Parallel()
+
 	failures := []struct {
 		name  string
 		mode  string
@@ -184,7 +192,9 @@ func TestUsagePoller_Tick_FailureLeavesBucketsAsTheyWere(t *testing.T) {
 	})
 }
 
-func TestNextReset(t *testing.T) {
+func TestNextReset(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's now.
+	t.Parallel()
+
 	now := time.Date(2099, 1, 1, 12, 0, 0, 0, time.UTC)
 	at := now.Add
 	snap := func(five, seven *time.Time) usage.Snapshot {
@@ -252,6 +262,8 @@ func recordStatus(t *testing.T, agg *usage.Aggregator, fiveResetsAt, sevenResets
 // 5h bucket, the 7d bucket and a per-model window, each wakes it exactly once, and the
 // endpoint is hit after the instant.
 func TestUsagePoller_ResetWake(t *testing.T) {
+	t.Parallel()
+
 	const delay = 400 * time.Millisecond
 	far := 48 * time.Hour
 	cases := []struct {
@@ -277,6 +289,8 @@ func TestUsagePoller_ResetWake(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			stub := newUsageAPIStub("success")
 			defer stub.Close()
 			p, agg := startNotifyingPoller(t, stub)
@@ -295,6 +309,8 @@ func TestUsagePoller_ResetWake(t *testing.T) {
 // TestUsagePoller_ResetWake_FollowsAMovedReset covers the watcher re-arming: a reset that
 // moves later before it passes (a fresher value arrived) no longer wakes a call.
 func TestUsagePoller_ResetWake_FollowsAMovedReset(t *testing.T) {
+	t.Parallel()
+
 	stub := newUsageAPIStub("success")
 	defer stub.Close()
 	p, agg := startNotifyingPoller(t, stub)
@@ -311,6 +327,8 @@ func TestUsagePoller_ResetWake_FollowsAMovedReset(t *testing.T) {
 // TestUsagePoller_ResetWake_CoalescesWithTheCallInFlight covers Edge Case 7: resets
 // falling while a call is in flight cost at most one extra call.
 func TestUsagePoller_ResetWake_CoalescesWithTheCallInFlight(t *testing.T) {
+	t.Parallel()
+
 	release := make(chan struct{})
 	var requests int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -344,6 +362,8 @@ func TestUsagePoller_ResetWake_CoalescesWithTheCallInFlight(t *testing.T) {
 
 // TestUsagePoller_NoResetKnownMakesNoExtraCall covers the watcher idling with nothing to wait for.
 func TestUsagePoller_NoResetKnownMakesNoExtraCall(t *testing.T) {
+	t.Parallel()
+
 	stub := newUsageAPIStub("success-empty")
 	defer stub.Close()
 	p, _ := startNotifyingPoller(t, stub)
@@ -356,6 +376,8 @@ func TestUsagePoller_NoResetKnownMakesNoExtraCall(t *testing.T) {
 
 // TestUsagePoller_StopEndsAnArmedWatcher guards the watcher goroutine against outliving Stop.
 func TestUsagePoller_StopEndsAnArmedWatcher(t *testing.T) {
+	t.Parallel()
+
 	stub := newUsageAPIStub("success")
 	defer stub.Close()
 	p, agg := startNotifyingPoller(t, stub)
@@ -373,6 +395,8 @@ func TestUsagePoller_StopEndsAnArmedWatcher(t *testing.T) {
 // TestUsageFeature_PollingDisabledHasNoWatcher: with polling off there is no
 // poller, so no reset wakes a call, and the holders' change callbacks cope with that.
 func TestUsageFeature_PollingDisabledHasNoWatcher(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	require.Nil(t, srv.usage.poller)

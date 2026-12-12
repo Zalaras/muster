@@ -113,6 +113,8 @@ func (h *notifyHarness) move(s *session.Session, state session.State, alive bool
 }
 
 func TestNotify_TransitionsDeliverToOneTabWithTheWireFields(t *testing.T) {
+	t.Parallel()
+
 	h := newNotifyHarness(t)
 	h.setPrefs(`{"events":{"turnFinished":true}}`)
 	s := h.seed(session.StateWorking, true)
@@ -136,6 +138,8 @@ func TestNotify_TransitionsDeliverToOneTabWithTheWireFields(t *testing.T) {
 }
 
 func TestNotify_TurnFailedCarriesTheErrorTokenOnly(t *testing.T) {
+	t.Parallel()
+
 	h := newNotifyHarness(t)
 	s := h.seed(session.StateWorking, true)
 	h.f.Start()
@@ -156,6 +160,8 @@ func TestNotify_TurnFailedCarriesTheErrorTokenOnly(t *testing.T) {
 }
 
 func TestNotify_IdsAreDistinct(t *testing.T) {
+	t.Parallel()
+
 	h := newNotifyHarness(t)
 	s := h.seed(session.StateWorking, true)
 	h.f.Start()
@@ -173,6 +179,8 @@ func TestNotify_IdsAreDistinct(t *testing.T) {
 
 // D11 at the feature: exactly one socket of two receives it.
 func TestNotify_TwoTabsExactlyOneReceives(t *testing.T) {
+	t.Parallel()
+
 	h := newNotifyHarness(t)
 	s := h.seed(session.StateWorking, true)
 	h.f.Start()
@@ -189,6 +197,8 @@ func TestNotify_TwoTabsExactlyOneReceives(t *testing.T) {
 }
 
 func TestNotify_BrowserChoiceWithNoGrantedTabDropsAndHoldsNothing(t *testing.T) {
+	t.Parallel()
+
 	h := newNotifyHarness(t)
 	h.setPrefs(`{"channel":"browser"}`)
 	s := h.seed(session.StateWorking, true)
@@ -203,6 +213,8 @@ func TestNotify_BrowserChoiceWithNoGrantedTabDropsAndHoldsNothing(t *testing.T) 
 
 // D4/D5/D6 at the feature: only decisions from known, alive-to-alive or dying moves.
 func TestNotify_NoEventBeforeStartAfterQuiesceOrForUnknownSession(t *testing.T) {
+	t.Parallel()
+
 	h := newNotifyHarness(t)
 	s := h.seed(session.StateWorking, true)
 	h.tab("tab-aaaaaa", false, false, "granted")
@@ -227,6 +239,8 @@ func TestNotify_NoEventBeforeStartAfterQuiesceOrForUnknownSession(t *testing.T) 
 }
 
 func TestNotify_SessionEndedOnceAndResumeIsSilent(t *testing.T) {
+	t.Parallel()
+
 	h := newNotifyHarness(t)
 	s := h.seed(session.StateWorking, true)
 	h.f.Start()
@@ -244,6 +258,8 @@ func TestNotify_SessionEndedOnceAndResumeIsSilent(t *testing.T) {
 }
 
 func TestNotify_SwitchedOffEventsAreRecordedButNotSent(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name  string
 		prefs string
@@ -253,6 +269,8 @@ func TestNotify_SwitchedOffEventsAreRecordedButNotSent(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			h := newNotifyHarness(t)
 			h.setPrefs(tt.prefs)
 			s := h.seed(session.StateWorking, true)
@@ -271,6 +289,8 @@ func TestNotify_SwitchedOffEventsAreRecordedButNotSent(t *testing.T) {
 
 // D7.
 func TestNotify_FlapRuleSuppressesTheSameEventWithinFiveSeconds(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		gap  time.Duration
@@ -283,6 +303,8 @@ func TestNotify_FlapRuleSuppressesTheSameEventWithinFiveSeconds(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			h := newNotifyHarness(t)
 			s := h.seed(session.StateWorking, true)
 			h.f.Start()
@@ -299,6 +321,8 @@ func TestNotify_FlapRuleSuppressesTheSameEventWithinFiveSeconds(t *testing.T) {
 }
 
 func TestNotify_FlapRuleIsPerSessionAndPerEvent(t *testing.T) {
+	t.Parallel()
+
 	h := newNotifyHarness(t)
 	a := h.seed(session.StateWorking, true)
 	b := h.seed(session.StateWorking, true)
@@ -314,6 +338,8 @@ func TestNotify_FlapRuleIsPerSessionAndPerEvent(t *testing.T) {
 
 // D12.
 func TestNotify_QuietWhileAnyTabIsLooking(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name            string
 		visible, focus  bool
@@ -326,6 +352,8 @@ func TestNotify_QuietWhileAnyTabIsLooking(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			h := newNotifyHarness(t)
 			s := h.seed(session.StateWorking, true)
 			h.f.Start()
@@ -360,6 +388,8 @@ func contains(xs []string, s string) bool {
 }
 
 func TestNotify_QuietEventIsStillRecordedForTheFlapRule(t *testing.T) {
+	t.Parallel()
+
 	h := newNotifyHarness(t)
 	s := h.seed(session.StateWorking, true)
 	h.f.Start()
@@ -374,6 +404,8 @@ func TestNotify_QuietEventIsStillRecordedForTheFlapRule(t *testing.T) {
 
 // D13.
 func TestNotify_HeldEventIsDeliveredWhenATabAppearsWithinTenSeconds(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		wait time.Duration
@@ -385,6 +417,8 @@ func TestNotify_HeldEventIsDeliveredWhenATabAppearsWithinTenSeconds(t *testing.T
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			h := newNotifyHarness(t)
 			s := h.seed(session.StateWorking, true)
 			h.f.Start()
@@ -399,6 +433,8 @@ func TestNotify_HeldEventIsDeliveredWhenATabAppearsWithinTenSeconds(t *testing.T
 }
 
 func TestNotify_HeldEventGoesToExactlyOneTabAndOnlyOnce(t *testing.T) {
+	t.Parallel()
+
 	h := newNotifyHarness(t)
 	s := h.seed(session.StateWorking, true)
 	h.f.Start()
@@ -413,6 +449,8 @@ func TestNotify_HeldEventGoesToExactlyOneTabAndOnlyOnce(t *testing.T) {
 }
 
 func TestNotify_HeldSessionEventStaysQuietIfTheTabIsLooking(t *testing.T) {
+	t.Parallel()
+
 	h := newNotifyHarness(t)
 	s := h.seed(session.StateWorking, true)
 	h.f.Start()
@@ -425,6 +463,8 @@ func TestNotify_HeldSessionEventStaysQuietIfTheTabIsLooking(t *testing.T) {
 
 // D14.
 func TestNotify_RestartScan(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name     string
 		state    session.State
@@ -443,6 +483,8 @@ func TestNotify_RestartScan(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			h := newNotifyHarness(t)
 			h.setPrefs(`{"events":{"turnFinished":true}}`)
 			s := h.seed(tt.state, tt.alive)
@@ -466,6 +508,8 @@ func TestNotify_RestartScan(t *testing.T) {
 }
 
 func TestNotify_RestartWithEverythingUnchangedSendsNothingAcrossManySessions(t *testing.T) {
+	t.Parallel()
+
 	h := newNotifyHarness(t)
 	h.setPrefs(`{"events":{"turnFinished":true}}`)
 	a := h.seed(session.StateNeedsInput, true)
@@ -485,6 +529,8 @@ func TestNotify_RestartWithEverythingUnchangedSendsNothingAcrossManySessions(t *
 
 // D15 at the feature: a removal forgets that session only.
 func TestNotify_RemovedForgetsOnlyThatSession(t *testing.T) {
+	t.Parallel()
+
 	h := newNotifyHarness(t)
 	a := h.seed(session.StateWorking, true)
 	b := h.seed(session.StateWorking, true)
@@ -506,6 +552,8 @@ func TestNotify_RemovedForgetsOnlyThatSession(t *testing.T) {
 
 // D8/D9 at the feature.
 func TestNotify_UsageThresholdFiresOncePerWindowAndSurvivesRestart(t *testing.T) {
+	t.Parallel()
+
 	h := newNotifyHarness(t)
 	h.f.Start()
 	h.tab("tab-aaaaaa", false, false, "granted")
@@ -536,6 +584,8 @@ func TestNotify_UsageThresholdFiresOncePerWindowAndSurvivesRestart(t *testing.T)
 }
 
 func TestNotify_SevenDayUsesItsOwnThresholdAndSwitch(t *testing.T) {
+	t.Parallel()
+
 	h := newNotifyHarness(t)
 	h.setPrefs(`{"sevenDayAt":50,"events":{"fiveHour":false}}`)
 	h.f.Start()
@@ -554,6 +604,8 @@ func TestNotify_SevenDayUsesItsOwnThresholdAndSwitch(t *testing.T) {
 }
 
 func TestNotify_LimitResetOnlyAfterReaching100(t *testing.T) {
+	t.Parallel()
+
 	h := newNotifyHarness(t)
 	h.setPrefs(`{"events":{"limitReset":true,"fiveHour":false}}`)
 	h.f.Start()
@@ -575,6 +627,8 @@ func TestNotify_LimitResetOnlyAfterReaching100(t *testing.T) {
 }
 
 func TestNotify_UsageWithNilBucketsIsIgnored(t *testing.T) {
+	t.Parallel()
+
 	h := newNotifyHarness(t)
 	h.f.Start()
 	h.tab("tab-aaaaaa", false, false, "granted")
@@ -586,6 +640,8 @@ func TestNotify_UsageWithNilBucketsIsIgnored(t *testing.T) {
 
 // D10.
 func TestNotify_ClaudeUpdatedFiresOncePerChangeBetweenKnownVersions(t *testing.T) {
+	t.Parallel()
+
 	h := newNotifyHarness(t)
 	h.f.Start()
 	h.tab("tab-aaaaaa", false, false, "granted")
@@ -607,6 +663,8 @@ func TestNotify_ClaudeUpdatedFiresOncePerChangeBetweenKnownVersions(t *testing.T
 }
 
 func TestNotify_ClaudeVersionMemorySurvivesRestartAndFirstStartIsSilent(t *testing.T) {
+	t.Parallel()
+
 	h := newNotifyHarness(t)
 	h.f.Start()
 	h.tab("tab-aaaaaa", false, false, "granted")
@@ -623,6 +681,8 @@ func TestNotify_ClaudeVersionMemorySurvivesRestartAndFirstStartIsSilent(t *testi
 
 // D16: Send test notification.
 func TestNotify_TestNotificationResolution(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name       string
 		prefs      string
@@ -644,6 +704,8 @@ func TestNotify_TestNotificationResolution(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			h := newNotifyHarness(t)
 			h.setPrefs(tt.prefs)
 			h.tab("tab-aaaaaa", true, true, tt.permission)
@@ -673,6 +735,8 @@ func TestNotify_TestNotificationResolution(t *testing.T) {
 }
 
 func TestNotify_TestNotificationIgnoresQuietRuleAndOtherTabs(t *testing.T) {
+	t.Parallel()
+
 	h := newNotifyHarness(t)
 	h.tab("tab-aaaaaa", true, true, "granted")
 	h.tab("tab-bbbbbb", false, false, "granted")
@@ -685,6 +749,8 @@ func TestNotify_TestNotificationIgnoresQuietRuleAndOtherTabs(t *testing.T) {
 }
 
 func TestNotify_TestNotificationErrors(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name, body string
 		status     int
@@ -696,6 +762,8 @@ func TestNotify_TestNotificationErrors(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			h := newNotifyHarness(t)
 
 			rec := h.post("/api/notify/test", tt.body)
@@ -707,6 +775,8 @@ func TestNotify_TestNotificationErrors(t *testing.T) {
 }
 
 func TestNotify_TestNotificationBeforeAnyPresenceIsUnknownTab(t *testing.T) {
+	t.Parallel()
+
 	h := newNotifyHarness(t)
 	conn := &websocket.Conn{}
 	h.f.hub.add(conn)
@@ -731,6 +801,8 @@ func (h *notifyHarness) request(method, path, body string) *httptest.ResponseRec
 
 // D17.
 func TestNotify_PresenceHandler(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name   string
 		body   string
@@ -749,6 +821,8 @@ func TestNotify_PresenceHandler(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			h := newNotifyHarness(t)
 			conn := &websocket.Conn{}
 			h.f.hub.add(conn)
@@ -771,6 +845,8 @@ func TestNotify_PresenceHandler(t *testing.T) {
 }
 
 func TestNotify_PresenceReportsNullBrowserWhenUnidentifiedAndCachesIt(t *testing.T) {
+	t.Parallel()
+
 	h := newNotifyHarness(t)
 	calls := 0
 	h.f.browserOf = func(context.Context, string) *string { calls++; return nil }
@@ -789,6 +865,8 @@ func TestNotify_PresenceReportsNullBrowserWhenUnidentifiedAndCachesIt(t *testing
 }
 
 func TestNotify_DetachForgetsPresenceAndALaterSocketReplacesAnEarlier(t *testing.T) {
+	t.Parallel()
+
 	h := newNotifyHarness(t)
 	h.tab("tab-aaaaaa", false, false, "granted")
 	old := h.conns["tab-aaaaaa"]
@@ -807,6 +885,8 @@ func TestNotify_DetachForgetsPresenceAndALaterSocketReplacesAnEarlier(t *testing
 }
 
 func TestNotify_ClosedTabIsNoLongerACandidate(t *testing.T) {
+	t.Parallel()
+
 	h := newNotifyHarness(t)
 	s := h.seed(session.StateWorking, true)
 	h.f.Start()
@@ -822,6 +902,8 @@ func TestNotify_ClosedTabIsNoLongerACandidate(t *testing.T) {
 
 // D17 over the real seam: /ws?tab= attaches, closing the socket forgets the tab.
 func TestNotify_WSTabParamAttachesAndCloseForgets(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	httpSrv := httptest.NewServer(srv.Handler())
 	t.Cleanup(httpSrv.Close)
@@ -860,6 +942,8 @@ func TestNotify_WSTabParamAttachesAndCloseForgets(t *testing.T) {
 // current event, or the next Start scan re-announces it; a change with no event leaves the old
 // row alone so a later real change still fires.
 func TestNotify_RestartAfterObservedChangesAgreesWithMemory(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name     string
 		state    session.State
@@ -879,6 +963,8 @@ func TestNotify_RestartAfterObservedChangesAgreesWithMemory(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			h := newNotifyHarness(t)
 			h.setPrefs(`{"events":{"turnFinished":true}}`)
 			s := h.seed(tt.state, tt.alive)
@@ -908,6 +994,8 @@ func TestNotify_RestartAfterObservedChangesAgreesWithMemory(t *testing.T) {
 }
 
 func TestNotify_BrowserForLooksUpOncePerTabRetriesNilAndSkipsVanishedTabs(t *testing.T) {
+	t.Parallel()
+
 	h := newNotifyHarness(t)
 	var answers []*string
 	calls := 0

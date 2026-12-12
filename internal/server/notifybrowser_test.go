@@ -30,7 +30,9 @@ func fakeBrowserRun(lsofOut string, lsofErr error, ps map[string]string, psCalls
 	}
 }
 
-func TestBrowserFinder_Identify(t *testing.T) {
+func TestBrowserFinder_Identify(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's self.
+	t.Parallel()
+
 	self := fmt.Sprint(os.Getpid())
 	chain := map[string]string{
 		"100": "90 /usr/bin/helper\n",

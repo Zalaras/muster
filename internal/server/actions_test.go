@@ -33,6 +33,8 @@ import (
 // differ, and that only the alive-cause one mentions "alive" — today both causes return
 // the identical shared string, so both assertions fail together.
 func TestLauncher_Resume_NotResumableMessageNamesWhichCauseApplies(t *testing.T) {
+	t.Parallel()
+
 	st := openLauncherTestStore(t)
 	mgr := newSessionTestManager(t, st)
 	dir := t.TempDir()
@@ -109,6 +111,8 @@ func (k *errKiller) ResolveSessionTarget(_ context.Context, _ string) (string, s
 // kills the shell and closes terminal sockets *before* calling manager.Remove, so both are
 // already gone by the time Remove fails.
 func TestHandleRemoveSession_FailingEndLeavesTheShellRunningAndTheRowPresent(t *testing.T) {
+	t.Parallel()
+
 	socket := tmuxtest.Socket(t)
 	client := tmux.New(socket) // real tmux — backs only the shell registry below
 	st := openLauncherTestStore(t)
@@ -178,6 +182,8 @@ func terminalConnFor(terminals *terminalRegistry, id int64) *terminalConn {
 // exists here) so "still registered, same connection object" is a genuine assertion about
 // terminalRegistry's own state, not a guess from a bounded-wait read.
 func TestHandleEndSession_FailingKillLeavesTheTerminalSocketOpen(t *testing.T) {
+	t.Parallel()
+
 	st := openLauncherTestStore(t)
 	killer := &errKiller{killErr: errors.New("boom: tmux unreachable")}
 	manager := newSessionTestManager(t, st, withTmuxSessions(killer))
@@ -257,6 +263,8 @@ func TestHandleEndSession_FailingKillLeavesTheTerminalSocketOpen(t *testing.T) {
 // (os.ReadFile/os.WriteFile against a real temp dir) between the alive-check and the
 // tmux call is enough to reliably widen the window.
 func TestLauncher_ConcurrentResumesSpawnExactlyOnce(t *testing.T) {
+	t.Parallel()
+
 	st := openLauncherTestStore(t)
 	mgr := newSessionTestManager(t, st)
 	dir := t.TempDir()
@@ -369,6 +377,8 @@ func (k *spawnerKiller) calls() []string {
 // lock would let End's KillSession fire while NewSession is still blocked below, which
 // this test would catch as a call-order violation.
 func TestLauncher_LaunchRacingEndOnTheSameIDCannotInterleave(t *testing.T) {
+	t.Parallel()
+
 	st := openLauncherTestStore(t)
 	dir := t.TempDir()
 	fake := newSpawnerKiller()
@@ -426,6 +436,8 @@ func TestLauncher_LaunchRacingEndOnTheSameIDCannotInterleave(t *testing.T) {
 // (kb:anchor/sessions.end): ending an already-ended session is a conflict, not a 404 or a
 // silent success.
 func TestHandleEndSession_AlreadyDeadSessionIs409NotAlive(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	endedAt := time.Now().UTC()
 	id := seedSessionRow(t, srv, func(row *store.SessionRow) {
@@ -440,6 +452,8 @@ func TestHandleEndSession_AlreadyDeadSessionIs409NotAlive(t *testing.T) {
 }
 
 func TestHandleEndSession_UnknownSessionIs404(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	rec := sessionActionRequest(t, srv, http.MethodPost, "/api/sessions/999999/end")
@@ -451,6 +465,8 @@ func TestHandleEndSession_UnknownSessionIs404(t *testing.T) {
 // TestHandleResumeSession_LiveSessionIs409NotResumable covers the second clause
 // (kb:anchor/sessions.resume): resuming a still-alive session is a conflict.
 func TestHandleResumeSession_LiveSessionIs409NotResumable(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	id := seedSessionRow(t, srv, func(row *store.SessionRow) {
 		claudeID := "claude-1"
@@ -468,6 +484,8 @@ func TestHandleResumeSession_LiveSessionIs409NotResumable(t *testing.T) {
 // clause: a dead session that never got a claude session id bound (e.g. it died before its
 // first SessionStart hook ever landed) has nothing to resume.
 func TestHandleResumeSession_DeadSessionWithoutClaudeIDIs409NotResumable(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	endedAt := time.Now().UTC()
 	id := seedSessionRow(t, srv, func(row *store.SessionRow) {
@@ -483,6 +501,8 @@ func TestHandleResumeSession_DeadSessionWithoutClaudeIDIs409NotResumable(t *test
 }
 
 func TestHandleResumeSession_UnknownSessionIs404(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	rec := sessionActionRequest(t, srv, http.MethodPost, "/api/sessions/999999/resume")
@@ -494,6 +514,8 @@ func TestHandleResumeSession_UnknownSessionIs404(t *testing.T) {
 // TestHandleRemoveSession_UnknownSessionIs404 covers the fourth clause
 // (kb:anchor/sessions.remove): DELETE against an id nothing knows about is a 404, not a silent 204.
 func TestHandleRemoveSession_UnknownSessionIs404(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	rec := sessionActionRequest(t, srv, http.MethodDelete, "/api/sessions/999999")
@@ -505,6 +527,8 @@ func TestHandleRemoveSession_UnknownSessionIs404(t *testing.T) {
 // TestHandleRemoveSession_DeadSessionSucceeds covers the ordinary (non-alive) Remove path
 // at the HTTP layer: 204 with no body, and the row is actually gone afterward.
 func TestHandleRemoveSession_DeadSessionSucceeds(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	endedAt := time.Now().UTC()
 	id := seedSessionRow(t, srv, func(row *store.SessionRow) {
@@ -523,6 +547,8 @@ func TestHandleRemoveSession_DeadSessionSucceeds(t *testing.T) {
 // TestHandlePaneSnapshot_404BeforeCaptureThen200WithTextAfter checks
 // (kb:anchor/sessions.pane): no capture yet is 404 no_snapshot; once one lands, GET returns text+capturedAt.
 func TestHandlePaneSnapshot_404BeforeCaptureThen200WithTextAfter(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 	id := seedSessionRow(t, srv, nil)
 
@@ -551,6 +577,8 @@ func TestHandlePaneSnapshot_404BeforeCaptureThen200WithTextAfter(t *testing.T) {
 }
 
 func TestHandlePaneSnapshot_UnknownSessionIs404UnknownSession(t *testing.T) {
+	t.Parallel()
+
 	srv := newTestServer(t, ClaudeCodeInfo{})
 
 	rec := sessionActionRequest(t, srv, http.MethodGet, "/api/sessions/999999/pane")
@@ -562,6 +590,8 @@ func TestHandlePaneSnapshot_UnknownSessionIs404UnknownSession(t *testing.T) {
 // TestSessionActionHandlers_RequireCookie covers the auth wiring shared by all four new
 // endpoints — none of them may be reachable without the muster_auth cookie.
 func TestSessionActionHandlers_RequireCookie(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name   string
 		method string
@@ -574,6 +604,8 @@ func TestSessionActionHandlers_RequireCookie(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			srv := newTestServer(t, ClaudeCodeInfo{})
 
 			req := httptest.NewRequest(tt.method, tt.path, nil)
@@ -596,6 +628,8 @@ func batchBody(t *testing.T, rec *httptest.ResponseRecorder) (done, skipped, fai
 // --- POST /api/sessions/end ---
 
 func TestEndSessions_ReportsDoneSkippedAndFailedAndTouchesNoOtherSession(t *testing.T) {
+	t.Parallel()
+
 	h := newGroupsHarness(t)
 	live, alreadyEnded, failing, bystander := h.launch(nil), h.launch(nil), h.launch(nil), h.launch(nil)
 	_, err := h.mgr.End(t.Context(), alreadyEnded)
@@ -621,6 +655,8 @@ func TestEndSessions_ReportsDoneSkippedAndFailedAndTouchesNoOtherSession(t *test
 }
 
 func TestEndSessions_EmptyListsSerialiseAsArrays(t *testing.T) {
+	t.Parallel()
+
 	h := newGroupsHarness(t)
 	id := h.launch(nil)
 
@@ -630,6 +666,8 @@ func TestEndSessions_EmptyListsSerialiseAsArrays(t *testing.T) {
 }
 
 func TestBatchEndpoints_RefuseABadIDsList(t *testing.T) {
+	t.Parallel()
+
 	bodies := map[string]string{
 		"body not JSON":        `{`,
 		"ids missing":          `{}`,
@@ -644,6 +682,8 @@ func TestBatchEndpoints_RefuseABadIDsList(t *testing.T) {
 	for _, path := range []string{pathSessionsEnd, pathSessionsRemove} {
 		for name, body := range bodies {
 			t.Run(path+"/"+name, func(t *testing.T) {
+				t.Parallel()
+
 				h := newGroupsHarness(t)
 				id := h.launch(nil)
 				h.wire.reset()
@@ -662,6 +702,8 @@ func TestBatchEndpoints_RefuseABadIDsList(t *testing.T) {
 // --- POST /api/sessions/remove ---
 
 func TestRemoveSessions_RemovesAndTearsDownEachDoneSessionAndNoOther(t *testing.T) {
+	t.Parallel()
+
 	h := newGroupsHarness(t)
 	a, b, failing, bystander := h.launch(nil), h.launch(nil), h.launch(nil), h.launch(nil)
 	h.killer.failKill(fmt.Sprintf("muster-%d", failing))
@@ -687,6 +729,8 @@ func TestRemoveSessions_RemovesAndTearsDownEachDoneSessionAndNoOther(t *testing.
 
 // TestRemoveSessions_RemoveAllLeavesNothing is #27: every session in one request.
 func TestRemoveSessions_RemoveAllLeavesNothing(t *testing.T) {
+	t.Parallel()
+
 	h := newGroupsHarness(t)
 	g := h.newGroup("G")
 	ids := []int64{h.launch(nil), h.launch(&g), h.launch(nil), h.launch(&g)}

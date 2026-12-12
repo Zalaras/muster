@@ -203,6 +203,8 @@ func tmuxListClientSessions(t *testing.T, socket string) []string {
 // routing, not a tmux-observable effect — no session exists at all, so no tmux call is
 // ever reachable regardless).
 func TestHandleTerminal_UnknownSessionIs404(t *testing.T) {
+	t.Parallel()
+
 	srv, _ := newFakeTmuxTestServer(t)
 	httpSrv := httptest.NewServer(srv.Handler())
 	t.Cleanup(httpSrv.Close)
@@ -218,6 +220,8 @@ func TestHandleTerminal_UnknownSessionIs404(t *testing.T) {
 // TestHandleTerminal_NonNumericIDIs404 covers the id-parse failure branch alongside the
 // unknown-id branch (both map to the same 404 not_found per the Protocol Contract).
 func TestHandleTerminal_NonNumericIDIs404(t *testing.T) {
+	t.Parallel()
+
 	srv, _ := newFakeTmuxTestServer(t)
 	httpSrv := httptest.NewServer(srv.Handler())
 	t.Cleanup(httpSrv.Close)
@@ -240,6 +244,8 @@ func TestHandleTerminal_NonNumericIDIs404(t *testing.T) {
 // unconditionally-constructed tmux client (fakes_test.go's newFakeTmuxTestServer doc
 // comment), which this fakes-based test must never reach.
 func TestHandleTerminal_DeadSessionIs409(t *testing.T) {
+	t.Parallel()
+
 	srv, fake := newFakeTmuxTestServer(t)
 	sess := launchRealSession(t, srv, sleepForeverCommand())
 	markSessionDead(t, srv, sess.ID)
@@ -259,6 +265,8 @@ func TestHandleTerminal_DeadSessionIs409(t *testing.T) {
 // TestHandleTerminal_RequiresCookie covers the same auth wiring every other UI route
 // gets (requireCookie), specifically for the new route.
 func TestHandleTerminal_RequiresCookie(t *testing.T) {
+	t.Parallel()
+
 	srv, _ := newFakeTmuxTestServer(t)
 	sess := launchRealSession(t, srv, sleepForeverCommand())
 	httpSrv := httptest.NewServer(srv.Handler())
@@ -278,6 +286,8 @@ func TestHandleTerminal_RequiresCookie(t *testing.T) {
 // HTTP-handler level (auth → attach → pump), complementing termbridge's own
 // package-level test of the same round trip.
 func TestHandleTerminal_StreamsPTYOutputAndAcceptsInput(t *testing.T) {
+	t.Parallel()
+
 	srv := newTerminalTestServer(t)
 	sess := launchRealSession(t, srv, shellCommand())
 	httpSrv := httptest.NewServer(srv.Handler())
@@ -300,7 +310,9 @@ func TestHandleTerminal_StreamsPTYOutputAndAcceptsInput(t *testing.T) {
 // tmux session and socket, sending their resize frames in sequence on the same
 // connection, since each row's DisplayVar assertion checks only the geometry its own
 // frame just set.
-func TestHandleTerminal_ResizeFrameAppliesRealGeometry(t *testing.T) {
+func TestHandleTerminal_ResizeFrameAppliesRealGeometry(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's c, dc, sess.
+	t.Parallel()
+
 	srv := newTerminalTestServer(t)
 	sess := launchRealSession(t, srv, sleepForeverCommand())
 	httpSrv := httptest.NewServer(srv.Handler())
@@ -342,6 +354,8 @@ func TestHandleTerminal_ResizeFrameAppliesRealGeometry(t *testing.T) {
 // garbage text frame must never kill the socket — proven by the same connection still
 // streaming normal data afterward.
 func TestHandleTerminal_UnparseableResizeFrameIsIgnoredNotFatal(t *testing.T) {
+	t.Parallel()
+
 	srv := newTerminalTestServer(t)
 	sess := launchRealSession(t, srv, shellCommand())
 	httpSrv := httptest.NewServer(srv.Handler())
@@ -365,6 +379,8 @@ func TestHandleTerminal_UnparseableResizeFrameIsIgnoredNotFatal(t *testing.T) {
 // misread as a resize (frame.Cols/Rows are both zero, which would clamp to the floor and
 // visibly shrink the pane if it were ever applied).
 func TestHandleTerminal_ScrollFrameIsIgnoredNotFatalAndNeverParsedAsAResize(t *testing.T) {
+	t.Parallel()
+
 	srv := newTerminalTestServer(t)
 	sess := launchRealSession(t, srv, shellCommand())
 	httpSrv := httptest.NewServer(srv.Handler())
@@ -392,6 +408,8 @@ func TestHandleTerminal_ScrollFrameIsIgnoredNotFatalAndNeverParsedAsAResize(t *t
 // clause: a `clear` frame on the Claude socket is ignored and logged, never closes the
 // socket and never drops the pane's scrollback (only terminal sockets clear).
 func TestHandleTerminal_ClearFrameIsIgnoredNotFatalAndNeverClearsClaudeHistory(t *testing.T) {
+	t.Parallel()
+
 	srv := newTerminalTestServer(t)
 	sess := launchRealSession(t, srv, shellCommand())
 	httpSrv := httptest.NewServer(srv.Handler())
@@ -421,6 +439,8 @@ func TestHandleTerminal_ClearFrameIsIgnoredNotFatalAndNeverClearsClaudeHistory(t
 // TestHandleTerminal_SecondSocketSupersedesTheFirst checks from the plainest
 // reachable state: no prior activity on the first socket before the second connects.
 func TestHandleTerminal_SecondSocketSupersedesTheFirst(t *testing.T) {
+	t.Parallel()
+
 	srv := newTerminalTestServer(t)
 	sess := launchRealSession(t, srv, sleepForeverCommand())
 	httpSrv := httptest.NewServer(srv.Handler())
@@ -443,6 +463,8 @@ func TestHandleTerminal_SecondSocketSupersedesTheFirst(t *testing.T) {
 // connects, and must still be superseded correctly, without corrupting the new
 // connection's own stream.
 func TestHandleTerminal_SupersedesMidTyping(t *testing.T) {
+	t.Parallel()
+
 	srv := newTerminalTestServer(t)
 	sess := launchRealSession(t, srv, shellCommand())
 	httpSrv := httptest.NewServer(srv.Handler())
@@ -470,6 +492,8 @@ func TestHandleTerminal_SupersedesMidTyping(t *testing.T) {
 // navigating away) before the second opens — the registry must not still think the old
 // connection is live and refuse/misroute the new one.
 func TestHandleTerminal_SupersedesOnRefocus(t *testing.T) {
+	t.Parallel()
+
 	srv := newTerminalTestServer(t)
 	sess := launchRealSession(t, srv, shellCommand())
 	httpSrv := httptest.NewServer(srv.Handler())
@@ -500,6 +524,8 @@ func TestHandleTerminal_SupersedesOnRefocus(t *testing.T) {
 // context canceled", and Alive is left true instead of flipping to false. Reproduced 5/5
 // runs (not flaky) via `go test -run TestHandleTerminal_KillingTheTmuxSessionCloses4001AndNudgesLiveness -count=5`.
 func TestHandleTerminal_KillingTheTmuxSessionCloses4001AndNudgesLiveness(t *testing.T) {
+	t.Parallel()
+
 	srv := newTerminalTestServer(t)
 	sess := launchRealSession(t, srv, sleepForeverCommand())
 	httpSrv := httptest.NewServer(srv.Handler())
@@ -538,6 +564,8 @@ func TestHandleTerminal_KillingTheTmuxSessionCloses4001AndNudgesLiveness(t *test
 // session's pane reaching the survivor's claude instead. detach-on-destroy=on (tmux.go's serverOptions) is supposed to make the client exit cleanly
 // instead of hopping; this proves it, at the daemon's own HTTP/WS surface.
 func TestHandleTerminal_KillingOneSessionAmongMultipleNeverMisroutesToAnother(t *testing.T) {
+	t.Parallel()
+
 	srv := newTerminalTestServer(t)
 	dying := launchRealSession(t, srv, sleepForeverCommand())
 	survivor := launchRealSession(t, srv, sleepForeverCommand())
@@ -599,6 +627,8 @@ func TestHandleTerminal_KillingOneSessionAmongMultipleNeverMisroutesToAnother(t 
 // polling every 2ms has a good chance of catching, unlike asserting only the eventual
 // settled state.
 func TestHandleTerminal_TakeoverNeverLeavesTwoClientsAttachedAtOnce(t *testing.T) {
+	// Not parallel: its 2 ms tmux poller starves under parallel load and the repaint misses its 5 s wait.
+
 	srv := newTerminalTestServer(t)
 	sess := launchRealSession(t, srv, shellCommand())
 	httpSrv := httptest.NewServer(srv.Handler())
@@ -666,6 +696,8 @@ func TestHandleTerminal_TakeoverNeverLeavesTwoClientsAttachedAtOnce(t *testing.T
 // back to "wait for <-ptyDone before closing the bridge" fails this deterministically
 // rather than by chance.
 func TestHandleTerminal_ClientInitiatedCloseTearsDownThePTYPromptly(t *testing.T) {
+	t.Parallel()
+
 	srv := newTerminalTestServer(t)
 	sess := launchRealSession(t, srv, sleepForeverCommand())
 	httpSrv := httptest.NewServer(srv.Handler())
@@ -688,6 +720,8 @@ func TestHandleTerminal_ClientInitiatedCloseTearsDownThePTYPromptly(t *testing.T
 // terminals.closeAll() half (the WS-hub half is already covered by
 // TestServerShutdown_ClosesOpenWSConnections in ws_test.go).
 func TestHandleTerminal_ShutdownClosesOpenTerminalSocketsNormally(t *testing.T) {
+	t.Parallel()
+
 	srv := newTerminalTestServer(t)
 	sess := launchRealSession(t, srv, shellCommand())
 	httpSrv := httptest.NewServer(srv.Handler())
@@ -727,6 +761,8 @@ func TestHandleTerminal_ShutdownClosesOpenTerminalSocketsNormally(t *testing.T) 
 // TestClampInt_Table exhaustively covers the clamp function in isolation (the pure
 // logic underneath applyResizeFrame), including both boundaries and both directions.
 func TestClampInt_Table(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name      string
 		v, lo, hi int
@@ -741,6 +777,8 @@ func TestClampInt_Table(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, tt.want, clampInt(tt.v, tt.lo, tt.hi))
 		})
 	}
@@ -750,6 +788,8 @@ func TestClampInt_Table(t *testing.T) {
 // bounded to [1, 200], sign preserved, and 0 staying 0 (the "nothing to scroll" case
 // applyShellTextFrame relies on to skip calling ScrollCopyMode at all).
 func TestClampScrollLines_Table(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name string
 		v    int
@@ -767,6 +807,8 @@ func TestClampScrollLines_Table(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, tt.want, clampScrollLines(tt.v))
 		})
 	}

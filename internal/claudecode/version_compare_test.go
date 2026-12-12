@@ -7,6 +7,8 @@ import (
 )
 
 func TestLeadingVersion(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name   string
 		in     string
@@ -23,6 +25,8 @@ func TestLeadingVersion(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			got, ok := LeadingVersion(tc.in)
 			assert.Equal(t, tc.wantOK, ok)
 			assert.Equal(t, tc.want, got)
@@ -33,6 +37,8 @@ func TestLeadingVersion(t *testing.T) {
 // TestOlderVersion: strictly older by semver, compared numerically, false when either side
 // has no leading triple.
 func TestOlderVersion(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name               string
 		running, installed string
@@ -54,6 +60,8 @@ func TestOlderVersion(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, tc.want, OlderVersion(tc.running, tc.installed))
 		})
 	}

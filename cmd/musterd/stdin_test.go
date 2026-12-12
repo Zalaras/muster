@@ -36,6 +36,8 @@ func newPipeInput(t *testing.T) (*lineInput, *os.File) {
 }
 
 func TestLineInput_ReadLine(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name   string
 		input  string
@@ -50,6 +52,8 @@ func TestLineInput_ReadLine(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			in := newLineInput(strings.NewReader(tc.input), true)
 
 			got, ok := in.readLine(context.Background())
@@ -62,6 +66,8 @@ func TestLineInput_ReadLine(t *testing.T) {
 }
 
 func TestLineInput_ReadLineSuccessiveLinesComeInOrder(t *testing.T) {
+	t.Parallel()
+
 	in := newLineInput(strings.NewReader("one\ntwo\nthree\n"), true)
 
 	for _, want := range []string{"one", "two", "three"} {
@@ -75,6 +81,8 @@ func TestLineInput_ReadLineSuccessiveLinesComeInOrder(t *testing.T) {
 // shutdown path rests on: a prompt that gives up leaves its read in flight, and the line
 // typed afterwards reaches the next prompt, not the abandoned one.
 func TestLineInput_ReadLineGivesUpOnContextWithoutLosingTheNextLine(t *testing.T) {
+	t.Parallel()
+
 	in, w := newPipeInput(t)
 
 	got, ok := in.readLine(cancelled())
@@ -94,6 +102,8 @@ func TestLineInput_ReadLineGivesUpOnContextWithoutLosingTheNextLine(t *testing.T
 // that both give up share one read goroutine. A second reader on the same bufio.Reader
 // would race (this package's tests run under -race) and could swallow a line.
 func TestLineInput_ReadLineNeverStartsASecondReader(t *testing.T) {
+	t.Parallel()
+
 	in, w := newPipeInput(t)
 
 	_, _ = in.readLine(cancelled())
@@ -116,6 +126,8 @@ func TestLineInput_ReadLineNeverStartsASecondReader(t *testing.T) {
 // race the second select exists for: the developer's line arrived just as the prompt was
 // stopped, so it belongs to that prompt rather than being left to answer the next one.
 func TestLineInput_ReadLineReturnsALineAlreadyDeliveredWhenTheContextIsCancelled(t *testing.T) {
+	t.Parallel()
+
 	in, w := newPipeInput(t)
 	_, _ = in.readLine(cancelled())
 	pending := pendingRead(in)
@@ -133,6 +145,8 @@ func TestLineInput_ReadLineReturnsALineAlreadyDeliveredWhenTheContextIsCancelled
 }
 
 func TestLineInput_ReadLineHonoursADeadline(t *testing.T) {
+	t.Parallel()
+
 	in, _ := newPipeInput(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
 	t.Cleanup(cancel)
@@ -145,6 +159,8 @@ func TestLineInput_ReadLineHonoursADeadline(t *testing.T) {
 }
 
 func TestLineInput_ReadLineAfterEOFKeepsAnsweringEmpty(t *testing.T) {
+	t.Parallel()
+
 	in := newLineInput(strings.NewReader(""), true)
 
 	for range 2 {

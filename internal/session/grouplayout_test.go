@@ -8,6 +8,8 @@ import (
 )
 
 func TestSectionOrder(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name      string
 		groups    []Group
@@ -48,12 +50,16 @@ func TestSectionOrder(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, tt.want, sectionOrder(tt.groups, tt.ungrouped))
 		})
 	}
 }
 
 func TestSectionOrder_DoesNotReorderTheCallersSlice(t *testing.T) {
+	t.Parallel()
+
 	groups := []Group{{ID: 7, Pos: 2}, {ID: 3, Pos: 0}}
 
 	sectionOrder(groups, UngroupedLayout{Pos: 1})
@@ -62,6 +68,8 @@ func TestSectionOrder_DoesNotReorderTheCallersSlice(t *testing.T) {
 }
 
 func TestInsertBeforeUngrouped(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name  string
 		order []int64
@@ -74,6 +82,8 @@ func TestInsertBeforeUngrouped(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			before := append([]int64(nil), tt.order...)
 
 			got := insertBeforeUngrouped(tt.order, newSection)
@@ -85,6 +95,8 @@ func TestInsertBeforeUngrouped(t *testing.T) {
 }
 
 func TestWithHeldAboveUngrouped(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name  string
 		order []int64
@@ -101,6 +113,8 @@ func TestWithHeldAboveUngrouped(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			before := append([]int64(nil), tt.order...)
 
 			got := withHeldAboveUngrouped(tt.order, tt.held)
@@ -112,6 +126,8 @@ func TestWithHeldAboveUngrouped(t *testing.T) {
 }
 
 func TestRemoveSection(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name  string
 		order []int64
@@ -126,6 +142,8 @@ func TestRemoveSection(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, tt.want, removeSection(tt.order, tt.id))
 		})
 	}
@@ -134,6 +152,8 @@ func TestRemoveSection(t *testing.T) {
 // TestValidateSectionOrder is the pure half: an order must list every group id and 0
 // exactly once — each way of failing that is refused.
 func TestValidateSectionOrder(t *testing.T) {
+	t.Parallel()
+
 	groups := []Group{{ID: 3}, {ID: 5}}
 	tests := []struct {
 		name    string
@@ -156,6 +176,8 @@ func TestValidateSectionOrder(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			err := validateSectionOrder(tt.order, tt.groups)
 			if tt.wantErr {
 				assert.ErrorIs(t, err, ErrInvalidGroupOrder)
@@ -167,12 +189,16 @@ func TestValidateSectionOrder(t *testing.T) {
 }
 
 func TestPositionsOf(t *testing.T) {
+	t.Parallel()
+
 	pos := positionsOf([]int64{4, 0, 7})
 
 	assert.Equal(t, map[int64]int64{4: 0, 0: 1, 7: 2}, pos)
 }
 
-func TestWithPositions(t *testing.T) {
+func TestWithPositions(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's ungrouped.
+	t.Parallel()
+
 	groups := []Group{{ID: 1, Name: "a", Pos: 0, Collapsed: true}, {ID: 2, Name: "b", Pos: 1}}
 	ungrouped := UngroupedLayout{Pos: 2, Collapsed: true}
 
@@ -206,6 +232,8 @@ func TestWithPositions(t *testing.T) {
 // pieces insertGroupLocked uses: the contract's "a new group's pos is Ungrouped's current
 // pos and Ungrouped moves one place down; every section is renumbered 0..n".
 func TestSectionAlgebra_NewGroupAppearsAboveUngroupedAndEverySectionIsRenumbered(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name      string
 		groups    []Group
@@ -238,6 +266,8 @@ func TestSectionAlgebra_NewGroupAppearsAboveUngroupedAndEverySectionIsRenumbered
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			order := insertBeforeUngrouped(sectionOrder(tt.groups, tt.ungrouped), newSection)
 			pos := positionsOf(order)
 

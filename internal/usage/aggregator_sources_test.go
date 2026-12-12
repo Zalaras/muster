@@ -107,6 +107,8 @@ func assertNoBucketPastReset(t *testing.T, snap Snapshot, since time.Time) {
 // both writers as the arriving one and each bucket as the stale one: the refused bucket
 // keeps what it held (nil from none), the other bucket still adopts its fresh value.
 func TestAggregator_PastResetNeverAdopted(t *testing.T) {
+	t.Parallel()
+
 	staleResets := map[string]time.Duration{"an hour past": -time.Hour, "just past": -time.Second, "now": 0}
 	for _, state := range startStates {
 		for _, src := range bothSources {
@@ -149,6 +151,8 @@ func TestAggregator_PastResetNeverAdopted(t *testing.T) {
 // TestAggregator_AllPastArrivalIsInert covers the case where nothing in the arrival is
 // adoptable: no state change, no broadcast, no row, from every starting state and both writers.
 func TestAggregator_AllPastArrivalIsInert(t *testing.T) {
+	t.Parallel()
+
 	for _, state := range startStates {
 		for _, src := range bothSources {
 			t.Run(state+"/"+src.name, func(t *testing.T) {
@@ -181,6 +185,8 @@ func TestAggregator_AllPastArrivalIsInert(t *testing.T) {
 // TestAggregator_NewestArrivalWinsPerBucket: whichever source arrived last
 // owns each bucket, in both orders, independently per bucket.
 func TestAggregator_NewestArrivalWinsPerBucket(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name                    string
 		first, last             arrivalSource
@@ -192,6 +198,8 @@ func TestAggregator_NewestArrivalWinsPerBucket(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			st, _ := openTestStore(t)
 			agg := newTestAggregator(st, nil)
 			require.NoError(t, tc.first.offer(agg, bucketAhead(tc.firstOffers[0], time.Hour), bucketAhead(tc.firstOffers[1], 48*time.Hour)))
@@ -206,6 +214,8 @@ func TestAggregator_NewestArrivalWinsPerBucket(t *testing.T) {
 	}
 
 	t.Run("a one-bucket call leaves the other bucket from the status line", func(t *testing.T) {
+		t.Parallel()
+
 		st, _ := openTestStore(t)
 		agg := newTestAggregator(st, nil)
 		require.NoError(t, bothSources[0].offer(agg, bucketAhead(10, time.Hour), bucketAhead(20, 48*time.Hour)))
@@ -217,6 +227,8 @@ func TestAggregator_NewestArrivalWinsPerBucket(t *testing.T) {
 		assert.Equal(t, 20.0, snap.SevenDay.UsedPct)
 	})
 	t.Run("a one-bucket call for the seven-day leaves the five-hour", func(t *testing.T) {
+		t.Parallel()
+
 		st, _ := openTestStore(t)
 		agg := newTestAggregator(st, nil)
 		require.NoError(t, bothSources[0].offer(agg, bucketAhead(10, time.Hour), bucketAhead(20, 48*time.Hour)))
@@ -231,6 +243,8 @@ func TestAggregator_NewestArrivalWinsPerBucket(t *testing.T) {
 
 // TestAggregator_RecordFetch_OneBucketOnlyWritesNoRowUntilBothKnown checks.
 func TestAggregator_RecordFetch_OneBucketOnlyWritesNoRowUntilBothKnown(t *testing.T) {
+	t.Parallel()
+
 	st, dbPath := openTestStore(t)
 	rec := &recorder{}
 	agg := newTestAggregator(st, rec.onChange)
@@ -257,6 +271,8 @@ func TestAggregator_RecordFetch_OneBucketOnlyWritesNoRowUntilBothKnown(t *testin
 // TestAggregator_RecordFetch_NothingToOfferIsInert covers a call whose response carried
 // neither window (the missing/null cases): no state, broadcast or row.
 func TestAggregator_RecordFetch_NothingToOfferIsInert(t *testing.T) {
+	t.Parallel()
+
 	st, dbPath := openTestStore(t)
 	rec := &recorder{}
 	agg := newTestAggregator(st, rec.onChange)
@@ -275,6 +291,8 @@ func TestAggregator_RecordFetch_NothingToOfferIsInert(t *testing.T) {
 // A status post after a call is the status line's first sighting of its model, which is a
 // change in its own right, so that order first lets the model arrive and then repeats.
 func TestAggregator_IdenticalValuesFromSecondSourceAreDeduped(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		name    string
 		seed    []arrivalSource
@@ -287,6 +305,8 @@ func TestAggregator_IdenticalValuesFromSecondSourceAreDeduped(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			st, dbPath := openTestStore(t)
 			rec := &recorder{}
 			agg := newTestAggregator(st, rec.onChange)
@@ -312,6 +332,8 @@ func TestAggregator_IdenticalValuesFromSecondSourceAreDeduped(t *testing.T) {
 // not, and a reset instant is never fuzzy. Crossed with both orders and each bucket
 // carrying the difference, so neither bucket's comparison is the convenient one.
 func TestAggregator_PercentTolerance_FloatNoiseDedupsRealChangeAdopts(t *testing.T) {
+	t.Parallel()
+
 	deltas := []struct {
 		name   string
 		delta  float64
@@ -332,6 +354,8 @@ func TestAggregator_PercentTolerance_FloatNoiseDedupsRealChangeAdopts(t *testing
 			for _, bucket := range []string{"fiveHour", "sevenDay"} {
 				name := d.name + "/" + bothSources[order[0]].name + " then " + bothSources[order[1]].name + "/" + bucket
 				t.Run(name, func(t *testing.T) {
+					t.Parallel()
+
 					st, dbPath := openTestStore(t)
 					rec := &recorder{}
 					agg := newTestAggregator(st, rec.onChange)
@@ -366,7 +390,11 @@ func TestAggregator_PercentTolerance_FloatNoiseDedupsRealChangeAdopts(t *testing
 
 // TestAggregator_RecordFetch_RowCarriesSourceAndModel checks.
 func TestAggregator_RecordFetch_RowCarriesSourceAndModel(t *testing.T) {
+	t.Parallel()
+
 	t.Run("no status-line model known yet", func(t *testing.T) {
+		t.Parallel()
+
 		st, dbPath := openTestStore(t)
 		agg := newTestAggregator(st, nil)
 
@@ -383,6 +411,8 @@ func TestAggregator_RecordFetch_RowCarriesSourceAndModel(t *testing.T) {
 	})
 
 	t.Run("carries the last status-line model and status rows keep their source", func(t *testing.T) {
+		t.Parallel()
+
 		st, dbPath := openTestStore(t)
 		agg := newTestAggregator(st, nil)
 		s := fullSample(10, 20)
@@ -402,6 +432,8 @@ func TestAggregator_RecordFetch_RowCarriesSourceAndModel(t *testing.T) {
 // TestAggregator_RecordFetch_PersistFailureLeavesMemoryUnchanged mirrors the status-line
 // ordering guarantee for the second writer: no row, no state, no broadcast.
 func TestAggregator_RecordFetch_PersistFailureLeavesMemoryUnchanged(t *testing.T) {
+	t.Parallel()
+
 	st, _ := openTestStore(t)
 	rec := &recorder{}
 	agg := newTestAggregator(st, rec.onChange)
@@ -422,6 +454,8 @@ func TestAggregator_RecordFetch_PersistFailureLeavesMemoryUnchanged(t *testing.T
 // must equal the snapshot broadcast with it, and the final state is the last broadcast.
 // Run under -race.
 func TestAggregator_ConcurrentWritersLoseNothingAndRowsMatchBroadcasts(t *testing.T) {
+	t.Parallel()
+
 	const perWriter = 20
 	st, dbPath := openTestStore(t)
 	rec := &recorder{}

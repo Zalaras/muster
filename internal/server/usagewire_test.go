@@ -18,6 +18,8 @@ import (
 // state on the wire: an aggregator that has never recorded a sample must render every
 // field null (no empty gauge), with Source the one field that's never null.
 func TestToWireUsage_ZeroSnapshotRendersEveryFieldNullExceptSource(t *testing.T) {
+	t.Parallel()
+
 	got := toWireUsage(usage.Snapshot{Source: "subscription"}, usage.ModelSnapshot{Source: "subscription-api"})
 
 	assert.Nil(t, got.FiveHour)
@@ -35,6 +37,8 @@ func TestToWireUsage_ZeroSnapshotRendersEveryFieldNullExceptSource(t *testing.T)
 // isn't part of the wire contract here). The snapshot's model is deliberately set: it
 // feeds history, never the wire (see TestToWireUsage_NeverCarriesAModelKey).
 func TestToWireUsage_PopulatedSnapshotFormatsEveryFieldPerTheProtocol(t *testing.T) {
+	t.Parallel()
+
 	fiveHour := usage.Bucket{UsedPct: 61, ResetsAt: time.Date(2026, 8, 23, 11, 0, 0, 0, time.UTC)}
 	sevenDay := usage.Bucket{UsedPct: 23, ResetsAt: time.Date(2026, 8, 25, 6, 0, 0, 0, time.UTC)}
 	model := usage.Model{ID: claudecodetest.TestModel.ID, DisplayName: claudecodetest.TestModel.DisplayName}
@@ -59,6 +63,8 @@ func TestToWireUsage_PopulatedSnapshotFormatsEveryFieldPerTheProtocol(t *testing
 // "independent of sevenDay" and "sampledAt null iff both buckets null": a snapshot with one
 // known bucket carries it, keeps the other null, and still carries sampledAt.
 func TestToWireUsage_BucketsMapIndependentlyAndSampledAtIsNullIffBothNull(t *testing.T) {
+	t.Parallel()
+
 	bucket := &usage.Bucket{UsedPct: 61, ResetsAt: time.Date(2099, 8, 23, 11, 0, 0, 0, time.UTC)}
 	at := time.Date(2099, 8, 23, 9, 0, 0, 0, time.UTC)
 	cases := []struct {
@@ -75,6 +81,8 @@ func TestToWireUsage_BucketsMapIndependentlyAndSampledAtIsNullIffBothNull(t *tes
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			got := toWireUsage(tc.snap, usage.ModelSnapshot{Source: "subscription-api"})
 
 			assert.Equal(t, tc.fiveKnown, got.FiveHour != nil)
@@ -87,6 +95,8 @@ func TestToWireUsage_BucketsMapIndependentlyAndSampledAtIsNullIffBothNull(t *tes
 // TestToWireUsage_ResetsAtConvertsToUTCEvenFromANonUTCTime guards against a caller
 // passing a Bucket.ResetsAt in a non-UTC location — the wire must always render UTC.
 func TestToWireUsage_ResetsAtConvertsToUTCEvenFromANonUTCTime(t *testing.T) {
+	t.Parallel()
+
 	loc := time.FixedZone("UTC-5", -5*60*60)
 	fiveHour := usage.Bucket{UsedPct: 61, ResetsAt: time.Date(2026, 8, 23, 6, 0, 0, 0, loc)}
 
@@ -100,6 +110,8 @@ func TestToWireUsage_ResetsAtConvertsToUTCEvenFromANonUTCTime(t *testing.T) {
 // half: a non-nil Windows list maps to the wire's ModelScoped array with UTC RFC3339
 // resetsAt, and At/Error/Source render alongside it.
 func TestToWireUsage_ModelScopedPopulatedListFormatsEveryField(t *testing.T) {
+	t.Parallel()
+
 	at := time.Date(2026, 8, 30, 10, 0, 0, 0, time.UTC)
 	windows := []usage.ModelWindow{
 		{DisplayName: "Fable", UsedPct: 61, ResetsAt: time.Date(2026, 9, 1, 13, 59, 59, 0, time.UTC)},
@@ -124,6 +136,8 @@ func TestToWireUsage_ModelScopedPopulatedListFormatsEveryField(t *testing.T) {
 // "an empty list [] is a valid successful fetch ... and is distinct from null" directly
 // at the wire mapping.
 func TestToWireUsage_ModelScopedEmptyNonNilListRendersAnEmptyArrayNotNull(t *testing.T) {
+	t.Parallel()
+
 	at := time.Date(2026, 8, 30, 10, 0, 0, 0, time.UTC)
 
 	got := toWireUsage(usage.Snapshot{Source: "subscription"}, usage.ModelSnapshot{
@@ -138,6 +152,8 @@ func TestToWireUsage_ModelScopedEmptyNonNilListRendersAnEmptyArrayNotNull(t *tes
 // TestToWireUsage_ModelScopedErrorKeepsLastGoodListAlongsideIt covers the wire
 // shape: an error kind is present alongside the last-good list, not instead of it.
 func TestToWireUsage_ModelScopedErrorKeepsLastGoodListAlongsideIt(t *testing.T) {
+	t.Parallel()
+
 	at := time.Date(2026, 8, 30, 10, 0, 0, 0, time.UTC)
 	errKind := "unauthorized"
 	windows := []usage.ModelWindow{{DisplayName: "Fable", UsedPct: 61, ResetsAt: at}}
@@ -157,6 +173,8 @@ func TestToWireUsage_ModelScopedErrorKeepsLastGoodListAlongsideIt(t *testing.T) 
 // model-scoped half rendering non-null when it hasn't been fetched yet, and vice versa —
 // each half of the merged object is built strictly from its own snapshot.
 func TestToWireUsage_StatusLineAndModelScopedHalvesAreIndependent(t *testing.T) {
+	t.Parallel()
+
 	fiveHour := usage.Bucket{UsedPct: 61, ResetsAt: time.Date(2026, 8, 23, 11, 0, 0, 0, time.UTC)}
 
 	got := toWireUsage(usage.Snapshot{FiveHour: &fiveHour, Source: "subscription"}, usage.ModelSnapshot{Source: "subscription-api"})
@@ -171,7 +189,9 @@ func TestToWireUsage_StatusLineAndModelScopedHalvesAreIndependent(t *testing.T) 
 // which still feeds history — the marshalled `usage` object has exactly the documented
 // keys and no `model`. Checked against the raw JSON so a re-added field is caught even if
 // the typed struct is also changed.
-func TestToWireUsage_NeverCarriesAModelKey(t *testing.T) {
+func TestToWireUsage_NeverCarriesAModelKey(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's model.
+	t.Parallel()
+
 	at := time.Date(2026, 8, 30, 10, 0, 0, 0, time.UTC)
 	bucket := usage.Bucket{UsedPct: 61, ResetsAt: time.Date(2026, 8, 23, 11, 0, 0, 0, time.UTC)}
 	model := usage.Model{ID: claudecodetest.TestModel.ID, DisplayName: claudecodetest.TestModel.DisplayName}
@@ -216,6 +236,8 @@ func TestToWireUsage_NeverCarriesAModelKey(t *testing.T) {
 // differ only in the status-line model map to byte-identical wire usage, so the
 // broadcast the aggregator still fires for a model change leaves the masthead unchanged.
 func TestToWireUsage_ModelOnlyChangeIsIdenticalOnTheWire(t *testing.T) {
+	t.Parallel()
+
 	bucket := usage.Bucket{UsedPct: 61, ResetsAt: time.Date(2026, 8, 23, 11, 0, 0, 0, time.UTC)}
 	at := time.Date(2026, 8, 23, 9, 15, 31, 0, time.UTC)
 	haiku := usage.Model{ID: claudecodetest.TestModel.ID, DisplayName: claudecodetest.TestModel.DisplayName}
