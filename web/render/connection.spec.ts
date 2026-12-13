@@ -23,7 +23,7 @@ import { settingsButton } from "./helpers/theme";
 
 // --- the dashboard shell (web/e2e/shell.spec.ts) ---
 
-test("renders the masthead, connection status and empty sessions state after the WS handshake", async ({
+test("renders the masthead, connection status and empty sessions state after the WS handshake, and the alarm banner when the socket closes", async ({
   page,
   dashboard,
 }) => {
@@ -40,6 +40,19 @@ test("renders the masthead, connection status and empty sessions state after the
   // empty state (`#sessions`) is the one this test asserts on; exact:true disambiguates
   // without weakening the assertion.
   await expect(page.getByText("No sessions yet", { exact: true })).toBeVisible();
+
+  // The daemon going away raises the alarm banner, never the neutral confirmation style.
+  const fixture = await loadFixture("empty");
+  await page.routeWebSocket(/\/ws(\?.*)?$/, (ws) => {
+    ws.send(JSON.stringify(fixture.hello));
+    ws.send(JSON.stringify(fixture.snapshot));
+    ws.close();
+  });
+  await page.reload();
+  const banner = page.locator("#banner");
+  await expect(banner).toBeVisible();
+  await expect(banner).toContainText("musterd unreachable");
+  await expect(banner).not.toHaveClass(/neutral/);
 });
 
 test("renders both usage readouts as the word unknown, never an empty gauge", async ({
@@ -151,6 +164,13 @@ test("stub answering one patch above the verified ceiling: the not-tested glyph 
   );
   const glyphName = (await glyph.getAttribute("aria-label")) ?? "";
   expect(glyphName).not.toContain("update");
+
+  // A later `verified` claudeCode frame (taken from a fixture whose version is in range) removes
+  // the glyph, leaving no stale warning beside the version.
+  const ok = (await loadFixture("usage-known")).hello.claudeCode;
+  expect(ok.status).toBe("verified");
+  dashboard.send({ type: "claudeCode", claudeCode: ok });
+  await expect(readout.getByRole("img")).toHaveCount(0);
 });
 
 test("the readout holds no button or link, and clicking the glyph leaves it visible and unchanged (E6)", async ({

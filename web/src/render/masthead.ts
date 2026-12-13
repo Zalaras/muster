@@ -1,7 +1,12 @@
 import { requireElement } from "../dom";
 import type { View } from "../protocol/prefs";
-import type { ModelWindow, Usage, UsageBucket } from "../protocol/usage";
-import { buildUsageBucketViewModel } from "../sessions/usage";
+import type { Usage, UsageBucket } from "../protocol/usage";
+import {
+  buildUsageBucketViewModel,
+  modelWeekOptions,
+  modelWeekStale,
+  selectNeedsRebuild,
+} from "../sessions/usage";
 
 export interface ConnectionHealthDescription {
   health: "ok" | "pending" | "down";
@@ -148,10 +153,6 @@ export interface UsageModelWeekRefs {
   bucket: UsageBucketRefs;
 }
 
-function namesEqual(a: readonly string[], b: readonly string[]): boolean {
-  return a.length === b.length && a.every((name, i) => name === b[i]);
-}
-
 /** Fresh build path: brand-new `select` + bucket shell, inserted via `replaceChildren`
  * (safe here — neither node has been attached before, so there's no focus/popup to lose).
  * Only reached when there is no `el` yet, or the option-name sequence changed (a real
@@ -240,14 +241,12 @@ export function renderUsageModelWeek(
   now: Date,
   onSelectModel: (displayName: string) => void,
 ): void {
-  const modelScoped: ModelWindow[] | null = usage.modelScoped ?? null;
-  const hasWindows = modelScoped !== null && modelScoped.length > 0;
-  const rawNames = hasWindows ? modelScoped.map((w) => w.displayName) : [selectedModel];
-  const placeholderNeeded = hasWindows && !rawNames.includes(selectedModel);
-  const names = placeholderNeeded ? [selectedModel, ...rawNames] : rawNames;
-  const bucket = modelScoped?.find((w) => w.displayName === selectedModel) ?? null;
+  const { names, placeholderNeeded, hasWindows, bucket } = modelWeekOptions(
+    usage.modelScoped,
+    selectedModel,
+  );
 
-  const reuse = namesEqual(refs.names, names) && refs.placeholderNeeded === placeholderNeeded;
+  const reuse = !selectNeedsRebuild(refs, { names, placeholderNeeded });
   if (reuse) {
     refs.select.disabled = !hasWindows;
     // Only assign when it actually differs — an idempotent `.value =` is a no-op in
@@ -271,10 +270,10 @@ export function renderUsageModelWeek(
 
   renderUsageBucket(refs.bucket, bucket, now);
 
-  const error = usage.modelScopedError ?? null;
-  refs.container.classList.toggle("stale", error !== null);
-  if (error !== null) {
-    refs.container.title = error;
+  const { stale, title } = modelWeekStale(usage.modelScopedError);
+  refs.container.classList.toggle("stale", stale);
+  if (title !== null) {
+    refs.container.title = title;
   } else {
     refs.container.removeAttribute("title");
   }

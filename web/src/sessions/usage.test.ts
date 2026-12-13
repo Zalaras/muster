@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { formatResets, formatResetsTitle } from "./format";
-import type { UsageBucket as UsageBucketSource } from "../protocol/usage";
-import { buildUsageBucketViewModel } from "./usage";
+import type { ModelWindow, UsageBucket as UsageBucketSource } from "../protocol/usage";
+import {
+  buildUsageBucketViewModel,
+  modelWeekOptions,
+  modelWeekStale,
+  selectNeedsRebuild,
+} from "./usage";
 
 // `formatResets` (which this derivation delegates to for `resetsText`) renders using
 // the *local* timezone, while the daemon ships UTC RFC3339Nano — same `localIso` idiom as
@@ -103,5 +108,86 @@ describe("buildUsageBucketViewModel — known bucket", () => {
     const vm = buildUsageBucketViewModel(bucket({ usedPct: 59.6 }), NOW);
     expect(vm.percentText).toBe("60%");
     expect(vm.warn).toBe(false);
+  });
+});
+
+describe("modelWeekOptions — the model-week select's options from modelScoped and the pref", () => {
+  const win = (displayName: string): ModelWindow => ({
+    displayName,
+    usedPct: 10,
+    resetsAt: "2026-09-01T13:59:59Z",
+  });
+  const fable = win("Fable");
+  const opus = win("Opus");
+
+  it.each<
+    [
+      string,
+      readonly ModelWindow[] | null | undefined,
+      string[],
+      boolean,
+      boolean,
+      ModelWindow | null,
+    ]
+  >([
+    ["null: only the pref, disabled single option", null, ["Fable"], false, false, null],
+    ["undefined (pre-plan payload) reads as null", undefined, ["Fable"], false, false, null],
+    ["empty list (fetched, nothing scoped)", [], ["Fable"], false, false, null],
+    [
+      "list holding the pref: its bucket is selected",
+      [opus, fable],
+      ["Opus", "Fable"],
+      false,
+      true,
+      fable,
+    ],
+    [
+      "list lacking the pref: placeholder prepended, no bucket",
+      [opus],
+      ["Fable", "Opus"],
+      true,
+      true,
+      null,
+    ],
+  ])("%s", (_name, scoped, names, placeholderNeeded, hasWindows, bucket) => {
+    expect(modelWeekOptions(scoped, "Fable")).toEqual({
+      names,
+      placeholderNeeded,
+      hasWindows,
+      bucket,
+    });
+  });
+});
+
+describe("selectNeedsRebuild — when the select's option list must be rebuilt", () => {
+  const built = (names: string[], placeholderNeeded = false) => ({ names, placeholderNeeded });
+  it.each<[string, ReturnType<typeof built>, ReturnType<typeof built>, boolean]>([
+    ["unchanged list", built(["A", "B"]), built(["A", "B"]), false],
+    [
+      "unchanged single name (loading to loaded flips disabled only)",
+      built(["A"]),
+      built(["A"]),
+      false,
+    ],
+    ["a name added", built(["A"]), built(["A", "B"]), true],
+    ["a name dropped", built(["A", "B"]), built(["A"]), true],
+    ["same length, a name changed", built(["A", "B"]), built(["A", "C"]), true],
+    ["same names, order changed", built(["A", "B"]), built(["B", "A"]), true],
+    ["placeholder appears with the names unchanged", built(["A"]), built(["A"], true), true],
+    ["placeholder goes with the names unchanged", built(["A"], true), built(["A"]), true],
+  ])("%s", (_name, prev, next, rebuild) => {
+    expect(selectNeedsRebuild(prev, next)).toBe(rebuild);
+  });
+});
+
+describe("modelWeekStale — the stale flag and title from the fetch error", () => {
+  it.each<[string, string | null | undefined, { stale: boolean; title: string | null }]>([
+    ["null: fresh", null, { stale: false, title: null }],
+    ["undefined: fresh", undefined, { stale: false, title: null }],
+    ["no-credentials", "no-credentials", { stale: true, title: "no-credentials" }],
+    ["unauthorized", "unauthorized", { stale: true, title: "unauthorized" }],
+    ["unreachable", "unreachable", { stale: true, title: "unreachable" }],
+  ])("%s", (_name, error, view) => {
+    expect(modelWeekStale(error)).toEqual(view);
   });
 });

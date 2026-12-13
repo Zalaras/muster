@@ -4,6 +4,7 @@
 // (web/src/features/updateview.test.ts) without a DOM; `render/update.ts`'s
 // `renderUpdateSection` stays the DOM half, taking the `UpdateViewModel` this produces as
 // a parameter.
+import type { RestartImpact } from "../api/update";
 import type { UpdateInfo } from "../protocol/update";
 import type { UpdateViewModel } from "../render/update";
 import { ageAgo } from "../sessions/format";
@@ -130,4 +131,16 @@ export function buildUpdateViewModel(
     checkEnabled: update.canCheck && !check.inFlight,
     checkBusy: check.inFlight,
   };
+}
+
+export function restartImpactText(impact: RestartImpact): string {
+  const titles = [
+    ...(impact.globalShell ? ["Terminal"] : []),
+    ...impact.shells.map((shell) => shell.title ?? "untitled"),
+  ];
+  if (titles.length === 0) {
+    return "No plain-terminal shells are open. Claude sessions keep running and are re-adopted after the restart.";
+  }
+  const noun = titles.length === 1 ? "shell" : "shells";
+  return `${titles.length} plain-terminal ${noun} will close: ${titles.join(", ")}. Claude sessions keep running and are re-adopted after the restart.`;
 }

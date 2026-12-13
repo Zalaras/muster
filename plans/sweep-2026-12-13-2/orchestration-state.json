@@ -1,0 +1,89 @@
+{
+  "plan_name": "sweep-2026-12-13-2",
+  "status": "completed",
+  "current_step": "completed",
+  "retry_counts": {
+    "e2e-specs": 0,
+    "daemon-impl": 0,
+    "web-impl": 0,
+    "daemon-tests": 0,
+    "web-tests": 0,
+    "render-tests": 0,
+    "e2e-validate": 0,
+    "review": 1,
+    "doc-reconcile": 0,
+    "decide": 0
+  },
+  "completed_steps": [],
+  "step_started_at": {
+    "review": "2026-12-13T07:17:01Z"
+  },
+  "step_finished_at": {
+    "review": "2026-12-13T07:47:37Z"
+  },
+  "step_attempts": {
+    "review": [
+      {
+        "start": "2026-12-13T07:17:01Z",
+        "finish": "2026-12-13T07:47:37Z",
+        "usage_start": 15.0,
+        "usage_finish": 15.0
+      }
+    ]
+  },
+  "started_at": "2026-12-13T06:51:26Z",
+  "updated_at": "2026-12-13T08:03:14Z",
+  "gate_runs": [
+    {
+      "at": "2026-12-13T07:06:22Z",
+      "lock_wait": 1,
+      "seconds": 622,
+      "mode": "cycle",
+      "failed": []
+    },
+    {
+      "at": "2026-12-13T07:37:54Z",
+      "lock_wait": 0,
+      "seconds": 578,
+      "mode": "cycle",
+      "failed": []
+    },
+    {
+      "at": "2026-12-13T07:49:03Z",
+      "lock_wait": 1,
+      "seconds": 842,
+      "mode": "final",
+      "failed": []
+    }
+  ],
+  "hook_blocks": [
+    {
+      "at": "2026-12-13T06:55:55Z",
+      "role": "web-tests",
+      "checks": [
+        "comments"
+      ],
+      "detail": "comments: web/src/features/surfaces.test.ts:9  render/dead.test.ts  missing (moved: web/src/render/dead.test.ts -> deleted)"
+    }
+  ],
+  "review_parts": {
+    "1": [
+      "code",
+      "browser",
+      "maintainability"
+    ],
+    "2": [
+      "code"
+    ]
+  },
+  "review_verdicts": {
+    "1": "needs-changes",
+    "2": "approved"
+  },
+  "review_commits": {
+    "1": "c082b5e1379618781b2f4ce48010986ad165ed9e",
+    "2": "20c8c37496d66247c15fc10d096c5344e8bff03d"
+  },
+  "review_cycle": 2,
+  "closes_issues": []
+}

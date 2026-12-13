@@ -22,7 +22,7 @@ import { focusSession } from "./helpers/focus";
 import { cardMenuItem, openCardMenu } from "./helpers/rail";
 import { expect, test } from "./helpers/harness";
 
-test("Cancel and Escape close both End and Remove dialogs without sending any request (E10)", async ({
+test("Cancel and Escape close both End and Remove dialogs sending nothing, and a later failed action shows its own message (E10)", async ({
   page,
   dashboard,
 }) => {
@@ -73,6 +73,25 @@ test("Cancel and Escape close both End and Remove dialogs without sending any re
   await expect(cardMenuItem(page, "Stop…")).toBeEnabled();
   await page.keyboard.press("Escape");
   expect(mutations).toBe(0);
+
+  // Two failed actions in a row: the alert shows the second failure's message, not the first's.
+  await dashboard.allowWrite("POST", "/api/sessions/*/end", {
+    status: 500,
+    body: { error: { code: "internal", message: "first failure" } },
+  });
+  await dashboard.allowWrite("DELETE", "/api/sessions/*", {
+    status: 500,
+    body: { error: { code: "internal", message: "second failure" } },
+  });
+  const alert = page.locator("#action-error");
+  await openCardMenu(page, alpha);
+  await cardMenuItem(page, "Stop…").click();
+  await endDialog.getByRole("button", { name: "Stop session" }).click();
+  await expect(alert).toHaveText("first failure");
+  await openCardMenu(page, alpha);
+  await cardMenuItem(page, "Remove…").click();
+  await remove.getByRole("button", { name: "Remove" }).click();
+  await expect(alert).toHaveText("second failure");
 });
 
 test("ended copy reads 'ended now', never 'ended now ago', on the mainhead and dead surface (REQ-10, REQ-13, Major 6)", async ({
@@ -107,6 +126,12 @@ test("ended copy reads 'ended now', never 'ended now ago', on the mainhead and d
   const cap = deadCap(page);
   await expect(cap).toContainText("no snapshot captured");
   await expect(cap).not.toContainText("now ago");
+
+  // The session carries a bound Claude id, so its Resume is enabled and states no reason.
+  expect(session.claudeSessionId).toBeTruthy();
+  const capResume = cap.getByRole("button", { name: "Resume" });
+  await expect(capResume).toBeEnabled();
+  await expect(capResume).not.toHaveAttribute("title", /.+/);
 });
 
 test("a session with no bound Claude id shows a disabled Resume control with a stated reason on the dead cap, and no Resume or Stop button in the mainhead (E7, W3)", async ({

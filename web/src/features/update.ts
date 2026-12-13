@@ -14,7 +14,7 @@ import {
   type RestartConfirmController,
   type UpdateSectionElements,
 } from "../render/update";
-import { buildUpdateViewModel, type CheckState } from "./updateview";
+import { buildUpdateViewModel, type CheckState, restartImpactText } from "./updateview";
 import type { UpdateInfo } from "../protocol/update";
 
 export function initUpdate(app: App): void {
@@ -44,7 +44,7 @@ export function initUpdate(app: App): void {
   function applyAndRestart(): void {
     void fetchRestartImpact().then((result) => {
       if (!result.ok) return;
-      restartConfirm.open(result.value);
+      restartConfirm.open(restartImpactText(result.value));
     });
   }
 

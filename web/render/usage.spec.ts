@@ -508,6 +508,22 @@ test("a fresh session and a fresh daemon render every gauge as unknown with no t
   await expect(mastheadBucket(page, "7d")).toContainText(/unknown/i);
   await expect(mastheadBucketTrack(page, "5h")).toHaveCount(0);
   await expect(mastheadBucketTrack(page, "7d")).toHaveCount(0);
+
+  // Repeat renders of the null buckets keep the one `.num` node and add no `.bar`.
+  for (const bucket of ["5h", "7d"] as const) {
+    await mastheadBucket(page, bucket)
+      .locator(".num")
+      .evaluate((n) => {
+        (n as HTMLElement & { __tag?: string }).__tag = "num";
+      });
+  }
+  await settleFor(page, 1600);
+  for (const bucket of ["5h", "7d"] as const) {
+    const num = mastheadBucket(page, bucket).locator(".num");
+    await expect(num).toHaveCount(1);
+    expect(await num.evaluate((n) => (n as HTMLElement & { __tag?: string }).__tag)).toBe("num");
+    await expect(mastheadBucket(page, bucket).locator(".bar")).toHaveCount(0);
+  }
 });
 
 test("a full status post renders the Focus rail card's context row with track, rounded percent, and compact tokens (E3)", async ({
@@ -558,6 +574,13 @@ test("a full status post fills both masthead gauge bars with rounded percentages
     new RegExp(`${RESETS_SAME_DAY.source}|${RESETS_OTHER_DAY.source}`),
   );
   await expect(mastheadBucketTrack(page, "5h")).toHaveCount(1);
+  // The gauge's children read label, bar, percent, resets, in that order.
+  for (const bucket of ["5h", "7d"] as const) {
+    const order = await mastheadBucket(page, bucket).evaluate((el) =>
+      Array.from(el.children, (c) => c.classList[0]),
+    );
+    expect(order, `#usage-${bucket} child order`).toEqual(["lbl", "bar", "num", "resets"]);
+  }
 
   await expect(mastheadBucket(page, "7d")).toContainText("7d");
   await expect(mastheadBucket(page, "7d")).toContainText(`${Math.round(sevenDay.usedPct)}%`);
@@ -797,6 +820,23 @@ test("the connection readout is a status whose word is visually hidden, leaving 
   // The word is still in the accessibility tree: the dot's title is the only visible text
   // channel left, and the status keeps announcing the word.
   await expect(connectionStatus(page)).toHaveAttribute("title", TITLE_CONNECTED);
+
+  // A repeat render with nothing changed writes nothing to the live region's word, so a
+  // screen reader is not re-announced "connected" every tick.
+  await status.evaluate((el) => {
+    const word = el.querySelector(".sr-only");
+    if (!word) throw new Error("#connection-status has no .sr-only word");
+    const seen = { count: 0 };
+    new MutationObserver((records) => {
+      seen.count += records.length;
+    }).observe(word, { childList: true, characterData: true, subtree: true, attributes: true });
+    (window as unknown as { __wordWrites: { count: number } }).__wordWrites = seen;
+  });
+  await settleFor(page, 1600);
+  const after = await page.evaluate(
+    () => (window as unknown as { __wordWrites: { count: number } }).__wordWrites.count,
+  );
+  expect(after).toBe(0);
 });
 
 // --- the masthead's width tiers (ADR usage-masthead-narrow-width-shrinks-bars, #52) ---
@@ -1047,6 +1087,11 @@ test("the model select keeps focus and the same node instance across a render ti
   // place (masthead.ts), so the value set before the wait must still read correctly
   // too — not just "focused", but still the same functioning control.
   await expect(select).toHaveValue(fixture.snapshot.prefs.usageModel);
+
+  // The ticks added no second bar, percent or reset suffix beside the first.
+  await expect(mastheadModelWeek(page).locator(".bar")).toHaveCount(1);
+  await expect(mastheadModelWeekPercent(page)).toHaveCount(1);
+  await expect(mastheadModelWeekResets(page)).toHaveCount(1);
 });
 
 // web-implementation.md Fix Attempt 1, Minor 3 fix: a pref naming a model absent from a

@@ -1,0 +1,32 @@
+{
+  "plan": "sweep-2026-12-13-2",
+  "cycles": [
+    {
+      "cycle": 1,
+      "at": "2026-12-13T07:06:05Z",
+      "by": "judge",
+      "counts": {
+        "candidates": 1,
+        "keep": 0,
+        "drop": 1
+      },
+      "keeps": null,
+      "drops": [
+        {
+          "key": "web/src/features/updateview.ts:03c0f22b7026e8c8",
+          "path": "web/src/features/updateview.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function restartImpactText(impact: RestartImpact): string {",
+            "line": 136
+          },
+          "lines": [
+            "/** The restart confirm's body, naming the plain-terminal shells that will close",
+            "* (or saying none are open) — Claude sessions always keep running",
+            "* (kb:adr/update-restart-is-in-place-reexec-not-shutdown). */"
+          ]
+        }
+      ]
+    }
+  ]
+}

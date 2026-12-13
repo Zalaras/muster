@@ -4,9 +4,8 @@ import { showNotice, type NoticeTarget } from "./notice";
 // The shared show/clear/auto-hide notice logic extracted
 // from terminal/pane.ts's TerminalSurface.showNotice and render/dead.ts's
 // showDeadSurfaceNotice (the "mirrors ... exactly" duplication the plain-terminal-session
-// review recorded). render/dead.test.ts already covers the delegation through
-// showDeadSurfaceNotice's plain-object fakes; this file tests the extracted module
-// directly, including the "inflight" kind render/dead.ts's caller never exercises.
+// review recorded). This file tests the extracted module directly, including the
+// "inflight" kind render/dead.ts's caller never exercises.
 
 function fakeTarget(): NoticeTarget {
   return { hidden: true, textContent: "" };

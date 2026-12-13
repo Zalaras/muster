@@ -25,6 +25,7 @@ import {
   updateCheckToggle,
   updateRestartButton,
   updateRunningReadout,
+  updateSection,
   updateStatusLine,
 } from "./helpers/update";
 
@@ -154,6 +155,9 @@ test("a newer release badges Settings, the toggle clears and rechecks it, Update
 
       await updateCheckToggle(dialog).uncheck();
       await expect(settingsBadgeDot(page)).toBeHidden();
+      // Clearing the badge removes both attributes it set, not only the dot.
+      await expect(settingsButton(page)).not.toHaveAttribute("aria-label");
+      await expect(settingsButton(page)).not.toHaveAttribute("data-update");
       // Turning the toggle off clears `checkedAt`, which reads as the same "no data yet"
       // state a session that has never checked shows.
       await expect(updateAvailableReadout(dialog)).toHaveText("not checked yet");
@@ -177,11 +181,13 @@ test("a newer release badges Settings, the toggle clears and rechecks it, Update
       fakeServer.hold();
       await updateApplyButton(dialog).click();
       await expect(updateStatusLine(dialog)).toHaveText(`Downloading v${NEW_VERSION}…`);
+      await expect(updateSection(dialog)).toHaveAttribute("aria-busy", "true");
       fakeServer.release();
 
       await expect(updateStatusLine(dialog)).toHaveText(
         `Updated to v${NEW_VERSION}. Restart musterd to finish.`,
       );
+      await expect(updateSection(dialog)).not.toHaveAttribute("aria-busy", "true");
       await expect(updateApplyButton(dialog)).toBeDisabled();
       await expect(updateRestartButton(dialog)).toHaveText("Restart now");
       await expect(settingsBadgeDot(page)).toBeHidden();
@@ -423,6 +429,7 @@ test("Update and restart keeps both Claude sessions and the tmux server, closes 
       // restart, which review-browser watches.
       const banner = page.getByRole("alert");
       await expect(banner).toHaveText(`Updated to v${NEW_VERSION}.`);
+      await expect(banner).toHaveClass(/\bneutral\b/);
       // Shortened from the config's 15 s default (per the harness's "shorten only"
       // rule): the hide is scheduled within ~100 ms of the 3 s mark, so 4.5 s leaves
       // margin for jitter while still failing fast on the pre-fix ~4 s behaviour.
@@ -835,6 +842,13 @@ test("`musterd -update` while the daemon runs is detected within one tick, showi
       `Updated to v${NEW_VERSION}. Restart musterd to finish.`,
     );
     await expect(updateRestartButton(dialog)).toHaveText("Restart now");
+
+    // A confirm left open when the daemon goes away closes with the connection: a request
+    // against a dead daemon cannot be confirmed as done.
+    const confirm = await openUpdateRestartConfirm(page, dialog);
+    await expect(confirm).toBeVisible();
+    await daemon.kill();
+    await expect(confirm).toBeHidden();
   } finally {
     if (staged) await staged.cleanup();
     await cleanup();

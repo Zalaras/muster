@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { SettingsDialogElements, SettingsDialogHandlers } from "./settings";
 import { initSettingsDialog } from "./settings";
 
-/** A minimal `<dialog>` fake — matches render/update.test.ts's fakeDialog. */
+/** A minimal `<dialog>` fake. */
 function fakeDialog(): HTMLDialogElement {
   const dialog = {
     open: false,

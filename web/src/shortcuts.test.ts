@@ -1,7 +1,7 @@
 // Pure matcher tests for shortcuts.ts. No jsdom is configured in
-// this Vitest environment (see render/context.test.ts) — matchShortcut only reads plain
+// this Vitest environment — matchShortcut only reads plain
 // boolean/string properties off the event, so a cast plain object stands in for a real
-// KeyboardEvent, same pattern render/*.test.ts uses for fake DOM elements.
+// KeyboardEvent.
 import { describe, expect, it } from "vitest";
 import { matchShortcut, type ShortcutAction } from "./shortcuts";
 

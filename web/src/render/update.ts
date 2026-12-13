@@ -9,7 +9,6 @@
 // contract — `features/updateview.ts`'s `buildUpdateViewModel` is its one producer: that
 // derivation is a DOM-free decision with one controller caller, so it lives
 // beside `features/update.ts`, not here.
-import type { RestartImpact } from "../api/update";
 
 export interface UpdateViewModel {
   running: string;
@@ -87,23 +86,6 @@ export function renderSettingsBadge(button: HTMLButtonElement, badged: boolean):
   }
 }
 
-/** The restart confirm's body, naming the plain-terminal shells that will close
- * (or saying none are open) — Claude sessions always keep running
- * (kb:adr/update-restart-is-in-place-reexec-not-shutdown). */
-export function renderRestartImpact(el: HTMLElement, impact: RestartImpact): void {
-  const titles = [
-    ...(impact.globalShell ? ["Terminal"] : []),
-    ...impact.shells.map((shell) => shell.title ?? "untitled"),
-  ];
-  if (titles.length === 0) {
-    el.textContent =
-      "No plain-terminal shells are open. Claude sessions keep running and are re-adopted after the restart.";
-    return;
-  }
-  const noun = titles.length === 1 ? "shell" : "shells";
-  el.textContent = `${titles.length} plain-terminal ${noun} will close: ${titles.join(", ")}. Claude sessions keep running and are re-adopted after the restart.`;
-}
-
 export interface RestartConfirmElements {
   dialog: HTMLDialogElement;
   body: HTMLElement;
@@ -116,7 +98,7 @@ export interface RestartConfirmHandlers {
 }
 
 export interface RestartConfirmController {
-  open: (impact: RestartImpact) => void;
+  open: (bodyText: string) => void;
   close: () => void;
 }
 
@@ -134,8 +116,8 @@ export function initRestartConfirm(
   });
 
   return {
-    open(impact) {
-      renderRestartImpact(elements.body, impact);
+    open(bodyText) {
+      elements.body.textContent = bodyText;
       if (!elements.dialog.open) elements.dialog.showModal();
     },
     close() {

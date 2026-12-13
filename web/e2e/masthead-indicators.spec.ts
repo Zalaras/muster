@@ -361,12 +361,49 @@ test("an update restart that outlasts the banner's 30 s window turns the dot fro
   await expect(status).toHaveText("reconnecting…");
   await expect(status).toHaveAttribute("title", TITLE_UPDATING);
 
+  // Pending to down keeps the word "reconnecting…" and changes only data-health and title:
+  // the live region's word node must be the same node and never rewritten, or a screen
+  // reader would announce it a second time.
+  await page.evaluate(() => {
+    const host = document.getElementById("connection-status");
+    const word = host?.querySelector(".sr-only");
+    if (!host || !word) throw new Error("connection status host has no .sr-only word");
+    const watch = { word, wordWrites: 0, hostWrites: 0 };
+    new MutationObserver((records) => {
+      watch.wordWrites += records.length;
+    }).observe(word, { childList: true, characterData: true, subtree: true, attributes: true });
+    new MutationObserver((records) => {
+      watch.hostWrites += records.length;
+    }).observe(host, { attributes: true, attributeFilter: ["data-health", "title"] });
+    (window as unknown as { __wordWatch?: typeof watch }).__wordWatch = watch;
+  });
+
   await page.clock.fastForward(31_000);
 
   await expect(banner).toHaveText(/musterd unreachable/i);
   await expect(banner).not.toHaveText(/^Updating/);
   await expect(status).toHaveAttribute("data-health", "down");
   await expect(status).toHaveAttribute("title", TITLE_DOWN);
+  await expect(status).toHaveText("reconnecting…");
+  const watched = await page.evaluate(() => {
+    const watch = (
+      window as unknown as {
+        __wordWatch: { word: Element; wordWrites: number; hostWrites: number };
+      }
+    ).__wordWatch;
+    const host = document.getElementById("connection-status");
+    return {
+      sameWordNode: host?.querySelector(".sr-only") === watch.word,
+      wordWrites: watch.wordWrites,
+      hostWrites: watch.hostWrites,
+    };
+  });
+  expect(
+    watched.hostWrites,
+    "the observer saw data-health and title change",
+  ).toBeGreaterThanOrEqual(2);
+  expect(watched.sameWordNode).toBe(true);
+  expect(watched.wordWrites).toBe(0);
 
   await daemon.restart();
 

@@ -5,7 +5,7 @@
 // from web/e2e/update.spec.ts; every journey (a check, an apply, a restart) stays there, as do
 // the properties of the other update states until the generator can record one.
 import { expect, test } from "./helpers/harness";
-import { openSettingsDialog } from "./helpers/theme";
+import { openSettingsDialog, settingsButton } from "./helpers/theme";
 import {
   settingsBadgeDot,
   updateApplyButton,
@@ -44,4 +44,7 @@ test("a dev build shows the not-checked readout, no Update buttons and no badge 
   // does. toBeHidden() is the correct "absent" check for it.
   await expect(updateRestartButton(dialog)).toBeHidden();
   await expect(settingsBadgeDot(page)).toBeHidden();
+  // With nothing to badge, the Settings button carries neither the update label nor its state.
+  await expect(settingsButton(page)).not.toHaveAttribute("aria-label");
+  await expect(settingsButton(page)).not.toHaveAttribute("data-update");
 });

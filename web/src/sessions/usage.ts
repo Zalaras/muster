@@ -6,7 +6,7 @@
 // shape — a `UsageBucket` and a `ModelWindow` (protocol/usage.ts) carry the same
 // `usedPct`/`resetsAt` pair, just from two different daemon sources; `ModelWindow` is
 // structurally a `UsageBucket` plus `displayName`, so both pass here unchanged.
-import type { UsageBucket } from "../protocol/usage";
+import type { ModelWindow, UsageBucket } from "../protocol/usage";
 import { formatResets, formatResetsTitle, GAUGE_WARN_THRESHOLD, remainingSeconds } from "./format";
 
 export interface UsageBucketViewModel {
@@ -47,4 +47,48 @@ export function buildUsageBucketViewModel(
     resetsText: formatResets(bucket.resetsAt, now),
     resetsTitle: formatResetsTitle(bucket.resetsAt),
   };
+}
+
+export interface ModelWeekOptions {
+  names: string[];
+  placeholderNeeded: boolean;
+  hasWindows: boolean;
+  bucket: ModelWindow | null;
+}
+
+export function modelWeekOptions(
+  modelScoped: readonly ModelWindow[] | null | undefined,
+  selectedModel: string,
+): ModelWeekOptions {
+  const windows = modelScoped ?? null;
+  const hasWindows = windows !== null && windows.length > 0;
+  const rawNames = hasWindows ? windows.map((w) => w.displayName) : [selectedModel];
+  const placeholderNeeded = hasWindows && !rawNames.includes(selectedModel);
+  return {
+    names: placeholderNeeded ? [selectedModel, ...rawNames] : rawNames,
+    placeholderNeeded,
+    hasWindows,
+    bucket: windows?.find((w) => w.displayName === selectedModel) ?? null,
+  };
+}
+
+export interface ModelWeekBuilt {
+  names: readonly string[];
+  placeholderNeeded: boolean;
+}
+
+export function selectNeedsRebuild(prev: ModelWeekBuilt, next: ModelWeekBuilt): boolean {
+  return (
+    prev.placeholderNeeded !== next.placeholderNeeded ||
+    prev.names.length !== next.names.length ||
+    prev.names.some((name, i) => name !== next.names[i])
+  );
+}
+
+export function modelWeekStale(error: string | null | undefined): {
+  stale: boolean;
+  title: string | null;
+} {
+  const title = error ?? null;
+  return { stale: title !== null, title };
 }

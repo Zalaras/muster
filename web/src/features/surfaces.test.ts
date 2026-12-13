@@ -5,9 +5,8 @@
 // branch only calls `app.render()`, and with `state.focusedId` left at its default
 // `null` the registered render phase's `visibleSessionIds()` returns `[]`, so the render
 // phase never reaches `openMissingSurfaces` (which would construct a real
-// `TerminalSurface` and need a DOM this file's no-jsdom Vitest config doesn't have — same
-// reasoning as render/dead.test.ts's header comment). Mocking ../api/sessions keeps this a
-// pure logic test, same shape as render/dead.test.ts's `fetchPane` mock.
+// `TerminalSurface` and need a DOM this file's no-jsdom Vitest config doesn't have).
+// Mocking ../api/sessions keeps this a pure logic test.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ApiResult } from "../api/http";
 import { createApp } from "../app";

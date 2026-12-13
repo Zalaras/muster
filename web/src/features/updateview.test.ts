@@ -2,11 +2,12 @@
 // row: each `install` kind x `available` null/set x `installed` null/set x each
 // `apply.phase`) is pure, so it's tested directly with no DOM at all. The DOM-facing
 // functions it feeds (`renderUpdateSection` and friends) are tested in
-// `../render/update.test.ts` against plain fakes, not here.
+// the render tier, not here.
 import { describe, expect, it } from "vitest";
+import type { RestartImpact } from "../api/update";
 import { makeUpdateInfo } from "../protocol/testfixtures";
 import type { UpdateApplyPhase, UpdateInfo, UpdateInstallKind } from "../protocol/update";
-import { buildUpdateViewModel, type CheckState } from "./updateview";
+import { buildUpdateViewModel, type CheckState, restartImpactText } from "./updateview";
 
 const idleApply = { phase: "idle" as const, version: null, error: null };
 
@@ -488,4 +489,44 @@ describe("buildUpdateViewModel — full grid (no throw; badge/visibility/toggle 
       }
     }
   }
+});
+
+describe("restartImpactText — the restart confirm's body", () => {
+  const KEEP = "Claude sessions keep running and are re-adopted after the restart.";
+  it.each<[string, RestartImpact, string]>([
+    ["no shells", { shells: [], globalShell: false }, `No plain-terminal shells are open. ${KEEP}`],
+    [
+      "one shell, singular",
+      { shells: [{ sessionId: 3, title: "fix auth" }], globalShell: false },
+      `1 plain-terminal shell will close: fix auth. ${KEEP}`,
+    ],
+    [
+      "several shells, plural and comma-joined",
+      {
+        shells: [
+          { sessionId: 1, title: "fix auth" },
+          { sessionId: 2, title: "spike" },
+        ],
+        globalShell: false,
+      },
+      `2 plain-terminal shells will close: fix auth, spike. ${KEEP}`,
+    ],
+    [
+      "the global shell alone is Terminal",
+      { shells: [], globalShell: true },
+      `1 plain-terminal shell will close: Terminal. ${KEEP}`,
+    ],
+    [
+      "Terminal comes first and is counted",
+      { shells: [{ sessionId: 1, title: "fix auth" }], globalShell: true },
+      `2 plain-terminal shells will close: Terminal, fix auth. ${KEEP}`,
+    ],
+    [
+      "a null title reads untitled",
+      { shells: [{ sessionId: 9, title: null }], globalShell: false },
+      `1 plain-terminal shell will close: untitled. ${KEEP}`,
+    ],
+  ])("%s", (_name, impact, text) => {
+    expect(restartImpactText(impact)).toBe(text);
+  });
 });
