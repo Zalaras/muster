@@ -384,6 +384,10 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
 
 - [ ] **Shortcut labels are typed by hand** — buttons, tooltips and the page show chords such as ⌥⌘G, ⌥⌘N and ⌘↑ as hand-typed text, apart from the shortcuts table that binds them. Expected: every shown chord comes from the shortcuts table, so changing a binding changes its label. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
 
+- [ ] **Go tests outside the adapter hand-write Claude Code hook payloads** — several session, server and daemon tests spell Claude Code hook bodies with real field names by hand instead of through the adapter's test helpers, the one place Claude Code's format may live. Expected: every Claude Code wire shape in a Go test comes from the adapter's test helpers. Found by sweep-2026-12-13-b research. Filed 2026-12-13.
+
+- [ ] **The restarted-daemon variable is typed out three times** — the `MUSTER_RESTARTED` environment variable name is written as a literal in three places in the daemon's startup code. Expected: one named owner for it that all three use. Found by sweep-2026-12-13-b research. Filed 2026-12-13.
+
 ## Tooling and docs
 
 - [ ] **Revisit plan size** — the 600-word plans finish in one review cycle and under an hour; the
