@@ -337,7 +337,9 @@ function indexCardsBySessionId(container: HTMLElement): Map<number, HTMLElement>
 /** The last pinned entry in display order, which decides which
  * card carries `pinned-last`. Depends on the whole ordered list, so it is computed up
  * front rather than folded into the render loop. */
-function lastPinnedSessionId(sessions: readonly Session[]): number | undefined {
+export function lastPinnedSessionId(
+  sessions: readonly Pick<Session, "id" | "pinned">[],
+): number | undefined {
   let lastPinnedId: number | undefined;
   for (const session of sessions) {
     if (session.pinned) lastPinnedId = session.id;

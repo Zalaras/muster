@@ -56,6 +56,7 @@ import {
   settleFor,
   test,
 } from "./helpers/fixtures";
+import { tagNode } from "./helpers/focus-header";
 import {
   envelopedSessionStart,
   rawStop,
@@ -64,6 +65,8 @@ import {
 } from "./helpers/payloads";
 import {
   envelopeOpts,
+  findSession,
+  getState,
   launchSession,
   mainheadRenameButton,
   type SessionObject,
@@ -242,8 +245,18 @@ test("a status post whose list is only the launch directory, under any spelling 
       await expect(addedCountSuffix(page)).toHaveText("+2");
       expect(await wireAddedDirs(page, daemon, s.session.id)).toHaveLength(2);
 
+      await tagNode(headerFolderLine(page).locator(":scope > .rf-name"), "added-name");
+      await tagNode(addedCountSuffix(page), "added-plus");
+
       await s.report([first.path]);
       await expect(addedCountSuffix(page)).toHaveText("+1");
+      // The count changed in place: the folder-name span and the +N span are the tagged ones.
+      await expect(
+        headerFolderLine(page).locator('.rf-name[data-e2e-node="added-name"]'),
+      ).toHaveText(repo.name);
+      await expect(headerFolderLine(page).locator('.plus[data-e2e-node="added-plus"]')).toHaveText(
+        "+1",
+      );
       const firstBranch = await branchOf(first.path);
       await expect
         .poll(() => wireAddedDirs(page, daemon, s.session.id))
@@ -492,7 +505,8 @@ test("an added plain directory counts in +N and shows as its folder and path wit
   const repo = await scratchRepo();
   const first = await scratchRepo();
   const plain = await scratchPlainDir();
-  await withDirs([repo, first, plain], async () => {
+  const plainLaunch = await scratchPlainDir();
+  await withDirs([repo, first, plain, plainLaunch], async () => {
     await page.goto(daemon.dashboardUrl);
     const s = await openSession(page, request, daemon, repo, "ad-e7");
     await s.report([first.path, plain.path]);
@@ -536,6 +550,19 @@ test("an added plain directory counts in +N and shows as its folder and path wit
     await expectLocationPanel(page, {
       launch: launchRow,
       added: [firstRow, { folder: plain.name, branch: null, path: plain.path }],
+    });
+
+    await test.step("a session launched in a directory that is no checkout reads its folder name with the +N suffix and no branch line (mainhead no-repo readout)", async () => {
+      const bare = await openSession(page, request, daemon, plainLaunch, "ad-e7-bare");
+      await bare.report([first.path]);
+
+      await expect(headerFolderLine(page)).toHaveText(`${plainLaunch.name}+1`);
+      await expect(addedCountSuffix(page)).toHaveText("+1");
+      await expect(page.locator("#mainhead .meta .loc .repo .rb")).toHaveCount(0);
+      // The wire's own reading of the launch directory is the oracle: no repo.
+      await expect
+        .poll(async () => findSession(await getState(page, daemon), bare.session.id).repo)
+        .toBeNull();
     });
   });
 });

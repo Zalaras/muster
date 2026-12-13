@@ -1,6 +1,5 @@
 // updateSurfaceSegment's DOM-attribute-write contract, exercised against hand-built fakes
-// (this project's established convention for element refs with no real DOM available —
-// see render/mainhead.test.ts's fakeButton/fakeNameEl and render/tiles.test.ts's
+// (element refs with no real DOM available; see render/tiles.test.ts's
 // fakeElement/fakeNameEl). `buildSurfaceSegment` (which allocates real elements) is out of
 // scope here — no jsdom is configured (web/vitest.config.ts), same category as
 // render/tiles.ts's `buildTile` (excluded from tiles.test.ts for the identical reason).

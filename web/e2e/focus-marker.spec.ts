@@ -32,12 +32,17 @@ test("the current-card marker holds across a view switch, a Remove and a manual 
   ]);
   try {
     await page.goto(daemon.dashboardUrl);
+    // The daemon starts empty: the rail's empty line is what the first launch must take away.
+    const emptyLine = page.locator("#sessions").getByText("No sessions yet");
+    await expect(emptyLine).toHaveCount(1);
     const sessionA = await launchSession(page, daemon, {
       directory: dirs[0]?.path ?? "",
       title: "marker-a",
     });
-    await launchSession(page, daemon, { directory: dirs[1]?.path ?? "", title: "marker-b" });
     const cardA = railCard(page, "marker-a");
+    await expect(cardA).toBeVisible();
+    await expect(emptyLine).toHaveCount(0);
+    await launchSession(page, daemon, { directory: dirs[1]?.path ?? "", title: "marker-b" });
     const cardB = railCard(page, "marker-b");
 
     await test.step("Tiles marks nothing as the current card (tabs mark theirs with aria-selected); switching back to Focus restores exactly one (E3)", async () => {
@@ -64,6 +69,9 @@ test("the current-card marker holds across a view switch, a Remove and a manual 
     await test.step("removing the focused session falls the marker through to the remaining session (REQ-3)", async () => {
       await cardA.click();
       await expect(cardA).toHaveAttribute("aria-current", "true");
+      await cardB.evaluate((el) => {
+        (el as HTMLElement & { __e2eTag?: string }).__e2eTag = "survivor-b";
+      });
 
       // End A first — a live session's Remove… opens a dialog explaining it ends the
       // session first (actions.spec.ts precedent); ending directly via the real endpoint
@@ -80,6 +88,11 @@ test("the current-card marker holds across a view switch, a Remove and a manual 
       // Only B remains — the fallthrough must land the marker there.
       await expect(cardB).toHaveAttribute("aria-current", "true", { timeout: 15_000 });
       await expect(currentRailCard(page)).toHaveCount(1);
+      // The survivor is the same element, not a rebuilt twin.
+      const stillTagged = await cardB.evaluate(
+        (el) => (el as HTMLElement & { __e2eTag?: string }).__e2eTag === "survivor-b",
+      );
+      expect(stillTagged).toBe(true);
     });
 
     await test.step("a manual drag reorder follows the current session's id, never a stale DOM slot (REQ-3, INV-3)", async () => {

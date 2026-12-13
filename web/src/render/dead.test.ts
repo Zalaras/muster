@@ -163,8 +163,7 @@ describe("showDeadSurfaceNotice: the dead surface's own role=status notice, mirr
 
 // A session that never bound a Claude session id is
 // refused Resume forever (409 not_resumable) — the dead surface's own Resume button (the
-// one on a live tile/Focus's `#dead-surface`, mainhead.test.ts covers the mainhead's own
-// button) must say why. Own fixtures, matching this file's per-describe-block convention
+// one on a live tile/Focus's `#dead-surface`) must say why. Own fixtures, matching this file's per-describe-block convention
 // (see showDeadSurfaceNotice above).
 describe("renderDeadSurface — Resume disabled reason (REQ-17/W3)", () => {
   const NOW = new Date("2026-08-27T00:10:00Z");
@@ -186,7 +185,7 @@ describe("renderDeadSurface — Resume disabled reason (REQ-17/W3)", () => {
     });
   }
 
-  // See mainhead.test.ts's identical helper for why both mechanisms are accepted.
+  // The reason may sit on `title` or `aria-description`; either is accepted.
   function resumeDisabledReason(btn: HTMLButtonElement): string {
     return (
       (btn as unknown as { title?: string }).title ||

@@ -10,7 +10,7 @@
 //
 // What is NOT measured and so is flagged in the spec's handoff: an `effort.level` outside the five
 // observed values (the contract calls it "an open string"), used by one test only.
-import type { APIRequestContext, Page } from "@playwright/test";
+import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import { focusSession } from "../../render/helpers/focus";
 import type { ScratchDaemon } from "./daemon";
@@ -269,4 +269,27 @@ export async function resolvedColour(page: Page, css: string): Promise<string> {
 /** A `:root` token resolved against the live theme, as the browser's `rgb(...)` string. */
 export async function tokenColour(page: Page, token: string): Promise<string> {
   return await resolvedCssVar(page, token, "color");
+}
+
+// --- node identity of the model readout's text ---
+
+type TaggedText = Text & { __e2eNode?: string };
+
+/** Marks a header model slot's leading text node (the model name), so a later read can prove the
+ * readout rewrote it in place rather than rebuilt it. A text node has no attribute, so the tag is
+ * a property on the node itself. */
+export async function tagModelText(model: Locator, tag: string): Promise<void> {
+  await model.evaluate((el, value) => {
+    const first = el.firstChild as TaggedText | null;
+    if (!first || first.nodeType !== Node.TEXT_NODE) throw new Error("model slot has no text node");
+    first.__e2eNode = value;
+  }, tag);
+}
+
+/** True while the slot's leading text node is the one `tagModelText` marked. */
+export async function modelTextIsTagged(model: Locator, tag: string): Promise<boolean> {
+  return await model.evaluate((el, value) => {
+    const first = el.firstChild as TaggedText | null;
+    return first?.nodeType === Node.TEXT_NODE && first.__e2eNode === value;
+  }, tag);
 }

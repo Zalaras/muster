@@ -817,6 +817,48 @@ for (const viewport of [2000, 1200, 800]) {
 // The marker is client-side state, so a click or a chord moves it with no API.
 // =======================================================================================
 
+test("the Focus header's rename button carries the session's full title as its hover, 'untitled' for a fresh session, and a session with no repo shows one folder line (R1, REQ-3)", async ({
+  page,
+  dashboard,
+}) => {
+  await test.step("a long title is the button's whole hover", async () => {
+    const fixture = await dashboard.open("focus-header-long");
+    const [session] = fixture.snapshot.sessions;
+    const title = session?.title;
+    if (!title) throw new Error("focus-header-long: first session is untitled");
+    await railCardByTitle(page, title).first().click();
+    await expect(mainheadRenameButton(page)).toHaveAttribute("title", title);
+  });
+
+  await test.step("a fresh session's button reads untitled and says so on hover", async () => {
+    await dashboard.open("unbound-sessions");
+    await sessionCard(page, "untitled").click();
+    await expect(mainheadRenameButton(page)).toHaveText("untitled");
+    await expect(mainheadRenameButton(page)).toHaveAttribute("title", "untitled");
+  });
+
+  await test.step("a session with no repo holds one folder line, the directory basename, and no branch line", async () => {
+    const fixture = await dashboard.open("bypass-launch");
+    const [session] = fixture.snapshot.sessions;
+    if (!session || session.repo !== null)
+      throw new Error("bypass-launch: expected a repo-less session");
+    await focusSession(page, "bypass-chip-e2");
+    await expect(page.locator("#mainhead .meta .loc .repo .rf")).toHaveText(
+      session.directory.slice(session.directory.lastIndexOf("/") + 1),
+    );
+    await expect(page.locator("#mainhead .meta .loc .repo .rb")).toHaveCount(0);
+  });
+});
+
+test("with sessions present the empty-state panel is hidden (R1, REQ-3)", async ({
+  page,
+  dashboard,
+}) => {
+  await dashboard.open("three-states");
+  await expect(railCardByTitle(page, "Alpha")).toBeVisible();
+  await expect(page.locator("#main-empty")).toBeHidden();
+});
+
 test("a fresh session renders 'untitled' and its context row as ctx unknown (W7)", async ({
   page,
   dashboard,

@@ -16,6 +16,12 @@ interface Open<M> {
   key: string;
 }
 
+export type TipAction = "keep" | "rebuild";
+
+export function tipAction(openKey: string, next: unknown): TipAction {
+  return JSON.stringify(next) === openKey ? "keep" : "rebuild";
+}
+
 export function createHoverTip<M>(build: (model: M) => HTMLElement): HoverTip<M> {
   let timer: ReturnType<typeof setTimeout> | null = null;
   let open: Open<M> | null = null;
@@ -46,11 +52,10 @@ export function createHoverTip<M>(build: (model: M) => HTMLElement): HoverTip<M>
     const current = model();
     if (current === null) {
       close();
-      return;
+    } else if (tipAction(key, current) === "rebuild") {
+      panel.remove();
+      mount(anchor, model, current);
     }
-    if (JSON.stringify(current) === key) return;
-    panel.remove();
-    mount(anchor, model, current);
   }
 
   function attachHover(anchor: HTMLElement, model: () => M | null): () => void {

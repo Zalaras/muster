@@ -1,0 +1,126 @@
+{
+  "plan": "sweep-2026-12-13-1",
+  "cycles": [
+    {
+      "cycle": 1,
+      "at": "2026-12-13T05:48:42Z",
+      "by": "judge",
+      "counts": {
+        "candidates": 4,
+        "keep": 4,
+        "drop": 0
+      },
+      "keeps": [
+        {
+          "key": "internal/server/reader.go:b23109ee1ff69258",
+          "path": "internal/server/reader.go",
+          "anchor": {
+            "kind": "above",
+            "text": "if _, _, err := f.manager.MarkPlanWritten(ctx, sessionID, claudeSessionID, sess.PlanPath); err != nil \u0026\u0026 !errors.Is(err, session.ErrUnknownSession) {",
+            "line": 119
+          },
+          "lines": [
+            "// The sessionUpsert carrying exists:true must precede docChanged",
+            "// (kb:anchor/ws.doc-changed) — this call broadcasts it (via MarkPlanWritten) before the broadcast",
+            "// below. MarkPlanWritten re-checks PlanPath against the manager's current,",
+            "// lock-held value rather than the sess read above: this Get() happened outside the",
+            "// lock, so by the time we get here a concurrent ApplyPlanScan may already have moved",
+            "// PlanPath on, and a plain SetPlan(sess.PlanPath, true) would blindly write that",
+            "// stale path back over it."
+          ],
+          "reason": "Edited on `main`; still true: `f.manager.MarkPlanWritten(ctx, sessionID, claudeSessionID, sess.PlanPath)` runs before the `f.hub.broadcast(docChangedMessage{...})` and re-checks PlanPath under the manager lock."
+        },
+        {
+          "key": "internal/server/readerwire.go:26442959d9401c6c",
+          "path": "internal/server/readerwire.go",
+          "anchor": {
+            "kind": "above",
+            "text": "type docChangedMessage struct {",
+            "line": 41
+          },
+          "lines": [
+            "// docChangedMessage is the WS `docChanged` (kb:anchor/ws.doc-changed)."
+          ],
+          "reason": "Edited on `main`; still true: `type docChangedMessage struct` with `Type: \"docChanged\"` is the WS docChanged message."
+        },
+        {
+          "key": "web/src/protocol/messages.ts:939ab9dbc638f125",
+          "path": "web/src/protocol/messages.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export interface DocChanged {",
+            "line": 73
+          },
+          "lines": [
+            "// kb:anchor/ws.doc-changed: sent once per routed PostToolUse",
+            "// Write/Edit/MultiEdit naming a `.md` under the session's directory or its plan path.",
+            "// Best-effort like the hooks it mirrors — a client never depends on receiving",
+            "// one; a missed write just leaves the file labelled stale by its freshness cue instead."
+          ],
+          "reason": "Edited on `main`; still true: `export interface DocChanged` with `type: \"docChanged\"` is the best-effort message the comment describes."
+        },
+        {
+          "key": "web/src/protocol/messages.ts:9be9dddb76b234d0",
+          "path": "web/src/protocol/messages.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function parseDocChanged(rec: Record\u003cstring, unknown\u003e): DocChanged | null {",
+            "line": 151
+          },
+          "lines": [
+            "/** kb:anchor/ws.doc-changed. */"
+          ],
+          "reason": "Edited on `main`; still true: `parseDocChanged` parses the docChanged frame the anchor names."
+        }
+      ],
+      "drops": null
+    },
+    {
+      "cycle": 2,
+      "at": "2026-12-13T06:20:27Z",
+      "by": "judge",
+      "counts": {
+        "candidates": 2,
+        "keep": 1,
+        "drop": 1
+      },
+      "keeps": [
+        {
+          "key": "web/src/render/focusview.ts:5e7ec1d13650246b",
+          "path": "web/src/render/focusview.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function renderSizenote(",
+            "line": 38
+          },
+          "lines": [
+            "/** Writes `sizenoteState` into the sizenote element. `null` geometry (no focused",
+            "* session, or one not yet laid out) hides the line rather than rendering a half-formed",
+            "* one — unless `reserving`, which `features/focus.ts` sets the instant a terminal surface",
+            "* mounts, before its `refit()` (which needs the line's real height already reserved) can",
+            "* report the real geometry. The placeholder must be the NBSP and not an ASCII space:",
+            "* `.sizenote` is flex, and a flex item holding only collapsible whitespace renders at",
+            "* zero height, which would leave nothing for `refit()` to reserve against. */"
+          ],
+          "reason": "Without it a reader would swap the NBSP for an ASCII space or empty string as a simplification; that collapses the flex sizenote to zero height and breaks the refit() reservation at `return reserving ? { hidden: false, text: \"\\u00a0\" }`."
+        }
+      ],
+      "drops": [
+        {
+          "key": "web/src/render/focusview.ts:05b6eec521bfd7e5",
+          "path": "web/src/render/focusview.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function sizenoteState(",
+            "line": 25
+          },
+          "lines": [
+            "/** The sizenote's pure decision: `\u003ccols\u003e×\u003crows\u003e · one live client · geometry owned by",
+            "* this pane` for known geometry, hidden for `null`, or — when `reserving` — a visible",
+            "* NBSP (U+00A0) placeholder instead of hidden. */"
+          ]
+        }
+      ]
+    }
+  ]
+}

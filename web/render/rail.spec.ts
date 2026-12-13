@@ -798,6 +798,21 @@ test("the masthead's New session button opens the dialog from Focus and Tiles, O
   await expect(dialog).toBeVisible();
 });
 
+test("a session with no repo shows only its directory's basename in the card's folder line, with no branch line (R1, REQ-3)", async ({
+  page,
+  dashboard,
+}) => {
+  const fixture = await dashboard.open("bypass-launch");
+  const session = sessionTitled(fixture, "bypass-chip-e2");
+  expect(session.repo).toBeNull();
+  const card = sessionCard(page, "bypass-chip-e2");
+
+  await expect(cardRepoLine(card).locator(".rf")).toHaveText(
+    session.directory.slice(session.directory.lastIndexOf("/") + 1),
+  );
+  await expect(cardRepoLine(card).locator(".rb")).toHaveCount(0);
+});
+
 test("an empty rail still shows the sort select and the density control with a zero count (edge case 22)", async ({
   page,
   dashboard,
@@ -1176,7 +1191,7 @@ test("a read idle title drops to --fg-muted while a working title and an unread 
 // only from the daemon's upserts (no optimistic update), so every drag starts from the fixture's
 // [rail-a, rail-b, rail-c] and the claim is the order the drop sent; that the daemon applies it is
 // web/e2e/rail-order.spec.ts's journey.
-test("dragging a rail card in manual mode reorders the rail without changing focusedId or moving focus, from the live terminal, an uninvolved card or the rail-sort select (E6, REQ-7, INV-4 source states (i)–(iii))", async ({
+test("dragging a rail card in manual mode reorders the rail without changing focusedId or putting focus in a terminal, from the live terminal, an uninvolved card or the rail-sort select (E6, REQ-7, INV-4 source states (i)–(iii))", async ({
   page,
   dashboard,
 }) => {
@@ -1201,7 +1216,7 @@ test("dragging a rail card in manual mode reorders the rail without changing foc
     expect(await activeElementInsideAnyTerminal(page)).toBe(false);
   });
 
-  await test.step("dragging a rail card leaves focus untouched whether it started on an uninvolved card or the rail-sort select (INV-4 source states (ii), (iii))", async () => {
+  await test.step("dragging a rail card leaves an uninvolved focused card focused, and a drag from the rail-sort select focuses no terminal (INV-4 source states (ii), (iii))", async () => {
     // (ii) focus starts on a card not involved in the drag.
     await railCard(page, "rail-a").focus();
     await expect(railCard(page, "rail-a")).toBeFocused();
@@ -1210,8 +1225,9 @@ test("dragging a rail card in manual mode reorders the rail without changing foc
       .poll(() => orders().at(-1))
       .toEqual({ ids: [a, c, b], pinnedCount: 0, groupId: null });
     expect(await activeElementInsideAnyTerminal(page)).toBe(false);
+    await expect(railCard(page, "rail-a")).toBeFocused();
 
-    // (iii) focus starts on the rail-sort select.
+    // (iii) focus starts on the rail-sort select: the drop must not put focus in a terminal.
     await railSortSelect(page).focus();
     await expect(railSortSelect(page)).toBeFocused();
     await railCard(page, "rail-b").dragTo(railCard(page, "rail-a"));

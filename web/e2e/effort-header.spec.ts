@@ -9,11 +9,13 @@ import {
   headerEff,
   headerModel,
   launchBound,
+  modelTextIsTagged,
   OPUS_5_5,
   postEffort,
   settledRows,
   stripDismiss,
   stripSentence,
+  tagModelText,
   tokenColour,
   trackEffortUpserts,
   untouchedByStatus,
@@ -77,11 +79,19 @@ test("a later post with another level changes the header to it with no strip, an
   await expect(headerModel(page)).toHaveText("Opus 4.5 (high)");
   expect(await effText(page)).toBe(" (high)");
   expect((await wireEffort(page, daemon, s.session.id)).effort).toEqual({ level: "high" });
+  await tagNode(headerEff(page), "eff-level");
+  await tagModelText(headerModel(page), "model-level");
 
   // /effort low, seen only on the next status post.
   await postEffort(request, daemon, s.session, s.claudeId, { level: "low" });
   await expect(headerModel(page)).toHaveText("Opus 4.5 (low)");
   expect(await effText(page)).toBe(" (low)");
+  // Only the brackets' text changed: the bracket span and the model name's text node are the
+  // ones tagged before the post.
+  await expect(page.locator('#mainhead .meta .model .eff[data-e2e-node="eff-level"]')).toHaveText(
+    " (low)",
+  );
+  expect(await modelTextIsTagged(headerModel(page), "model-level")).toBe(true);
   await expect(effortStrip(page)).toHaveCount(0);
   expect((await wireEffort(page, daemon, s.session.id)).effort).toEqual({ level: "low" });
 
@@ -90,6 +100,8 @@ test("a later post with another level changes the header to it with no strip, an
   await expect(headerModel(page)).toHaveText(NO_EFFORT_MODEL.displayName);
   await expect(headerEff(page)).toHaveCount(0);
   expect((await wireEffort(page, daemon, s.session.id)).effort).toEqual({ level: null });
+  // The model name changed with it, and was written into the same text node.
+  expect(await modelTextIsTagged(headerModel(page), "model-level")).toBe(true);
 
   // And back: the brackets return with the reported level.
   await postEffort(request, daemon, s.session, s.claudeId, { level: "high" });
@@ -302,11 +314,19 @@ test("Dismiss removes the strip and the tint, leaves the effort and the model as
   await expect(headerEff(page)).toHaveClass(/\bwarn\b/);
   const warnColour = await tokenColour(page, "--warn");
   await expect.poll(() => computed(headerEff(page), "color")).toBe(warnColour);
+  await tagNode(headerEff(page), "eff-dismiss");
+  await tagModelText(headerModel(page), "model-dismiss");
 
   await stripDismiss(page).click();
 
   await expect(effortStrip(page)).toHaveCount(0);
   await expect(headerEff(page)).not.toHaveClass(/\bwarn\b/);
+  // Only the class flipped: the bracket span and the model name's text node are the tagged ones.
+  const taggedEff = page.locator('#mainhead .meta .model .eff[data-e2e-node="eff-dismiss"]');
+  await expect(taggedEff).toHaveCount(1);
+  await expect(taggedEff).toHaveText(" (high)");
+  await expect(taggedEff).not.toHaveClass(/\bwarn\b/);
+  expect(await modelTextIsTagged(headerModel(page), "model-dismiss")).toBe(true);
   // A positive value: the tint is gone when .eff resolves to the colour .model itself has.
   await expect.poll(() => computed(headerModel(page), "color")).toMatch(/^rgb/);
   await expect

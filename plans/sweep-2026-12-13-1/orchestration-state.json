@@ -1,0 +1,156 @@
+{
+  "plan_name": "sweep-2026-12-13-1",
+  "status": "completed",
+  "current_step": "completed",
+  "retry_counts": {
+    "e2e-specs": 0,
+    "daemon-impl": 0,
+    "web-impl": 0,
+    "daemon-tests": 0,
+    "web-tests": 0,
+    "render-tests": 0,
+    "e2e-validate": 0,
+    "review": 0,
+    "doc-reconcile": 0,
+    "decide": 0
+  },
+  "completed_steps": [
+    "web-impl",
+    "web-tests",
+    "render-tests",
+    "e2e-specs"
+  ],
+  "step_started_at": {
+    "review": "2026-12-13T06:08:57Z",
+    "doc-reconcile": "2026-12-13T06:19:24Z"
+  },
+  "step_finished_at": {
+    "web-impl": "2026-12-13T05:48:08Z",
+    "web-tests": "2026-12-13T05:48:08Z",
+    "render-tests": "2026-12-13T05:48:08Z",
+    "e2e-specs": "2026-12-13T05:48:08Z",
+    "review": "2026-12-13T06:16:17Z",
+    "doc-reconcile": "2026-12-13T06:20:00Z"
+  },
+  "step_attempts": {
+    "web-impl": [
+      {
+        "start": null,
+        "finish": "2026-12-13T05:48:08Z",
+        "usage_finish": 13.0
+      }
+    ],
+    "web-tests": [
+      {
+        "start": null,
+        "finish": "2026-12-13T05:48:08Z",
+        "usage_finish": 13.0
+      }
+    ],
+    "render-tests": [
+      {
+        "start": null,
+        "finish": "2026-12-13T05:48:08Z",
+        "usage_finish": 13.0
+      }
+    ],
+    "e2e-specs": [
+      {
+        "start": null,
+        "finish": "2026-12-13T05:48:08Z",
+        "usage_finish": 13.0
+      }
+    ],
+    "review": [
+      {
+        "start": "2026-12-13T06:08:57Z",
+        "finish": "2026-12-13T06:16:17Z",
+        "usage_start": 13.0,
+        "usage_finish": 14.0
+      }
+    ],
+    "doc-reconcile": [
+      {
+        "start": "2026-12-13T06:19:24Z",
+        "finish": "2026-12-13T06:20:00Z",
+        "usage_start": 14.0,
+        "usage_finish": 14.0
+      }
+    ]
+  },
+  "started_at": "2026-12-13T05:20:32Z",
+  "updated_at": "2026-12-13T06:47:38Z",
+  "hook_blocks": [
+    {
+      "at": "2026-12-13T05:24:57Z",
+      "role": "web-tests",
+      "checks": [
+        "comments"
+      ],
+      "detail": "comments: web/src/render/surfaceseg.test.ts:3  render/mainhead.test.ts  missing (moved: web/src/render/mainhead.test.ts -> deleted)"
+    },
+    {
+      "at": "2026-12-13T05:29:48Z",
+      "role": "render-tests",
+      "checks": [
+        "log"
+      ],
+      "detail": "log: plans/sweep-2026-12-13-1/render-tests.md has no commit since your last change to the files you own (8910e0a0 test(sweep-2026-12-13-1): render rows for no-repo l"
+    }
+  ],
+  "gate_runs": [
+    {
+      "at": "2026-12-13T05:48:47Z",
+      "lock_wait": 0,
+      "seconds": 796,
+      "mode": "cycle",
+      "failed": [
+        "e2e"
+      ]
+    },
+    {
+      "at": "2026-12-13T06:02:43Z",
+      "lock_wait": 0,
+      "seconds": 366,
+      "mode": "cycle",
+      "failed": []
+    },
+    {
+      "at": "2026-12-13T06:19:03Z",
+      "lock_wait": 1,
+      "seconds": 65,
+      "mode": "cycle",
+      "failed": [
+        "comment-ledger"
+      ]
+    },
+    {
+      "at": "2026-12-13T06:20:34Z",
+      "lock_wait": 1,
+      "seconds": 757,
+      "mode": "cycle",
+      "failed": []
+    },
+    {
+      "at": "2026-12-13T06:33:29Z",
+      "lock_wait": 0,
+      "seconds": 844,
+      "mode": "final",
+      "failed": []
+    }
+  ],
+  "review_parts": {
+    "1": [
+      "code",
+      "browser",
+      "maintainability"
+    ]
+  },
+  "review_verdicts": {
+    "1": "approved"
+  },
+  "review_commits": {
+    "1": "84e44714e7432eca85fb4a10ed1abbf97490111c"
+  },
+  "closes_issues": []
+}

@@ -68,7 +68,7 @@ function restoreFocusIfLost<K>(
 
 /** A session-id-keyed control: an action button (`data-action` + `data-id`) or a
  * session-carrying container (`data-session-id`). */
-interface ControlKey {
+export interface ControlKey {
   readonly sessionId: number;
   readonly action: string | undefined;
 }
@@ -81,13 +81,17 @@ export interface FocusedControl {
   readonly element: Element;
 }
 
-function controlKeyOf(active: HTMLElement): ControlKey | null {
-  if (active.dataset["action"] !== undefined && active.dataset["id"] !== undefined) {
-    const sessionId = Number(active.dataset["id"]);
-    if (Number.isFinite(sessionId)) return { sessionId, action: active.dataset["action"] };
+export function controlKeyOf(dataset: {
+  readonly action?: string | undefined;
+  readonly id?: string | undefined;
+  readonly sessionId?: string | undefined;
+}): ControlKey | null {
+  if (dataset.action !== undefined && dataset.id !== undefined) {
+    const sessionId = Number(dataset.id);
+    if (Number.isFinite(sessionId)) return { sessionId, action: dataset.action };
   }
-  if (active.dataset["sessionId"] !== undefined) {
-    const sessionId = Number(active.dataset["sessionId"]);
+  if (dataset.sessionId !== undefined) {
+    const sessionId = Number(dataset.sessionId);
     if (Number.isFinite(sessionId)) return { sessionId, action: undefined };
   }
   return null;
@@ -95,7 +99,10 @@ function controlKeyOf(active: HTMLElement): ControlKey | null {
 
 /** Snapshot the focused logical control inside `container`, or null if focus is elsewhere. */
 export function captureFocusedControl(container: Element): FocusedControl | null {
-  const captured = captureFocus((active) => container.contains(active), controlKeyOf);
+  const captured = captureFocus(
+    (active) => container.contains(active),
+    (active) => controlKeyOf(active.dataset),
+  );
   return (
     captured && {
       sessionId: captured.key.sessionId,

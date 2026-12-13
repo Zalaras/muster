@@ -39,14 +39,16 @@ import {
   mainheadTitleEllipsized,
   railCards,
 } from "./helpers/card-location";
-import { focusSession } from "./helpers/focus";
+import { focusSession, tagNode } from "./helpers/focus";
 import {
   type Dashboard,
   expect,
   type Locator,
   type Page,
+  loadFixture,
   type RenderFixture,
   type Session,
+  settleFor,
   test,
 } from "./helpers/harness";
 import { computedColor, lineGeometry, tokenColor } from "./helpers/style";
@@ -558,13 +560,83 @@ test("hovering the header readout opens a tooltip listing Location then Added di
   // Closed on leave, open on hover, and a tooltip that never takes a click, appended to the body.
   await leaveReadout(page);
   await expect(locationPanel(page)).toHaveCount(0);
+  // The page clock runs in real time unless paused; pausing it for the before-the-delay checks
+  // makes the 350 ms timer fire only when `settleFor` advances it, so they hold under any load.
+  const pauseClock = async () => {
+    const now = await page.evaluate(() => Date.now());
+    await page.clock.pauseAt(new Date(now + 1000));
+  };
+  await pauseClock();
   await hoverReadout(page);
+  // No panel before the 350 ms delay; one after it.
+  await settleFor(page, 200);
+  await expect(locationPanel(page)).toHaveCount(0);
+  await page.clock.resume();
   const panel = locationPanel(page);
   await expect(panel).toBeVisible();
   await expect(panel).toHaveCSS("pointer-events", "none");
   expect(await panel.evaluate((el) => el.parentElement === document.body)).toBe(true);
   await leaveReadout(page);
   await expect(locationPanel(page)).toHaveCount(0);
+
+  // Leaving before the delay cancels the pending open for good.
+  await pauseClock();
+  await hoverReadout(page);
+  await settleFor(page, 200);
+  await leaveReadout(page);
+  await settleFor(page, 500);
+  await expect(locationPanel(page)).toHaveCount(0);
+  await page.clock.resume();
+
+  // A press on the readout closes an open panel.
+  await hoverReadout(page);
+  await expect(locationPanel(page)).toBeVisible();
+  await page.mouse.down();
+  await expect(locationPanel(page)).toHaveCount(0);
+  await page.mouse.up();
+  await leaveReadout(page);
+
+  // A steady render tick reuses the name and +N spans of the folder line.
+  const folderLine = headerFolderLine(page);
+  await tagNode(folderLine.locator(":scope > .rf-name"), "name");
+  await tagNode(folderLine.locator(":scope > .plus"), "plus");
+  await settleFor(page, 5000);
+  await expect(folderLine.locator(":scope > .rf-name")).toHaveAttribute("data-e2e-node", "name");
+  await expect(folderLine.locator(":scope > .plus")).toHaveAttribute("data-e2e-node", "plus");
+  await expect(addedCountSuffix(page)).toHaveText("+2");
+});
+
+test("an open or pending location panel closes when the focused session changes or goes away (R1, REQ-3)", async ({
+  page,
+  dashboard,
+}) => {
+  await dashboard.open("three-states");
+  await focusSession(page, "Alpha");
+
+  await test.step("a focus change from the keyboard closes an open panel", async () => {
+    await hoverReadout(page);
+    await expect(locationPanel(page)).toBeVisible();
+    await page.keyboard.press("Alt+Meta+Digit2");
+    await expect(locationPanel(page)).toHaveCount(0);
+  });
+
+  await test.step("a focus change before the delay cancels the pending open", async () => {
+    await focusSession(page, "Alpha");
+    await hoverReadout(page);
+    await settleFor(page, 200);
+    await page.keyboard.press("Alt+Meta+Digit2");
+    await settleFor(page, 500);
+    await expect(locationPanel(page)).toHaveCount(0);
+  });
+
+  await test.step("the focused session going away closes an open panel", async () => {
+    await focusSession(page, "Alpha");
+    await hoverReadout(page);
+    await expect(locationPanel(page)).toBeVisible();
+    dashboard.send((await loadFixture("empty")).snapshot);
+    await expect(page.locator("#main-empty")).toBeVisible();
+    await expect(locationPanel(page)).toHaveCount(0);
+  });
 });
 
 test("a session that has reported no directories has no suffix and a panel showing Location alone, with no title on the readout (E2, REQ-7, W2, States: No data yet)", async ({

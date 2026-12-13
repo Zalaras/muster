@@ -21,6 +21,7 @@
 // Authored before any of this is built: every test here asserts new behaviour and is
 // collection-only at authoring.
 import { expectLocationPanel, expectTileLocationPanel } from "./helpers/added-dirs";
+import { modelTextIsTagged, tagModelText } from "./helpers/effort";
 import {
   addClaudeWorktree,
   addSubdirectory,
@@ -130,6 +131,30 @@ test("a checkout in the launch directory changes the card's branch with no hook 
       // With `repo: null` the block is one line, the basename, with no slash.
       await expect(cardFolder(card)).toHaveText(repo.name);
       await expect(cardBranch(card)).toHaveCount(0);
+      // The Focus header's repo block drops its branch line the same way.
+      await expect(mainheadFolder(page)).toHaveText(repo.name);
+      await expect(mainheadBranch(page)).toHaveCount(0);
+
+      // Back on a branch the second line is built again, on the card and in the header.
+      await git(repo.path, "checkout", "main");
+      await expect(cardBranch(card)).toHaveText("main");
+      await expect(cardFolder(card)).toHaveText(`${repo.name} /`);
+      await expect(mainheadBranch(page)).toHaveText("main");
+      await expect(mainheadFolder(page)).toHaveText(`${repo.name} /`);
+    });
+
+    await test.step("a session launched in a linked worktree marks its branch line (worktree), on the card and in the Focus header, where the main checkout's card does not (REQ-1)", async () => {
+      const wt = await addClaudeWorktree(repo, "launchwt");
+      // A title that does not contain the first session's ("loc-e1"): cards match by substring.
+      await launchSession(page, daemon, { directory: wt.path, title: "wt-launched-e1" });
+      const wtCard = railCardByTitle(page, "wt-launched-e1");
+
+      await expect(cardFolder(wtCard)).toHaveText(`${wt.name} /`);
+      await expect(cardBranch(wtCard)).toHaveText(`${wt.branch} (worktree)`);
+      await expect(cardBranch(card)).toHaveText("main");
+
+      await wtCard.click();
+      await expect(mainheadBranch(page)).toHaveText(`${wt.branch} (worktree)`);
     });
   } finally {
     await repo.cleanup();
@@ -561,11 +586,15 @@ test("a SessionStart naming a different model id shows the id, not the launch al
     });
     const env = await envelopeOpts(session, daemon);
     await railCardByTitle(page, "loc-e8").click();
+    await expect(mainheadModel(page)).toBeVisible();
+    await tagModelText(mainheadModel(page), "model-e8");
 
     await request.post(daemon.ingestURL("hook"), {
       data: envelopedSessionStart("claude-loc-e8", { ...env, model: "claude-sonnet-5-5" }),
     });
     await expect(mainheadModel(page)).toHaveText("claude-sonnet-5-5 (…)");
+    // The model change rewrote the name's text node in place.
+    expect(await modelTextIsTagged(mainheadModel(page), "model-e8")).toBe(true);
     const bound = findSession(await getState(page, daemon), session.id);
     expect(bound.model).toEqual({ id: "claude-sonnet-5-5", displayName: "claude-sonnet-5-5" });
 
