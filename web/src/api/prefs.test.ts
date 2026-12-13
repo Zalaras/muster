@@ -42,46 +42,6 @@ describe("prefs — putPrefs (PUT /api/prefs, kb:anchor/prefs.put)", () => {
     expect(JSON.parse(call[1].body)).toEqual({ view: "focus", density: "2x2" });
   });
 
-  it("decodes a 400 invalid_request error envelope (unknown/out-of-enum field)", async () => {
-    fetchMock.mockResolvedValue(
-      fakeStatusResponse(400, {
-        error: { code: "invalid_request", message: "density must be 2x2 or 3x2" },
-      }),
-    );
-    const result = await putPrefs({ density: "4x4" as never });
-    expect(result).toEqual({
-      ok: false,
-      error: { code: "invalid_request", message: "density must be 2x2 or 3x2" },
-    });
-  });
-
-  it("decodes a 401 unauthorized error envelope (no/invalid cookie)", async () => {
-    fetchMock.mockResolvedValue(
-      fakeStatusResponse(401, {
-        error: { code: "unauthorized", message: "missing session cookie" },
-      }),
-    );
-    const result = await putPrefs({ view: "tiles" });
-    expect(result).toEqual({
-      ok: false,
-      error: { code: "unauthorized", message: "missing session cookie" },
-    });
-  });
-
-  it("falls back to a generic error when a non-204 error body doesn't match the error envelope shape", async () => {
-    fetchMock.mockResolvedValue(fakeStatusResponse(500, { oops: "no error field" }));
-    const result = await putPrefs({ view: "tiles" });
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.code).toBe("unknown_error");
-  });
-
-  it("never throws when a non-204 response body isn't valid JSON at all", async () => {
-    fetchMock.mockResolvedValue(fakeStatusResponse(500));
-    const result = await putPrefs({ view: "tiles" });
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.code).toBe("unknown_error");
-  });
-
   // UsageModel joins view/density as a third optional field.
   it("sends a usageModel-only PUT (a select change) as its own single field", async () => {
     fetchMock.mockResolvedValue(fakeStatusResponse(204));
@@ -99,19 +59,6 @@ describe("prefs — putPrefs (PUT /api/prefs, kb:anchor/prefs.put)", () => {
       view: "tiles",
       density: "3x2",
       usageModel: "Fable",
-    });
-  });
-
-  it("decodes a 400 invalid_request error envelope for an out-of-range usageModel (empty or >32 chars)", async () => {
-    fetchMock.mockResolvedValue(
-      fakeStatusResponse(400, {
-        error: { code: "invalid_request", message: "usageModel must be 1-32 characters" },
-      }),
-    );
-    const result = await putPrefs({ usageModel: "" });
-    expect(result).toEqual({
-      ok: false,
-      error: { code: "invalid_request", message: "usageModel must be 1-32 characters" },
     });
   });
 });
@@ -136,45 +83,5 @@ describe("prefs — refreshUsage (POST /api/usage/refresh, kb:anchor/usage.refre
       method: "POST",
       credentials: "same-origin",
     });
-  });
-
-  it("decodes a 404 not_found error envelope when polling is disabled (-usage-poll 0, edge case 14)", async () => {
-    fetchMock.mockResolvedValue(
-      fakeStatusResponse(404, {
-        error: { code: "not_found", message: "usage polling is disabled" },
-      }),
-    );
-    const result = await refreshUsage();
-    expect(result).toEqual({
-      ok: false,
-      error: { code: "not_found", message: "usage polling is disabled" },
-    });
-  });
-
-  it("decodes a 401 unauthorized error envelope (no/invalid cookie)", async () => {
-    fetchMock.mockResolvedValue(
-      fakeStatusResponse(401, {
-        error: { code: "unauthorized", message: "missing session cookie" },
-      }),
-    );
-    const result = await refreshUsage();
-    expect(result).toEqual({
-      ok: false,
-      error: { code: "unauthorized", message: "missing session cookie" },
-    });
-  });
-
-  it("falls back to a generic error when a non-202 error body doesn't match the error envelope shape", async () => {
-    fetchMock.mockResolvedValue(fakeStatusResponse(500, { oops: "no error field" }));
-    const result = await refreshUsage();
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.code).toBe("unknown_error");
-  });
-
-  it("never throws when a non-202 response body isn't valid JSON at all", async () => {
-    fetchMock.mockResolvedValue(fakeStatusResponse(500));
-    const result = await refreshUsage();
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.code).toBe("unknown_error");
   });
 });

@@ -49,7 +49,7 @@ func TestWSHub_CloseAllDoesNotBlockBroadcastOnASlowPeer(t *testing.T) {
 	// (it has exactly one client to iterate, so this is generous, not a race window the
 	// assertion below depends on for correctness — broadcast must return promptly
 	// whether closeAll has started iterating yet or not).
-	time.Sleep(50 * time.Millisecond)
+	time.Sleep(50 * time.Millisecond) //nolint:forbidigo // scheduling headroom for closeAll to reach the slow peer; the assertion holds either way
 
 	broadcastDone := make(chan struct{})
 	go func() {

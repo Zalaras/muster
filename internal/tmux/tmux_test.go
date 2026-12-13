@@ -78,102 +78,62 @@ func TestNewSession_NamesTheTmuxSessionMusterDashID(t *testing.T) {
 	assert.Equal(t, wantName+"\n", string(out))
 }
 
-func TestNewSession_SetsExtraEnvironmentInThePane(t *testing.T) {
+// paneOutput waits for a pane's command to write path, then returns what it wrote.
+func paneOutput(t *testing.T, path string) string {
+	t.Helper()
+	require.Eventually(t, func() bool {
+		b, err := os.ReadFile(path)
+		return err == nil && len(b) > 0
+	}, 5*time.Second, 50*time.Millisecond)
+	got, err := os.ReadFile(path)
+	require.NoError(t, err)
+	return string(got)
+}
+
+// TestNewSession_PaneTakesTheExtraEnvironmentAndStartsInTheGivenDirectory checks one pane
+// for both: the env map reaches it, and its working directory is the one given.
+func TestNewSession_PaneTakesTheExtraEnvironmentAndStartsInTheGivenDirectory(t *testing.T) {
 	t.Parallel()
 
 	c := New(newTestSocket(t))
 	dir := t.TempDir()
-	outFile := filepath.Join(dir, "env-output.txt")
+	envFile, pwdFile := filepath.Join(dir, "env-output.txt"), filepath.Join(dir, "pwd-output.txt")
 
 	_, _, err := c.NewSession(context.Background(), nextID(t), dir, map[string]string{
 		"MUSTER_TEST_VAR": "hello123",
-	}, []string{"/bin/sh", "-c", "echo $MUSTER_TEST_VAR > " + outFile + "; sleep 60"})
+	}, []string{"/bin/sh", "-c", "pwd > " + pwdFile + "; echo $MUSTER_TEST_VAR > " + envFile + "; sleep 60"})
 	require.NoError(t, err)
 
-	require.Eventually(t, func() bool {
-		b, readErr := os.ReadFile(outFile)
-		return readErr == nil && len(b) > 0
-	}, 5*time.Second, 50*time.Millisecond)
-
-	got, err := os.ReadFile(outFile)
+	assert.Equal(t, "hello123\n", paneOutput(t, envFile))
+	// Resolve symlinks (macOS temp dirs sit under /var, a symlink to /private/var) first.
+	wantDir, err := filepath.EvalSymlinks(dir)
 	require.NoError(t, err)
-	assert.Equal(t, "hello123\n", string(got))
+	gotDir, err := filepath.EvalSymlinks(trimTrailingNewline(paneOutput(t, pwdFile)))
+	require.NoError(t, err)
+	assert.Equal(t, wantDir, gotDir)
 }
 
-func TestNewSession_PaneNeverInheritsMusterSessionFromTheClientEnvironment(t *testing.T) {
+// TestNewSession_PaneNeverInheritsMusterVariablesFromTheClientEnvironment: a tmux server
+// inherits the environment of the client that starts it, so MUSTER_SESSION and
+// MUSTER_DATA_DIR set in the daemon's own environment are scrubbed from every pane, while
+// a value passed in the launch env still reaches its own pane and no other.
+func TestNewSession_PaneNeverInheritsMusterVariablesFromTheClientEnvironment(t *testing.T) {
 	// Not parallel: it uses t.Setenv.
 	t.Setenv("MUSTER_SESSION", "leaked")
-	c := New(newTestSocket(t))
-	dir := t.TempDir()
-	outFile := filepath.Join(dir, "inherited-env.txt")
-
-	_, _, err := c.NewSession(context.Background(), nextID(t), dir, nil,
-		[]string{"/bin/sh", "-c", `echo "[$MUSTER_SESSION]" > ` + outFile + "; sleep 60"})
-	require.NoError(t, err)
-
-	require.Eventually(t, func() bool {
-		b, readErr := os.ReadFile(outFile)
-		return readErr == nil && len(b) > 0
-	}, 5*time.Second, 50*time.Millisecond)
-
-	got, err := os.ReadFile(outFile)
-	require.NoError(t, err)
-	assert.Equal(t, "[]\n", string(got))
-}
-
-func TestNewSession_PaneNeverInheritsDataDirFromTheClientEnvironmentButTakesTheLaunchEnv(t *testing.T) {
-	// Not parallel: it uses t.Setenv.
 	t.Setenv("MUSTER_DATA_DIR", "leaked")
 	c := New(newTestSocket(t))
 	dir := t.TempDir()
-	leakFile := filepath.Join(dir, "leak.txt")
-	givenFile := filepath.Join(dir, "given.txt")
+	leakFile, givenFile := filepath.Join(dir, "leak.txt"), filepath.Join(dir, "given.txt")
 
 	_, _, err := c.NewSession(context.Background(), nextID(t), dir, nil,
-		[]string{"/bin/sh", "-c", `echo "[$MUSTER_DATA_DIR]" > ` + leakFile + "; sleep 60"})
+		[]string{"/bin/sh", "-c", `echo "[$MUSTER_SESSION][$MUSTER_DATA_DIR]" > ` + leakFile + "; sleep 60"})
 	require.NoError(t, err)
 	_, _, err = c.NewSession(context.Background(), nextID(t), dir, map[string]string{"MUSTER_DATA_DIR": "/given dir"},
 		[]string{"/bin/sh", "-c", `echo "[$MUSTER_DATA_DIR]" > ` + givenFile + "; sleep 60"})
 	require.NoError(t, err)
 
-	for _, f := range []string{leakFile, givenFile} {
-		require.Eventually(t, func() bool {
-			b, readErr := os.ReadFile(f)
-			return readErr == nil && len(b) > 0
-		}, 5*time.Second, 50*time.Millisecond)
-	}
-	leaked, err := os.ReadFile(leakFile)
-	require.NoError(t, err)
-	assert.Equal(t, "[]\n", string(leaked), "the client's own env is scrubbed")
-	given, err := os.ReadFile(givenFile)
-	require.NoError(t, err)
-	assert.Equal(t, "[/given dir]\n", string(given), "the launch env still reaches the pane, with the other session unaffected")
-}
-
-func TestNewSession_SpawnsInTheGivenDirectory(t *testing.T) {
-	t.Parallel()
-
-	c := New(newTestSocket(t))
-	dir := t.TempDir()
-	outFile := filepath.Join(dir, "pwd-output.txt")
-
-	_, _, err := c.NewSession(context.Background(), nextID(t), dir, nil, []string{"/bin/sh", "-c", "pwd > " + outFile + "; sleep 60"})
-	require.NoError(t, err)
-
-	require.Eventually(t, func() bool {
-		b, readErr := os.ReadFile(outFile)
-		return readErr == nil && len(b) > 0
-	}, 5*time.Second, 50*time.Millisecond)
-
-	got, err := os.ReadFile(outFile)
-	require.NoError(t, err)
-	// Resolve symlinks (macOS temp dirs are often under a /private/var/... real path
-	// that /var/... symlinks to) before comparing.
-	wantDir, err := filepath.EvalSymlinks(dir)
-	require.NoError(t, err)
-	gotDir, err := filepath.EvalSymlinks(trimTrailingNewline(string(got)))
-	require.NoError(t, err)
-	assert.Equal(t, wantDir, gotDir)
+	assert.Equal(t, "[][]\n", paneOutput(t, leakFile), "the client's own env is scrubbed")
+	assert.Equal(t, "[/given dir]\n", paneOutput(t, givenFile), "the launch env still reaches the pane, with the other session unaffected")
 }
 
 func trimTrailingNewline(s string) string {

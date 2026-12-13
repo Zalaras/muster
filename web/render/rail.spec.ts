@@ -11,6 +11,7 @@
 // drag that sends nothing are window state; the sort, the density, the activity pref, the
 // view and every session state come from the fixtures, since the dashboard adopts `railSort`,
 // `railDensity`, `railActivity` and `view` only from the daemon's broadcast.
+import { groupNamed, sessionTitled, titlesOf } from "./helpers/fixture-lookup";
 import { currentRailCard, sessionCard, stateBadge } from "./helpers/focus";
 import {
   barButton,
@@ -61,40 +62,15 @@ import {
   trackMutationBodies,
 } from "./helpers/rail";
 import { mainheadName } from "./helpers/shortcuts";
+import { activeElementInsideAnyTerminal, activeElementInsideTerminal } from "./helpers/surfaces";
 import { computedColor, tokenColor } from "./helpers/style";
 import { openSettingsDialog } from "./helpers/theme";
 import { liveTile } from "./helpers/tiles";
 import { chip, chips, chipTitles } from "./helpers/tiles-groups";
 
-/** The fixture session with this title. */
-function titled(fixture: RenderFixture, title: string): Session {
-  const session = fixture.snapshot.sessions.find((s) => s.title === title);
-  if (!session) throw new Error(`fixture ${fixture.scenario} has no session titled ${title}`);
-  return session;
-}
-
-/** Every fixture session's title — the scenarios here title each one. */
-function titlesOf(fixture: RenderFixture): string[] {
-  return fixture.snapshot.sessions.map((s) => {
-    if (s.title === null)
-      throw new Error(`fixture ${fixture.scenario}: session ${s.id} is untitled`);
-    return s.title;
-  });
-}
-
 /** The fixture's group names in rail order (`pos`), the order Move to lists them in. */
 function groupNamesInRailOrder(fixture: RenderFixture): string[] {
   return [...fixture.snapshot.groups].sort((a, b) => a.pos - b.pos).map((g) => g.name);
-}
-
-/** The fixture's group by name. */
-function groupNamed(
-  fixture: RenderFixture,
-  name: string,
-): RenderFixture["snapshot"]["groups"][number] {
-  const group = fixture.snapshot.groups.find((g) => g.name === name);
-  if (!group) throw new Error(`fixture ${fixture.scenario} has no group named ${name}`);
-  return group;
 }
 
 /** The titles with no live tile in the grid, in the order given. */
@@ -159,8 +135,8 @@ test("the pin button is hidden until hover/focus reveals it, but always visible 
   dashboard,
 }) => {
   const fixture = await dashboard.open("shortcuts-rail-pinned");
-  expect(titled(fixture, "rail-b").pinned).toBe(false);
-  expect(titled(fixture, "rail-a").pinned).toBe(true);
+  expect(sessionTitled(fixture, "rail-b").pinned).toBe(false);
+  expect(sessionTitled(fixture, "rail-a").pinned).toBe(true);
   const card = railCard(page, "rail-b");
   const pin = pinButton(card);
 
@@ -217,7 +193,7 @@ test("Opt+Cmd+1 follows the manual rail order even when the needs-input session 
   dashboard,
 }) => {
   const fixture = await dashboard.open("shortcuts-rail");
-  const [one, two, three] = ["rail-a", "rail-b", "rail-c"].map((t) => titled(fixture, t));
+  const [one, two, three] = ["rail-a", "rail-b", "rail-c"].map((t) => sessionTitled(fixture, t));
   if (!one || !two || !three) throw new Error("expected 3 sessions");
   await expect.poll(() => railOrderIds(page)).toEqual([one.id, two.id, three.id]);
   await expect(railSortSelect(page)).toHaveValue("manual");
@@ -247,7 +223,7 @@ test("Opt+Cmd+1 selects the pinned card in Attention mode, ahead of the neediest
   // pinned-block-first rule (`orderRail`) puts a ahead of c, where a plain priority sort
   // would put c first.
   const fixture = await dashboard.open("rail-pinned-attention");
-  const [a, b, c] = ["rail-a", "rail-b", "rail-c"].map((t) => titled(fixture, t));
+  const [a, b, c] = ["rail-a", "rail-b", "rail-c"].map((t) => sessionTitled(fixture, t));
   if (!a || !b || !c) throw new Error("expected 3 sessions");
   expect(a.pinned).toBe(true);
   expect(c.state).toBe("needs_input");
@@ -282,7 +258,7 @@ test("right-clicking a live rail card opens a menu at the pointer with the read 
   const menu = await openCardMenu(page, card, { x: 24, y: 12 });
 
   // One read toggle, then Stop…/Remove…, Pin, and Move to last; the fixture session is read.
-  expect(titled(fixture, "alpha-one").unread).toBe(false);
+  expect(sessionTitled(fixture, "alpha-one").unread).toBe(false);
   expect(await menuItemLabels(page)).toEqual([
     "Mark as unread",
     "Stop…",
@@ -316,12 +292,12 @@ test("right-clicking an ended resumable rail card offers Resume, Remove…, the 
 }) => {
   const fixture = await dashboard.open("rail-menu-cards");
   expect(groupNamesInRailOrder(fixture)).toEqual(["review"]);
-  expect(titled(fixture, "menu-plain")).toMatchObject({
+  expect(sessionTitled(fixture, "menu-plain")).toMatchObject({
     alive: false,
     pinned: false,
     groupId: null,
   });
-  expect(titled(fixture, "menu-pinned")).toMatchObject({ alive: false, pinned: true });
+  expect(sessionTitled(fixture, "menu-pinned")).toMatchObject({ alive: false, pinned: true });
   await expect(sessionCard(page, "menu-plain")).toHaveClass(/ended/);
 
   await openCardMenu(page, railCard(page, "menu-plain"));
@@ -362,9 +338,9 @@ test("an ended session with no Claude session id has no Resume item at all, not 
   // the menu closes on any `scroll` event (web/src/render/menu.ts).
   await page.setViewportSize({ width: 1280, height: 1600 });
   const fixture = await dashboard.open("rail-menu-cards");
-  expect(titled(fixture, "menu-unbound").claudeSessionId).toBeNull();
-  expect(titled(fixture, "menu-unbound").alive).toBe(false);
-  expect(titled(fixture, "menu-plain").claudeSessionId).not.toBeNull();
+  expect(sessionTitled(fixture, "menu-unbound").claudeSessionId).toBeNull();
+  expect(sessionTitled(fixture, "menu-unbound").alive).toBe(false);
+  expect(sessionTitled(fixture, "menu-plain").claudeSessionId).not.toBeNull();
 
   await openCardMenu(page, railCard(page, "menu-unbound"));
   await expect(cardMenuItem(page, "Resume")).toHaveCount(0);
@@ -383,9 +359,9 @@ test("no rail card renders a Stop, Resume or Remove button, live or ended, at re
   dashboard,
 }) => {
   const fixture = await dashboard.open("rail-menu-cards");
-  expect(titled(fixture, "menu-live").alive).toBe(true);
-  expect(titled(fixture, "menu-plain").alive).toBe(false);
-  expect(titled(fixture, "menu-unbound").claudeSessionId).toBeNull();
+  expect(sessionTitled(fixture, "menu-live").alive).toBe(true);
+  expect(sessionTitled(fixture, "menu-plain").alive).toBe(false);
+  expect(sessionTitled(fixture, "menu-unbound").claudeSessionId).toBeNull();
 
   for (const title of ["menu-live", "menu-plain", "menu-unbound"]) {
     const card = railCard(page, title);
@@ -435,7 +411,7 @@ test("the same menu opens from a tile's ⋯ and an ended chip, and no tile rende
 
   const stripped = await strippedTitles(page, titles);
   expect(stripped).toHaveLength(2);
-  const endedChip = stripped.find((t) => !titled(fixture, t).alive);
+  const endedChip = stripped.find((t) => !sessionTitled(fixture, t).alive);
   if (!endedChip) throw new Error("expected an ended chip");
   await expect(chip(page, endedChip)).toHaveClass(/ended/);
 
@@ -466,8 +442,8 @@ test("Escape closes the card menu and returns focus to the card, and right-click
   dashboard,
 }) => {
   const fixture = await dashboard.open("rail-menu-cards");
-  expect(titled(fixture, "menu-live").alive).toBe(true);
-  expect(titled(fixture, "menu-plain").alive).toBe(false);
+  expect(sessionTitled(fixture, "menu-live").alive).toBe(true);
+  expect(sessionTitled(fixture, "menu-plain").alive).toBe(false);
 
   await openCardMenu(page, railCard(page, "menu-live"));
   await page.keyboard.press("Escape");
@@ -564,8 +540,8 @@ test("ended sessions sort after every live session, most recently ended first (R
   const fixture = await dashboard.open("rail-ended-order");
   expect(fixture.snapshot.prefs.railSort).toBe("attention");
   await expect(railSortSelect(page)).toHaveValue("attention");
-  const first = titled(fixture, "sort-ended-first");
-  const second = titled(fixture, "sort-ended-second");
+  const first = sessionTitled(fixture, "sort-ended-first");
+  const second = sessionTitled(fixture, "sort-ended-second");
   if (!first.endedAt || !second.endedAt) throw new Error("an ended session has no endedAt");
   expect(Date.parse(second.endedAt)).toBeGreaterThan(Date.parse(first.endedAt));
   await expect(sessionCard(page, "sort-ended-first")).toHaveClass(/ended/);
@@ -591,7 +567,7 @@ test("the Focus header's Session actions button keeps focus and node identity ac
   dashboard,
 }) => {
   const fixture = await dashboard.open("rail-menu-cards");
-  expect(titled(fixture, "menu-live").alive).toBe(true);
+  expect(sessionTitled(fixture, "menu-live").alive).toBe(true);
   const card = sessionCard(page, "menu-live");
   await card.click();
   const mainhead = page.locator("#mainhead");
@@ -634,7 +610,7 @@ test("an ended card's Remove… menu item keeps focus and node identity across a
   dashboard,
 }) => {
   const fixture = await dashboard.open("rail-menu-cards");
-  expect(titled(fixture, "menu-plain").alive).toBe(false);
+  expect(sessionTitled(fixture, "menu-plain").alive).toBe(false);
   const card = sessionCard(page, "menu-plain");
   await expect(card).toHaveClass(/ended/);
   const removeItem = page.getByRole("menu").getByRole("menuitem", { name: "Remove…", exact: true });
@@ -682,7 +658,7 @@ test("an ended rail card has no action row and no action button at rest, on hove
   dashboard,
 }) => {
   const fixture = await dashboard.open("rail-menu-cards");
-  expect(titled(fixture, "menu-plain").alive).toBe(false);
+  expect(sessionTitled(fixture, "menu-plain").alive).toBe(false);
   const card = sessionCard(page, "menu-plain");
   await expect(card).toBeVisible();
   await expect(card).toHaveClass(/ended/);
@@ -719,7 +695,7 @@ test("a Stop with one running shell shows '1 background task' on an idle card (E
 }) => {
   const fixture = await dashboard.open("rail-bg-tasks");
   // A card whose Stops listed no running task carries no line.
-  expect(titled(fixture, "bgtasks-none").backgroundTasks).toBe(0);
+  expect(sessionTitled(fixture, "bgtasks-none").backgroundTasks).toBe(0);
   await expect(cardBackgroundTasks(sessionCard(page, "bgtasks-none"))).toHaveCount(0);
 
   const card = sessionCard(page, "bgtasks-one");
@@ -732,9 +708,9 @@ test("a Stop with one running shell shows '1 background task' on an idle card (E
   await expect(line).toHaveCSS("opacity", "1");
   await expect(line).toHaveAttribute("title", "1 background task");
   // The daemon's own count, as the fixture recorded it from the Stop.
-  expect(titled(fixture, "bgtasks-one").backgroundTasks).toBe(1);
+  expect(sessionTitled(fixture, "bgtasks-one").backgroundTasks).toBe(1);
   // The state is unchanged by the count: still idle, no attention.
-  expect(titled(fixture, "bgtasks-one").state).toBe("idle");
+  expect(sessionTitled(fixture, "bgtasks-one").state).toBe("idle");
 });
 
 test("a Stop listing two running tasks, one already finished, counts only the running ones and pluralises the line (E5, REQ-5, REQ-6)", async ({
@@ -744,7 +720,7 @@ test("a Stop listing two running tasks, one already finished, counts only the ru
   const fixture = await dashboard.open("rail-bg-tasks");
   const card = sessionCard(page, "bgtasks-two");
   await expect(cardBackgroundTasks(card)).toHaveText("2 background tasks");
-  expect(titled(fixture, "bgtasks-two").backgroundTasks).toBe(2);
+  expect(sessionTitled(fixture, "bgtasks-two").backgroundTasks).toBe(2);
 });
 
 // INV-C: the line is only for a live session.
@@ -754,7 +730,10 @@ test("an ended card shows no background line even though its last Stop listed a 
 }) => {
   const fixture = await dashboard.open("rail-bg-tasks");
   // The daemon still carries the count; the display drops it with the liveness.
-  expect(titled(fixture, "bgtasks-ended")).toMatchObject({ alive: false, backgroundTasks: 1 });
+  expect(sessionTitled(fixture, "bgtasks-ended")).toMatchObject({
+    alive: false,
+    backgroundTasks: 1,
+  });
   const card = sessionCard(page, "bgtasks-ended");
   await expect(card).toHaveClass(/ended/);
 
@@ -947,7 +926,7 @@ test("a long activity line clamps to three lines in comfortable density and runs
 }) => {
   // Comfortable is the density on load (default `railDensity`).
   const comfortable = await openDensity(page, dashboard, "comfortable");
-  const longReply = titled(comfortable, "density-clamp-e1").lastActivity;
+  const longReply = sessionTitled(comfortable, "density-clamp-e1").lastActivity;
   if (!longReply) throw new Error("density-clamp-e1 has no last reply");
   // Under the adapter's 200-character cut, so the line's full text is known.
   expect(longReply.length).toBeLessThan(200);
@@ -983,7 +962,7 @@ test("card height is never greater in comfortable than in expanded, for a short 
 }) => {
   async function heights(density: keyof typeof DENSITY_FIXTURE) {
     const fixture = await openDensity(page, dashboard, density);
-    expect(titled(fixture, "density-ramp-short").lastActivity).toBe("done");
+    expect(sessionTitled(fixture, "density-ramp-short").lastActivity).toBe("done");
     const cardShort = sessionCard(page, "density-ramp-short");
     const cardLong = sessionCard(page, "density-ramp-long");
     await expect(cardActivityClaude(cardShort)).toHaveText("claude: done");
@@ -1012,7 +991,7 @@ test("a compact card renders a visible context gauge track when context is known
   dashboard,
 }) => {
   const fixture = await openDensity(page, dashboard, "compact");
-  expect(titled(fixture, "density-e3-known").context.usedPct).toBe(42);
+  expect(sessionTitled(fixture, "density-e3-known").context.usedPct).toBe(42);
   const card = sessionCard(page, "density-e3-known");
   await expect(cardContextRow(card)).not.toHaveClass(/unk/);
 
@@ -1030,7 +1009,7 @@ test("a compact card with unknown context renders the word and no gauge track (E
 }) => {
   const fixture = await openDensity(page, dashboard, "compact");
   // No status-line post at all — context stays unknown (kb:fact/unknown-before-first-response).
-  expect(titled(fixture, "density-e6-unknown").context.usedPct).toBeNull();
+  expect(sessionTitled(fixture, "density-e6-unknown").context.usedPct).toBeNull();
   const card = sessionCard(page, "density-e6-unknown");
 
   // The unknown branch sets `.r3.unk` with plain text and builds no `.ctx` element at all —
@@ -1044,9 +1023,9 @@ test("a card with no activity text renders no activity line in compact or expand
   dashboard,
 }) => {
   const compact = await openDensity(page, dashboard, "compact");
-  expect(titled(compact, "density-ramp-short").lastActivity).toBe("done");
-  expect(titled(compact, "density-e6-unknown").lastActivity).toBeNull();
-  expect(titled(compact, "density-e6-unknown").lastPrompt).toBeNull();
+  expect(sessionTitled(compact, "density-ramp-short").lastActivity).toBe("done");
+  expect(sessionTitled(compact, "density-e6-unknown").lastActivity).toBeNull();
+  expect(sessionTitled(compact, "density-e6-unknown").lastPrompt).toBeNull();
   const populatedCard = sessionCard(page, "density-ramp-short");
   const emptyCard = sessionCard(page, "density-e6-unknown");
   // Compact drops the line entirely, even though it carries text.
@@ -1109,7 +1088,7 @@ test("the attention-mode rail order is needs input, failed, unread idle, started
     "order5-pl",
     "order5-w",
     "order5-ri",
-  ].map((t) => titled(fixture, t));
+  ].map((t) => sessionTitled(fixture, t));
   if (!ni || !f || !ui || !st || !pl || !w || !ri) throw new Error("expected 7 sessions");
   expect(expectedManualOrder(fixture.snapshot.sessions)).toEqual([
     ri.id,
@@ -1145,8 +1124,8 @@ test("Opt+Cmd+0 focuses the unread idle session over a merely working one (E6)",
   dashboard,
 }) => {
   const fixture = await dashboard.open("rail-unread-pair");
-  expect(titled(fixture, "e6-working").state).toBe("working");
-  expect(titled(fixture, "e6-unread")).toMatchObject({ state: "idle", unread: true });
+  expect(sessionTitled(fixture, "e6-working").state).toBe("working");
+  expect(sessionTitled(fixture, "e6-unread")).toMatchObject({ state: "idle", unread: true });
   await expect(stateBadge(railCard(page, "e6-working"))).toHaveText(/working/i);
   const cardUI = railCard(page, "e6-unread");
   await expect(cardUI).toHaveAttribute("data-unread", "true");
@@ -1165,9 +1144,9 @@ test("a read idle title drops to --fg-muted while a working title and an unread 
   dashboard,
 }) => {
   const fixture = await dashboard.open("rail-attention-order");
-  expect(titled(fixture, "order5-ri")).toMatchObject({ state: "idle", unread: false });
-  expect(titled(fixture, "order5-w").state).toBe("working");
-  expect(titled(fixture, "order5-ui")).toMatchObject({ state: "idle", unread: true });
+  expect(sessionTitled(fixture, "order5-ri")).toMatchObject({ state: "idle", unread: false });
+  expect(sessionTitled(fixture, "order5-w").state).toBe("working");
+  expect(sessionTitled(fixture, "order5-ui")).toMatchObject({ state: "idle", unread: true });
   const cardRI = railCard(page, "order5-ri");
   await expect(stateBadge(cardRI)).toHaveText(/idle/i);
   await expect(cardRI).not.toHaveAttribute("data-unread", "true");
@@ -1191,6 +1170,59 @@ test("a read idle title drops to --fg-muted while a working title and an unread 
   expect(await computedColor(cardName(cardUI))).toBe(fg);
 });
 
+// ═══ web/e2e/terminal.spec.ts — a manual-order drag and the keyboard focus ═══
+
+// Each drag sends one `PUT /api/sessions/order`, answered through `allowWrite`. The rail redraws
+// only from the daemon's upserts (no optimistic update), so every drag starts from the fixture's
+// [rail-a, rail-b, rail-c] and the claim is the order the drop sent; that the daemon applies it is
+// web/e2e/rail-order.spec.ts's journey.
+test("dragging a rail card in manual mode reorders the rail without changing focusedId or moving focus, from the live terminal, an uninvolved card or the rail-sort select (E6, REQ-7, INV-4 source states (i)–(iii))", async ({
+  page,
+  dashboard,
+}) => {
+  await dashboard.allowWrite("PUT", "/api/sessions/order");
+  const fixture = await dashboard.open("shortcuts-rail");
+  const [a, b, c] = ["rail-a", "rail-b", "rail-c"].map((t) => sessionTitled(fixture, t).id);
+  await expect.poll(() => railOrderIds(page)).toEqual([a, b, c]);
+  await expect(railSortSelect(page)).toHaveValue("manual");
+  const orders = () =>
+    dashboard
+      .writes()
+      .filter((w) => w.path === "/api/sessions/order")
+      .map((w) => w.body);
+
+  await test.step("dragging a rail card onto another in manual mode reorders the rail without changing focusedId or stealing focus from the terminal (E6, REQ-7, INV-4 source state (i): focus in the live terminal)", async () => {
+    await railCard(page, "rail-a").click();
+    await expect.poll(() => activeElementInsideTerminal(page, "rail-a")).toBe(true);
+
+    await railCard(page, "rail-c").dragTo(railCard(page, "rail-a"));
+    await expect.poll(orders).toEqual([{ ids: [c, a, b], pinnedCount: 0, groupId: null }]);
+    await expect(mainheadName(page)).toHaveText("rail-a");
+    expect(await activeElementInsideAnyTerminal(page)).toBe(false);
+  });
+
+  await test.step("dragging a rail card leaves focus untouched whether it started on an uninvolved card or the rail-sort select (INV-4 source states (ii), (iii))", async () => {
+    // (ii) focus starts on a card not involved in the drag.
+    await railCard(page, "rail-a").focus();
+    await expect(railCard(page, "rail-a")).toBeFocused();
+    await railCard(page, "rail-c").dragTo(railCard(page, "rail-b"));
+    await expect
+      .poll(() => orders().at(-1))
+      .toEqual({ ids: [a, c, b], pinnedCount: 0, groupId: null });
+    expect(await activeElementInsideAnyTerminal(page)).toBe(false);
+
+    // (iii) focus starts on the rail-sort select.
+    await railSortSelect(page).focus();
+    await expect(railSortSelect(page)).toBeFocused();
+    await railCard(page, "rail-b").dragTo(railCard(page, "rail-a"));
+    await expect
+      .poll(() => orders().at(-1))
+      .toEqual({ ids: [b, a, c], pinnedCount: 0, groupId: null });
+    expect(await activeElementInsideAnyTerminal(page)).toBe(false);
+    expect(orders()).toHaveLength(3);
+  });
+});
+
 // ═══ web/e2e/rail-drag-groups.spec.ts — rail drag and groups (#77) ═══
 
 test("in attention order a drop inside the card's own section, on a sibling card or on its own header, changes nothing and sends nothing (REQ-13, E12)", async ({
@@ -1201,7 +1233,7 @@ test("in attention order a drop inside the card's own section, on a sibling card
   expect(fixture.snapshot.prefs.railSort).toBe("attention");
   await expect(railSortSelect(page)).toHaveValue("attention");
   const alpha = groupNamed(fixture, "Alpha");
-  const [a1, a2] = ["alpha-one", "alpha-two"].map((t) => titled(fixture, t));
+  const [a1, a2] = ["alpha-one", "alpha-two"].map((t) => sessionTitled(fixture, t));
   if (!a1 || !a2) throw new Error("expected Alpha's two members");
   expect(a1).toMatchObject({ pinned: true, groupId: alpha.id });
   expect(a2).toMatchObject({ pinned: false, groupId: alpha.id });
@@ -1317,18 +1349,24 @@ test("Both mode shows only the sides that have data, and hides both when neither
   await expect(dialog).toBeHidden();
 
   // No prompt or reply yet — both lines hidden, no empty "you:"/"claude:" prefix.
-  expect(titled(fixture, "both-none")).toMatchObject({ lastPrompt: null, lastActivity: null });
+  expect(sessionTitled(fixture, "both-none")).toMatchObject({
+    lastPrompt: null,
+    lastActivity: null,
+  });
   const none = sessionCard(page, "both-none");
   await expect(cardActivityYou(none)).toBeHidden();
   await expect(cardActivityClaude(none)).toBeHidden();
 
   // Turn open, no reply yet — one side only.
-  expect(titled(fixture, "both-prompt")).toMatchObject({ lastPrompt: "do it", lastActivity: null });
+  expect(sessionTitled(fixture, "both-prompt")).toMatchObject({
+    lastPrompt: "do it",
+    lastActivity: null,
+  });
   const prompt = sessionCard(page, "both-prompt");
   await expect(cardActivityYou(prompt)).toHaveText("you: do it");
   await expect(cardActivityClaude(prompt)).toBeHidden();
 
-  expect(titled(fixture, "both-reply")).toMatchObject({
+  expect(sessionTitled(fixture, "both-reply")).toMatchObject({
     lastPrompt: "do it",
     lastActivity: "ok, done",
   });
@@ -1347,7 +1385,7 @@ test("Turn-aware mode on a failed session shows the last reply's claude: line, n
   // the earlier turn's and not the failed one's message.
   const fixture = await dashboard.open("rail-activity-failed");
   expect(fixture.snapshot.prefs.railActivity).toBe("turn");
-  expect(titled(fixture, "activity-failed")).toMatchObject({
+  expect(sessionTitled(fixture, "activity-failed")).toMatchObject({
     state: "failed",
     lastPrompt: "try again",
     lastActivity: "here's an attempt",

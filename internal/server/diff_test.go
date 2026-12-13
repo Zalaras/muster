@@ -73,57 +73,6 @@ func (r *diffRig) seed(t *testing.T) int64 {
 
 const validComment = `{"path":"a.go","start":{"side":"new","line":3},"end":{"side":"new","line":4},"quote":["x","y"],"body":"fix this","resolved":false}`
 
-func TestDiffRoutes_RequireTheCookie(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's id, srv.
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-	id := seedSessionRow(t, srv, nil)
-	routes := []struct{ method, path, body string }{
-		{http.MethodGet, "/diff/summary", ""},
-		{http.MethodGet, "/diff", ""},
-		{http.MethodGet, "/diff/review", ""},
-		{http.MethodPut, "/diff/comments/c1", validComment},
-		{http.MethodDelete, "/diff/comments/c1", ""},
-		{http.MethodPost, "/diff/ticks", `{"add":["k"],"remove":[]}`},
-	}
-	for _, rt := range routes {
-		t.Run(rt.method+" "+rt.path, func(t *testing.T) {
-			req := httptest.NewRequest(rt.method, fmt.Sprintf("/api/sessions/%d%s", id, rt.path), strings.NewReader(rt.body))
-			rec := httptest.NewRecorder()
-			srv.Handler().ServeHTTP(rec, req)
-			assert.Equal(t, http.StatusUnauthorized, rec.Code)
-		})
-	}
-	sess, ok := srv.manager.Get(id)
-	require.True(t, ok)
-	assert.Nil(t, sess.DiffReview, "an unauthenticated write stores nothing")
-}
-
-func TestDiffRoutes_UnknownSession(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's r.
-	t.Parallel()
-
-	r := newDiffRig(t)
-	routes := []struct{ method, path, body string }{
-		{http.MethodGet, "/diff/summary", ""},
-		{http.MethodGet, "/diff", ""},
-		{http.MethodGet, "/diff/review", ""},
-		{http.MethodPut, "/diff/comments/c1", validComment},
-		{http.MethodDelete, "/diff/comments/c1", ""},
-		{http.MethodPost, "/diff/ticks", `{"add":["k"],"remove":[]}`},
-	}
-	for _, id := range []string{"999", "abc", "-1"} {
-		for _, rt := range routes {
-			t.Run(id+" "+rt.method+" "+rt.path, func(t *testing.T) {
-				rec := r.do(rt.method, "/api/sessions/"+id+rt.path, rt.body)
-				assert.Equal(t, http.StatusNotFound, rec.Code)
-				code, msg := errorEnvelope(t, rec)
-				assert.Equal(t, "unknown_session", code)
-				assert.Equal(t, "unknown session id", msg)
-			})
-		}
-	}
-}
-
 func TestHandleDiffSummary(t *testing.T) {
 	t.Parallel()
 

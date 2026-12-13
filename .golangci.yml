@@ -15,6 +15,7 @@ linters:
     - durationcheck
     - errorlint
     - exhaustive
+    - forbidigo
     - gocritic
     - gocyclo
     - intrange
@@ -25,6 +26,7 @@ linters:
     - revive
     - sqlclosecheck
     - testifylint
+    - thelper
     - tparallel
     - unconvert
     - wastedassign
@@ -32,6 +34,14 @@ linters:
   settings:
     errcheck:
       check-type-assertions: true
+    forbidigo:
+      # Tests never wait out real time (docs/conventions.md § Writing tests): a timer belongs in
+      # testing/synctest, a condition in require.Eventually. Scoped to _test.go below; a sleep
+      # that must stay carries `//nolint:forbidigo // <why>`.
+      forbid:
+        - pattern: ^time\.Sleep$
+          msg: "tests never sleep: use synctest.Test for timers or require.Eventually for a condition"
+      analyze-types: true
     exhaustive:
       # A switch carrying a sane default is exhaustive; without this every one is a finding.
       default-signifies-exhaustive: true
@@ -43,6 +53,14 @@ linters:
     nolintlint:
       require-explanation: true
       require-specific: true
+    paralleltest:
+      # Warn-only: size-warn.sh runs it with --enable-only, never `make lint`. A test that cannot
+      # run in parallel says why with `//nolint:paralleltest // <why>`.
+      ignore-missing-subtests: false
+    thelper:
+      tb:
+        # testing.TB parameters are named t across the tree; the name is not the check's point.
+        name: false
     testifylint:
       disable:
         # The float64s compared here are exact JSON literals; an invented epsilon per site
@@ -58,6 +76,20 @@ linters:
         linters:
           - errcheck
           - noctx
+      # time.Sleep is banned in tests only; production code waits on real things.
+      - path-except: _test\.go
+        linters:
+          - forbidigo
+      # The canary drives the real claude binary; its waits are on that process's wall clock.
+      - path: ^test/canary/
+        linters:
+          - forbidigo
+      # A table row's check closure (`func(t *testing.T, …) {` inline in a row) is not a helper:
+      # marking it would point a failure at the loop's call site instead of the failing line.
+      # Named helpers, and closures assigned to a name, are still held to t.Helper().
+      - linters:
+          - thelper
+        source: '(^|[{,(]\s*|:\s*)func\((t|tb) \*?testing\.'
 
 issues:
   # Report every finding. The default caps identical issues at 3, which reported 28

@@ -352,6 +352,8 @@ test("a refusal that disables a focused Launch moves focus onto the invalid Cust
   startDaemon,
 }) => {
   const daemon = await startDaemon({});
+  // The tick is the dashboard's own 1 s render interval: the page clock runs it, not a wait.
+  await page.clock.install();
   await page.goto(daemon.dashboardUrl);
   const dialog = await openLaunchDialog(page);
 
@@ -373,7 +375,7 @@ test("a refusal that disables a focused Launch moves focus onto the invalid Cust
   // that rebuilt the input would also carry the accessible name.
   await customModelInput.evaluate((el) => el.setAttribute("data-e2e-kept-focus", "1"));
 
-  await settleFor(page, 1_500);
+  await page.clock.runFor(1_500);
   await expect(dialog.locator('[data-e2e-kept-focus="1"]')).toBeFocused();
   await expect(customModelInput).toBeFocused();
 
@@ -491,8 +493,7 @@ test("a stale model_unrecognized refusal from a cancelled-and-reopened dialog mo
   // and its handler to run. #model-error already reads fable's message before this
   // release (asserted above), so a `waitFor`-style expect immediately after the release
   // would pass trivially whether or not the stale refusal's own handler had run yet —
-  // this is the one sanctioned fixed hold for exactly that "did it change" gap, the same
-  // `settleFor` idiom the focus-retention test above uses.
+  // this is the one sanctioned fixed hold for exactly that "did it change" gap.
   releaseSessionsResponse();
   await settleFor(page, 1_500);
 

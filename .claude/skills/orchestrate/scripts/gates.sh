@@ -47,7 +47,8 @@
 # checks, the web unit tests) run first and all report; the slow suites (Go tests, render fixtures,
 # the render and e2e sweeps, an authored test command) start only when every fast check passed, so
 # a ten-second red never costs a suite run (kb:adr/process-gates-fast-checks-before-suites).
-# Exit status is 0 iff every gate and every check passed; a WARN line (size-warn.sh: funlen, dupl, file length) reports hits and never fails
+# Exit status is 0 iff every gate and every check passed; a WARN line (size-warn.sh: funlen, dupl, file length,
+# paralleltest; unit-lint's DOM stand-ins; test-cost.py's tier counts and slowest tests) reports and never fails
 # (kb:adr/process-size-linters-warn-never-fail). Per-command output lands in $GATES_LOG_DIR
 # (default: a fresh mktemp dir), and the last 25 lines of each failure are echoed inline.
 #
@@ -645,6 +646,7 @@ if (( RUN_BASELINE )); then
   run_one suite-docs "suite_docs_guard"   # every document a Go test reads is in the go suite fingerprint
   run_warn size ".claude/skills/orchestrate/scripts/size-warn.sh --changed"   # funlen/dupl/file length on this branch's files; read by the maintainability reviewer, never a failure
   run_warn e2e-level "sh web/scripts/e2e-lint.sh --census"   # E2E tests that never touch the daemon — render-test candidates; the audit's input, never a failure
+  run_warn unit-dom "sh web/scripts/unit-lint.sh"   # hand-built DOM stand-ins in the Vitest files this branch changed; its sleep rule fails in web-lint, never here
 fi
 if [[ -z "$WAVE" ]]; then
   run_checks fast
@@ -666,6 +668,7 @@ PASS	make test"
       run_one render-fixtures "make check-render-fixtures"   # the daemon's wire as the render tier replays it; stale means a daemon change nobody regenerated (kb:adr/process-render-fixtures-generated-from-daemon)
       run_one render-test "make render-test"   # display properties against the generated fixtures
       run_e2e_gate   # scoped per cycle; `--full-e2e` is the run's one whole-suite run
+      run_warn test-cost "python3 .claude/skills/orchestrate/scripts/test-cost.py"   # tests per tier vs main and the 10 slowest from the reports just written; prints only, never a failure
     fi
     run_checks slow
   fi

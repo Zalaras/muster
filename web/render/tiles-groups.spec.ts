@@ -4,20 +4,15 @@
 // and hideEnded are prefs the dashboard adopts only from the broadcast, so each state is a
 // generated scenario (`tiles-groups*`, `tiles-over-limit*`, `hide-ended*`). The journeys that
 // need the daemon (a drop that moves a session, a limit change that echoes) are E2E's.
-import {
-  expect,
-  type Page,
-  type RenderFixture,
-  type Session,
-  settleFor,
-  test,
-} from "./helpers/harness";
+import { allowReviewWrites } from "./helpers/diff";
+import { sessionTitled } from "./helpers/fixture-lookup";
+import { boxOf } from "./helpers/geometry";
+import { expect, type Page, type RenderFixture, settleFor, test } from "./helpers/harness";
 import { notifyFrame, notifyStack } from "./helpers/notifications";
 import { trackMutationBodies } from "./helpers/rail";
 import { dropDaemon, recordSockets } from "./helpers/restart";
 import { openSettingsDialog } from "./helpers/theme";
 import {
-  boxOf,
   chips,
   chipTitles,
   emptyTabMessage,
@@ -39,12 +34,6 @@ import {
   tileTitles,
 } from "./helpers/tiles-groups";
 import { TEST_MODEL } from "../testdata/models";
-
-function titled(fixture: RenderFixture, title: string): Session {
-  const s = fixture.snapshot.sessions.find((x) => x.title === title);
-  if (!s) throw new Error(`fixture ${fixture.scenario} has no session ${title}`);
-  return s;
-}
 
 async function openTiles(
   page: Page,
@@ -465,7 +454,7 @@ test("Opt+Cmd+1 and Opt+Cmd+0 in Tiles switch to the session's tab when needed a
   dashboard,
 }) => {
   const fixture = await openTiles(page, dashboard.open, "tiles-groups");
-  const need = titled(fixture, "bravo-need");
+  const need = sessionTitled(fixture, "bravo-need");
   const firstCard = await page.evaluate(() =>
     document
       .querySelector<HTMLElement>("#sessions [data-testid=session-card]")
@@ -538,9 +527,7 @@ test("the diff chip opens the viewer inside its tile, the chip again restores th
   dashboard,
 }) => {
   await openTiles(page, dashboard.open, "diff-tiles");
-  await page.route(/\/api\/sessions\/\d+\/diff\/(comments\/[^/]+|ticks)$/, (route) =>
-    route.fulfill({ status: 204 }),
-  );
+  await allowReviewWrites(dashboard);
   await settleFor(page, 6000);
   const tile = tilesIn(page).first();
   const chipEl = tile.locator(".diffbtn");

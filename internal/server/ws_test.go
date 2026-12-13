@@ -187,24 +187,6 @@ func TestHandleWS_ClaudeCodeKeySetExactAndInstalledNullIffUnknown(t *testing.T) 
 	}
 }
 
-func TestHandleWS_RequiresCookie(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-	httpSrv := httptest.NewServer(srv.Handler())
-	t.Cleanup(httpSrv.Close)
-
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-
-	wsURL := "ws" + httpSrv.URL[len("http"):] + "/ws"
-	_, resp, err := websocket.Dial(ctx, wsURL, nil) // no cookie at all
-	require.Error(t, err)
-	require.NotNil(t, resp)
-	defer func() { _ = resp.Body.Close() }()
-	assert.Equal(t, http.StatusUnauthorized, resp.StatusCode)
-}
-
 func TestHandleWS_RejectsForeignOrigin(t *testing.T) {
 	t.Parallel()
 

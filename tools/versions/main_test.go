@@ -54,6 +54,7 @@ func newFixtureRoot(t *testing.T, record string) string {
 // failingRunCmd fails the test immediately if the runFunc is ever invoked — used to prove
 // a bump branch that must not touch git at all (offline, inside-range).
 func failingRunCmd(t *testing.T) runFunc {
+	t.Helper()
 	return func(_ context.Context, _, name string, args ...string) ([]byte, error) {
 		t.Helper()
 		t.Fatalf("runCmd must not be called on this branch, got: %s %v", name, args)

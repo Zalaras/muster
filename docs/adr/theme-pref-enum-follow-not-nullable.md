@@ -7,7 +7,7 @@ summary: The theme pref is an enum with a follow default, not a nullable; the da
 features: [theme, settings]
 tags: [envelope, ux]
 files: [internal/server/prefs.go, web/src/theme.ts]
-tests: [TestLoadPrefs_DefaultThemeIsFollow, TestHandlePutPrefs_ThemeAcceptsTheOpaquePattern, TestLoadPrefs_InvalidThemeInKVFallsBackToFollowIndependently]
+tests: [TestLoadPrefs_DefaultsBeforeAnyPUT, TestHandlePutPrefs_AcceptedRequests, TestLoadPrefs_StoredBlob]
 refs: [docs/history/spec-changelog.md, docs/history/protocol-changelog.md, plan:new-ui-design-colors, kb:anchor/prefs.put, kb:anchor/conventions, kb:adr/theme-pref-follows-claude-until-picked]
 supersedes: []
 ---

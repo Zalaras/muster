@@ -52,7 +52,7 @@ const RESETS_INSTANT_ROUNDED = new Date(Math.ceil(Date.parse(RESETS_AT) / 1000) 
 // Because `-usage-api-url` is the FakeUsageAPI's runtime port, every test spawns its
 // daemon through the `startDaemon` factory (helpers/fixtures.ts), which tears it down.
 
-test("with the fake endpoint returning a Fable 61% window, the readout shows the select, percent, warn bar and resets suffix (E1)", async ({
+test("the masthead model readout against one fake endpoint: the select, percent, warn bar and resets suffix, a 401 marking it stale until a 200, no token in the log, and Refresh usage busy until its message lands (E1, E4, E5, E7, INV-4)", async ({
   page,
   startDaemon,
 }) => {
@@ -68,27 +68,93 @@ test("with the fake endpoint returning a Fable 61% window, the readout shows the
     });
     await page.goto(daemon.dashboardUrl);
 
-    // The poller's immediate on-Start fetch, not a timer, is what produces
-    // this without the test waiting out any poll interval.
-    await expect(mastheadModelWeekPercent(page)).toHaveText("61%");
-    await expect(mastheadModelSelect(page)).toHaveValue("Fable");
-    await expect(mastheadModelSelect(page).locator("option")).toHaveCount(1);
-    await expect(mastheadModelSelect(page).locator("option")).toHaveText("Fable");
-    await expect(mastheadModelWeekWarn(page)).toHaveCount(1);
-    await expect(mastheadModelWeekTrack(page)).toHaveCount(1);
-    // RESETS_AT (2099-09-01) is a future, other-day instant: the bracketed (HH:MM Ddd)
-    // form, evaluated for that exact instant in the page's own zone,
-    // with the HH:MM also in the hover title.
-    const resetsInstant = RESETS_INSTANT_ROUNDED;
-    await expect(mastheadModelWeekResets(page)).toHaveText(
-      await expectedResetsText(page, resetsInstant),
-    );
-    await expect(mastheadModelWeekResets(page)).toHaveText(RESETS_OTHER_DAY);
-    await expect(mastheadModelWeekResets(page)).not.toContainText(/resets|·/i);
-    await expect(mastheadModelWeekResets(page)).toHaveAttribute(
-      "title",
-      new RegExp(await clockText(page, resetsInstant)),
-    );
+    await test.step("with the fake endpoint returning a Fable 61% window, the readout shows the select, percent, warn bar and resets suffix (E1)", async () => {
+      // The poller's immediate on-Start fetch, not a timer, is what produces
+      // this without the test waiting out any poll interval.
+      await expect(mastheadModelWeekPercent(page)).toHaveText("61%");
+      await expect(mastheadModelSelect(page)).toHaveValue("Fable");
+      await expect(mastheadModelSelect(page).locator("option")).toHaveCount(1);
+      await expect(mastheadModelSelect(page).locator("option")).toHaveText("Fable");
+      await expect(mastheadModelWeekWarn(page)).toHaveCount(1);
+      await expect(mastheadModelWeekTrack(page)).toHaveCount(1);
+      // RESETS_AT (2099-09-01) is a future, other-day instant: the bracketed (HH:MM Ddd)
+      // form, evaluated for that exact instant in the page's own zone,
+      // with the HH:MM also in the hover title.
+      const resetsInstant = RESETS_INSTANT_ROUNDED;
+      await expect(mastheadModelWeekResets(page)).toHaveText(
+        await expectedResetsText(page, resetsInstant),
+      );
+      await expect(mastheadModelWeekResets(page)).toHaveText(RESETS_OTHER_DAY);
+      await expect(mastheadModelWeekResets(page)).not.toContainText(/resets|·/i);
+      await expect(mastheadModelWeekResets(page)).toHaveAttribute(
+        "title",
+        new RegExp(await clockText(page, resetsInstant)),
+      );
+    });
+
+    await test.step("the fake endpoint switched to 401 marks the readout stale while keeping the last-good percent, and a later 200 clears it (E5)", async () => {
+      await expect(mastheadModelWeek(page)).not.toHaveClass(/stale/);
+
+      api.setResponse(401, { error: "unauthorized" });
+      const refreshRes = await page.request.post(`${daemon.baseURL}/api/usage/refresh`);
+      expect(refreshRes.status()).toBe(202);
+
+      await expect(mastheadModelWeek(page)).toHaveClass(/stale/);
+      await expect(mastheadModelWeek(page)).toHaveAttribute("title", "unauthorized");
+      // A failed poll never changes the last-good list.
+      await expect(mastheadModelWeekPercent(page)).toHaveText("61%");
+      await expect(mastheadModelWeekTrack(page)).toHaveCount(1);
+      // The stale readout keeps its last-good reset text, in
+      // the bracketed format.
+      await expect(mastheadModelWeekResets(page)).toHaveText(
+        await expectedResetsText(page, RESETS_INSTANT_ROUNDED),
+      );
+
+      api.setResponse(
+        200,
+        weeklyScopedUsageResponse([{ displayName: "Fable", percent: 61, resetsAt: RESETS_AT }]),
+      );
+      const refreshRes2 = await page.request.post(`${daemon.baseURL}/api/usage/refresh`);
+      expect(refreshRes2.status()).toBe(202);
+
+      await expect(mastheadModelWeek(page)).not.toHaveClass(/stale/);
+    });
+
+    await test.step("the daemon's captured log output never contains the usage token string, across a success and a failure poll (E7, INV-4)", async () => {
+      // The warn-once-per-error-kind path must not log the token either.
+      api.setResponse(401, { error: "unauthorized" });
+      const refreshRes7 = await page.request.post(`${daemon.baseURL}/api/usage/refresh`);
+      expect(refreshRes7.status()).toBe(202);
+      await expect(mastheadModelWeek(page)).toHaveClass(/stale/);
+
+      expect(daemon.log).not.toContain(FAKE_TOKEN);
+    });
+
+    await test.step("clicking Refresh usage causes a second request at the fake endpoint within 1s, and the button is aria-busy until the usage message lands (E4)", async () => {
+      const countBeforeClick = api.requestCount;
+
+      // Hold the *next* response so the button's aria-busy window is observable
+      // before the usage message that would otherwise clear it arrives.
+      api.hold();
+      await mastheadUsageRefreshButton(page).click();
+
+      await expect(mastheadUsageRefreshButton(page)).toHaveAttribute("aria-busy", "true");
+      await expect
+        .poll(() => api.requestCount, {
+          timeout: 1_000,
+          message: "expected the Refresh usage click to reach the fake endpoint within 1s (E4)",
+        })
+        .toBeGreaterThan(countBeforeClick);
+
+      api.setResponse(
+        200,
+        weeklyScopedUsageResponse([{ displayName: "Fable", percent: 70, resetsAt: RESETS_AT }]),
+      );
+      api.release();
+
+      await expect(mastheadModelWeekPercent(page)).toHaveText("70%");
+      await expect(mastheadUsageRefreshButton(page)).not.toHaveAttribute("aria-busy", "true");
+    });
   } finally {
     await api.stop();
   }
@@ -133,96 +199,6 @@ test("choosing a second model in the select re-renders to that model's percent a
   }
 });
 
-test("clicking Refresh usage causes a second request at the fake endpoint within 1s, and the button is aria-busy until the usage message lands (E4)", async ({
-  page,
-  startDaemon,
-}) => {
-  const api = await FakeUsageAPI.start();
-  try {
-    api.setResponse(
-      200,
-      weeklyScopedUsageResponse([{ displayName: "Fable", percent: 61, resetsAt: RESETS_AT }]),
-    );
-    const daemon = await startDaemon({
-      usageApiURL: api.baseURL,
-      usageTokenContent: credentialsFileContent(FAKE_TOKEN),
-    });
-    await page.goto(daemon.dashboardUrl);
-    await expect(mastheadModelWeekPercent(page)).toHaveText("61%");
-    const countBeforeClick = api.requestCount;
-
-    // Hold the *next* response so the button's aria-busy window is observable
-    // before the usage message that would otherwise clear it arrives.
-    api.hold();
-    await mastheadUsageRefreshButton(page).click();
-
-    await expect(mastheadUsageRefreshButton(page)).toHaveAttribute("aria-busy", "true");
-    await expect
-      .poll(() => api.requestCount, {
-        timeout: 1_000,
-        message: "expected the Refresh usage click to reach the fake endpoint within 1s (E4)",
-      })
-      .toBeGreaterThan(countBeforeClick);
-
-    api.setResponse(
-      200,
-      weeklyScopedUsageResponse([{ displayName: "Fable", percent: 70, resetsAt: RESETS_AT }]),
-    );
-    api.release();
-
-    await expect(mastheadModelWeekPercent(page)).toHaveText("70%");
-    await expect(mastheadUsageRefreshButton(page)).not.toHaveAttribute("aria-busy", "true");
-  } finally {
-    await api.stop();
-  }
-});
-
-test("the fake endpoint switched to 401 marks the readout stale while keeping the last-good percent, and a later 200 clears it (E5)", async ({
-  page,
-  startDaemon,
-}) => {
-  const api = await FakeUsageAPI.start();
-  try {
-    api.setResponse(
-      200,
-      weeklyScopedUsageResponse([{ displayName: "Fable", percent: 61, resetsAt: RESETS_AT }]),
-    );
-    const daemon = await startDaemon({
-      usageApiURL: api.baseURL,
-      usageTokenContent: credentialsFileContent(FAKE_TOKEN),
-    });
-    await page.goto(daemon.dashboardUrl);
-    await expect(mastheadModelWeekPercent(page)).toHaveText("61%");
-    await expect(mastheadModelWeek(page)).not.toHaveClass(/stale/);
-
-    api.setResponse(401, { error: "unauthorized" });
-    const refreshRes = await page.request.post(`${daemon.baseURL}/api/usage/refresh`);
-    expect(refreshRes.status()).toBe(202);
-
-    await expect(mastheadModelWeek(page)).toHaveClass(/stale/);
-    await expect(mastheadModelWeek(page)).toHaveAttribute("title", "unauthorized");
-    // A failed poll never changes the last-good list.
-    await expect(mastheadModelWeekPercent(page)).toHaveText("61%");
-    await expect(mastheadModelWeekTrack(page)).toHaveCount(1);
-    // The stale readout keeps its last-good reset text, in
-    // the bracketed format.
-    await expect(mastheadModelWeekResets(page)).toHaveText(
-      await expectedResetsText(page, RESETS_INSTANT_ROUNDED),
-    );
-
-    api.setResponse(
-      200,
-      weeklyScopedUsageResponse([{ displayName: "Fable", percent: 61, resetsAt: RESETS_AT }]),
-    );
-    const refreshRes2 = await page.request.post(`${daemon.baseURL}/api/usage/refresh`);
-    expect(refreshRes2.status()).toBe(202);
-
-    await expect(mastheadModelWeek(page)).not.toHaveClass(/stale/);
-  } finally {
-    await api.stop();
-  }
-});
-
 test("a daemon started with -usage-poll 0 shows unknown and 404s the refresh endpoint, never calling the fake endpoint (E6)", async ({
   page,
   startDaemon,
@@ -249,35 +225,6 @@ test("a daemon started with -usage-poll 0 shows unknown and 404s the refresh end
     expect(body.error.code).toBe("not_found");
 
     expect(api.requestCount).toBe(0);
-  } finally {
-    await api.stop();
-  }
-});
-
-test("the daemon's captured log output never contains the usage token string, across a success and a failure poll (E7, INV-4)", async ({
-  page,
-  startDaemon,
-}) => {
-  const api = await FakeUsageAPI.start();
-  try {
-    api.setResponse(
-      200,
-      weeklyScopedUsageResponse([{ displayName: "Fable", percent: 61, resetsAt: RESETS_AT }]),
-    );
-    const daemon = await startDaemon({
-      usageApiURL: api.baseURL,
-      usageTokenContent: credentialsFileContent(FAKE_TOKEN),
-    });
-    await page.goto(daemon.dashboardUrl);
-    await expect(mastheadModelWeekPercent(page)).toHaveText("61%");
-
-    // The warn-once-per-error-kind path must not log the token either.
-    api.setResponse(401, { error: "unauthorized" });
-    const refreshRes = await page.request.post(`${daemon.baseURL}/api/usage/refresh`);
-    expect(refreshRes.status()).toBe(202);
-    await expect(mastheadModelWeek(page)).toHaveClass(/stale/);
-
-    expect(daemon.log).not.toContain(FAKE_TOKEN);
   } finally {
     await api.stop();
   }

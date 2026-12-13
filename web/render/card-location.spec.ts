@@ -37,6 +37,7 @@ import {
   mainheadMeta,
   mainheadModel,
   mainheadTitleEllipsized,
+  railCards,
 } from "./helpers/card-location";
 import { focusSession } from "./helpers/focus";
 import {
@@ -49,12 +50,7 @@ import {
   test,
 } from "./helpers/harness";
 import { computedColor, lineGeometry, tokenColor } from "./helpers/style";
-import { sessionTitled } from "./helpers/usage";
-
-/** The rail's cards (`#sessions`), never the Tiles strip's copy of the same session. */
-function railCards(page: Page): Locator {
-  return page.locator("#sessions").getByTestId("session-card");
-}
+import { sessionTitled } from "./helpers/fixture-lookup";
 
 /** The one session a single-session fixture carries, with the repo it must have. */
 function onlySession(fixture: RenderFixture): Session {

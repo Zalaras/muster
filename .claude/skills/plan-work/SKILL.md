@@ -139,6 +139,11 @@ reference what the plan changes, by owning agent. A candidate that pins behaviou
 is a requirement to state — what it must assert afterwards — and a document it lists is a Doc Delta
 line to consider. Each tester reads its own section. Run it again when either input changes:
 plan-lint fails a missing or stale report (kb:adr/process-plan-impact-report-computed).
+**A criterion extends an existing test before it adds one** (kb:adr/process-tests-grow-by-rows-and-shrink-by-replacement).
+From the impact report, name per criterion the test, table or journey it becomes a row or step of —
+`→ D3 (row in TestPrefsTable)`, `→ E2 (step in notes.spec.ts "a note survives…")` — or `new` when
+none reaches that state. A criterion whose only daemon contact would be a launch is a render (`R*`)
+criterion, even when the UI makes one write (the render harness answers a named write).
 
 **`TODO.md`, `docs/adr/`, `docs/diagrams/`, `SPEC.md`, `docs/features/*/spec.md` and generated kb files are never listed under an impl track** (the hand-written part of a touched package's `CLAUDE.md` is the exception and belongs to that impl track). They are the orchestrator's (Doc-Upkeep Backstop / Completion), and the review rules forbid an impl agent from touching `SPEC.md`. Put the required upkeep under Implementation Notes → Doc upkeep, addressed to the orchestrator (kb:lesson/plan-gave-no-single-owner).
 A composition root (`web/src/main.ts`, `internal/server/server.go`) may appear under Affected Files only for a one-line registration; anything more is a new feature module (`docs/conventions.md` § Composition roots).

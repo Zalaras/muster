@@ -18,111 +18,95 @@ import { enterTiles } from "./helpers/tiles-tabs";
 import { railCard } from "./helpers/railorder";
 import { currentRailCard, launchSession, scratchDirectory } from "./helpers/session";
 
-test("Tiles marks nothing as the current card (tabs mark theirs with aria-selected); switching back to Focus restores exactly one (E3)", async ({
+// One journey on one daemon: the marker across a view switch, then a Remove, then a drag reorder
+// of the sessions that are left plus two more.
+test("the current-card marker holds across a view switch, a Remove and a manual drag reorder (E3, REQ-3, INV-3)", async ({
   page,
   daemon,
 }) => {
-  const [dirA, dirB] = await Promise.all([scratchDirectory(), scratchDirectory()]);
-  try {
-    await page.goto(daemon.dashboardUrl);
-    await launchSession(page, daemon, { directory: dirA.path, title: "marker-e3-a" });
-    await launchSession(page, daemon, { directory: dirB.path, title: "marker-e3-b" });
-
-    await expect(currentRailCard(page)).toHaveCount(1);
-
-    await enterTiles(page);
-
-    // No session card in the Tiles view carries the rail's current marker: the chosen tab says
-    // so with aria-selected, and a tile or an off-screen chip is never "the card shown in the
-    // Focus pane" (the strip that once held cards is gone, so this holds by what Tiles renders).
-    await expect(
-      page.locator('#view-tiles [data-testid="session-card"][aria-current="true"]'),
-    ).toHaveCount(0);
-
-    await page.getByRole("button", { name: "Focus" }).click();
-    await expect(page.getByRole("button", { name: "Focus" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    await expect(currentRailCard(page)).toHaveCount(1);
-  } finally {
-    await Promise.all([dirA.cleanup(), dirB.cleanup()]);
-  }
-});
-
-test("removing the focused session falls the marker through to the remaining session (REQ-3)", async ({
-  page,
-  daemon,
-}) => {
-  const [dirA, dirB] = await Promise.all([scratchDirectory(), scratchDirectory()]);
+  const dirs = await Promise.all([
+    scratchDirectory(),
+    scratchDirectory(),
+    scratchDirectory(),
+    scratchDirectory(),
+  ]);
   try {
     await page.goto(daemon.dashboardUrl);
     const sessionA = await launchSession(page, daemon, {
-      directory: dirA.path,
-      title: "marker-remove-a",
+      directory: dirs[0]?.path ?? "",
+      title: "marker-a",
     });
-    await launchSession(page, daemon, { directory: dirB.path, title: "marker-remove-b" });
+    await launchSession(page, daemon, { directory: dirs[1]?.path ?? "", title: "marker-b" });
+    const cardA = railCard(page, "marker-a");
+    const cardB = railCard(page, "marker-b");
 
-    const cardA = railCard(page, "marker-remove-a");
-    const cardB = railCard(page, "marker-remove-b");
-    await expect(cardA).toHaveAttribute("aria-current", "true");
+    await test.step("Tiles marks nothing as the current card (tabs mark theirs with aria-selected); switching back to Focus restores exactly one (E3)", async () => {
+      await expect(currentRailCard(page)).toHaveCount(1);
 
-    // End A first — a live session's Remove… opens a dialog explaining it ends the
-    // session first (actions.spec.ts precedent); ending directly via the real endpoint
-    // reaches the same dead-Remove path without asserting that copy again.
-    const endRes = await page.request.post(`${daemon.baseURL}/api/sessions/${sessionA.id}/end`);
-    expect(endRes.status()).toBe(200);
-    await expect(cardA).toHaveClass(/ended/, { timeout: 15_000 });
+      await enterTiles(page);
 
-    // The Focus header holds no Remove button: the
-    // focused session is removed from its card's menu.
-    await removeFromCardMenu(page, cardA);
-    await expect(cardA).toHaveCount(0, { timeout: 15_000 });
+      // No session card in the Tiles view carries the rail's current marker: the chosen tab
+      // says so with aria-selected, and a tile or an off-screen chip is never "the card shown in
+      // the Focus pane" (the strip that once held cards is gone, so this holds by what Tiles
+      // renders).
+      await expect(
+        page.locator('#view-tiles [data-testid="session-card"][aria-current="true"]'),
+      ).toHaveCount(0);
 
-    // Only B remains — the fallthrough must land the marker there.
-    await expect(cardB).toHaveAttribute("aria-current", "true", { timeout: 15_000 });
-    await expect(currentRailCard(page)).toHaveCount(1);
-  } finally {
-    await Promise.all([dirA.cleanup(), dirB.cleanup()]);
-  }
-});
+      await page.getByRole("button", { name: "Focus" }).click();
+      await expect(page.getByRole("button", { name: "Focus" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await expect(currentRailCard(page)).toHaveCount(1);
+    });
 
-test("a manual drag reorder follows the current session's id, never a stale DOM slot (REQ-3, INV-3)", async ({
-  page,
-  daemon,
-}) => {
-  const dirs = await Promise.all([scratchDirectory(), scratchDirectory(), scratchDirectory()]);
-  try {
-    await page.goto(daemon.dashboardUrl);
-    await launchSession(page, daemon, { directory: dirs[0]?.path ?? "", title: "marker-drag-a" });
-    await launchSession(page, daemon, { directory: dirs[1]?.path ?? "", title: "marker-drag-b" });
-    await launchSession(page, daemon, { directory: dirs[2]?.path ?? "", title: "marker-drag-c" });
+    await test.step("removing the focused session falls the marker through to the remaining session (REQ-3)", async () => {
+      await cardA.click();
+      await expect(cardA).toHaveAttribute("aria-current", "true");
 
-    const cardA = railCard(page, "marker-drag-a");
-    const cardB = railCard(page, "marker-drag-b");
-    const cardC = railCard(page, "marker-drag-c");
+      // End A first — a live session's Remove… opens a dialog explaining it ends the
+      // session first (actions.spec.ts precedent); ending directly via the real endpoint
+      // reaches the same dead-Remove path without asserting that copy again.
+      const endRes = await page.request.post(`${daemon.baseURL}/api/sessions/${sessionA.id}/end`);
+      expect(endRes.status()).toBe(200);
+      await expect(cardA).toHaveClass(/ended/, { timeout: 15_000 });
 
-    // Focus C explicitly, then drag it to the FRONT of the rail — the slot A used to
-    // occupy. If `reconcileCards` ever applied `aria-current` by DOM position rather
-    // than by session id, A's card (now sitting where C used to be) would wrongly
-    // inherit the marker after the reorder.
-    await cardC.click();
-    await expect(cardC).toHaveAttribute("aria-current", "true");
+      // The Focus header holds no Remove button: the
+      // focused session is removed from its card's menu.
+      await removeFromCardMenu(page, cardA);
+      await expect(cardA).toHaveCount(0, { timeout: 15_000 });
 
-    await cardC.dragTo(cardA);
-    await expect
-      .poll(
-        async () =>
-          await page.locator("#sessions [data-testid='session-card']").first().textContent(),
-      )
-      .toContain("marker-drag-c");
+      // Only B remains — the fallthrough must land the marker there.
+      await expect(cardB).toHaveAttribute("aria-current", "true", { timeout: 15_000 });
+      await expect(currentRailCard(page)).toHaveCount(1);
+    });
 
-    await expect(cardC).toHaveAttribute("aria-current", "true");
-    await expect(cardA).not.toHaveAttribute("aria-current", "true");
-    await expect(cardB).not.toHaveAttribute("aria-current", "true");
-    await expect(currentRailCard(page)).toHaveCount(1);
-    const cId = await cardC.getAttribute("data-session-id");
-    await expect(currentRailCard(page)).toHaveAttribute("data-session-id", cId ?? "");
+    await test.step("a manual drag reorder follows the current session's id, never a stale DOM slot (REQ-3, INV-3)", async () => {
+      await launchSession(page, daemon, { directory: dirs[2]?.path ?? "", title: "marker-c" });
+      await launchSession(page, daemon, { directory: dirs[3]?.path ?? "", title: "marker-d" });
+      const first = page.locator("#sessions [data-testid='session-card']").first();
+      await expect(first).toContainText("marker-b");
+      const cardC = railCard(page, "marker-c");
+      const cardD = railCard(page, "marker-d");
+
+      // Focus D explicitly, then drag it to the FRONT of the rail — the slot B occupies. If
+      // `reconcileCards` ever applied `aria-current` by DOM position rather than by session id,
+      // B's card (now sitting where D used to be) would wrongly inherit the marker after the
+      // reorder.
+      await cardD.click();
+      await expect(cardD).toHaveAttribute("aria-current", "true");
+
+      await cardD.dragTo(cardB);
+      await expect.poll(async () => await first.textContent()).toContain("marker-d");
+
+      await expect(cardD).toHaveAttribute("aria-current", "true");
+      await expect(cardB).not.toHaveAttribute("aria-current", "true");
+      await expect(cardC).not.toHaveAttribute("aria-current", "true");
+      await expect(currentRailCard(page)).toHaveCount(1);
+      const dId = await cardD.getAttribute("data-session-id");
+      await expect(currentRailCard(page)).toHaveAttribute("data-session-id", dId ?? "");
+    });
   } finally {
     await Promise.all(dirs.map((d) => d.cleanup()));
   }

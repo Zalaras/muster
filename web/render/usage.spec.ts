@@ -14,6 +14,7 @@
 // off the fixture (`remainingAtEpoch`) and pins the clock (`pinClock`) at the exact instants
 // the plan's boundaries name — 585 s left, 60 s left, past expiry — or a day away from the
 // resets for the other-day suffix. Hover text uses the plan's middle dot ("·").
+import { groupNamed, sessionTitled } from "./helpers/fixture-lookup";
 import { railCardByTitle } from "./helpers/card-location";
 import { groupCaret, groupHead, popover } from "./helpers/groups";
 import {
@@ -41,7 +42,6 @@ import {
   expectedResetsText,
   expectTimerFade,
   expectUnderline,
-  groupNamed,
   headerTimer,
   knownBucket,
   mastheadBucket,
@@ -59,7 +59,6 @@ import {
   removedModelReadout,
   RESETS_OTHER_DAY,
   RESETS_SAME_DAY,
-  sessionTitled,
   shortWeekday,
   tileContextInfo,
   tileContextTrack,

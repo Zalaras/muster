@@ -203,30 +203,6 @@ func TestHandleAuth_BadTokenGetsRelaunchPage(t *testing.T) { //nolint:tparallel 
 	}
 }
 
-func TestRoutes_APIStateRequiresCookie(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's srv.
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-
-	t.Run("without cookie: 401 JSON", func(t *testing.T) {
-		req := httptest.NewRequest(http.MethodGet, "/api/state", nil)
-		rec := httptest.NewRecorder()
-		srv.Handler().ServeHTTP(rec, req)
-
-		assert.Equal(t, http.StatusUnauthorized, rec.Code)
-		assert.Equal(t, "application/json", rec.Header().Get("Content-Type"))
-	})
-
-	t.Run("with valid cookie: 200 snapshot", func(t *testing.T) {
-		req := httptest.NewRequest(http.MethodGet, "/api/state", nil)
-		req.AddCookie(&http.Cookie{Name: cookieBaseName, Value: testUIToken})
-		rec := httptest.NewRecorder()
-		srv.Handler().ServeHTTP(rec, req)
-
-		assert.Equal(t, http.StatusOK, rec.Code)
-	})
-}
-
 func TestRoutes_StaticRequiresCookie(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's srv.
 	t.Parallel()
 

@@ -46,7 +46,8 @@ func TestPermissionModes_IncludesBypass(t *testing.T) {
 // accepted mode, "default" included, now emits its own --permission-mode flag
 // (kb:fact/permission-mode-no-flag-follows-configured-default — with no flag Claude Code
 // starts in its own configured default, which is not always manual), and --name is only
-// added when a title was given.
+// added when a title was given. --effort <level> follows --permission-mode on a launch and
+// on a resume, only for a non-empty level, exactly once.
 func TestBuildArgv(t *testing.T) {
 	t.Parallel()
 
@@ -148,6 +149,36 @@ func TestBuildArgv(t *testing.T) {
 			name:   "an empty model with ResumeSessionID omits --model but keeps --resume and --permission-mode",
 			params: LaunchParams{Model: "", PermissionMode: "plan", ResumeSessionID: "abc-123"},
 			want:   []string{"claude", "--resume", "abc-123", "--permission-mode", "plan"},
+		},
+		{
+			name:   "effort: a launch with a level",
+			params: LaunchParams{Model: "opus", PermissionMode: "auto", Effort: "max"},
+			want:   []string{"claude", "--model", "opus", "--permission-mode", "auto", "--effort", "max"},
+		},
+		{
+			name:   "effort: default launch sends no flag",
+			params: LaunchParams{Model: "opus", PermissionMode: "auto"},
+			want:   []string{"claude", "--model", "opus", "--permission-mode", "auto"},
+		},
+		{
+			name:   "effort: Resume button: model, resume, mode, effort",
+			params: LaunchParams{Model: "claude-opus-4-5", ResumeSessionID: "abc", PermissionMode: "plan", Effort: "medium"},
+			want:   []string{"claude", "--model", "claude-opus-4-5", "--resume", "abc", "--permission-mode", "plan", "--effort", "medium"},
+		},
+		{
+			name:   "effort: Resume-tab resume: no model, no name",
+			params: LaunchParams{ResumeSessionID: "abc", PermissionMode: "default", Effort: "low"},
+			want:   []string{"claude", "--resume", "abc", "--permission-mode", "default", "--effort", "low"},
+		},
+		{
+			name:   "effort: Resume with no past effort sends none",
+			params: LaunchParams{ResumeSessionID: "abc", PermissionMode: "default"},
+			want:   []string{"claude", "--resume", "abc", "--permission-mode", "default"},
+		},
+		{
+			name:   "effort: a level outside the five is passed verbatim, the caller validates",
+			params: LaunchParams{ResumeSessionID: "abc", Effort: "ultra"},
+			want:   []string{"claude", "--resume", "abc", "--effort", "ultra"},
 		},
 	}
 

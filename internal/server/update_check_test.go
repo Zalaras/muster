@@ -201,7 +201,7 @@ func TestHandleCheckUpdate_ManualCheckSurvivesTheAutomaticDiscardGuard(t *testin
 		go func() {
 			done <- m.checkAvailability(context.Background(), true)
 		}()
-		time.Sleep(50 * time.Millisecond) // let the goroutine reach the held HTTP call
+		require.Eventually(t, func() bool { return origin.totalRequests() >= 1 }, 2*time.Second, 5*time.Millisecond, "the check must reach the held HTTP call")
 
 		m.SetCheckEnabled(false)
 		disableBroadcast := <-changes

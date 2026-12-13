@@ -7,7 +7,7 @@ summary: Issue filing uses the GitHub CLI's token read at time of use; nothing i
 features: [issue]
 tags: [auth, security, testing]
 files: [internal/ghissue/ghissue.go, cmd/musterd/main.go, web/e2e/helpers/ghapi.ts]
-tests: [TestGhCLITokenReader_Success_ParsesTrimmedStdoutAndPassesExpectedArgs, TestGhCLITokenReader_StdoutNeverEchoedIntoTheErrorEvenOnFailure, TestHandleCreateIssue_AuthFailure_Returns502IssueAuthFailed]
+tests: [TestGhCLITokenReader_Success_ParsesTrimmedStdoutAndPassesExpectedArgs, TestGhCLITokenReader_StdoutNeverEchoedIntoTheErrorEvenOnFailure, TestHandleCreateIssue_FilingFailures]
 refs: [docs/history/spec-changelog.md, plan:issue-capture, kb:anchor/issue.create, kb:adr/usage-keychain-token-read-only]
 supersedes: []
 ---

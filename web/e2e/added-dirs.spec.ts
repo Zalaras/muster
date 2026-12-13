@@ -26,6 +26,7 @@ import {
   folderLineEndingInPlus,
   headerFolderLine,
   hoverReadout,
+  leaveReadout,
   locationPanel,
   makeSubdirectory,
   type PanelRow,
@@ -204,7 +205,9 @@ test("a status post whose list is only the launch directory, under any spelling 
 }) => {
   const repo = await scratchRepo();
   const extra = await scratchRepo();
-  await withDirs([repo, extra], async () => {
+  const first = await scratchRepo();
+  const second = await scratchRepo();
+  await withDirs([repo, extra, first, second], async () => {
     await page.goto(daemon.dashboardUrl);
     const s = await openSession(page, request, daemon, repo, "ad-launch-only");
     const typed = typedSpelling(repo.path);
@@ -228,35 +231,24 @@ test("a status post whose list is only the launch directory, under any spelling 
     await expect
       .poll(() => wireAddedDirs(page, daemon, s.session.id))
       .toEqual([wireOf(extra, branch)]);
-  });
-});
 
-test("a post with no added_dirs key leaves the suffix and the list as they were, and a later shorter list lowers it (D2, REQ-1, edge case 1)", async ({
-  page,
-  request,
-  daemon,
-}) => {
-  const repo = await scratchRepo();
-  const first = await scratchRepo();
-  const second = await scratchRepo();
-  await withDirs([repo, first, second], async () => {
-    await page.goto(daemon.dashboardUrl);
-    const s = await openSession(page, request, daemon, repo, "ad-keyless");
-    await s.report([first.path, second.path]);
-    await expect(addedCountSuffix(page)).toHaveText("+2");
+    await test.step("a post with no added_dirs key leaves the suffix and the list as they were, and a later shorter list lowers it (D2, REQ-1, edge case 1)", async () => {
+      await s.report([first.path, second.path]);
+      await expect(addedCountSuffix(page)).toHaveText("+2");
 
-    // The title proves the keyless post was read: it carries a new `session_name`.
-    await s.reportRaw(null, "ad-keyless-seen");
-    await expect(mainheadRenameButton(page)).toHaveText("ad-keyless-seen");
-    await expect(addedCountSuffix(page)).toHaveText("+2");
-    expect(await wireAddedDirs(page, daemon, s.session.id)).toHaveLength(2);
+      // The title proves the keyless post was read: it carries a new `session_name`.
+      await s.reportRaw(null, "ad-keyless-seen");
+      await expect(mainheadRenameButton(page)).toHaveText("ad-keyless-seen");
+      await expect(addedCountSuffix(page)).toHaveText("+2");
+      expect(await wireAddedDirs(page, daemon, s.session.id)).toHaveLength(2);
 
-    await s.report([first.path]);
-    await expect(addedCountSuffix(page)).toHaveText("+1");
-    const branch = await branchOf(first.path);
-    await expect
-      .poll(() => wireAddedDirs(page, daemon, s.session.id))
-      .toEqual([wireOf(first, branch)]);
+      await s.report([first.path]);
+      await expect(addedCountSuffix(page)).toHaveText("+1");
+      const firstBranch = await branchOf(first.path);
+      await expect
+        .poll(() => wireAddedDirs(page, daemon, s.session.id))
+        .toEqual([wireOf(first, firstBranch)]);
+    });
   });
 });
 
@@ -301,6 +293,196 @@ test("a relative entry resolves against the launch directory and a symlinked dup
 // --- the panel ---
 
 // --- the git reading never gates the directory ---
+
+// One session with two added checkouts walks the panel through a branch change while open, a
+// branch change, a daemon restart, the daemon down, a vanished directory and the session
+// ending. Each step reads the branches it starts from, since the previous step moved them.
+test("one session's added directories follow branch changes, a restart, the daemon going down, a removed directory and the session ending (E3, E4, E5, REQ-3, REQ-4, REQ-5, REQ-7, D8, D9)", async ({
+  page,
+  request,
+  daemon,
+}) => {
+  const repo = await scratchRepo();
+  const first = await scratchRepo();
+  const second = await scratchRepo();
+  await withDirs([repo, first, second], async () => {
+    await page.goto(daemon.dashboardUrl);
+    const s = await openSession(page, request, daemon, repo, "ad-journey");
+    await s.report([first.path, second.path]);
+    const repoBranch = await branchOf(repo.path);
+    const launch: PanelRow = { folder: repo.name, branch: repoBranch, path: s.session.directory };
+
+    await test.step("with the mouse resting on the readout an added directory's new branch shows in the open panel without reopening it (REQ-5, REQ-7, review cycle 1 browser Minor 1)", async () => {
+      const firstBranch = await branchOf(first.path);
+      const secondBranch = await branchOf(second.path);
+      await expect
+        .poll(async () =>
+          (await wireAddedDirs(page, daemon, s.session.id)).map((d) => d.repo?.branch),
+        )
+        .toEqual([firstBranch, secondBranch]);
+
+      // Open it once, with its first reading, and from here on never move the mouse.
+      await expect(async () => {
+        await hoverReadout(page);
+        await expect(locationPanel(page)).toHaveText(
+          panelPattern({
+            launch,
+            added: [
+              { folder: first.name, branch: firstBranch, path: first.path },
+              { folder: second.name, branch: secondBranch, path: second.path },
+            ],
+          }),
+          { timeout: 2_000 },
+        );
+      }).toPass({ timeout: 15_000 });
+
+      await git(first.path, "checkout", "-b", "while-open");
+      expect(await branchOf(first.path)).toBe("while-open");
+      // The one expectation retries against the open panel: no leave, no second hover.
+      await expect(locationPanel(page)).toHaveText(
+        panelPattern({
+          launch,
+          added: [
+            { folder: first.name, branch: "while-open", path: first.path },
+            { folder: second.name, branch: secondBranch, path: second.path },
+          ],
+        }),
+      );
+      await expect(locationPanel(page)).toHaveCount(1);
+      await expect(addedCountSuffix(page)).toHaveText("+2");
+      await leaveReadout(page);
+      await expect(locationPanel(page)).toHaveCount(0);
+    });
+
+    await test.step("a checkout of a new branch in an added directory shows in the panel within one repo-poll tick (E5, REQ-5)", async () => {
+      const firstBranch = await branchOf(first.path);
+      const secondBranch = await branchOf(second.path);
+      await expect
+        .poll(async () =>
+          (await wireAddedDirs(page, daemon, s.session.id)).map((d) => d.repo?.branch),
+        )
+        .toEqual([firstBranch, secondBranch]);
+
+      await git(first.path, "checkout", "-b", "topic-e5");
+      expect(await branchOf(first.path)).toBe("topic-e5");
+      await expect
+        .poll(async () =>
+          (await wireAddedDirs(page, daemon, s.session.id)).map((d) => d.repo?.branch),
+        )
+        .toEqual(["topic-e5", secondBranch]);
+      await expectLocationPanel(page, {
+        launch,
+        added: [
+          { folder: first.name, branch: "topic-e5", path: first.path },
+          { folder: second.name, branch: secondBranch, path: second.path },
+        ],
+      });
+    });
+
+    await test.step("restarting the daemon while the session is alive keeps +2 and the branches in the panel (E4, REQ-4, D8)", async () => {
+      await git(second.path, "checkout", "-b", "feature-x");
+      const firstBranch = await branchOf(first.path);
+      await expect
+        .poll(() => wireAddedDirs(page, daemon, s.session.id))
+        .toEqual([wireOf(first, firstBranch), wireOf(second, "feature-x")]);
+
+      await daemon.restart();
+      // A fresh document load: what it shows can only have come from the restarted daemon, and
+      // no status post has been sent since.
+      await page.reload();
+
+      await expect(addedCountSuffix(page)).toHaveText("+2");
+      await expect
+        .poll(() => wireAddedDirs(page, daemon, s.session.id))
+        .toEqual([wireOf(first, firstBranch), wireOf(second, "feature-x")]);
+      await expectLocationPanel(page, {
+        launch,
+        added: [
+          { folder: first.name, branch: firstBranch, path: first.path },
+          { folder: second.name, branch: "feature-x", path: second.path },
+        ],
+      });
+    });
+
+    await test.step("with the daemon down the panel still opens on hover with the last-known directories and branches (W5, REQ-7, edge case 16)", async () => {
+      const firstBranch = await branchOf(first.path);
+      const secondBranch = await branchOf(second.path);
+      await expect
+        .poll(() => wireAddedDirs(page, daemon, s.session.id))
+        .toEqual([wireOf(first, firstBranch), wireOf(second, secondBranch)]);
+      // The page has the branches before the daemon goes away: they arrive on the same upsert.
+      const panel = {
+        launch,
+        added: [
+          { folder: first.name, branch: firstBranch, path: first.path },
+          { folder: second.name, branch: secondBranch, path: second.path },
+        ],
+      };
+      await expectLocationPanel(page, panel);
+
+      await daemon.kill();
+      await expect(page.getByRole("alert")).toBeVisible();
+
+      await expect(addedCountSuffix(page)).toHaveText("+2");
+      await expectLocationPanel(page, panel);
+
+      // Back up for the steps that follow.
+      await daemon.restart();
+      await page.reload();
+      await expect(addedCountSuffix(page)).toHaveText("+2");
+    });
+
+    await test.step("an added directory removed under a live session stays listed with its last-known branch while a neighbour's checkout still refreshes (D9, REQ-5, edge case 12)", async () => {
+      const firstBranch = await branchOf(first.path);
+      const secondBranch = await branchOf(second.path);
+      await expect
+        .poll(() => wireAddedDirs(page, daemon, s.session.id))
+        .toEqual([wireOf(first, firstBranch), wireOf(second, secondBranch)]);
+
+      await first.vanish();
+      await git(second.path, "checkout", "-b", "after-vanish");
+      // The neighbour's new branch proves a poll tick ran after the removal; the vanished
+      // directory still reads what it read last.
+      await expect
+        .poll(() => wireAddedDirs(page, daemon, s.session.id))
+        .toEqual([wireOf(first, firstBranch), wireOf(second, "after-vanish")]);
+      await expect(addedCountSuffix(page)).toHaveText("+2");
+    });
+
+    await test.step("with the mouse resting on the readout the session ending drops the open panel's Added directories section and keeps the Location row (REQ-3, REQ-7, INV-1, review cycle 1 browser Minor 1)", async () => {
+      // `first` vanished in the step before: its row keeps the last-known reading.
+      const added = [
+        { folder: first.name, branch: "topic-e5", path: first.path },
+        { folder: second.name, branch: "after-vanish", path: second.path },
+      ];
+      await expect(async () => {
+        await hoverReadout(page);
+        await expect(locationPanel(page)).toHaveText(panelPattern({ launch, added }), {
+          timeout: 2_000,
+        });
+      }).toPass({ timeout: 15_000 });
+
+      const endRes = await page.request.post(`${daemon.baseURL}/api/sessions/${s.session.id}/end`);
+      expect(endRes.status()).toBe(200);
+
+      // No re-hover: the panel that was open is rebuilt to the ended session's model, which is
+      // the Location row alone (the anchored pattern fails on any `Added directories` text).
+      await expect(locationPanel(page)).toHaveText(panelPattern({ launch, added: [] }));
+      await expect(locationPanel(page)).toHaveCount(1);
+      await expect(locationPanel(page)).not.toContainText("Added directories");
+      await expect(addedCountSuffix(page)).toHaveCount(0);
+      await expect.poll(() => wireAddedDirs(page, daemon, s.session.id)).toEqual([]);
+    });
+
+    await test.step("stopping the session removes the suffix and the panel's Added section (E3, REQ-3, INV-1, REQ-6)", async () => {
+      await expect(page.locator("#mainhead .meta .ended-at")).toBeVisible();
+      await expect(addedCountSuffix(page)).toHaveCount(0);
+      await expect.poll(() => wireAddedDirs(page, daemon, s.session.id)).toEqual([]);
+      await leaveReadout(page);
+      await expectLocationPanel(page, { launch, added: [] });
+    });
+  });
+});
 
 test("an added plain directory counts in +N and shows as its folder and path with no branch, gains the branch when it becomes a checkout and loses it again on a detached HEAD (E7, REQ-5, REQ-5a, edge case 17)", async ({
   page,
@@ -360,111 +542,7 @@ test("an added plain directory counts in +N and shows as its folder and path wit
 
 // --- a checkout in an added directory ---
 
-test("a checkout of a new branch in an added directory shows in the panel within one repo-poll tick (E5, REQ-5)", async ({
-  page,
-  request,
-  daemon,
-}) => {
-  const repo = await scratchRepo();
-  const first = await scratchRepo();
-  const second = await scratchRepo();
-  await withDirs([repo, first, second], async () => {
-    await page.goto(daemon.dashboardUrl);
-    const s = await openSession(page, request, daemon, repo, "ad-e5");
-    await s.report([first.path, second.path]);
-    const repoBranch = await branchOf(repo.path);
-    const firstBranch = await branchOf(first.path);
-    const secondBranch = await branchOf(second.path);
-    await expect
-      .poll(async () =>
-        (await wireAddedDirs(page, daemon, s.session.id)).map((d) => d.repo?.branch),
-      )
-      .toEqual([firstBranch, secondBranch]);
-
-    await git(first.path, "checkout", "-b", "topic-e5");
-    expect(await branchOf(first.path)).toBe("topic-e5");
-    await expect
-      .poll(async () =>
-        (await wireAddedDirs(page, daemon, s.session.id)).map((d) => d.repo?.branch),
-      )
-      .toEqual(["topic-e5", secondBranch]);
-    await expectLocationPanel(page, {
-      launch: { folder: repo.name, branch: repoBranch, path: s.session.directory },
-      added: [
-        { folder: first.name, branch: "topic-e5", path: first.path },
-        { folder: second.name, branch: secondBranch, path: second.path },
-      ],
-    });
-  });
-});
-
-test("an added directory removed under a live session stays listed with its last-known branch while a neighbour's checkout still refreshes (D9, REQ-5, edge case 12)", async ({
-  page,
-  request,
-  daemon,
-}) => {
-  const repo = await scratchRepo();
-  const first = await scratchRepo();
-  const second = await scratchRepo();
-  await withDirs([repo, first, second], async () => {
-    await page.goto(daemon.dashboardUrl);
-    const s = await openSession(page, request, daemon, repo, "ad-vanish");
-    await s.report([first.path, second.path]);
-    const firstBranch = await branchOf(first.path);
-    const secondBranch = await branchOf(second.path);
-    await expect
-      .poll(() => wireAddedDirs(page, daemon, s.session.id))
-      .toEqual([wireOf(first, firstBranch), wireOf(second, secondBranch)]);
-
-    await first.vanish();
-    await git(second.path, "checkout", "-b", "after-vanish");
-    // The neighbour's new branch proves a poll tick ran after the removal; the vanished
-    // directory still reads what it read last.
-    await expect
-      .poll(() => wireAddedDirs(page, daemon, s.session.id))
-      .toEqual([wireOf(first, firstBranch), wireOf(second, "after-vanish")]);
-    await expect(addedCountSuffix(page)).toHaveText("+2");
-  });
-});
-
 // --- death empties the list ---
-
-test("stopping the session removes the suffix and the panel's Added section (E3, REQ-3, INV-1, REQ-6)", async ({
-  page,
-  request,
-  daemon,
-}) => {
-  const repo = await scratchRepo();
-  const first = await scratchRepo();
-  const second = await scratchRepo();
-  await withDirs([repo, first, second], async () => {
-    await page.goto(daemon.dashboardUrl);
-    const s = await openSession(page, request, daemon, repo, "ad-e3");
-    await s.report([first.path, second.path]);
-    await expect(addedCountSuffix(page)).toHaveText("+2");
-    const repoBranch = await branchOf(repo.path);
-    const firstBranch = await branchOf(first.path);
-    const secondBranch = await branchOf(second.path);
-    await expectLocationPanel(page, {
-      launch: { folder: repo.name, branch: repoBranch, path: s.session.directory },
-      added: [
-        { folder: first.name, branch: firstBranch, path: first.path },
-        { folder: second.name, branch: secondBranch, path: second.path },
-      ],
-    });
-
-    const endRes = await page.request.post(`${daemon.baseURL}/api/sessions/${s.session.id}/end`);
-    expect(endRes.status()).toBe(200);
-
-    await expect(page.locator("#mainhead .meta .ended-at")).toBeVisible();
-    await expect(addedCountSuffix(page)).toHaveCount(0);
-    await expect.poll(() => wireAddedDirs(page, daemon, s.session.id)).toEqual([]);
-    await expectLocationPanel(page, {
-      launch: { folder: repo.name, branch: repoBranch, path: s.session.directory },
-      added: [],
-    });
-  });
-});
 
 test("stopping one of two sessions that both have added directories empties only that one's list, and a straggler status post cannot refill the dead session (E3, D5, D7, INV-1, edge case 8)", async ({
   page,
@@ -537,7 +615,11 @@ test("a pane that dies without a SessionEnd empties the list through liveness, w
     await a.report([dirA.path]);
     await b.report([dirB.path]);
     await expect.poll(async () => (await wireAddedDirs(page, daemon, a.session.id)).length).toBe(1);
-    await expect.poll(async () => (await wireAddedDirs(page, daemon, b.session.id)).length).toBe(1);
+    // B's list is read once below as the untouched neighbour, so wait for its branch reading
+    // (the first repo read lands after the post, `repo: null` until then).
+    await expect
+      .poll(() => wireAddedDirs(page, daemon, b.session.id))
+      .toEqual([wireOf(dirB, await branchOf(dirB.path))]);
 
     await daemon.killTmuxWindow(a.session.tmuxTarget);
     await expect(railCardByTitle(page, "ad-live-a")).toHaveClass(/ended/);
@@ -610,47 +692,6 @@ test("a resumed session starts with no directories until its first status post r
 
 // --- the list survives a restart and a /clear ---
 
-test("restarting the daemon while the session is alive keeps +2 and the branches in the panel (E4, REQ-4, D8)", async ({
-  page,
-  request,
-  daemon,
-}) => {
-  const repo = await scratchRepo();
-  const first = await scratchRepo();
-  const second = await scratchRepo();
-  await git(second.path, "checkout", "-b", "feature-x");
-  await withDirs([repo, first, second], async () => {
-    await page.goto(daemon.dashboardUrl);
-    const s = await openSession(page, request, daemon, repo, "ad-e4");
-    await s.report([first.path, second.path]);
-    const firstBranch = await branchOf(first.path);
-    await expect
-      .poll(() => wireAddedDirs(page, daemon, s.session.id))
-      .toEqual([wireOf(first, firstBranch), wireOf(second, "feature-x")]);
-
-    await daemon.restart();
-    // A fresh document load: what it shows can only have come from the restarted daemon, and no
-    // status post has been sent since.
-    await page.reload();
-
-    await expect(addedCountSuffix(page)).toHaveText("+2");
-    await expect
-      .poll(() => wireAddedDirs(page, daemon, s.session.id))
-      .toEqual([wireOf(first, firstBranch), wireOf(second, "feature-x")]);
-    await expectLocationPanel(page, {
-      launch: {
-        folder: repo.name,
-        branch: await branchOf(repo.path),
-        path: s.session.directory,
-      },
-      added: [
-        { folder: first.name, branch: firstBranch, path: first.path },
-        { folder: second.name, branch: "feature-x", path: second.path },
-      ],
-    });
-  });
-});
-
 for (const order of ["end-then-start", "start-then-end"] as const) {
   test(`a /clear pair applied ${order === "end-then-start" ? "SessionEnd first" : "SessionStart first"} keeps the list until the next post re-reports it, and the new id's post can change it (REQ-4, D6, edge cases 6 and 7)`, async ({
     page,
@@ -709,152 +750,7 @@ for (const order of ["end-then-start", "start-then-end"] as const) {
 
 // --- the daemon-down state ---
 
-test("with the daemon down the panel still opens on hover with the last-known directories and branches (W5, REQ-7, edge case 16)", async ({
-  page,
-  request,
-  daemon,
-}) => {
-  const repo = await scratchRepo();
-  const first = await scratchRepo();
-  const second = await scratchRepo();
-  await withDirs([repo, first, second], async () => {
-    await page.goto(daemon.dashboardUrl);
-    const s = await openSession(page, request, daemon, repo, "ad-down");
-    await s.report([first.path, second.path]);
-    const firstBranch = await branchOf(first.path);
-    const secondBranch = await branchOf(second.path);
-    await expect
-      .poll(() => wireAddedDirs(page, daemon, s.session.id))
-      .toEqual([wireOf(first, firstBranch), wireOf(second, secondBranch)]);
-    // The page has the branches before the daemon goes away: they arrive on the same upsert.
-    await expectLocationPanel(page, {
-      launch: {
-        folder: repo.name,
-        branch: await branchOf(repo.path),
-        path: s.session.directory,
-      },
-      added: [
-        { folder: first.name, branch: firstBranch, path: first.path },
-        { folder: second.name, branch: secondBranch, path: second.path },
-      ],
-    });
-
-    await daemon.kill();
-    await expect(page.getByRole("alert")).toBeVisible();
-
-    await expect(addedCountSuffix(page)).toHaveText("+2");
-    await expectLocationPanel(page, {
-      launch: {
-        folder: repo.name,
-        branch: await branchOf(repo.path),
-        path: s.session.directory,
-      },
-      added: [
-        { folder: first.name, branch: firstBranch, path: first.path },
-        { folder: second.name, branch: secondBranch, path: second.path },
-      ],
-    });
-  });
-});
-
 // --- Review cycle 1, wave 3: the open panel follows the session, worktree flags, overflow ---
-
-test("with the mouse resting on the readout an added directory's new branch shows in the open panel without reopening it (REQ-5, REQ-7, review cycle 1 browser Minor 1)", async ({
-  page,
-  request,
-  daemon,
-}) => {
-  const repo = await scratchRepo();
-  const first = await scratchRepo();
-  const second = await scratchRepo();
-  await withDirs([repo, first, second], async () => {
-    await page.goto(daemon.dashboardUrl);
-    const s = await openSession(page, request, daemon, repo, "ad-open-branch");
-    await s.report([first.path, second.path]);
-    const repoBranch = await branchOf(repo.path);
-    const firstBranch = await branchOf(first.path);
-    const secondBranch = await branchOf(second.path);
-    await expect
-      .poll(async () =>
-        (await wireAddedDirs(page, daemon, s.session.id)).map((d) => d.repo?.branch),
-      )
-      .toEqual([firstBranch, secondBranch]);
-
-    const launch: PanelRow = { folder: repo.name, branch: repoBranch, path: s.session.directory };
-    // Open it once, with its first reading, and from here on never move the mouse.
-    await expect(async () => {
-      await hoverReadout(page);
-      await expect(locationPanel(page)).toHaveText(
-        panelPattern({
-          launch,
-          added: [
-            { folder: first.name, branch: firstBranch, path: first.path },
-            { folder: second.name, branch: secondBranch, path: second.path },
-          ],
-        }),
-        { timeout: 2_000 },
-      );
-    }).toPass({ timeout: 15_000 });
-
-    await git(first.path, "checkout", "-b", "while-open");
-    expect(await branchOf(first.path)).toBe("while-open");
-    // The one expectation retries against the open panel: no leave, no second hover.
-    await expect(locationPanel(page)).toHaveText(
-      panelPattern({
-        launch,
-        added: [
-          { folder: first.name, branch: "while-open", path: first.path },
-          { folder: second.name, branch: secondBranch, path: second.path },
-        ],
-      }),
-    );
-    await expect(locationPanel(page)).toHaveCount(1);
-    await expect(addedCountSuffix(page)).toHaveText("+2");
-  });
-});
-
-test("with the mouse resting on the readout the session ending drops the open panel's Added directories section and keeps the Location row (REQ-3, REQ-7, INV-1, review cycle 1 browser Minor 1)", async ({
-  page,
-  request,
-  daemon,
-}) => {
-  const repo = await scratchRepo();
-  const first = await scratchRepo();
-  const second = await scratchRepo();
-  await withDirs([repo, first, second], async () => {
-    await page.goto(daemon.dashboardUrl);
-    const s = await openSession(page, request, daemon, repo, "ad-open-stop");
-    await s.report([first.path, second.path]);
-    const repoBranch = await branchOf(repo.path);
-    const firstBranch = await branchOf(first.path);
-    const secondBranch = await branchOf(second.path);
-    const launch: PanelRow = { folder: repo.name, branch: repoBranch, path: s.session.directory };
-    await expect(async () => {
-      await hoverReadout(page);
-      await expect(locationPanel(page)).toHaveText(
-        panelPattern({
-          launch,
-          added: [
-            { folder: first.name, branch: firstBranch, path: first.path },
-            { folder: second.name, branch: secondBranch, path: second.path },
-          ],
-        }),
-        { timeout: 2_000 },
-      );
-    }).toPass({ timeout: 15_000 });
-
-    const endRes = await page.request.post(`${daemon.baseURL}/api/sessions/${s.session.id}/end`);
-    expect(endRes.status()).toBe(200);
-
-    // No re-hover: the panel that was open is rebuilt to the ended session's model, which is
-    // the Location row alone (the anchored pattern fails on any `Added directories` text).
-    await expect(locationPanel(page)).toHaveText(panelPattern({ launch, added: [] }));
-    await expect(locationPanel(page)).toHaveCount(1);
-    await expect(locationPanel(page)).not.toContainText("Added directories");
-    await expect(addedCountSuffix(page)).toHaveCount(0);
-    await expect.poll(() => wireAddedDirs(page, daemon, s.session.id)).toEqual([]);
-  });
-});
 
 test("an added subdirectory of an ordinary checkout reads isWorktree false and one inside a linked worktree reads true, each naming its checkout's top level (correctness Major 1, REQ-5)", async ({
   page,

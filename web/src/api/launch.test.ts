@@ -10,7 +10,7 @@ import {
   type LaunchRequest,
   type PastSession,
 } from "./launch";
-import { fakeResponse, fakeResponseThatThrows } from "./testfakes";
+import { fakeResponse } from "./testfakes";
 import { makeSession } from "../sessions/testfixtures";
 
 const validSession: Session = makeSession({
@@ -57,60 +57,8 @@ describe("launch — launchSession (POST /api/sessions)", () => {
     );
   });
 
-  it("decodes a 400 invalid_request error envelope (Protocol Contract)", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, {
-        error: { code: "invalid_request", message: "model must not be empty" },
-      }),
-    );
-    const result = await launchSession({ directory: "/tmp", model: "", permissionMode: "default" });
-    expect(result).toEqual({
-      ok: false,
-      error: { code: "invalid_request", message: "model must not be empty" },
-    });
-  });
-
-  it("decodes a 500 launch_failed error envelope naming the settings file (Protocol Contract)", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, {
-        error: { code: "launch_failed", message: "settings.local.json is not valid JSON" },
-      }),
-    );
-    const result = await launchSession({
-      directory: "/tmp",
-      model: "sonnet",
-      permissionMode: "default",
-    });
-    expect(result).toEqual({
-      ok: false,
-      error: { code: "launch_failed", message: "settings.local.json is not valid JSON" },
-    });
-  });
-
   it("falls back to a generic error when the success body is not a valid Session", async () => {
     fetchMock.mockResolvedValue(fakeResponse(true, { not: "a session" }));
-    const result = await launchSession({
-      directory: "/tmp",
-      model: "sonnet",
-      permissionMode: "default",
-    });
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.code).toBe("unknown_error");
-  });
-
-  it("falls back to a generic error when the error body doesn't match the error envelope shape", async () => {
-    fetchMock.mockResolvedValue(fakeResponse(false, { oops: "no error field" }));
-    const result = await launchSession({
-      directory: "/tmp",
-      model: "sonnet",
-      permissionMode: "default",
-    });
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.code).toBe("unknown_error");
-  });
-
-  it("never throws when the response body isn't valid JSON at all", async () => {
-    fetchMock.mockResolvedValue(fakeResponseThatThrows());
     const result = await launchSession({
       directory: "/tmp",
       model: "sonnet",
@@ -157,33 +105,6 @@ describe("launch — launchSession (POST /api/sessions)", () => {
       permissionMode: "auto",
     });
     expect(result).toEqual({ ok: true, value: autoSeeded });
-  });
-
-  it("decodes the 400 invalid_request naming all five accepted values for an unknown permissionMode (D4)", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, {
-        error: {
-          code: "invalid_request",
-          message:
-            "permissionMode must be one of default, plan, acceptEdits, auto, bypassPermissions",
-        },
-      }),
-    );
-    const result = await launchSession({
-      directory: "/tmp",
-      model: "sonnet",
-      // dontAsk stays refused (deliberately unoffered) even though bypassPermissions
-      // joined the accepted set — an actually-unrecognised value still needs one.
-      permissionMode: "dontAsk" as never,
-    });
-    expect(result).toEqual({
-      ok: false,
-      error: {
-        code: "invalid_request",
-        message:
-          "permissionMode must be one of default, plan, acceptEdits, auto, bypassPermissions",
-      },
-    });
   });
 
   // BypassPermissions is now a fifth accepted wire value, launched the same way as
@@ -397,28 +318,6 @@ describe("launch — browse (GET /api/browse)", () => {
     const result = await browse("/");
     expect(result).toEqual({ ok: true, value: result0 });
   });
-
-  it("decodes a 400 invalid_request for a relative path", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, { error: { code: "invalid_request", message: "path must be absolute" } }),
-    );
-    const result = await browse("relative/path");
-    expect(result).toEqual({
-      ok: false,
-      error: { code: "invalid_request", message: "path must be absolute" },
-    });
-  });
-
-  it("decodes a 404 not_found for a missing/unreadable directory", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, { error: { code: "not_found", message: "no such directory" } }),
-    );
-    const result = await browse("/does/not/exist");
-    expect(result).toEqual({
-      ok: false,
-      error: { code: "not_found", message: "no such directory" },
-    });
-  });
 });
 
 describe("launch — checkModels (GET /api/models, plan maintainability-regressions REQ-1)", () => {
@@ -552,36 +451,6 @@ describe("launch — checkModels (GET /api/models, plan maintainability-regressi
     if (!result.ok) expect(result.error.code).toBe("unknown_error");
   });
 
-  it("decodes a 400 invalid_request (D6 shape: no parameter / too many / empty value)", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, {
-        error: {
-          code: "invalid_request",
-          message: "model must be given 1 to 8 times, each non-empty",
-        },
-      }),
-    );
-    const result = await checkModels(["sonnet"]);
-    expect(result).toEqual({
-      ok: false,
-      error: {
-        code: "invalid_request",
-        message: "model must be given 1 to 8 times, each non-empty",
-      },
-    });
-  });
-
-  it("decodes a 401 unauthorized without the UI cookie", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, { error: { code: "unauthorized", message: "no session cookie" } }),
-    );
-    const result = await checkModels(["sonnet"]);
-    expect(result).toEqual({
-      ok: false,
-      error: { code: "unauthorized", message: "no session cookie" },
-    });
-  });
-
   it("falls back to a generic error when the success body doesn't match the verdict shape (REQ-10 fail path)", async () => {
     fetchMock.mockResolvedValue(
       fakeResponse(true, { models: [{ model: "sonnet", verdict: "maybe" }] }),
@@ -589,13 +458,6 @@ describe("launch — checkModels (GET /api/models, plan maintainability-regressi
     const result = await checkModels(["sonnet"]);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.code).toBe("unknown_error");
-  });
-
-  it("never throws when the daemon is unreachable (REQ-10 — a failed request marks nothing)", async () => {
-    fetchMock.mockRejectedValue(new Error("connection refused"));
-    const result = await checkModels(["sonnet"]);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.code).toBe("network_error");
   });
 });
 
@@ -719,46 +581,6 @@ describe("launch — fetchPastSessions (GET /api/past-sessions, kb:anchor/pastse
       if (!result.ok) expect(result.error.code).toBe("unknown_error");
     }
   });
-
-  it("decodes a 400 invalid_request for a non-absolute directory", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, {
-        error: { code: "invalid_request", message: "directory must be an absolute path" },
-      }),
-    );
-    const result = await fetchPastSessions("relative/path");
-    expect(result).toEqual({
-      ok: false,
-      error: { code: "invalid_request", message: "directory must be an absolute path" },
-    });
-  });
-
-  it("decodes a 404 not_found for a directory that doesn't exist", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, {
-        error: { code: "not_found", message: "directory does not exist or is not a directory" },
-      }),
-    );
-    const result = await fetchPastSessions("/tmp/does-not-exist");
-    expect(result).toEqual({
-      ok: false,
-      error: { code: "not_found", message: "directory does not exist or is not a directory" },
-    });
-  });
-
-  it("never throws when the daemon is unreachable", async () => {
-    fetchMock.mockRejectedValue(new Error("connection refused"));
-    const result = await fetchPastSessions("/tmp");
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.code).toBe("network_error");
-  });
-
-  it("never throws when the response body isn't valid JSON at all", async () => {
-    fetchMock.mockResolvedValue(fakeResponseThatThrows());
-    const result = await fetchPastSessions("/tmp");
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.code).toBe("unknown_error");
-  });
 });
 
 describe("launch — resumeFromList (POST /api/sessions with resumeSessionId, kb:anchor/sessions.create)", () => {
@@ -811,89 +633,6 @@ describe("launch — resumeFromList (POST /api/sessions with resumeSessionId, kb
     expect(result).toEqual({ ok: true, value: seeded });
   });
 
-  it("decodes a 400 invalid_request when resumeSessionId is combined with title/model/permissionMode", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, {
-        error: {
-          code: "invalid_request",
-          message: "resumeSessionId cannot be combined with title, model or permissionMode",
-        },
-      }),
-    );
-    const result = await resumeFromList({
-      directory: "/Users/bob/code/muster",
-      resumeSessionId: "3f2a-abc",
-    });
-    expect(result).toEqual({
-      ok: false,
-      error: {
-        code: "invalid_request",
-        message: "resumeSessionId cannot be combined with title, model or permissionMode",
-      },
-    });
-  });
-
-  it("decodes a 400 invalid_request for an empty resumeSessionId", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, {
-        error: { code: "invalid_request", message: "resumeSessionId must not be empty" },
-      }),
-    );
-    const result = await resumeFromList({
-      directory: "/Users/bob/code/muster",
-      resumeSessionId: "",
-    });
-    expect(result).toEqual({
-      ok: false,
-      error: { code: "invalid_request", message: "resumeSessionId must not be empty" },
-    });
-  });
-
-  it("decodes a 404 unknown_claude_session for a transcript deleted between list and POST (edge case 7)", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, {
-        error: {
-          code: "unknown_claude_session",
-          message: "no Claude Code session with that id in this directory",
-        },
-      }),
-    );
-    const result = await resumeFromList({
-      directory: "/Users/bob/code/muster",
-      resumeSessionId: "gone",
-    });
-    expect(result).toEqual({
-      ok: false,
-      error: {
-        code: "unknown_claude_session",
-        message: "no Claude Code session with that id in this directory",
-      },
-    });
-  });
-
-  it("decodes a 409 already_open for a session already bound to an alive Muster row (REQ-12)", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, {
-        error: {
-          code: "already_open",
-          message: "that Claude Code session is already open in Muster",
-          id: 7,
-        },
-      }),
-    );
-    const result = await resumeFromList({
-      directory: "/Users/bob/code/muster",
-      resumeSessionId: "already-open",
-    });
-    expect(result).toEqual({
-      ok: false,
-      error: {
-        code: "already_open",
-        message: "that Claude Code session is already open in Muster",
-      },
-    });
-  });
-
   it("falls back to a generic error when the success body is not a valid Session", async () => {
     fetchMock.mockResolvedValue(fakeResponse(true, { not: "a session" }));
     const result = await resumeFromList({
@@ -902,16 +641,6 @@ describe("launch — resumeFromList (POST /api/sessions with resumeSessionId, kb
     });
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.code).toBe("unknown_error");
-  });
-
-  it("never throws when the daemon is unreachable", async () => {
-    fetchMock.mockRejectedValue(new Error("connection refused"));
-    const result = await resumeFromList({
-      directory: "/Users/bob/code/muster",
-      resumeSessionId: "3f2a-abc",
-    });
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.code).toBe("network_error");
   });
 });
 
@@ -974,21 +703,6 @@ describe("launch — the Group fields on both POST /api/sessions forms (plan gro
     fetchMock.mockResolvedValue(fakeResponse(true, validSession));
     await resumeFromList(resume);
     expect(sentBody()).toEqual(resume);
-  });
-
-  it("decodes a 404 unknown_group (the chosen group was deleted under the open dialog)", async () => {
-    const error = { code: "unknown_group", message: "unknown group" };
-    fetchMock.mockResolvedValue(fakeResponse(false, { error }));
-    expect(await launchSession({ ...launch, groupId: 99 })).toEqual({ ok: false, error });
-  });
-
-  it("decodes a 400 when both keys are sent", async () => {
-    const error = { code: "invalid_request", message: "groupId and newGroup cannot be combined" };
-    fetchMock.mockResolvedValue(fakeResponse(false, { error }));
-    expect(await launchSession({ ...launch, groupId: 3, newGroup: "x" })).toEqual({
-      ok: false,
-      error,
-    });
   });
 
   it("rejects a 201 whose Session has no groupId, rather than rendering a card with an unknown group", async () => {

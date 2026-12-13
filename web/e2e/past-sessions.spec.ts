@@ -190,6 +190,8 @@ test('selecting a bypass fixture row shows "Resume without checks", danger; a no
 }) => {
   const dir = await browseScratchDirectory(daemon, "muster-e2e-past-bypass-row-");
   try {
+    const longTitle =
+      "A very long past-session title meant to overflow the row's ellipsised title column entirely on its own, word after word after word after word";
     await daemon.writeTranscript(dir.path, "past-id-bypass-row", {
       title: "Bump Go deps",
       lastPrompt: "update go deps to latest minor",
@@ -199,6 +201,10 @@ test('selecting a bypass fixture row shows "Resume without checks", danger; a no
       title: "Say hi",
       lastPrompt: "say hi",
       permissionMode: "acceptEdits",
+    });
+    await daemon.writeTranscript(dir.path, "past-id-long-title", {
+      title: longTitle,
+      permissionMode: "bypassPermissions",
     });
 
     await page.goto(daemon.dashboardUrl);
@@ -215,6 +221,17 @@ test('selecting a bypass fixture row shows "Resume without checks", danger; a no
     await pastSessionRow(dialog, "Say hi").click();
     await expect(launchPrimaryButton(dialog)).toHaveText("Resume");
     await expect(launchPrimaryButton(dialog)).not.toHaveClass(/key-danger/);
+
+    await test.step("a long-titled bypass row's chip stays visible inside the row (REQ-11)", async () => {
+      const row = pastSessionRow(dialog, longTitle);
+      const chip = bypassChip(row);
+      await expect(chip).toBeVisible();
+      const rowBox = await row.boundingBox();
+      const chipBox = await chip.boundingBox();
+      if (!rowBox || !chipBox) throw new Error("both boxes must be measurable once visible");
+      expect(chipBox.x).toBeGreaterThanOrEqual(rowBox.x - 0.5);
+      expect(chipBox.x + chipBox.width).toBeLessThanOrEqual(rowBox.x + rowBox.width + 0.5);
+    });
   } finally {
     await dir.cleanup();
   }
@@ -769,37 +786,7 @@ test("a resumed session with no recorded model shows unknown in the mainhead met
   }
 });
 
-test("a long-titled bypass row's chip stays visible inside the row (REQ-11)", async ({
-  page,
-  daemon,
-}) => {
-  const dir = await browseScratchDirectory(daemon, "muster-e2e-past-long-title-");
-  try {
-    const longTitle =
-      "A very long past-session title meant to overflow the row's ellipsised title column entirely on its own, word after word after word after word";
-    await daemon.writeTranscript(dir.path, "past-id-long-title", {
-      title: longTitle,
-      permissionMode: "bypassPermissions",
-    });
-
-    await page.goto(daemon.dashboardUrl);
-    const dialog = await openLaunchDialog(page);
-    await childEntry(dialog, basename(dir.path)).click();
-    await resumeTab(dialog).click();
-
-    const row = pastSessionRow(dialog, longTitle);
-    const chip = bypassChip(row);
-    await expect(chip).toBeVisible();
-    const rowBox = await row.boundingBox();
-    const chipBox = await chip.boundingBox();
-    if (!rowBox || !chipBox) throw new Error("both boxes must be measurable once visible");
-    expect(chipBox.x).toBeGreaterThanOrEqual(rowBox.x - 0.5);
-    expect(chipBox.x + chipBox.width).toBeLessThanOrEqual(rowBox.x + rowBox.width + 0.5);
-  } finally {
-    await dir.cleanup();
-  }
-});
-
+// The render tick is the dashboard's own 1 s interval: the page clock runs it, not a wait.
 test("selecting a past-session row by keyboard keeps focus on the chosen row", async ({
   page,
   daemon,
@@ -814,7 +801,20 @@ test("selecting a past-session row by keyboard keeps focus on the chosen row", a
       title: "Keyboard row B",
       mtime: new Date("2026-01-01T00:00:00Z"),
     });
+    await daemon.writeTranscript(dir.path, "past-id-error-select-gone", {
+      title: "Will vanish for selection",
+      mtime: new Date("2025-12-31T00:00:00Z"),
+    });
+    await daemon.writeTranscript(dir.path, "past-id-error-select-stays", {
+      title: "Stays around",
+      mtime: new Date("2025-12-30T00:00:00Z"),
+    });
+    await daemon.writeTranscript(dir.path, "past-id-error-tab", {
+      title: "Will vanish for tab",
+      mtime: new Date("2025-12-29T00:00:00Z"),
+    });
 
+    await page.clock.install();
     await page.goto(daemon.dashboardUrl);
     const dialog = await openLaunchDialog(page);
     await childEntry(dialog, basename(dir.path)).click();
@@ -827,7 +827,7 @@ test("selecting a past-session row by keyboard keeps focus on the chosen row", a
 
     // A render tick — `renderPastList`'s `replaceChildren` rebuild is exactly what blew
     // focus to `<body>` before the fix (kb:lesson/select-rebuilt-every-tick-passed-selectoption).
-    await settleFor(page, 1200);
+    await page.clock.runFor(1200);
     const active = await page.evaluate(() => ({
       tag: document.activeElement?.tagName ?? null,
       claudeSessionId:
@@ -838,61 +838,32 @@ test("selecting a past-session row by keyboard keeps focus on the chosen row", a
     expect(active.tag).toBe("BUTTON");
     expect(active.claudeSessionId).toBe("past-id-kbd-b");
     await expect(rowB).toBeFocused();
-  } finally {
-    await dir.cleanup();
-  }
-});
 
-test("#launch-error clears when switching tabs", async ({ page, daemon }) => {
-  const dir = await browseScratchDirectory(daemon, "muster-e2e-past-error-tab-");
-  try {
-    await daemon.writeTranscript(dir.path, "past-id-error-tab", { title: "Will vanish for tab" });
+    await test.step("#launch-error clears when a new row is selected", async () => {
+      await pastSessionRow(dialog, "Will vanish for selection").click();
 
-    await page.goto(daemon.dashboardUrl);
-    const dialog = await openLaunchDialog(page);
-    await childEntry(dialog, basename(dir.path)).click();
-    await resumeTab(dialog).click();
-    await pastSessionRow(dialog, "Will vanish for tab").click();
+      await daemon.deleteTranscript(dir.path, "past-id-error-select-gone");
+      await launchPrimaryButton(dialog).click();
+      await expect(launchError(dialog)).toHaveText(
+        "no Claude Code session with that id in this directory",
+      );
 
-    await daemon.deleteTranscript(dir.path, "past-id-error-tab");
-    await launchPrimaryButton(dialog).click();
-    await expect(launchError(dialog)).toHaveText(
-      "no Claude Code session with that id in this directory",
-    );
-
-    await newTab(dialog).click();
-    await expect(launchError(dialog)).toBeHidden();
-  } finally {
-    await dir.cleanup();
-  }
-});
-
-test("#launch-error clears when a new row is selected", async ({ page, daemon }) => {
-  const dir = await browseScratchDirectory(daemon, "muster-e2e-past-error-select-");
-  try {
-    await daemon.writeTranscript(dir.path, "past-id-error-select-gone", {
-      title: "Will vanish for selection",
-      mtime: new Date("2026-01-02T00:00:00Z"),
-    });
-    await daemon.writeTranscript(dir.path, "past-id-error-select-stays", {
-      title: "Stays around",
-      mtime: new Date("2026-01-01T00:00:00Z"),
+      await pastSessionRow(dialog, "Stays around").click();
+      await expect(launchError(dialog)).toBeHidden();
     });
 
-    await page.goto(daemon.dashboardUrl);
-    const dialog = await openLaunchDialog(page);
-    await childEntry(dialog, basename(dir.path)).click();
-    await resumeTab(dialog).click();
-    await pastSessionRow(dialog, "Will vanish for selection").click();
+    await test.step("#launch-error clears when switching tabs", async () => {
+      await pastSessionRow(dialog, "Will vanish for tab").click();
 
-    await daemon.deleteTranscript(dir.path, "past-id-error-select-gone");
-    await launchPrimaryButton(dialog).click();
-    await expect(launchError(dialog)).toHaveText(
-      "no Claude Code session with that id in this directory",
-    );
+      await daemon.deleteTranscript(dir.path, "past-id-error-tab");
+      await launchPrimaryButton(dialog).click();
+      await expect(launchError(dialog)).toHaveText(
+        "no Claude Code session with that id in this directory",
+      );
 
-    await pastSessionRow(dialog, "Stays around").click();
-    await expect(launchError(dialog)).toBeHidden();
+      await newTab(dialog).click();
+      await expect(launchError(dialog)).toBeHidden();
+    });
   } finally {
     await dir.cleanup();
   }

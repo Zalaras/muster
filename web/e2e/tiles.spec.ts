@@ -1,4 +1,4 @@
-import { expect, settleFor, test } from "./helpers/fixtures";
+import { expect, test } from "./helpers/fixtures";
 import { envelopedSessionStart, rawNotification, rawUserPromptSubmit } from "./helpers/payloads";
 import {
   envelopeOpts,
@@ -56,13 +56,29 @@ import {
 // journey: Stop and Remove round-trips, tile-limit PUTs, tmux geometry, hooks changing a tile
 // and the daemon going down.
 
-test("Tiles: Stop from a tile's menu keeps the tile in its slot as the dead surface and leaves other tiles' geometry untouched (E11, REQ-3, REQ-8)", async ({
+// Five sessions at the 2×2 limit: one tile is Stopped from its menu, then Removed from it, while
+// the WebSocket is proxied so the `sessionRemoved` frame itself is observed.
+test("Tiles: Stop from a tile's menu keeps the tile in its slot as the dead surface, and Removing it drops the tile and broadcasts sessionRemoved (E11, E12, REQ-3, REQ-8)", async ({
   page,
   request,
   daemon,
 }) => {
-  const dirs = await Promise.all(Array.from({ length: 4 }, () => scratchDirectory()));
+  const dirs = await Promise.all(Array.from({ length: 5 }, () => scratchDirectory()));
   try {
+    // Observe the actual `sessionRemoved` WS frame. Transparently proxy the dashboard's one
+    // WebSocket and record every server-to-page text frame; must be registered before
+    // navigation (Playwright: "only WebSockets created after this method was called will be
+    // routed"). Setting `server.onMessage` disables the route's default forwarding, so each
+    // captured message is re-sent to the page manually to keep the connection transparent.
+    const wsFrames: string[] = [];
+    await page.routeWebSocket(/\/ws(\?.*)?$/, (ws) => {
+      const server = ws.connectToServer();
+      server.onMessage((message) => {
+        if (typeof message === "string") wsFrames.push(message);
+        ws.send(message);
+      });
+    });
+
     await page.goto(daemon.dashboardUrl);
     const titles = dirs.map((_, i) => `tile-end-${i}`);
     const sessions: SessionObject[] = [];
@@ -79,198 +95,138 @@ test("Tiles: Stop from a tile's menu keeps the tile in its slot as the dead surf
 
     await enterTiles(page);
 
-    const titleA = titles[0];
-    const neighbourTitle = titles[1];
-    const neighbourSession = sessions[1];
-    if (!titleA || !neighbourTitle || !neighbourSession)
-      throw new Error("expected at least two titles");
-
-    const tileA = liveTile(page, titleA);
-    await expect(tileA).toBeVisible();
-    const orderBefore = await gridSessionIds(page);
-
-    // The 2x2 grid settles as one shared reflow after the view switch, so a tmux read
-    // taken the instant tileA is visible can capture a mid-reflow size and then disagree
-    // with the settled one ("expected 80, received 84" under suite load). Wait until every
-    // tile's footer agrees with tmux in the same poll pass before taking the baseline.
-    await expectAllTileGeometrySettled(
-      page,
-      daemon,
-      sessions.map((session, i) => ({
-        title: titles[i] ?? "",
-        tmuxTarget: session.tmuxTarget,
-      })),
-    );
-    const neighbourGeometry = async (): Promise<string> => {
-      const width = await daemon.tmuxDisplay(neighbourSession.tmuxTarget, "#{window_width}");
-      const height = await daemon.tmuxDisplay(neighbourSession.tmuxTarget, "#{window_height}");
-      return `${width}x${height}`;
-    };
-    const neighbourGeometryBefore = await neighbourGeometry();
-
-    // The tile has no Stop button of its own: the card menu behind ⋯ is the way.
-    await expect(
-      tileA.locator(".tfoot").getByRole("button", { name: /^(Stop|Resume|Remove)/ }),
-    ).toHaveCount(0);
-    await stopFromTileMenu(page, tileA);
-
-    // The tile stays in its slot (REQ-3), not removed and not replaced.
-    await expect(tileA).toBeVisible({ timeout: 15_000 });
-    expect(await gridSessionIds(page)).toEqual(orderBefore);
-    await expect(tileA.locator(".marker")).toHaveText("stopped", {
-      timeout: 15_000,
-    });
-    await expect(tileA.getByText(/^ended /)).toBeVisible();
-    await expect(tileA.locator(".endcap")).toContainText(/session ended/i);
-
-    // review m4-reconcile cycle-3 Critical 1 / Minor 2: the second of the two
-    // dead-surface sites the Critical named — a dead tile's *cloned* `.dead-surface`
-    // (`#dead-surface-template`), distinct from Focus's static `#dead-surface`
-    // exercised by the Focus dead-surface test. `toBeVisible()` alone would have stayed green through
-    // the opacity-0 defect here too, so read the computed style: both the cap's
-    // Resume button and its `.acts-row` must resolve to opacity 1.
-    const tileResumeBtn = tileA.locator(".endcap").getByRole("button", { name: "Resume" });
-    await expect(tileResumeBtn).toBeVisible();
-    await expect(tileResumeBtn).toHaveCSS("opacity", "1");
-    await expect(tileA.locator(".endcap .acts-row")).toHaveCSS("opacity", "1");
-
-    // The menu of the ended tile offers Resume and Remove (the same card menu a rail card opens).
-    await tileSessionActions(tileA).click();
-    await expect(
-      openMenu(page).getByRole("menuitem", { name: "Resume", exact: true }),
-    ).toBeVisible();
-    await expect(
-      openMenu(page).getByRole("menuitem", { name: "Remove…", exact: true }),
-    ).toBeVisible();
-    await page.keyboard.press("Escape");
-
-    // The neighbour's tmux geometry is exactly what it was before the Stop (the intent is
-    // unchanged: Stop on A never resizes B). Polled rather than read once, so a tmux read
-    // that lands while the grid is still repainting the dead tile is retried; a real,
-    // persistent change to B's window still fails once the expect timeout runs out.
-    await expect.poll(neighbourGeometry).toBe(neighbourGeometryBefore);
-  } finally {
-    await Promise.all(dirs.map((d) => d.cleanup()));
-  }
-});
-
-test("Tiles: Removing a dead tile from its menu drops the tile, leaves the off-screen session reachable and broadcasts sessionRemoved (E12, REQ-8)", async ({
-  page,
-  request,
-  daemon,
-}) => {
-  const dirs = await Promise.all(Array.from({ length: 5 }, () => scratchDirectory()));
-  try {
-    // Observe the actual `sessionRemoved` WS frame (review m4-reconcile cycle-2 Minor
-    // 7 — previously this test only inferred the broadcast from its effect on a later
-    // GET /api/state). Transparently proxy the dashboard's one WebSocket and record
-    // every server-to-page text frame; must be registered before navigation
-    // (Playwright: "only WebSockets created after this method was called will be
-    // routed"). Setting `server.onMessage` disables the route's default forwarding, so
-    // each captured message is re-sent to the page manually to keep the connection
-    // transparent — same pattern the test above uses for interception.
-    const wsFrames: string[] = [];
-    await page.routeWebSocket(/\/ws(\?.*)?$/, (ws) => {
-      const server = ws.connectToServer();
-      server.onMessage((message) => {
-        if (typeof message === "string") wsFrames.push(message);
-        ws.send(message);
-      });
-    });
-
-    await page.goto(daemon.dashboardUrl);
-    const titles = dirs.map((_, i) => `tile-remove-${i}`);
-    const sessions: SessionObject[] = [];
-    for (const [i, dir] of dirs.entries()) {
-      const session = await launchSession(page, daemon, {
-        directory: dir.path,
-        title: titles[i] ?? "",
-      });
-      sessions.push(session);
-      await request.post(daemon.ingestURL("hook"), {
-        data: envelopedSessionStart(`claude-tile-remove-${i}`, await envelopeOpts(session, daemon)),
-      });
-    }
-
-    await enterTiles(page);
-
     // 5 sessions at the 2x2 limit: 4 tiles, 1 off-screen chip.
     await expect(gridTiles(page)).toHaveCount(4);
     const onScreen = await gridSessionIds(page);
     const offScreen = sessions.find((s) => !onScreen.includes(s.id));
     if (!offScreen) throw new Error("expected exactly one session off screen");
-    const sessionToEnd = sessions.find((s) => s.id === onScreen[1]);
-    if (!sessionToEnd) throw new Error("no session object for the tile being ended");
-    const liveTitleToEnd = sessionToEnd.title ?? "";
+    const byId = (id: number | undefined): SessionObject => {
+      const found = sessions.find((s) => s.id === id);
+      if (!found) throw new Error(`no session ${id}`);
+      return found;
+    };
+    const stopped = byId(onScreen[0]);
+    const neighbourSession = byId(onScreen[1]);
+    const titleA = stopped.title ?? "";
+    const tileA = liveTile(page, titleA);
 
-    const endRes = await page.request.post(`${daemon.baseURL}/api/sessions/${sessionToEnd.id}/end`);
-    expect(endRes.status()).toBe(200);
-    const deadTile = liveTile(page, liveTitleToEnd);
-    await expect(deadTile.locator(".marker")).toHaveText("stopped", {
-      timeout: 15_000,
+    await test.step("Tiles: Stop from a tile's menu keeps the tile in its slot as the dead surface and leaves other tiles' geometry untouched (E11, REQ-3, REQ-8)", async () => {
+      await expect(tileA).toBeVisible();
+      const orderBefore = await gridSessionIds(page);
+
+      // The 2x2 grid settles as one shared reflow after the view switch, so a tmux read
+      // taken the instant tileA is visible can capture a mid-reflow size and then disagree
+      // with the settled one ("expected 80, received 84" under suite load). Wait until every
+      // tile's footer agrees with tmux in the same poll pass before taking the baseline.
+      await expectAllTileGeometrySettled(
+        page,
+        daemon,
+        onScreen.map((id) => ({ title: byId(id).title ?? "", tmuxTarget: byId(id).tmuxTarget })),
+      );
+      const neighbourGeometry = async (): Promise<string> => {
+        const width = await daemon.tmuxDisplay(neighbourSession.tmuxTarget, "#{window_width}");
+        const height = await daemon.tmuxDisplay(neighbourSession.tmuxTarget, "#{window_height}");
+        return `${width}x${height}`;
+      };
+      const neighbourGeometryBefore = await neighbourGeometry();
+
+      // The tile has no Stop button of its own: the card menu behind ⋯ is the way.
+      await expect(
+        tileA.locator(".tfoot").getByRole("button", { name: /^(Stop|Resume|Remove)/ }),
+      ).toHaveCount(0);
+      await stopFromTileMenu(page, tileA);
+
+      // The tile stays in its slot (REQ-3), not removed and not replaced.
+      await expect(tileA).toBeVisible({ timeout: 15_000 });
+      expect(await gridSessionIds(page)).toEqual(orderBefore);
+      await expect(tileA.locator(".marker")).toHaveText("stopped", {
+        timeout: 15_000,
+      });
+      await expect(tileA.getByText(/^ended /)).toBeVisible();
+      await expect(tileA.locator(".endcap")).toContainText(/session ended/i);
+
+      // A dead tile's *cloned* `.dead-surface` (`#dead-surface-template`), distinct from
+      // Focus's static `#dead-surface`. `toBeVisible()` alone would have stayed green through
+      // an opacity-0 defect, so read the computed style: both the cap's Resume button and its
+      // `.acts-row` must resolve to opacity 1.
+      const tileResumeBtn = tileA.locator(".endcap").getByRole("button", { name: "Resume" });
+      await expect(tileResumeBtn).toBeVisible();
+      await expect(tileResumeBtn).toHaveCSS("opacity", "1");
+      await expect(tileA.locator(".endcap .acts-row")).toHaveCSS("opacity", "1");
+
+      // The menu of the ended tile offers Resume and Remove (the same card menu a rail card opens).
+      await tileSessionActions(tileA).click();
+      await expect(
+        openMenu(page).getByRole("menuitem", { name: "Resume", exact: true }),
+      ).toBeVisible();
+      await expect(
+        openMenu(page).getByRole("menuitem", { name: "Remove…", exact: true }),
+      ).toBeVisible();
+      await page.keyboard.press("Escape");
+
+      // The neighbour's tmux geometry is exactly what it was before the Stop (Stop on A never
+      // resizes B). Polled rather than read once, so a tmux read that lands while the grid is
+      // still repainting the dead tile is retried; a real, persistent change to B's window
+      // still fails once the expect timeout runs out.
+      await expect.poll(neighbourGeometry).toBe(neighbourGeometryBefore);
     });
 
-    await removeFromTileMenu(page, deadTile);
+    await test.step("Tiles: Removing a dead tile from its menu drops the tile, leaves the off-screen session reachable and broadcasts sessionRemoved (E12, REQ-8)", async () => {
+      await removeFromTileMenu(page, tileA);
 
-    // The removed session's tile is gone, and the session that was off screen is still
-    // reachable — a tile or a chip. (The plan is silent on whether a Remove refills the free
-    // slot, so neither is asserted.)
-    await expect(liveTile(page, liveTitleToEnd)).toHaveCount(0);
-    await expect(
-      liveTileById(page, offScreen.id).or(offScreenChip(page, offScreen.title ?? "")),
-    ).toBeVisible({ timeout: 15_000 });
+      // The removed session's tile is gone, and the session that was off screen is still
+      // reachable — a tile or a chip. (The plan is silent on whether a Remove refills the free
+      // slot, so neither is asserted.)
+      await expect(liveTile(page, titleA)).toHaveCount(0);
+      await expect(
+        liveTileById(page, offScreen.id).or(offScreenChip(page, offScreen.title ?? "")),
+      ).toBeVisible({ timeout: 15_000 });
 
-    const state = await getState(page, daemon);
-    expect(state.sessions.some((s) => s.id === sessionToEnd.id)).toBe(false);
+      const state = await getState(page, daemon);
+      expect(state.sessions.some((s) => s.id === stopped.id)).toBe(false);
 
-    // The WS broadcast itself, observed directly rather than inferred: exactly one
-    // `sessionRemoved` frame for this session's id, matching kb:anchor/ws.session-removed's
-    // shape (`{ "type": "sessionRemoved", "id": <number> }`).
-    const removedFrames = wsFrames
-      .map((raw) => {
-        try {
-          return JSON.parse(raw) as unknown;
-        } catch {
-          return null;
-        }
-      })
-      .filter(
-        (msg): msg is { type: string; id: number } =>
-          msg !== null &&
-          typeof msg === "object" &&
-          (msg as { type?: unknown }).type === "sessionRemoved",
-      );
-    expect(removedFrames).toHaveLength(1);
-    expect(removedFrames[0]).toEqual({
-      type: "sessionRemoved",
-      id: sessionToEnd.id,
+      // The WS broadcast itself, observed directly rather than inferred: exactly one
+      // `sessionRemoved` frame for this session's id, matching kb:anchor/ws.session-removed's
+      // shape (`{ "type": "sessionRemoved", "id": <number> }`).
+      const removedFrames = wsFrames
+        .map((raw) => {
+          try {
+            return JSON.parse(raw) as unknown;
+          } catch {
+            return null;
+          }
+        })
+        .filter(
+          (msg): msg is { type: string; id: number } =>
+            msg !== null &&
+            typeof msg === "object" &&
+            (msg as { type?: unknown }).type === "sessionRemoved",
+        );
+      expect(removedFrames).toHaveLength(1);
+      expect(removedFrames[0]).toEqual({
+        type: "sessionRemoved",
+        id: stopped.id,
+      });
     });
   } finally {
     await Promise.all(dirs.map((d) => d.cleanup()));
   }
 });
 
-// The move-tiles work removed the auto-sort these two tests used to exercise together
-// (`applyDensity` re-sorting `tilesLive` by priority on every render). The grid is now
-// slot-stable — a priority change updates chrome only — and the only thing that
-// ever moves a tile's DOM node is a user drag. Retargeted per the Affected
-// Files ("web/e2e/actions.spec.ts — e2e-specs only: ... Retarget: the reorder trigger
-// becomes a drag, and the priority change becomes the 'does not move'
-// assertion"), split into the two independent behaviours the old single test conflated.
-
-// review m4-reconcile cycle-4 Minor 2/3, retargeted by move-tiles: a
-// Notification making a live tile's session needs_input must NOT move its node anymore —
-// membership is unchanged, so the grid's DOM order stays exactly as it was; only the
-// tile's own chrome (state class driving the dot/border colour) updates.
-test("a priority change updates a live tile's chrome but never moves it in the Tiles grid (REQ-2, E5)", async ({
+// Two sessions in Tiles: the state dot and a priority change on hooks, typing across render ticks,
+// then a killed tile. The page clock is installed before the first load so the two render ticks the
+// typing step outlasts are advanced, not waited out in real time.
+test("two live tiles: hooks update a tile's dot and chrome without moving it, a tile stays typable across render ticks, and killing one never misroutes keystrokes into the other (REQ-2, REQ-4, REQ-8, REQ-9, REQ-13, E5, E10)", async ({
   page,
   request,
   daemon,
 }) => {
-  // Isolated daemon: switching to Tiles persists the view pref, which would leak into the
-  // next test sharing the suite daemon (its rail card is hidden in Tiles view).
   const [dirA, dirB] = await Promise.all([scratchDirectory(), scratchDirectory()]);
   try {
+    // Before anything can open a terminal socket (helpers/terminal.ts: the `websocket`
+    // event only fires for connections made after the listener is attached).
+    const tracker = new TerminalSocketTracker(page);
+    await page.clock.install();
     await page.goto(daemon.dashboardUrl);
     const sessionA = await launchSession(page, daemon, {
       directory: dirA.path,
@@ -280,228 +236,128 @@ test("a priority change updates a live tile's chrome but never moves it in the T
       directory: dirB.path,
       title: "tile-prio-b",
     });
-    await request.post(daemon.ingestURL("hook"), {
-      data: envelopedSessionStart("claude-tile-prio-a", await envelopeOpts(sessionA, daemon)),
-    });
-    await request.post(daemon.ingestURL("hook"), {
-      data: envelopedSessionStart("claude-tile-prio-b", await envelopeOpts(sessionB, daemon)),
-    });
 
     await page.getByRole("button", { name: "Tiles", exact: true }).click();
     await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
-
+    await expect(tileTabs(page)).toBeVisible();
     const tileA = liveTile(page, "tile-prio-a");
     const tileB = liveTile(page, "tile-prio-b");
     await expect(tileA).toBeVisible();
     await expect(tileB).toBeVisible();
-    await expect(tileB).not.toHaveClass(/s-blocked/);
 
-    const orderBefore = await tilesGridOrder(page);
-    expect(orderBefore).toHaveLength(2);
-    expect(orderBefore).toContain("tile-prio-a");
-    expect(orderBefore).toContain("tile-prio-b");
+    await test.step("a tile's state dot title tracks the state word, and updates on a real state change (E10, REQ-9)", async () => {
+      const dot = tileStateDot(page, "tile-prio-b");
+      await expect(dot).toHaveAttribute("title", "started");
 
-    // A genuine priority change — `needs_input` sorts first under §3.4 — used to move
-    // tile B's node via a re-sorting `applyDensity`. This plan removes that re-sort.
-    await request.post(daemon.ingestURL("hook"), {
-      data: rawUserPromptSubmit("claude-tile-prio-b"),
+      const claudeId = "claude-tile-prio-b";
+      await request.post(daemon.ingestURL("hook"), {
+        data: envelopedSessionStart(claudeId, await envelopeOpts(sessionB, daemon)),
+      });
+      await request.post(daemon.ingestURL("hook"), { data: rawUserPromptSubmit(claudeId) });
+      await request.post(daemon.ingestURL("hook"), {
+        data: rawNotification(claudeId, "p1", "permission_prompt"),
+      });
+
+      await expect(dot).toHaveAttribute("title", "needs input", { timeout: 15_000 });
     });
-    await request.post(daemon.ingestURL("hook"), {
-      data: rawNotification("claude-tile-prio-b", "p1", "permission_prompt"),
+
+    // The grid is slot-stable: a priority change updates chrome only, and the only thing that
+    // ever moves a tile's DOM node is a user drag.
+    await test.step("a priority change updates a live tile's chrome but never moves it in the Tiles grid (REQ-2, E5)", async () => {
+      await request.post(daemon.ingestURL("hook"), {
+        data: envelopedSessionStart("claude-tile-prio-a", await envelopeOpts(sessionA, daemon)),
+      });
+      await expect(tileA).not.toHaveClass(/s-blocked/);
+
+      const orderBefore = await tilesGridOrder(page);
+      expect(orderBefore).toHaveLength(2);
+      expect(orderBefore).toContain("tile-prio-a");
+      expect(orderBefore).toContain("tile-prio-b");
+
+      // A genuine priority change — `needs_input` sorts first under §3.4.
+      await request.post(daemon.ingestURL("hook"), {
+        data: rawUserPromptSubmit("claude-tile-prio-a"),
+      });
+      await request.post(daemon.ingestURL("hook"), {
+        data: rawNotification("claude-tile-prio-a", "p1", "permission_prompt"),
+      });
+
+      // Chrome DOES update — the tile's state class flips to the needs-input token.
+      await expect(tileA).toHaveClass(/s-blocked/, { timeout: 15_000 });
+
+      // ...but the DOM order is byte-for-byte the same: no `insertBefore`, no node move.
+      expect(await tilesGridOrder(page)).toEqual(orderBefore);
     });
 
-    // Chrome DOES update — the exact carve-out ("only chrome (dot/border/timer)
-    // updates") — the tile's state class flips to the needs-input token.
-    await expect(tileB).toHaveClass(/s-blocked/, { timeout: 15_000 });
+    const regionA = terminalRegion(page, "tile-prio-a");
+    const regionB = terminalRegion(page, "tile-prio-b");
 
-    // ...but the DOM order is byte-for-byte the same: no `insertBefore`, no node move.
-    expect(await tilesGridOrder(page)).toEqual(orderBefore);
+    await test.step("a live tile stays typable across the 1s render tick (REQ-8, Critical 2 regression)", async () => {
+      await expect(regionA).toContainText("MUSTER-STUB-READY", { timeout: 15_000 });
+
+      // A whole-grid rebuild on every 1s `setInterval(render, 1000)` tick would re-parent the
+      // mounted surface and blur its textarea within ~1s of a click. Click in, then run the
+      // page's clock past two full render ticks before typing, so a regression of the
+      // whole-grid-rebuild bug would reliably drop these keystrokes.
+      await regionA.click();
+      await page.clock.runFor(2_200);
+      await page.keyboard.type("still-typeable");
+      await page.keyboard.press("Enter");
+      await expect(regionA).toContainText("stub-echo:still-typeable", { timeout: 15_000 });
+    });
+
+    await test.step("killing one of several live tiles ends only that tile without misrouting keystrokes into another (REQ-2/REQ-4/REQ-13, Critical 3 regression)", async () => {
+      await expect(regionB).toContainText("MUSTER-STUB-READY", { timeout: 15_000 });
+      // Precondition for the post-kill count below: both tiles hold a live terminal socket.
+      await expect
+        .poll(() => tracker.liveCount, { message: "waiting for both tiles' terminal sockets" })
+        .toBe(2);
+
+      await daemon.killTmuxWindow(sessionA.tmuxTarget);
+
+      // With `detach-on-destroy off`, killing A's tmux session never sent A's PTY an EOF — its
+      // attach client hopped onto B's tmux session instead, so no 4001 ever arrived and
+      // keystrokes typed into A's tile landed in B's pane. A's socket must close (4001) while
+      // B's stays open, and A's tile must settle on the dead surface. Not the "session ended"
+      // overlay: that is a ~25 ms transient the `alive:false` render pass replaces — see
+      // terminal.spec.ts for the measurements.
+      await expect
+        .poll(() => tracker.liveCount, {
+          message: "waiting for A's terminal socket to close (4001); B's stays open",
+        })
+        .toBe(1);
+      await expect(tileA.locator(".endcap")).toContainText(/session ended/i);
+      await expect(regionA).toHaveCount(0);
+      // The footer marker is alive-driven, not geometry-driven, so it flips to "stopped" the
+      // same pass the ended state lands.
+      await expect(tileA.locator(".marker")).toHaveText("stopped");
+
+      // The misrouting bug: B must still have exactly ONE attach client (never two from A's
+      // client hopping over), and typing into B's own tile must still reach only B.
+      await expect
+        .poll(() => daemon.tmuxDisplay(sessionB.tmuxTarget, "#{session_attached}"), {
+          message: "waiting for B to still have exactly one attach client, not two",
+        })
+        .toBe("1");
+
+      await regionB.click();
+      await page.keyboard.type("TYPED-INTO-B");
+      await page.keyboard.press("Enter");
+      await expect(regionB).toContainText("stub-echo:TYPED-INTO-B");
+      await expect(tileB.locator(".marker")).toHaveText("live");
+    });
   } finally {
     await Promise.all([dirA.cleanup(), dirB.cleanup()]);
   }
 });
 
-test("raising the tile limit from 2×2 to 3×2 fills the free slot from the off-screen session and refits it (E8, REQ-16)", async ({
-  page,
-  daemon,
-}) => {
-  const dirs = await Promise.all(Array.from({ length: 5 }, () => scratchDirectory()));
-  try {
-    await page.goto(daemon.dashboardUrl);
-    const titles = dirs.map((_, i) => `density-${i}`);
-    const sessions = [];
-    for (const [i, dir] of dirs.entries()) {
-      sessions.push(
-        await launchSession(page, daemon, { directory: dir.path, title: titles[i] ?? "" }),
-      );
-    }
-
-    await enterTiles(page);
-
-    // Tile footers show real geometry.
-    await expect(liveTile(page, titles[0] ?? "").getByText(/\d+\s*×\s*\d+/)).toBeVisible();
-
-    // Critical 6 (review cycle 1): the pattern check above is satisfied by a stale or
-    // fabricated value. Cross-check against the tmux oracle to prove the Focus->Tiles
-    // view switch actually moved this session's real geometry into its new tile.
-    const firstSession = sessions[0];
-    if (!firstSession) throw new Error("expected a session object for titles[0]");
-    await expectTileGeometryMatchesTmux(page, daemon, titles[0] ?? "", firstSession.tmuxTarget);
-
-    const liveBefore: string[] = [];
-    const offBefore: string[] = [];
-    for (const t of titles) {
-      if ((await liveTile(page, t).count()) > 0) liveBefore.push(t);
-      else offBefore.push(t);
-    }
-    expect(liveBefore).toHaveLength(4);
-    expect(offBefore).toHaveLength(1);
-    const offTitle = offBefore[0];
-    if (!offTitle) throw new Error("expected exactly one off-screen title");
-    await expect(offScreenChip(page, offTitle)).toBeVisible();
-
-    await chooseTileLimit(page, "3×2");
-
-    await expect(liveTile(page, offTitle)).toBeVisible();
-    await expect(offScreenChip(page, offTitle)).toHaveCount(0);
-    for (const t of titles) {
-      await expect(liveTile(page, t)).toBeVisible();
-    }
-
-    // Critical 6 (review cycle 1): the limit change (2x2 -> 3x2) is also this
-    // session's arrival on screen — its tmux window must actually be resized to
-    // this tile's geometry, not just render a plausible-looking footer string.
-    const offSession = sessions[titles.indexOf(offTitle)];
-    if (!offSession) throw new Error(`no session object for ${offTitle}`);
-    await expectTileGeometryMatchesTmux(page, daemon, offTitle, offSession.tmuxTarget);
-  } finally {
-    await Promise.all(dirs.map((d) => d.cleanup()));
-  }
-});
-
-test("clicking an off-screen chip swaps it into the active tile and demotes exactly that tile's session (E9, REQ-4, REQ-5)", async ({
-  page,
-  daemon,
-}) => {
-  const dirs = await Promise.all(Array.from({ length: 5 }, () => scratchDirectory()));
-  try {
-    await page.goto(daemon.dashboardUrl);
-    const titles = dirs.map((_, i) => `promote-${i}`);
-    const sessions = [];
-    for (const [i, dir] of dirs.entries()) {
-      sessions.push(
-        await launchSession(page, daemon, { directory: dir.path, title: titles[i] ?? "" }),
-      );
-    }
-
-    await enterTiles(page);
-    await expect(gridTiles(page)).toHaveCount(4);
-    const before = await gridSessionIds(page);
-    const off = sessions.find((s) => !before.includes(s.id));
-    if (!off) throw new Error("expected exactly one off-screen session");
-    const offTitle = off.title ?? "";
-
-    // The active tile defaults to the grid's first tile: the chip takes its slot.
-    await offScreenChip(page, offTitle).click();
-
-    await expect(liveTile(page, offTitle)).toBeVisible();
-    await expect(offScreenChip(page, offTitle)).toHaveCount(0);
-    await expect
-      .poll(() => gridSessionIds(page))
-      .toEqual(before.map((id, i) => (i === 0 ? off.id : id)));
-
-    // Critical 6 (review cycle 1): the arriving session's tmux window must actually be
-    // resized to its new tile's geometry — a footer-pattern check alone can't tell a
-    // real resize from a stale value carried over from before the swap.
-    await expectTileGeometryMatchesTmux(page, daemon, offTitle, off.tmuxTarget);
-
-    // Exactly the replaced session is demoted, to a chip — the grid stays at the limit.
-    const demoted = sessions.find((s) => s.id === before[0]);
-    if (!demoted) throw new Error("expected the first tile's session");
-    await expect(offScreenChip(page, demoted.title ?? "")).toBeVisible();
-    await expect(gridTiles(page)).toHaveCount(4);
-  } finally {
-    await Promise.all(dirs.map((d) => d.cleanup()));
-  }
-});
-
-test("a tile limit change leaves a still-off-screen session's tmux geometry untouched and refits the tiles that stay (E10, INV-1)", async ({
-  page,
-  daemon,
-}) => {
-  const dirs = await Promise.all(Array.from({ length: 7 }, () => scratchDirectory()));
-  try {
-    await page.goto(daemon.dashboardUrl);
-    const titles = dirs.map((_, i) => `geo-${i}`);
-    const sessions = [];
-    for (const [i, dir] of dirs.entries()) {
-      sessions.push(
-        await launchSession(page, daemon, { directory: dir.path, title: titles[i] ?? "" }),
-      );
-    }
-
-    await enterTiles(page);
-    await expect(gridTiles(page)).toHaveCount(4);
-
-    const onBefore = await gridSessionIds(page);
-    const offBefore = sessions.filter((s) => !onBefore.includes(s.id));
-    expect(offBefore).toHaveLength(3);
-
-    const baselineWidth = new Map<number, string>();
-    for (const s of offBefore) {
-      baselineWidth.set(s.id, await daemon.tmuxDisplay(s.tmuxTarget, "#{window_width}"));
-    }
-
-    // Critical 6 (review cycle 1): the invariant has a second half this test never asserted —
-    // a session that stays on screen across the limit change must have its geometry
-    // actually moved (2x2's grid has 2 columns, 3x2 has 3, so a continuing tile's
-    // fitted width changes), not merely re-render a stale footer string. Pick a continuing
-    // tile and capture its pre-change baseline the same way.
-    const continuing = sessions.find((s) => s.id === onBefore[0]);
-    if (!continuing) throw new Error("expected a tile to continue across the limit change");
-    await expectTileGeometryMatchesTmux(
-      page,
-      daemon,
-      continuing.title ?? "",
-      continuing.tmuxTarget,
-    );
-    const continuingBaselineWidth = await daemon.tmuxDisplay(
-      continuing.tmuxTarget,
-      "#{window_width}",
-    );
-
-    await chooseTileLimit(page, "3×2");
-    await expect(gridTiles(page)).toHaveCount(6);
-
-    // The "moves" half: the continuing tile's footer must equal a FRESH tmux reading
-    // (proving the surface actually refit into the new grid), and that fresh reading
-    // must differ from the pre-change baseline (proving it moved at all, not just that
-    // footer and tmux happen to still agree on an untouched value).
-    await expectTileGeometryMatchesTmux(
-      page,
-      daemon,
-      continuing.title ?? "",
-      continuing.tmuxTarget,
-    );
-    const continuingAfterWidth = await daemon.tmuxDisplay(continuing.tmuxTarget, "#{window_width}");
-    expect(continuingAfterWidth).not.toBe(continuingBaselineWidth);
-
-    const onAfter = await gridSessionIds(page);
-    const stillOff = offBefore.filter((s) => !onAfter.includes(s.id));
-    expect(stillOff).toHaveLength(1);
-    const stayed = stillOff[0];
-    if (!stayed) throw new Error("expected exactly one still-off-screen session");
-    const after = await daemon.tmuxDisplay(stayed.tmuxTarget, "#{window_width}");
-    expect(after).toBe(baselineWidth.get(stayed.id));
-  } finally {
-    await Promise.all(dirs.map((d) => d.cleanup()));
-  }
-});
-
-test("open terminal-socket count equals the live tiles in Focus, Tiles, after a limit change and after a chip swap (E11, INV-1)", async ({
+// Seven sessions: the socket count in Focus and Tiles, then raising the limit to 3×2 (two of the
+// three off-screen sessions arrive and refit, one stays off with its geometry untouched), then a
+// chip swap into the active tile.
+test("open terminal sockets follow the live tiles, raising the tile limit refits the tiles that stay and the sessions that arrive while one left off screen keeps its geometry, and a chip swap demotes exactly the active tile (E8, E9, E10, E11, REQ-4, REQ-5, REQ-16, INV-1)", async ({
   page,
   daemon,
 }) => {
@@ -509,154 +365,131 @@ test("open terminal-socket count equals the live tiles in Focus, Tiles, after a 
   const dirs = await Promise.all(Array.from({ length: 7 }, () => scratchDirectory()));
   try {
     await page.goto(daemon.dashboardUrl);
-    const titles = dirs.map((_, i) => `sock-${i}`);
-    for (const [i, dir] of dirs.entries()) {
-      await launchSession(page, daemon, { directory: dir.path, title: titles[i] ?? "" });
-    }
-
-    // Focus: exactly one live surface exists — the other six are snapshot rail cards.
-    await expect(page.locator('[aria-label^="Terminal: "]')).toHaveCount(1);
-    await expect.poll(() => tracker.liveCount).toBe(1);
-    // Minor 7 (review cycle 1): the browser-side socket count alone can't see a
-    // server-side divergence — e.g. Critical 4's leaked attach client, which the
-    // browser had already stopped counting once it closed its own socket. Cross-check
-    // with a daemon-side tmux oracle (`#{session_attached}` summed across every
-    // session on this run's socket) at every step this test already checks.
-    await expect.poll(() => daemon.totalAttachedClients()).toBe(1);
-
-    await enterTiles(page);
-    await expect.poll(() => tracker.liveCount).toBe(4);
-    await expect.poll(() => daemon.totalAttachedClients()).toBe(4);
-
-    await chooseTileLimit(page, "3×2");
-    await expect(gridTiles(page)).toHaveCount(6);
-    await expect.poll(() => tracker.liveCount).toBe(6);
-    await expect.poll(() => daemon.totalAttachedClients()).toBe(6);
-
-    // Swap in the one remaining off-screen session — total live surfaces stays at 6.
-    let offTitle: string | undefined;
-    for (const t of titles) {
-      if ((await liveTile(page, t).count()) === 0) offTitle = t;
-    }
-    if (!offTitle) throw new Error("expected exactly one off-screen title at 3x2 with 7 sessions");
-    await offScreenChip(page, offTitle).click();
-    await expect(liveTile(page, offTitle)).toBeVisible();
-    await expect(gridTiles(page)).toHaveCount(6);
-    await expect.poll(() => tracker.liveCount).toBe(6);
-    await expect.poll(() => daemon.totalAttachedClients()).toBe(6);
-  } finally {
-    await Promise.all(dirs.map((d) => d.cleanup()));
-  }
-});
-
-// The two tests below cover new user-visible behaviour introduced by this cycle's fix
-// waves (daemon-implementation.md Fix Attempt 2, web-implementation.md Fix Attempt 1),
-// per the pipeline rule that e2e-specs asserts a fix wave's new DOM/protocol-visible
-// behaviour even without a review issue naming it directly.
-test("a live tile stays typable across the 1s render tick (REQ-8, Critical 2 regression)", async ({
-  page,
-  daemon,
-}) => {
-  const dirs = await Promise.all(Array.from({ length: 2 }, () => scratchDirectory()));
-  try {
-    await page.goto(daemon.dashboardUrl);
-    const titles = dirs.map((_, i) => `typeable-${i}`);
-    for (const [i, dir] of dirs.entries()) {
-      await launchSession(page, daemon, { directory: dir.path, title: titles[i] ?? "" });
-    }
-
-    await page.getByRole("button", { name: "Tiles", exact: true }).click();
-    await expect(tileTabs(page)).toBeVisible();
-
-    const region = terminalRegion(page, titles[0] ?? "");
-    await expect(region).toContainText("MUSTER-STUB-READY", { timeout: 15_000 });
-
-    // web-impl Fix Attempt 1 (Critical 2): before the fix, `renderTilesView` rebuilt
-    // the whole grid on every 1s `setInterval(render, 1000)` tick, re-parenting the
-    // mounted surface and blurring its textarea within ~1s of a user clicking in
-    // (measured by the reviewer: keystrokes typed after 1.6s never reached the pane).
-    // Click in, then outlast two full render ticks before typing, so a regression of
-    // the whole-grid-rebuild bug would reliably drop these keystrokes.
-    await region.click();
-    await settleFor(page, 2_200);
-    await page.keyboard.type("still-typeable");
-    await page.keyboard.press("Enter");
-    await expect(region).toContainText("stub-echo:still-typeable", { timeout: 15_000 });
-  } finally {
-    await Promise.all(dirs.map((d) => d.cleanup()));
-  }
-});
-
-test("killing one of several live tiles ends only that tile without misrouting keystrokes into another (REQ-2/REQ-4/REQ-13, Critical 3 regression)", async ({
-  page,
-  daemon,
-}) => {
-  const dirs = await Promise.all(Array.from({ length: 2 }, () => scratchDirectory()));
-  try {
-    // Before anything can open a terminal socket (helpers/terminal.ts: the `websocket`
-    // event only fires for connections made after the listener is attached).
-    const tracker = new TerminalSocketTracker(page);
-    await page.goto(daemon.dashboardUrl);
-    const titles = dirs.map((_, i) => `kill-${i}`);
-    const sessions = [];
+    const titles = dirs.map((_, i) => `geo-${i}`);
+    const sessions: SessionObject[] = [];
     for (const [i, dir] of dirs.entries()) {
       sessions.push(
         await launchSession(page, daemon, { directory: dir.path, title: titles[i] ?? "" }),
       );
     }
+    const sockets = async (n: number) => {
+      await expect.poll(() => tracker.liveCount).toBe(n);
+      // The browser-side socket count alone can't see a server-side divergence (a leaked
+      // attach client the browser already stopped counting), so cross-check with a
+      // daemon-side tmux oracle: `#{session_attached}` summed across this run's socket.
+      await expect.poll(() => daemon.totalAttachedClients()).toBe(n);
+    };
 
-    await page.getByRole("button", { name: "Tiles", exact: true }).click();
-    await expect(tileTabs(page)).toBeVisible();
+    await test.step("open terminal-socket count equals the live tiles in Focus and Tiles (E11, INV-1)", async () => {
+      // Focus: exactly one live surface exists — the other six are snapshot rail cards.
+      await expect(page.locator('[aria-label^="Terminal: "]')).toHaveCount(1);
+      await sockets(1);
 
-    const [titleA, titleB] = titles;
-    const [sessionA, sessionB] = sessions;
-    if (!titleA || !titleB || !sessionA || !sessionB)
-      throw new Error("expected two launched sessions");
+      await enterTiles(page);
+      await expect(gridTiles(page)).toHaveCount(4);
+      await sockets(4);
+    });
 
-    const regionA = terminalRegion(page, titleA);
-    const regionB = terminalRegion(page, titleB);
-    await expect(regionA).toContainText("MUSTER-STUB-READY", { timeout: 15_000 });
-    await expect(regionB).toContainText("MUSTER-STUB-READY", { timeout: 15_000 });
-    // Precondition for the post-kill count below: both tiles hold a live terminal socket.
-    await expect
-      .poll(() => tracker.liveCount, { message: "waiting for both tiles' terminal sockets" })
-      .toBe(2);
+    const onBefore = await gridSessionIds(page);
+    const offBefore = sessions.filter((s) => !onBefore.includes(s.id));
+    const continuing = sessions.find((s) => s.id === onBefore[0]);
+    if (!continuing) throw new Error("expected a tile to continue across the limit change");
 
-    await daemon.killTmuxWindow(sessionA.tmuxTarget);
+    await test.step("raising the tile limit from 2×2 to 3×2 fills the free slot from the off-screen session and refits it (E8, REQ-16)", async () => {
+      // Tile footers show real geometry, and it is the session's real tmux geometry: the
+      // Focus->Tiles switch moved it into its tile.
+      await expect(liveTile(page, continuing.title ?? "").getByText(/\d+\s*×\s*\d+/)).toBeVisible();
+      await expectTileGeometryMatchesTmux(
+        page,
+        daemon,
+        continuing.title ?? "",
+        continuing.tmuxTarget,
+      );
+      expect(offBefore).toHaveLength(3);
+      for (const s of offBefore) await expect(offScreenChip(page, s.title ?? "")).toBeVisible();
+    });
 
-    // daemon-impl Fix Attempt 2 (Critical 3): with the spike's `detach-on-destroy off`,
-    // killing A's tmux session never sent A's PTY an EOF — its attach client hopped
-    // onto B's tmux session instead, so no 4001 ever arrived and keystrokes typed into
-    // A's tile landed in B's pane. `detach-on-destroy on` makes the client exit, so A's
-    // socket must close (4001) while B's stays open, and A's tile must settle on the
-    // dead surface. Not the "session ended" overlay: that is a ~25 ms transient the
-    // `alive:false` render pass replaces (it disposes A's surface and mounts the cloned
-    // `.dead-surface` in A's tile body) — see terminal.spec.ts for the measurements.
-    await expect
-      .poll(() => tracker.liveCount, {
-        message: "waiting for A's terminal socket to close (4001); B's stays open",
-      })
-      .toBe(1);
-    await expect(liveTile(page, titleA).locator(".endcap")).toContainText(/session ended/i);
-    await expect(regionA).toHaveCount(0);
-    // ...and web-impl's Critical 5 fix: the footer marker is alive-driven, not
-    // geometry-driven, so it flips to "stopped" the same pass the ended state lands.
-    await expect(liveTile(page, titleA).locator(".marker")).toHaveText("stopped");
+    const baselineWidth = new Map<number, string>();
+    for (const s of offBefore) {
+      baselineWidth.set(s.id, await daemon.tmuxDisplay(s.tmuxTarget, "#{window_width}"));
+    }
+    const continuingBaselineWidth = await daemon.tmuxDisplay(
+      continuing.tmuxTarget,
+      "#{window_width}",
+    );
 
-    // ...and, the actual misrouting bug: B must still have exactly ONE attach client
-    // (never two from A's client hopping over), and typing into B's own tile must
-    // still reach only B.
-    await expect
-      .poll(() => daemon.tmuxDisplay(sessionB.tmuxTarget, "#{session_attached}"), {
-        message: "waiting for B to still have exactly one attach client, not two",
-      })
-      .toBe("1");
+    await chooseTileLimit(page, "3×2");
+    await expect(gridTiles(page)).toHaveCount(6);
+    const onAfter = await gridSessionIds(page);
+    const arrived = offBefore.filter((s) => onAfter.includes(s.id));
 
-    await regionB.click();
-    await page.keyboard.type("TYPED-INTO-B");
-    await page.keyboard.press("Enter");
-    await expect(regionB).toContainText("stub-echo:TYPED-INTO-B");
-    await expect(liveTile(page, titleB).locator(".marker")).toHaveText("live");
+    await test.step("raising the tile limit from 2×2 to 3×2 fills the free slot from the off-screen session and refits it (E8, REQ-16): the arrivals", async () => {
+      expect(arrived).toHaveLength(2);
+      for (const s of arrived) {
+        await expect(liveTile(page, s.title ?? "")).toBeVisible();
+        await expect(offScreenChip(page, s.title ?? "")).toHaveCount(0);
+        // The limit change is also this session's arrival on screen — its tmux window must
+        // actually be resized to this tile's geometry, not just render a plausible footer.
+        await expectTileGeometryMatchesTmux(page, daemon, s.title ?? "", s.tmuxTarget);
+      }
+    });
+
+    await test.step("a tile limit change leaves a still-off-screen session's tmux geometry untouched and refits the tiles that stay (E10, INV-1)", async () => {
+      // A session that stays on screen across the limit change must have its geometry actually
+      // moved (2x2's grid has 2 columns, 3x2 has 3): its footer equals a FRESH tmux reading,
+      // and that reading differs from the pre-change baseline.
+      await expectTileGeometryMatchesTmux(
+        page,
+        daemon,
+        continuing.title ?? "",
+        continuing.tmuxTarget,
+      );
+      const continuingAfterWidth = await daemon.tmuxDisplay(
+        continuing.tmuxTarget,
+        "#{window_width}",
+      );
+      expect(continuingAfterWidth).not.toBe(continuingBaselineWidth);
+
+      const stillOff = offBefore.filter((s) => !onAfter.includes(s.id));
+      expect(stillOff).toHaveLength(1);
+      const stayed = stillOff[0];
+      if (!stayed) throw new Error("expected exactly one still-off-screen session");
+      const after = await daemon.tmuxDisplay(stayed.tmuxTarget, "#{window_width}");
+      expect(after).toBe(baselineWidth.get(stayed.id));
+    });
+
+    await test.step("open terminal-socket count equals the live tiles after a limit change (E11, INV-1)", async () => {
+      await sockets(6);
+    });
+
+    await test.step("clicking an off-screen chip swaps it into the active tile and demotes exactly that tile's session (E9, REQ-4, REQ-5)", async () => {
+      const before = await gridSessionIds(page);
+      const off = sessions.find((s) => !before.includes(s.id));
+      if (!off) throw new Error("expected exactly one off-screen session");
+      const offTitle = off.title ?? "";
+
+      // The active tile defaults to the grid's first tile: the chip takes its slot.
+      await offScreenChip(page, offTitle).click();
+
+      await expect(liveTile(page, offTitle)).toBeVisible();
+      await expect(offScreenChip(page, offTitle)).toHaveCount(0);
+      await expect
+        .poll(() => gridSessionIds(page))
+        .toEqual(before.map((id, i) => (i === 0 ? off.id : id)));
+
+      // The arriving session's tmux window must actually be resized to its new tile's geometry.
+      await expectTileGeometryMatchesTmux(page, daemon, offTitle, off.tmuxTarget);
+
+      // Exactly the replaced session is demoted, to a chip — the grid stays at the limit.
+      const demoted = sessions.find((s) => s.id === before[0]);
+      if (!demoted) throw new Error("expected the first tile's session");
+      await expect(offScreenChip(page, demoted.title ?? "")).toBeVisible();
+      await expect(gridTiles(page)).toHaveCount(6);
+    });
+
+    await test.step("open terminal-socket count equals the live tiles after a chip swap (E11, INV-1)", async () => {
+      await sockets(6);
+    });
   } finally {
     await Promise.all(dirs.map((d) => d.cleanup()));
   }
@@ -668,7 +501,7 @@ test("killing one of several live tiles ends only that tile without misrouting k
 // test below takes the `daemon` fixture for the same reason as the rest of this file:
 // order and density are both functions of the daemon's total session count/state, which
 // would leak across parallel tests sharing one daemon.
-test("dragging a tile's header onto another tile reorders forward, preserves tmux geometry, and clears drag classes (E1, E3, E4)", async ({
+test("a drag reorders the grid forward without touching tmux geometry, and still reorders it while the daemon is down (E1, E3, E4, E9, REQ-8)", async ({
   page,
   daemon,
 }) => {
@@ -749,77 +582,22 @@ test("dragging a tile's header onto another tile reorders forward, preserves tmu
       expect(widthAfter).toBe(widthBefore.get(t));
       expect(heightAfter).toBe(heightBefore.get(t));
     }
+
+    await test.step("a drag still reorders the grid while the daemon is down (E9, REQ-8)", async () => {
+      const orderNow = await tilesGridOrder(page);
+      const [n1, n2, n3, n4] = orderNow;
+      if (!n1 || !n2 || !n3 || !n4) throw new Error("expected 4 distinct tile titles");
+
+      await daemon.kill();
+      const banner = page.getByRole("alert");
+      await expect(banner).toBeVisible({ timeout: 15_000 });
+
+      // Ordering is client-only state — a drag while the banner shows still reorders the
+      // grid, exactly per Edge Case 2's forward case.
+      await dragTileOnto(page, n1, n3);
+      await expect.poll(() => tilesGridOrder(page), { timeout: 15_000 }).toEqual([n2, n3, n1, n4]);
+    });
   } finally {
     await Promise.all(dirs.map((d) => d.cleanup()));
-  }
-});
-
-test("a drag still reorders the grid while the daemon is down (E9, REQ-8)", async ({
-  page,
-  daemon,
-}) => {
-  const dirs = await Promise.all(Array.from({ length: 4 }, () => scratchDirectory()));
-  try {
-    await page.goto(daemon.dashboardUrl);
-    const titles = dirs.map((_, i) => `mv-down-${i}`);
-    for (const [i, dir] of dirs.entries()) {
-      await launchSession(page, daemon, { directory: dir.path, title: titles[i] ?? "" });
-    }
-
-    await page.getByRole("button", { name: "Tiles", exact: true }).click();
-    await expect(tileTabs(page)).toBeVisible();
-    for (const t of titles) {
-      await expect(liveTile(page, t)).toBeVisible();
-    }
-
-    const orderBefore = await tilesGridOrder(page);
-    expect(orderBefore).toHaveLength(4);
-    const [slot1, slot2, slot3, slot4] = orderBefore;
-    if (!slot1 || !slot2 || !slot3 || !slot4) throw new Error("expected 4 distinct tile titles");
-
-    await daemon.kill();
-    const banner = page.getByRole("alert");
-    await expect(banner).toBeVisible({ timeout: 15_000 });
-
-    // Ordering is client-only state — a drag while the banner shows still
-    // reorders the grid, exactly per Edge Case 2's forward case.
-    await dragTileOnto(page, slot1, slot3);
-    await expect
-      .poll(() => tilesGridOrder(page), { timeout: 15_000 })
-      .toEqual([slot2, slot3, slot1, slot4]);
-  } finally {
-    await Promise.all(dirs.map((d) => d.cleanup()));
-  }
-});
-
-test("a tile's state dot title tracks the state word, and updates on a real state change (E10, REQ-9)", async ({
-  page,
-  request,
-  daemon,
-}) => {
-  const { path: dir, cleanup } = await scratchDirectory();
-  try {
-    await page.goto(daemon.dashboardUrl);
-    const session = await launchSession(page, daemon, { directory: dir, title: "mv-dot" });
-
-    await page.getByRole("button", { name: "Tiles", exact: true }).click();
-    await expect(tileTabs(page)).toBeVisible();
-    await expect(liveTile(page, "mv-dot")).toBeVisible();
-
-    const dot = tileStateDot(page, "mv-dot");
-    await expect(dot).toHaveAttribute("title", "started");
-
-    const claudeId = "claude-mv-dot";
-    await request.post(daemon.ingestURL("hook"), {
-      data: envelopedSessionStart(claudeId, await envelopeOpts(session, daemon)),
-    });
-    await request.post(daemon.ingestURL("hook"), { data: rawUserPromptSubmit(claudeId) });
-    await request.post(daemon.ingestURL("hook"), {
-      data: rawNotification(claudeId, "p1", "permission_prompt"),
-    });
-
-    await expect(dot).toHaveAttribute("title", "needs input", { timeout: 15_000 });
-  } finally {
-    await cleanup();
   }
 });

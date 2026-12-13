@@ -6,7 +6,8 @@ import {
   deleteGroupViaApi,
   driveToState,
   endSessionViaApi,
-  expectFocusAndNodeSurviveTick,
+  echoThenTick,
+  expectFocusAndNodeSurviveTickOnClock,
   filterButton,
   filterGroup,
   getGroupsState,
@@ -1079,6 +1080,10 @@ test("the filter segment, the caret and the Select toggle keep focus and the sam
   page,
   daemon,
 }) => {
+  // The page clock is installed, so each render tick is run rather than waited out, after any
+  // write the key made has been answered and echoed back on the socket.
+  await page.clock.install();
+  const settle = echoThenTick(page);
   await page.goto(daemon.dashboardUrl);
   const { sessions, cleanup } = await launchTitled(page, daemon, ["tick-one", "tick-two"]);
   try {
@@ -1090,24 +1095,42 @@ test("the filter segment, the caret and the Select toggle keep focus and the sam
     );
     await expect(filterGroup(page)).toBeVisible();
 
-    await expectFocusAndNodeSurviveTick(page, filterButton(page, "Groups"), "Enter", async () => {
-      await expect(filterButton(page, "Groups")).toHaveAttribute("aria-pressed", "true");
-    });
-    await expectFocusAndNodeSurviveTick(page, filterButton(page, "All"), "Space", async () => {
-      await expect(filterButton(page, "All")).toHaveAttribute("aria-pressed", "true");
-    });
+    await expectFocusAndNodeSurviveTickOnClock(
+      page,
+      filterButton(page, "Groups"),
+      "Enter",
+      settle,
+      async () => {
+        await expect(filterButton(page, "Groups")).toHaveAttribute("aria-pressed", "true");
+      },
+    );
+    await expectFocusAndNodeSurviveTickOnClock(
+      page,
+      filterButton(page, "All"),
+      "Space",
+      settle,
+      async () => {
+        await expect(filterButton(page, "All")).toHaveAttribute("aria-pressed", "true");
+      },
+    );
 
     const caret = groupCaret(groupHead(page, group.id));
-    await expectFocusAndNodeSurviveTick(page, caret, "Enter", async () => {
+    await expectFocusAndNodeSurviveTickOnClock(page, caret, "Enter", settle, async () => {
       await expect(caret).toHaveAttribute("aria-expanded", "false");
     });
-    await expectFocusAndNodeSurviveTick(page, caret, "Space", async () => {
+    await expectFocusAndNodeSurviveTickOnClock(page, caret, "Space", settle, async () => {
       await expect(caret).toHaveAttribute("aria-expanded", "true");
     });
 
-    await expectFocusAndNodeSurviveTick(page, selectToggle(page), "Enter", async () => {
-      await expect(selectToggle(page)).toHaveAttribute("aria-pressed", "true");
-    });
+    await expectFocusAndNodeSurviveTickOnClock(
+      page,
+      selectToggle(page),
+      "Enter",
+      settle,
+      async () => {
+        await expect(selectToggle(page)).toHaveAttribute("aria-pressed", "true");
+      },
+    );
     await expect(barButton(page, "Done")).toBeVisible();
     await expect(headerCheckbox(page, "Tick")).toBeVisible();
   } finally {

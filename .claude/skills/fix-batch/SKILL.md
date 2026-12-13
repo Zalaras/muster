@@ -71,7 +71,9 @@ dropped, never renamed (`plan-lint.sh`, `gates.sh` and the agents read these nam
 
 ## Proof
 <one per entry: the test that is red today and green after — file, name, the assertion, who
-writes it (daemon-tests | web-tests | render-tests | e2e-specs)>
+writes it (daemon-tests | web-tests | render-tests | e2e-specs). Where a test or table already
+reaches the state, the Proof is a new row or step in it, not a sibling test
+(docs/conventions.md § Writing tests)>
 
 ## Edge Cases
 None.   | 1. <case> → D1 | W1 | R1 | E1 | untested: <why>

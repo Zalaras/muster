@@ -196,7 +196,7 @@ func TestModelsFeature_ConcurrentLookupsShareOneRun(t *testing.T) {
 	// (calls == 1) holds regardless of interleaving — this just gives both goroutines a
 	// chance to reach the shared map before the one run either of them is waiting on is
 	// allowed to finish.
-	time.Sleep(20 * time.Millisecond)
+	time.Sleep(20 * time.Millisecond) //nolint:forbidigo // scheduling headroom only; the assertion holds under any interleaving
 	close(release)
 	wg.Wait()
 
@@ -337,7 +337,7 @@ func TestModelsFeature_LeaderCancellation_JoinerGetsRealVerdictAndOwnCancelRetur
 	// real chance to notice the cancellation and return early before the assertions below
 	// run — a correct run ignores this regardless of the delay, but a broken one could
 	// otherwise race the later close(release) and pass by luck.
-	time.Sleep(20 * time.Millisecond)
+	time.Sleep(20 * time.Millisecond) //nolint:forbidigo // scheduling headroom for a wrongly ctx-bound run to return early; a correct run ignores it
 
 	// A waiter whose own ctx is already cancelled when it joins must return promptly,
 	// without waiting on the still-running check — checked against a timeout rather than
@@ -390,20 +390,6 @@ func getModelsRequest(t *testing.T, h http.Handler, query string, withCookie boo
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	return rec
-}
-
-func TestHandleModels_RequiresCookie(t *testing.T) {
-	t.Parallel()
-
-	f := newTestModelsFeature(t)
-	f.check = func(context.Context, string, string, string) (claudecode.ModelVerdict, error) {
-		return claudecode.ModelRecognised, nil
-	}
-	h := newModelsTestHandler(f)
-
-	rec := getModelsRequest(t, h, "?model=sonnet", false)
-
-	assert.Equal(t, http.StatusUnauthorized, rec.Code)
 }
 
 // TestHandleModels_ResponseShape covers the 200 body: one entry per distinct requested

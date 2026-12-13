@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Size warnings — function length, duplicated blocks, file length. Never fails.
+# Size warnings — function length, duplicated blocks (Go and the TypeScript tests), file length,
+# and Go tests missing t.Parallel(). Never fails.
 #
 # Usage (from anywhere; the script cds to the project root):
 #   size-warn.sh [--changed] [--files N]
@@ -14,7 +15,12 @@
 # and the reason belongs in the implementation log's Decisions, where the maintainability reviewer
 # reads it beside this output. gocyclo and Biome's cognitive-complexity ceiling remain hard gates.
 #
-# golangci-lint runs with the repo config and `--enable-only funlen,dupl` — never `--no-config`,
+# paralleltest is here, not in `make lint`: a test that cannot run in parallel says why with
+# `//nolint:paralleltest // <why>`, and one that says nothing is a warning
+# (docs/conventions.md § Writing tests). The TypeScript tests' duplicated blocks come from
+# web/scripts/test-dupl.mjs (jscpd), scoped the same way.
+#
+# golangci-lint runs with the repo config and `--enable-only funlen,dupl,paralleltest` — never `--no-config`,
 # which would drop the canary build tag (silently skipping test/canary) and reset
 # issues.max-same-issues to 3, truncating the count.
 set -u
@@ -53,7 +59,7 @@ in_scope() {                   # $1 = path; true when unscoped or the path is in
 
 HITS=0
 
-# --- Go: funlen + dupl via golangci-lint (repo config kept) -----------------------------------
+# --- Go: funlen + dupl + paralleltest via golangci-lint (repo config kept) ----------------------
 if command -v golangci-lint >/dev/null 2>&1; then
   while IFS= read -r line; do
     [[ -z "$line" ]] && continue
@@ -61,9 +67,20 @@ if command -v golangci-lint >/dev/null 2>&1; then
     in_scope "$f" || continue
     printf 'WARN  %s\n' "$line"
     HITS=$((HITS+1))
-  done < <(golangci-lint run --enable-only funlen,dupl ./... 2>/dev/null | grep -E '^[^ :]+\.go:[0-9]+' || true)
+  done < <(golangci-lint run --enable-only funlen,dupl,paralleltest ./... 2>/dev/null | grep -E '^[^ :]+\.go:[0-9]+' || true)
 else
-  echo "NOTE  golangci-lint not on PATH — funlen/dupl skipped"
+  echo "NOTE  golangci-lint not on PATH — funlen/dupl/paralleltest skipped"
+fi
+
+# --- TypeScript tests: duplicated blocks via jscpd ---------------------------------------------
+if command -v node >/dev/null 2>&1 && [[ -x web/node_modules/.bin/jscpd ]]; then
+  while IFS= read -r line; do
+    [[ -z "$line" ]] && continue
+    printf '%s\n' "$line"
+    [[ "$line" == WARN* ]] && HITS=$((HITS+1))
+  done < <(if (( CHANGED )); then SIZE_WARN_SCOPE="$SCOPE" node web/scripts/test-dupl.mjs; else node web/scripts/test-dupl.mjs; fi 2>/dev/null)
+else
+  echo "NOTE  node or web/node_modules/.bin/jscpd missing — TypeScript dupl skipped (npm ci in web/)"
 fi
 
 # --- file length: non-test Go and TypeScript -----------------------------------------------

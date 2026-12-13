@@ -348,83 +348,6 @@ func TestMergeSettings_PreservesKeysMusterDoesNotOwn(t *testing.T) {
 		"REQ-2: Muster no longer adds its own URL, and a foreign-only array survives untouched")
 }
 
-// TestMergeSettings_ForeignCommandHookOnAMusterOwnedEventSurvives covers review Critical
-// 2/Edge Case 9: within an event Muster does own, only Muster's own recognizable entries
-// are replaced — a foreign entry in that event's array must survive, and repeated merges
-// must not duplicate it.
-func TestMergeSettings_ForeignCommandHookOnAMusterOwnedEventSurvives(t *testing.T) {
-	t.Parallel()
-
-	existing := []byte(`{
-		"hooks": {
-			"PostToolUse": [{"hooks": [{"type": "command", "command": "/Users/x/bin/my-formatter.sh", "timeout": 10}]}]
-		}
-	}`)
-	cfg := testSettingsConfig()
-
-	out, err := MergeSettings(existing, cfg)
-	require.NoError(t, err)
-
-	var doc map[string]json.RawMessage
-	require.NoError(t, json.Unmarshal(out, &doc))
-	var hooks map[string][]hookGroup
-	require.NoError(t, json.Unmarshal(doc["hooks"], &hooks))
-
-	require.Contains(t, hooks, "PostToolUse")
-	var allCommands []string
-	for _, group := range hooks["PostToolUse"] {
-		for _, entry := range group.Hooks {
-			if entry.Command != "" {
-				allCommands = append(allCommands, entry.Command)
-			}
-		}
-	}
-	assert.Contains(t, allCommands, "/Users/x/bin/my-formatter.sh", "the user's own formatter hook must survive the merge")
-	assert.Contains(t, allCommands, shellQuote(cfg.HookCommand), "Muster's own entry must also be present")
-
-	second, err := MergeSettings(out, cfg)
-	require.NoError(t, err)
-	assert.Equal(t, string(out), string(second), "re-merging must be a true no-op on disk")
-}
-
-// TestMergeSettings_ForeignHTTPEntryOnNonLoopbackHostWithMusterPathShapeSurvives covers
-// review cycle 2 Major 2: an http hook entry whose URL path matches Muster's
-// /ingest/<token>/(hook|status) shape on a non-loopback (remote) host must survive the
-// merge even though its path shape matches exactly — Muster only ever binds loopback.
-func TestMergeSettings_ForeignHTTPEntryOnNonLoopbackHostWithMusterPathShapeSurvives(t *testing.T) {
-	t.Parallel()
-
-	existing := []byte(`{
-		"hooks": {
-			"PostToolUse": [{"hooks": [{"type": "http", "url": "https://example.com/ingest/othertok/hook", "timeout": 5}]}]
-		}
-	}`)
-	cfg := testSettingsConfig()
-
-	out, err := MergeSettings(existing, cfg)
-	require.NoError(t, err)
-
-	var doc map[string]json.RawMessage
-	require.NoError(t, json.Unmarshal(out, &doc))
-	var hooks map[string][]hookGroup
-	require.NoError(t, json.Unmarshal(doc["hooks"], &hooks))
-
-	require.Contains(t, hooks, "PostToolUse")
-	var urls, commands []string
-	for _, group := range hooks["PostToolUse"] {
-		for _, entry := range group.Hooks {
-			if entry.URL != "" {
-				urls = append(urls, entry.URL)
-			}
-			if entry.Command != "" {
-				commands = append(commands, entry.Command)
-			}
-		}
-	}
-	assert.Contains(t, urls, "https://example.com/ingest/othertok/hook", "a foreign hook on a non-loopback host must survive even though its path shape matches Muster's own")
-	assert.Contains(t, commands, shellQuote(cfg.HookCommand), "Muster's own command entry must also be present")
-}
-
 // TestMergeSettings_RejectsInvalidJSON covers Edge Case 9's other half: an existing file
 // that isn't valid JSON must refuse rather than guess, so the caller can surface the
 // plan's 500 launch_failed naming the file.
@@ -642,59 +565,6 @@ func TestIsMusterEntry_EmptyConfiguredPathsNeverMatchAnEmptyForeignCommand(t *te
 	assert.False(t, isMusterEntry(entry, SettingsConfig{}), "an empty configured path must never match a foreign empty command")
 }
 
-// TestMergeSettings_ForeignCommandHookOnSessionStartSurvives: a foreign
-// type:"command" SessionStart hook (some other
-// tool's own instrumentation, not Muster's) must survive the merge alongside Muster's
-// own quoted entry, and a re-merge must not duplicate the foreign one.
-func TestMergeSettings_ForeignCommandHookOnSessionStartSurvives(t *testing.T) {
-	t.Parallel()
-
-	existing := []byte(`{
-		"hooks": {
-			"SessionStart": [{"hooks": [{"type": "command", "command": "/Users/x/bin/my-other-tool.sh", "timeout": 10}]}]
-		}
-	}`)
-	cfg := testSettingsConfig()
-
-	out, err := MergeSettings(existing, cfg)
-	require.NoError(t, err)
-
-	var doc map[string]json.RawMessage
-	require.NoError(t, json.Unmarshal(out, &doc))
-	var hooks map[string][]hookGroup
-	require.NoError(t, json.Unmarshal(doc["hooks"], &hooks))
-
-	require.Contains(t, hooks, "SessionStart")
-	var allCommands []string
-	for _, group := range hooks["SessionStart"] {
-		for _, entry := range group.Hooks {
-			if entry.Command != "" {
-				allCommands = append(allCommands, entry.Command)
-			}
-		}
-	}
-	assert.Contains(t, allCommands, "/Users/x/bin/my-other-tool.sh", "the foreign SessionStart command hook must survive the merge")
-	assert.Contains(t, allCommands, shellQuote(cfg.HookCommand), "Muster's own quoted SessionStart entry must also be present")
-
-	second, err := MergeSettings(out, cfg)
-	require.NoError(t, err)
-	assert.Equal(t, string(out), string(second), "re-merging must be a true no-op on disk")
-
-	var doc2 map[string]json.RawMessage
-	require.NoError(t, json.Unmarshal(second, &doc2))
-	var hooks2 map[string][]hookGroup
-	require.NoError(t, json.Unmarshal(doc2["hooks"], &hooks2))
-	count := 0
-	for _, group := range hooks2["SessionStart"] {
-		for _, entry := range group.Hooks {
-			if entry.Command == "/Users/x/bin/my-other-tool.sh" {
-				count++
-			}
-		}
-	}
-	assert.Equal(t, 1, count, "the foreign entry must not be duplicated across repeated merges")
-}
-
 // TestWriteWrapperScripts: the generated command-hook
 // wrapper script paths, executable mode, a 2s curl timeout (never 5, CLAUDE.md hard
 // rule), always exit 0, and the envelope fields built from the pane environment — one
@@ -898,11 +768,12 @@ func TestWriteScriptAtomically_UnchangedContentLeavesInodeAndMtimeUntouched(t *t
 	content := []byte("#!/bin/sh\necho same\n")
 	require.NoError(t, writeScriptAtomically(path, content))
 
+	// Backdate the file instead of waiting for the clock to move: a rewrite (if one happened)
+	// shows as a changed ModTime rather than a coincidental match within mtime granularity.
+	past := time.Now().Add(-time.Hour)
+	require.NoError(t, os.Chtimes(path, past, past))
 	before, err := os.Stat(path)
 	require.NoError(t, err)
-	// mtimes can be coarser than the wall clock; sleeping guarantees a rewrite (if one
-	// happened) would be observable as a changed ModTime rather than a coincidental match.
-	time.Sleep(10 * time.Millisecond)
 
 	require.NoError(t, writeScriptAtomically(path, content))
 
@@ -931,4 +802,75 @@ func TestWriteScriptAtomically_FreshPathWritesContent(t *testing.T) {
 	got, err := os.ReadFile(path)
 	require.NoError(t, err)
 	assert.Equal(t, content, got)
+}
+
+// TestMergeSettings_ForeignHookEntrySurvives: within an event Muster owns, only
+// Muster's own recognizable entries are replaced (Edge Case 9). A foreign entry survives
+// beside Muster's own quoted command, and re-merging is a byte-identical no-op that never
+// duplicates it — including an http entry whose path matches Muster's
+// /ingest/<token>/(hook|status) shape on a non-loopback host, since Muster only binds
+// loopback.
+func TestMergeSettings_ForeignHookEntrySurvives(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name      string
+		event     string
+		foreign   string // the hook entry's JSON
+		isForeign func(hookEntry) bool
+	}{
+		{
+			name: "command hook on PostToolUse", event: "PostToolUse",
+			foreign:   `{"type": "command", "command": "/Users/x/bin/my-formatter.sh", "timeout": 10}`,
+			isForeign: func(e hookEntry) bool { return e.Command == "/Users/x/bin/my-formatter.sh" },
+		},
+		{
+			name: "command hook on SessionStart", event: "SessionStart",
+			foreign:   `{"type": "command", "command": "/Users/x/bin/my-other-tool.sh", "timeout": 10}`,
+			isForeign: func(e hookEntry) bool { return e.Command == "/Users/x/bin/my-other-tool.sh" },
+		},
+		{
+			name: "http hook with Muster's path shape on a remote host", event: "PostToolUse",
+			foreign:   `{"type": "http", "url": "https://example.com/ingest/othertok/hook", "timeout": 5}`,
+			isForeign: func(e hookEntry) bool { return e.URL == "https://example.com/ingest/othertok/hook" },
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			cfg := testSettingsConfig()
+			existing := []byte(`{"hooks": {"` + tt.event + `": [{"hooks": [` + tt.foreign + `]}]}}`)
+			entries := func(t *testing.T, out []byte) []hookEntry {
+				t.Helper()
+				var doc map[string]json.RawMessage
+				require.NoError(t, json.Unmarshal(out, &doc))
+				var hooks map[string][]hookGroup
+				require.NoError(t, json.Unmarshal(doc["hooks"], &hooks))
+				require.Contains(t, hooks, tt.event)
+				var all []hookEntry
+				for _, group := range hooks[tt.event] {
+					all = append(all, group.Hooks...)
+				}
+				return all
+			}
+
+			out, err := MergeSettings(existing, cfg)
+			require.NoError(t, err)
+
+			foreign, ours := 0, false
+			for _, e := range entries(t, out) {
+				if tt.isForeign(e) {
+					foreign++
+				}
+				ours = ours || e.Command == shellQuote(cfg.HookCommand)
+			}
+			assert.Equal(t, 1, foreign, "the foreign entry survives the merge, once")
+			assert.True(t, ours, "Muster's own quoted entry is present too")
+
+			second, err := MergeSettings(out, cfg)
+			require.NoError(t, err)
+			assert.Equal(t, string(out), string(second), "re-merging must be a true no-op on disk")
+		})
+	}
 }

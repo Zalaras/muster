@@ -7,11 +7,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strconv"
-	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -26,30 +24,6 @@ import (
 	"github.com/Zalaras/muster/internal/tmux"
 	"github.com/Zalaras/muster/internal/tmux/tmuxtest"
 )
-
-// TestHandleCreateSession_RequiresCookie covers the auth wiring for the new endpoint.
-func TestHandleCreateSession_RequiresCookie(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-
-	req := httptest.NewRequest(http.MethodPost, "/api/sessions", strings.NewReader(`{}`))
-	rec := httptest.NewRecorder()
-	srv.Handler().ServeHTTP(rec, req)
-
-	assert.Equal(t, http.StatusUnauthorized, rec.Code)
-}
-
-func TestHandleCreateSession_InvalidJSONBodyIs400(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-
-	rec := postSessionsRequest(t, srv, `not valid json`)
-
-	assert.Equal(t, http.StatusBadRequest, rec.Code)
-	assert.Equal(t, "invalid_request", decodeErrorCode(t, rec))
-}
 
 // TestHandleCreateSession_ValidationErrors covers the Protocol Contract's "400
 // invalid_request also covers" list, exercised through the real HTTP handler (decode

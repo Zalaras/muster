@@ -1,6 +1,6 @@
 ---
 name: retro
-description: "Reviews a finished /orchestrate run and proposes the smallest change to the pipeline docs that would have prevented what went wrong — or says nothing needs changing. --audit reviews the pipeline docs themselves: size, retirement candidates, dead references, review-cycle trend."
+description: "Reviews a finished /orchestrate run and proposes the smallest change to the pipeline docs that would have prevented what went wrong — or says nothing needs changing. --audit reviews the pipeline docs themselves: size, retirement candidates, dead references, review-cycle and test-growth trends."
 argument-hint: "[plan-name] | --audit"
 allowed-tools: Read, Grep, Glob, Bash, Edit, Write
 ---
@@ -156,6 +156,12 @@ Report, in this order, each item numbered:
    clause) as *move to a lesson record* proposals (roles = the agent whose file holds it).
 5. **Review-cycle trend** — cycles per run in date order; if the last three runs each needed
    two or more, name the cycle-one Major class they share.
+5a. **Test-growth trend** — per tier (Go `func Test`, Vitest `it(`/`test(`, render and E2E
+   `test(`): count and lines now against the last audit, plus the last full sweep's minutes from
+   `web/playwright-report/e2e.json` (`make test-cost`). A tier that grew faster than its production
+   code since the last audit gets a proposal naming the families that grew
+   (kb:adr/process-tests-grow-by-rows-and-shrink-by-replacement; baseline
+   `plans/_audit/test-audit-2026-12-12/`).
 6. **Pack size** — the table above (each pack now opens with its own count and a per-section
    breakdown, so `wc -w` runs ~40 words high and the section that grew is read off the
    `kb: sections` line rather than derived); a pack over the `pack_words` budget `kb.yaml` sets (30,000)

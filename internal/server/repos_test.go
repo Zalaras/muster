@@ -23,18 +23,6 @@ func getReposRequest(t *testing.T, srv *testServer) *httptest.ResponseRecorder {
 	return rec
 }
 
-func TestHandleListRepos_RequiresCookie(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-
-	req := httptest.NewRequest(http.MethodGet, "/api/repos", nil)
-	rec := httptest.NewRecorder()
-	srv.Handler().ServeHTTP(rec, req)
-
-	assert.Equal(t, http.StatusUnauthorized, rec.Code)
-}
-
 func TestHandleListRepos_EmptyStoreReturnsEmptyArray(t *testing.T) {
 	t.Parallel()
 

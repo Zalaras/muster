@@ -219,38 +219,6 @@ describe("reader — fetchReaderListing (GET /api/sessions/{id}/reader, kb:ancho
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.code).toBe("unknown_error");
   });
-
-  it("decodes a 409 directory_missing error envelope", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, {
-        error: {
-          code: "directory_missing",
-          message: "/Users/d/gone no longer exists",
-        },
-      }),
-    );
-    const result = await fetchReaderListing(7);
-    expect(result).toEqual({
-      ok: false,
-      error: {
-        code: "directory_missing",
-        message: "/Users/d/gone no longer exists",
-      },
-    });
-  });
-
-  it("decodes a 404 unknown_session error envelope", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, {
-        error: { code: "unknown_session", message: "unknown session id" },
-      }),
-    );
-    const result = await fetchReaderListing(999);
-    expect(result).toEqual({
-      ok: false,
-      error: { code: "unknown_session", message: "unknown session id" },
-    });
-  });
 });
 
 describe("reader — fetchReaderFile (GET /api/sessions/{id}/reader/file, kb:anchor/sessions.reader-file)", () => {
@@ -279,67 +247,5 @@ describe("reader — fetchReaderFile (GET /api/sessions/{id}/reader/file, kb:anc
         encodeURIComponent("/Users/bob/code/muster/docs/a b.md"),
       { method: "GET", credentials: "same-origin" },
     );
-  });
-
-  it("decodes a 400 invalid_request error envelope (path missing or not absolute)", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, {
-        error: {
-          code: "invalid_request",
-          message: "path must be an absolute file path",
-        },
-      }),
-    );
-    const result = await fetchReaderFile(7, "relative.md");
-    expect(result).toEqual({
-      ok: false,
-      error: {
-        code: "invalid_request",
-        message: "path must be an absolute file path",
-      },
-    });
-  });
-
-  it("decodes a 404 not_found error envelope (deliberately indistinguishable from a missing file)", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, {
-        error: { code: "not_found", message: "no such document" },
-      }),
-    );
-    const result = await fetchReaderFile(7, "/Users/bob/code/muster/../../etc/passwd");
-    expect(result).toEqual({
-      ok: false,
-      error: { code: "not_found", message: "no such document" },
-    });
-  });
-
-  it("decodes a 413 too_large error envelope", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, {
-        error: {
-          code: "too_large",
-          message: "/Users/d/big.md is 12.4 MB; the reader serves files up to 10 MB",
-        },
-      }),
-    );
-    const result = await fetchReaderFile(7, "/Users/d/big.md");
-    expect(result).toEqual({
-      ok: false,
-      error: {
-        code: "too_large",
-        message: "/Users/d/big.md is 12.4 MB; the reader serves files up to 10 MB",
-      },
-    });
-  });
-
-  it("falls back to the generic error when a non-200 body is not valid JSON", async () => {
-    const res = {
-      ok: false,
-      json: () => Promise.reject(new Error("not json")),
-    } as unknown as Response;
-    fetchMock.mockResolvedValue(res);
-    const result = await fetchReaderFile(7, "/Users/d/x.md");
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.code).toBe("unknown_error");
   });
 });

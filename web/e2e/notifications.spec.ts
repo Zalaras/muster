@@ -541,6 +541,8 @@ test("with In page chosen and the tab hidden the cards wait and the title counts
   request,
   daemon,
 }) => {
+  // The 8 s card clock is the dashboard's own: the page clock runs it forward.
+  await page.clock.install();
   const tab = await openNotifyTab(page, daemon, { visible: false, focused: false });
   const rig = new SessionRig(page, request, daemon);
   try {
@@ -561,6 +563,7 @@ test("with In page chosen and the tab hidden the cards wait and the title counts
     await expect(inPageCard(page, /Turn failed/)).toBeVisible();
 
     // The cards clear on their own 8 s after the developer can see them.
+    await page.clock.runFor(8500);
     await expect(dismissButtons(page)).toHaveCount(0);
   } finally {
     await rig.cleanup();
@@ -703,6 +706,8 @@ test("cards raised while Settings is open outlast their 8 s until Settings close
   request,
   daemon,
 }) => {
+  // The 8 s card clock is the dashboard's own: the page clock runs it, so no real wait.
+  await page.clock.install();
   await openNotifyTab(page, daemon, { focused: false });
   const rig = new SessionRig(page, request, daemon);
   try {
@@ -720,18 +725,19 @@ test("cards raised while Settings is open outlast their 8 s until Settings close
     await expect(inPageCard(page, /Waiting for permission/)).toBeVisible();
     await expect(dismissButtons(page)).toHaveCount(2);
 
-    // The developer cannot see the cards behind the modal, so their 8 s clock is held. Hold
-    // past 8 s (the one sanctioned fixed wait): both must still be there.
-    await settleFor(page, 9500);
+    // The developer cannot see the cards behind the modal, so their 8 s clock is held. Run the
+    // page clock past 8 s: both must still be there.
+    await page.clock.runFor(9500);
     await expect(settingsDialog(page)).toBeVisible();
     await expect(dismissButtons(page)).toHaveCount(2);
 
     // Closing Settings starts the clock from zero: nothing is swept the moment the modal goes,
-    // and both are gone within 8 s (the 15 s expect timeout covers the wait).
+    // and both are gone once 8 s have run after Close.
     await closeSettings(page);
     await expect(dismissButtons(page)).toHaveCount(2);
-    await settleFor(page, 2000);
+    await page.clock.runFor(2000);
     await expect(dismissButtons(page)).toHaveCount(2);
+    await page.clock.runFor(7000);
     await expect(dismissButtons(page)).toHaveCount(0);
   } finally {
     await rig.cleanup();
@@ -743,6 +749,8 @@ test("a card already showing when Settings opens keeps about 8 s after Settings 
   request,
   daemon,
 }) => {
+  // The 8 s card clock is the dashboard's own: the page clock runs it, so no real wait.
+  await page.clock.install();
   await openNotifyTab(page, daemon, { focused: false });
   const rig = new SessionRig(page, request, daemon);
   try {
@@ -756,11 +764,11 @@ test("a card already showing when Settings opens keeps about 8 s after Settings 
     await expect(card).toBeVisible();
     await expect(card).toContainText("notify-modal-showing");
 
-    // Let it count for a few seconds, then open Settings over it and hold the dialog past the
-    // card's original 8 s (the one sanctioned fixed wait): the card stays drawn throughout.
-    await settleFor(page, 3000);
+    // Let it count for a few seconds, then open Settings over it and run the clock past the
+    // card's original 8 s: the card stays drawn throughout.
+    await page.clock.runFor(3000);
     await openNotificationsTab(page);
-    await settleFor(page, 7000);
+    await page.clock.runFor(7000);
     await expect(settingsDialog(page)).toBeVisible();
     await expect(card).toHaveCount(1);
 
@@ -768,11 +776,13 @@ test("a card already showing when Settings opens keeps about 8 s after Settings 
     // not swept by the first render pass after Close, and is still there well into that 8 s.
     await closeSettings(page);
     await expect(card).toBeVisible();
-    await settleFor(page, 5000);
+    await page.clock.runFor(5000);
     await expect(card).toBeVisible();
-    // Gone about 8 s after Close (one render pass of slack on each end); the wait is shortened
-    // from the 15 s default so a card that lingers far past its 8 s still fails.
-    await expect(card).toHaveCount(0, { timeout: 6000 });
+    // Gone about 8 s after Close (one render pass of slack); the wait is shortened from the 15 s
+    // default because natural clock flow would otherwise let a card that lingers far past its
+    // 8 s age out during the retry.
+    await page.clock.runFor(4000);
+    await expect(card).toHaveCount(0, { timeout: 1000 });
   } finally {
     await rig.cleanup();
   }
@@ -838,42 +848,6 @@ test("an event with no open tab waits and is delivered to a tab that opens withi
     const next = await openNotifyTab(await context.newPage(), daemon);
     await expect.poll(() => notificationTitles(next)).toEqual(["Waiting for permission"]);
     expect((await next.notifications())[0]?.body).toBe("notify-held");
-  } finally {
-    await rig.cleanup();
-  }
-});
-
-test("an event raised with no tab open for longer than ten seconds is dropped and not delivered to a tab that opens after (REQ-22)", async ({
-  page,
-  context,
-  request,
-  daemon,
-}) => {
-  const first = await openNotifyTab(page, daemon);
-  const rig = new SessionRig(page, request, daemon);
-  try {
-    const a = await launchBound(rig, page, daemon, "notify-dropped");
-    await a.feed.post(rawUserPromptSubmit(a.claudeId, { promptId: "p-drop" }));
-    const tabId = first.tabId();
-    await page.close();
-    await expect
-      .poll(async () => {
-        const res = await context.request.post(`${daemon.baseURL}/api/notify/test`, {
-          data: { tab: tabId },
-        });
-        return res.status();
-      })
-      .toBe(404);
-
-    await a.feed.post(rawPermissionRequest(a.claudeId, "p-drop"));
-    // A blank page holds the wait open: it is not a dashboard tab and never reports presence.
-    const idle = await context.newPage();
-    await settleFor(idle, 11_000);
-
-    const late = await openNotifyTab(await context.newPage(), daemon);
-    await settleFor(late.page, 1500);
-    expect(await late.notifications()).toEqual([]);
-    await expect(dismissButtons(late.page)).toHaveCount(0);
   } finally {
     await rig.cleanup();
   }
@@ -956,14 +930,30 @@ test("the daemon remembers one notification row per session, replaced by each ne
 
 // Every focusable control in the Notifications tab keeps focus, and its very node, through a
 // real key press and a render tick (the prefs echo re-renders the dialog). A node is tagged
-// with a property that a replacement node would not carry.
+// with a property that a replacement node would not carry. The page clock is installed, so the
+// 1 s render tick is run rather than waited for; a press that changes a pref first waits for
+// the daemon's `prefs` echo to arrive, the re-render that would replace the node.
 let tagSeq = 0;
+let prefsEchoes = 0;
+
+function countPrefsEchoes(page: Page): void {
+  page.on("websocket", (ws) => {
+    ws.on("framereceived", ({ payload }) => {
+      if (typeof payload !== "string") return;
+      try {
+        if ((JSON.parse(payload) as { type?: string }).type === "prefs") prefsEchoes += 1;
+      } catch {
+        // not a JSON frame
+      }
+    });
+  });
+}
 
 async function pressKeepsFocus(
   page: Page,
   control: Locator,
   press: (() => Promise<void>) | string,
-  target: Locator = control,
+  { target = control, echo = true }: { target?: Locator; echo?: boolean } = {},
 ): Promise<void> {
   tagSeq += 1;
   const tag = `focus-tag-${tagSeq}`;
@@ -971,9 +961,11 @@ async function pressKeepsFocus(
   await target.evaluate((el, t) => {
     (el as unknown as { e2eTag: string }).e2eTag = t;
   }, tag);
+  const echoesBefore = prefsEchoes;
   if (typeof press === "string") await page.keyboard.press(press);
   else await press();
-  await settleFor(page, 1100);
+  if (echo) await expect.poll(() => prefsEchoes).toBeGreaterThan(echoesBefore);
+  await page.clock.runFor(1100);
   await expect(target).toBeFocused();
   expect(
     await page.evaluate(
@@ -986,26 +978,22 @@ test("every Notifications control keeps focus and its own node through a real ke
   page,
   daemon,
 }) => {
+  await page.clock.install();
+  countPrefsEchoes(page);
   await openNotifyTab(page, daemon, { permission: "default", requestResult: "default" });
   const dialog = await openSettingsDialog(page);
 
-  await pressKeepsFocus(page, settingsTab(dialog, "Notifications"), "Enter");
+  await pressKeepsFocus(page, settingsTab(dialog, "Notifications"), "Enter", { echo: false });
   await expect(settingsTab(dialog, "Notifications")).toHaveAttribute("aria-selected", "true");
 
   // A radio group: the arrow moves the choice and focus to the next radio.
-  await pressKeepsFocus(
-    page,
-    deliveryRadio(dialog, "Auto"),
-    "ArrowRight",
-    deliveryRadio(dialog, "Browser"),
-  );
+  await pressKeepsFocus(page, deliveryRadio(dialog, "Auto"), "ArrowRight", {
+    target: deliveryRadio(dialog, "Browser"),
+  });
   await expect(deliveryRadio(dialog, "Browser")).toBeChecked();
-  await pressKeepsFocus(
-    page,
-    deliveryRadio(dialog, "Browser"),
-    "ArrowRight",
-    deliveryRadio(dialog, "In page"),
-  );
+  await pressKeepsFocus(page, deliveryRadio(dialog, "Browser"), "ArrowRight", {
+    target: deliveryRadio(dialog, "In page"),
+  });
   await expect(deliveryRadio(dialog, "In page")).toBeChecked();
 
   await pressKeepsFocus(page, playSoundSwitch(dialog), "Space");
@@ -1033,10 +1021,10 @@ test("every Notifications control keeps focus and its own node through a real ke
     await expect(control).toBeChecked({ checked: !before });
   }
 
-  await pressKeepsFocus(page, allowButton(dialog), "Enter");
+  await pressKeepsFocus(page, allowButton(dialog), "Enter", { echo: false });
   await expect(permissionState(dialog)).toHaveText("Not asked yet");
 
-  await pressKeepsFocus(page, sendTestButton(dialog), "Enter");
+  await pressKeepsFocus(page, sendTestButton(dialog), "Enter", { echo: false });
   await expect(testResult(dialog)).toBeVisible();
 
   await pressKeepsFocus(page, notifyMeSwitch(dialog), "Space");

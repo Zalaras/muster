@@ -7,7 +7,7 @@ summary: The per-model weekly window comes from the daemon polling Claude Code's
 features: [usage]
 tags: [claude-code-format, user-decision]
 files: [internal/server/usagepoll.go, internal/claudecode/usageapi.go, internal/usage/modelscoped.go]
-tests: [TestUsagePoller_Tick_SuccessRecordsWindows, TestUsagePoller_Refresh_ChannelCoalescesToOneBufferedSignal, web/e2e/usage-model.spec.ts]
+tests: [TestUsagePoller_Tick, TestUsagePoller_Refresh_ChannelCoalescesToOneBufferedSignal, web/e2e/usage-model.spec.ts]
 refs: [docs/history/spec-changelog.md, docs/history/protocol-changelog.md, plan:usage-model-bar, kb:fact/status-line-has-no-model-bucket, kb:fact/usage-api-oauth-shape, kb:anchor/ws.usage, kb:anchor/usage.refresh, kb:adr/usage-no-source-interface]
 supersedes: []
 ---

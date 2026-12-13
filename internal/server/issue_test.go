@@ -1067,41 +1067,6 @@ func TestRenderSnapshotMarkdown_SessionScope_FullyPopulated_MatchesExpectedForma
 // HTTP: POST /api/issue/captures
 // ===========================================================================
 
-func TestHandleCreateCapture_RequiresCookie(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-	req := httptest.NewRequest(http.MethodPost, "/api/issue/captures", strings.NewReader(`{}`))
-	rec := httptest.NewRecorder()
-	srv.Handler().ServeHTTP(rec, req)
-	assert.Equal(t, http.StatusUnauthorized, rec.Code)
-}
-
-// TestHandleCreateCapture_DisabledWhenIssueAPIURLEmpty covers Edge Case 14: the
-// default newTestServer leaves IssueAPIURL at its zero value, so the endpoint 404s.
-func TestHandleCreateCapture_DisabledWhenIssueAPIURLEmpty(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-
-	rec := postCaptureRequest(t, srv, `{}`)
-
-	assert.Equal(t, http.StatusNotFound, rec.Code)
-	assert.Equal(t, "not_found", decodeErrorCode(t, rec))
-}
-
-func TestHandleCreateCapture_InvalidJSONBodyIs400(t *testing.T) {
-	t.Parallel()
-
-	gh := newFakeGitHubAPI(http.StatusCreated, `{}`)
-	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
-
-	rec := postCaptureRequest(t, srv, `not valid json`)
-
-	assert.Equal(t, http.StatusBadRequest, rec.Code)
-	assert.Equal(t, "invalid_request", decodeErrorCode(t, rec))
-}
-
 func TestHandleCreateCapture_AbsentBodyDefaultsToDashboardScope(t *testing.T) {
 	t.Parallel()
 
@@ -1116,18 +1081,6 @@ func TestHandleCreateCapture_AbsentBodyDefaultsToDashboardScope(t *testing.T) {
 	require.Equal(t, http.StatusCreated, rec.Code)
 	resp := decodeCaptureResponse(t, rec)
 	assert.Equal(t, "dashboard", resp.Snapshot.Scope)
-}
-
-func TestHandleCreateCapture_UnknownSessionIdIs404(t *testing.T) {
-	t.Parallel()
-
-	gh := newFakeGitHubAPI(http.StatusCreated, `{}`)
-	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
-
-	rec := postCaptureRequest(t, srv, `{"sessionId":999999}`)
-
-	assert.Equal(t, http.StatusNotFound, rec.Code)
-	assert.Equal(t, "unknown_session", decodeErrorCode(t, rec))
 }
 
 func TestHandleCreateCapture_DashboardScope_Returns201WithSnapshotAndMarkdown(t *testing.T) {
@@ -1227,182 +1180,162 @@ func TestHandleCreateCapture_D12_WithThreeSessionsPresent_ScopedCaptureLeaksNoBy
 // HTTP: POST /api/issues
 // ===========================================================================
 
-func TestHandleCreateIssue_RequiresCookie(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-	req := httptest.NewRequest(http.MethodPost, "/api/issues", strings.NewReader(`{}`))
-	rec := httptest.NewRecorder()
-	srv.Handler().ServeHTTP(rec, req)
-	assert.Equal(t, http.StatusUnauthorized, rec.Code)
+// isCaptureConsumed reports whether the held capture capID has been used up by a filing.
+func isCaptureConsumed(srv *testServer, capID string) bool {
+	srv.issue.captures.mu.Lock()
+	defer srv.issue.captures.mu.Unlock()
+	return srv.issue.captures.captures[capID].consumed
 }
 
-func TestHandleCreateIssue_DisabledWhenIssueAPIURLEmpty(t *testing.T) {
+// TestHandleCreateIssue_RequestValidation covers the Protocol Contract's request
+// clauses. captureId is required; title is required, non-empty after trimming
+// (whitespace-only included, Edge Case 20) and at most 200 chars; note is at most 8000
+// chars. Limits count runes, not bytes: "é" is one rune but two bytes, so a value at the
+// limit built from it passes and one rune over fails. A captureId the daemon does not
+// hold is 409 capture_expired whose message names the remedy, since the UI's summary is
+// fixed. A refused request never reaches GitHub.
+func TestHandleCreateIssue_RequestValidation(t *testing.T) {
 	t.Parallel()
 
-	srv := newTestServer(t, ClaudeCodeInfo{})
-
-	rec := postIssueRequest(t, srv, `{"captureId":"x","title":"t"}`)
-
-	assert.Equal(t, http.StatusNotFound, rec.Code)
-	assert.Equal(t, "not_found", decodeErrorCode(t, rec))
-}
-
-func TestHandleCreateIssue_InvalidJSONBodyIs400(t *testing.T) {
-	t.Parallel()
-
-	gh := newFakeGitHubAPI(http.StatusCreated, `{}`)
-	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
-
-	rec := postIssueRequest(t, srv, `not valid json`)
-
-	assert.Equal(t, http.StatusBadRequest, rec.Code)
-	assert.Equal(t, "invalid_request", decodeErrorCode(t, rec))
-}
-
-func TestHandleCreateIssue_MissingCaptureIdIs400(t *testing.T) {
-	t.Parallel()
-
-	gh := newFakeGitHubAPI(http.StatusCreated, `{}`)
-	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
-
-	rec := postIssueRequest(t, srv, `{"title":"t"}`)
-
-	assert.Equal(t, http.StatusBadRequest, rec.Code)
-	assert.Equal(t, "invalid_request", decodeErrorCode(t, rec))
-}
-
-// TestHandleCreateIssue_TitleValidation covers the Protocol Contract's title clause:
-// missing, empty after trimming (including whitespace-only, Edge Case 20), and over 200
-// chars.
-func TestHandleCreateIssue_TitleValidation(t *testing.T) {
-	t.Parallel()
+	held := func(fields string) func(capID string) string {
+		return func(capID string) string { return fmt.Sprintf(`{"captureId":%q,%s}`, capID, fields) }
+	}
+	literal := func(body string) func(string) string { return func(string) string { return body } }
+	q := func(s string) string { b, _ := json.Marshal(s); return string(b) }
+	title200é, title201é, note8000é := strings.Repeat("é", 200), strings.Repeat("é", 201), strings.Repeat("é", 8000)
+	require.Greater(t, len(title200é), 200, "fixture: the byte length passes the limit, the rune count does not")
+	require.Greater(t, len(note8000é), 8000, "fixture: the byte length passes the limit, the rune count does not")
 
 	tests := []struct {
-		name string
-		body string
+		name       string
+		body       func(capID string) string
+		wantStatus int
+		wantCode   string
+		wantMsg    string // substring; "" skips
 	}{
-		{"missing title", `{"captureId":"x"}`},
-		{"empty title", `{"captureId":"x","title":""}`},
-		{"whitespace-only title", `{"captureId":"x","title":"   "}`},
-		{"201 chars, one over the limit", `{"captureId":"x","title":"` + strings.Repeat("a", 201) + `"}`},
+		{"missing captureId", literal(`{"title":"t"}`), http.StatusBadRequest, "invalid_request", ""},
+		{"missing title", literal(`{"captureId":"x"}`), http.StatusBadRequest, "invalid_request", ""},
+		{"empty title", literal(`{"captureId":"x","title":""}`), http.StatusBadRequest, "invalid_request", ""},
+		{"whitespace-only title", literal(`{"captureId":"x","title":"   "}`), http.StatusBadRequest, "invalid_request", ""},
+		{"title 201 chars, one over the limit", literal(`{"captureId":"x","title":"` + strings.Repeat("a", 201) + `"}`), http.StatusBadRequest, "invalid_request", ""},
+		{"title 201 multibyte runes", held(`"title":` + q(title201é)), http.StatusBadRequest, "invalid_request", ""},
+		{"note 8001 chars", held(`"title":"t","note":` + q(strings.Repeat("a", 8001))), http.StatusBadRequest, "invalid_request", ""},
+		{"unknown captureId names the remedy", literal(`{"captureId":"does-not-exist","title":"t"}`), http.StatusConflict, "capture_expired", "reopen the dialog to take a fresh snapshot"},
+		{"title exactly 200 chars", held(`"title":` + q(strings.Repeat("a", 200))), http.StatusCreated, "", ""},
+		{"title exactly 200 multibyte runes", held(`"title":` + q(title200é)), http.StatusCreated, "", ""},
+		{"note exactly 8000 multibyte runes", held(`"title":"t","note":` + q(note8000é)), http.StatusCreated, "", ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			gh := newFakeGitHubAPI(http.StatusCreated, `{}`)
+			gh := newFakeGitHubAPI(http.StatusCreated, `{"number":1,"html_url":"https://x/1"}`)
 			srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
+			capID := decodeCaptureID(t, postCaptureRequest(t, srv, `{}`))
 
-			rec := postIssueRequest(t, srv, tt.body)
+			rec := postIssueRequest(t, srv, tt.body(capID))
 
-			assert.Equal(t, http.StatusBadRequest, rec.Code)
-			assert.Equal(t, "invalid_request", decodeErrorCode(t, rec))
-			assert.Zero(t, gh.count(), "an invalid request must never reach GitHub")
+			require.Equal(t, tt.wantStatus, rec.Code, rec.Body.String())
+			if tt.wantStatus == http.StatusCreated {
+				return
+			}
+			assert.Equal(t, tt.wantCode, decodeErrorCode(t, rec))
+			assert.Contains(t, decodeErrorMessage(t, rec), tt.wantMsg)
+			assert.Zero(t, gh.count(), "a refused request never reaches GitHub")
 		})
 	}
 }
 
-func TestHandleCreateIssue_TitleExactly200CharsIsAccepted(t *testing.T) {
+// TestHandleCreateIssue_FilingFailures: every way filing can fail upstream is a 502
+// that leaves the capture usable for a retry (REQ-10). A token that cannot be read is
+// issue_auth_failed and never contacts GitHub; anything else is issue_post_failed whose
+// message carries GitHub's status and message. A 2xx GitHub could not parse, or an
+// empty object, says the issue may have been created rather than reporting a clean
+// failure or a "Filed <repo>#0" (Edge Case 9); GitHub unreachable altogether is the same
+// 502 (Edge Case 8). The warn line carries the failing stage and the upstream detail.
+func TestHandleCreateIssue_FilingFailures(t *testing.T) {
 	t.Parallel()
 
-	gh := newFakeGitHubAPI(http.StatusCreated, `{"number":1,"html_url":"https://x/1"}`)
-	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
-	capID := decodeCaptureID(t, postCaptureRequest(t, srv, `{}`))
+	tests := []struct {
+		name        string
+		ghStatus    int
+		ghBody      string
+		token       *string // the token file; nil is a good token
+		repo        string
+		unreachable bool
+		wantCode    string
+		wantMsg     []string
+		wantGHPath  string         // "" means GitHub is never contacted; "-" skips the check
+		wantLog     map[string]any // nil skips
+	}{
+		{
+			name: "whitespace-only token file", ghStatus: http.StatusCreated, ghBody: `{}`, token: strPtr("   "),
+			wantCode: "issue_auth_failed",
+			wantLog:  map[string]any{"stage": "token", "upstream": "issue token file is empty"},
+		},
+		{name: "empty token file", ghStatus: http.StatusCreated, ghBody: `{}`, token: strPtr(""), wantCode: "issue_auth_failed"},
+		{
+			name: "403 with GitHub's message", ghStatus: http.StatusForbidden, ghBody: `{"message":"token lacks repo scope"}`,
+			wantCode: "issue_post_failed", wantMsg: []string{"403", "token lacks repo scope"}, wantGHPath: "/repos/acme/widgets/issues",
+			wantLog: map[string]any{"stage": "post", "upstream": "github returned 403: token lacks repo scope", "maybe_created": false},
+		},
+		{
+			name: "404 posts to the configured repo", ghStatus: http.StatusNotFound, ghBody: `{"message":"Not Found"}`, repo: "acme/typo-repo",
+			wantCode: "issue_post_failed", wantGHPath: "/repos/acme/typo-repo/issues",
+		},
+		{
+			name: "2xx unparseable body", ghStatus: http.StatusCreated, ghBody: `not json at all`,
+			wantCode: "issue_post_failed", wantMsg: []string{"may", "created"}, wantGHPath: "/repos/acme/widgets/issues",
+		},
+		{
+			name: "2xx empty object body", ghStatus: http.StatusCreated, ghBody: `{}`,
+			wantCode: "issue_post_failed", wantMsg: []string{"may", "created"}, wantGHPath: "/repos/acme/widgets/issues",
+		},
+		{name: "GitHub unreachable", ghStatus: http.StatusCreated, ghBody: `{}`, unreachable: true, wantCode: "issue_post_failed", wantGHPath: "-"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 
-	rec := postIssueRequest(t, srv, fmt.Sprintf(`{"captureId":%q,"title":%q}`, capID, strings.Repeat("a", 200)))
+			gh := newFakeGitHubAPI(tt.ghStatus, tt.ghBody)
+			ghSrv := gh.server(t)
+			if tt.unreachable {
+				ghSrv.Close() // closed before use: connecting fails at the transport layer
+			}
+			token, repo := issueTestToken, "acme/widgets"
+			if tt.token != nil {
+				token = *tt.token
+			}
+			if tt.repo != "" {
+				repo = tt.repo
+			}
+			srv := newIssueTestServer(t, ghSrv.URL, repo, token)
+			capID := decodeCaptureID(t, postCaptureRequest(t, srv, `{}`))
 
-	assert.Equal(t, http.StatusCreated, rec.Code)
-}
+			rec := postIssueRequest(t, srv, fmt.Sprintf(`{"captureId":%q,"title":"t"}`, capID))
 
-// TestHandleCreateIssue_TitleExactly200MultibyteRunesIsAccepted covers review cycle 1
-// Minor 1: the limits are rune counts, not byte counts. "é" is one rune but two bytes in
-// UTF-8, so a 200-rune title built from it is exactly at the limit by the "chars" definition
-// and the client's UTF-16-code-unit maxlength gate, yet its byte length (400) sails past
-// what a naive len(title) > 200 byte check would reject.
-func TestHandleCreateIssue_TitleExactly200MultibyteRunesIsAccepted(t *testing.T) {
-	t.Parallel()
-
-	title := strings.Repeat("é", 200)
-	require.Len(t, []rune(title), 200, "fixture sanity: exactly 200 runes")
-	require.Greater(t, len(title), 200, "fixture sanity: byte length must exceed the limit for this test to exercise the rune-vs-byte fix")
-
-	gh := newFakeGitHubAPI(http.StatusCreated, `{"number":1,"html_url":"https://x/1"}`)
-	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
-	capID := decodeCaptureID(t, postCaptureRequest(t, srv, `{}`))
-
-	rec := postIssueRequest(t, srv, fmt.Sprintf(`{"captureId":%q,"title":%q}`, capID, title))
-
-	assert.Equal(t, http.StatusCreated, rec.Code)
-}
-
-// TestHandleCreateIssue_TitleOver200MultibyteRunesIsRejected is the negative half: 201
-// multibyte runes must still 400, proving the fix counts runes rather than removing the
-// limit altogether.
-func TestHandleCreateIssue_TitleOver200MultibyteRunesIsRejected(t *testing.T) {
-	t.Parallel()
-
-	title := strings.Repeat("é", 201)
-	require.Len(t, []rune(title), 201, "fixture sanity: exactly 201 runes")
-
-	gh := newFakeGitHubAPI(http.StatusCreated, `{}`)
-	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
-	capID := decodeCaptureID(t, postCaptureRequest(t, srv, `{}`))
-
-	rec := postIssueRequest(t, srv, fmt.Sprintf(`{"captureId":%q,"title":%q}`, capID, title))
-
-	assert.Equal(t, http.StatusBadRequest, rec.Code)
-	assert.Equal(t, "invalid_request", decodeErrorCode(t, rec))
-	assert.Zero(t, gh.count())
-}
-
-func TestHandleCreateIssue_NoteOver8000CharsIs400(t *testing.T) {
-	t.Parallel()
-
-	gh := newFakeGitHubAPI(http.StatusCreated, `{}`)
-	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
-	capID := decodeCaptureID(t, postCaptureRequest(t, srv, `{}`))
-
-	body, err := json.Marshal(map[string]string{"captureId": capID, "title": "t", "note": strings.Repeat("a", 8001)})
-	require.NoError(t, err)
-	rec := postIssueRequest(t, srv, string(body))
-
-	assert.Equal(t, http.StatusBadRequest, rec.Code)
-	assert.Equal(t, "invalid_request", decodeErrorCode(t, rec))
-}
-
-// TestHandleCreateIssue_NoteExactly8000MultibyteRunesIsAccepted is Minor 1's fix applied
-// to the note field: 8000 multi-byte runes (16000 bytes) is exactly at the limit and
-// must be accepted, not rejected by a byte-length check.
-func TestHandleCreateIssue_NoteExactly8000MultibyteRunesIsAccepted(t *testing.T) {
-	t.Parallel()
-
-	note := strings.Repeat("é", 8000)
-	require.Len(t, []rune(note), 8000, "fixture sanity: exactly 8000 runes")
-	require.Greater(t, len(note), 8000, "fixture sanity: byte length must exceed the limit for this test to exercise the rune-vs-byte fix")
-
-	gh := newFakeGitHubAPI(http.StatusCreated, `{"number":1,"html_url":"https://x/1"}`)
-	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
-	capID := decodeCaptureID(t, postCaptureRequest(t, srv, `{}`))
-
-	body, err := json.Marshal(map[string]string{"captureId": capID, "title": "t", "note": note})
-	require.NoError(t, err)
-	rec := postIssueRequest(t, srv, string(body))
-
-	assert.Equal(t, http.StatusCreated, rec.Code)
-}
-
-func TestHandleCreateIssue_UnknownCaptureIdIs409CaptureExpired(t *testing.T) {
-	t.Parallel()
-
-	gh := newFakeGitHubAPI(http.StatusCreated, `{}`)
-	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
-
-	rec := postIssueRequest(t, srv, `{"captureId":"does-not-exist","title":"t"}`)
-
-	assert.Equal(t, http.StatusConflict, rec.Code)
-	assert.Equal(t, "capture_expired", decodeErrorCode(t, rec))
-	assert.Zero(t, gh.count())
+			require.Equal(t, http.StatusBadGateway, rec.Code)
+			assert.Equal(t, tt.wantCode, decodeErrorCode(t, rec))
+			for _, want := range tt.wantMsg {
+				assert.Contains(t, decodeErrorMessage(t, rec), want)
+			}
+			switch tt.wantGHPath {
+			case "":
+				assert.Zero(t, gh.count(), "GitHub is never contacted when the token could not be obtained")
+			case "-":
+			default:
+				require.Equal(t, 1, gh.count())
+				assert.Equal(t, tt.wantGHPath, gh.requestAt(0).path)
+			}
+			if tt.wantLog != nil {
+				event := decodeLastLogEvent(t, srv)
+				for k, v := range tt.wantLog {
+					assert.Equal(t, v, event[k], k)
+				}
+			}
+			assert.False(t, isCaptureConsumed(srv, capID), "a failed filing never consumes the capture")
+		})
+	}
 }
 
 // TestHandleCreateIssue_ExpiredCaptureIs409CaptureExpired covers Edge Case 2 via
@@ -1424,28 +1357,6 @@ func TestHandleCreateIssue_ExpiredCaptureIs409CaptureExpired(t *testing.T) {
 	assert.Equal(t, http.StatusConflict, rec.Code)
 	assert.Equal(t, "capture_expired", decodeErrorCode(t, rec))
 	assert.Zero(t, gh.count())
-}
-
-// TestHandleCreateIssue_CaptureExpired_MessageNamesTheRemedy covers review cycle 1 Minor
-// 3: the pinned UI summary is always "Could not file the issue.", so Edge Case 2's remedy
-// sentence ("this snapshot expired — reopen the dialog to take a fresh one") has to reach
-// the user through the error.message field instead, which web-impl's showError routes
-// into the detail <pre>.
-func TestHandleCreateIssue_CaptureExpired_MessageNamesTheRemedy(t *testing.T) {
-	t.Parallel()
-
-	gh := newFakeGitHubAPI(http.StatusCreated, `{}`)
-	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
-
-	rec := postIssueRequest(t, srv, `{"captureId":"does-not-exist","title":"t"}`)
-
-	require.Equal(t, http.StatusConflict, rec.Code)
-	require.Equal(t, "capture_expired", decodeErrorCode(t, rec))
-	var envelope struct {
-		Error struct{ Message string } `json:"error"`
-	}
-	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &envelope))
-	assert.Contains(t, envelope.Error.Message, "reopen the dialog to take a fresh snapshot")
 }
 
 // TestHandleCreateIssue_D10_ConsumedCaptureIsRejectedOnSecondPost: a second POST
@@ -1593,175 +1504,6 @@ func TestHandleCreateIssue_Success_LogsNumberUrlScopeAndLengthsNeverTitleOrNoteT
 	assert.Contains(t, logs, "\"scope\":\"dashboard\"")
 	assert.NotContains(t, logs, secretTitle)
 	assert.NotContains(t, logs, secretNote)
-}
-
-func TestHandleCreateIssue_AuthFailure_Returns502IssueAuthFailed(t *testing.T) {
-	t.Parallel()
-
-	gh := newFakeGitHubAPI(http.StatusCreated, `{}`)
-	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", "   ") // whitespace-only token file
-	capID := decodeCaptureID(t, postCaptureRequest(t, srv, `{}`))
-
-	rec := postIssueRequest(t, srv, fmt.Sprintf(`{"captureId":%q,"title":"t"}`, capID))
-
-	assert.Equal(t, http.StatusBadGateway, rec.Code)
-	assert.Equal(t, "issue_auth_failed", decodeErrorCode(t, rec))
-	assert.Zero(t, gh.count(), "GitHub must never be contacted when the token could not be obtained")
-}
-
-// TestHandleCreateIssue_AuthFailure_WarnLogCarriesStageAndMessage covers review cycle 1
-// Major 1's token-step branch: the warn line must carry both the failing stage and
-// authErr.Message (the upstream detail), not just the stage.
-func TestHandleCreateIssue_AuthFailure_WarnLogCarriesStageAndMessage(t *testing.T) {
-	t.Parallel()
-
-	gh := newFakeGitHubAPI(http.StatusCreated, `{}`)
-	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", "   ") // whitespace-only token file -> "issue token file is empty"
-	capID := decodeCaptureID(t, postCaptureRequest(t, srv, `{}`))
-
-	rec := postIssueRequest(t, srv, fmt.Sprintf(`{"captureId":%q,"title":"t"}`, capID))
-	require.Equal(t, http.StatusBadGateway, rec.Code)
-
-	event := decodeLastLogEvent(t, srv)
-	assert.Equal(t, "token", event["stage"])
-	assert.Equal(t, "issue token file is empty", event["upstream"])
-}
-
-func TestHandleCreateIssue_AuthFailure_CaptureIsNotConsumed(t *testing.T) {
-	t.Parallel()
-
-	gh := newFakeGitHubAPI(http.StatusCreated, `{}`)
-	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", "")
-	capID := decodeCaptureID(t, postCaptureRequest(t, srv, `{}`))
-
-	first := postIssueRequest(t, srv, fmt.Sprintf(`{"captureId":%q,"title":"t"}`, capID))
-	require.Equal(t, http.StatusBadGateway, first.Code)
-
-	srv.issue.captures.mu.Lock()
-	consumed := srv.issue.captures.captures[capID].consumed
-	srv.issue.captures.mu.Unlock()
-	assert.False(t, consumed, "an auth failure must not consume the capture (REQ-10)")
-}
-
-func TestHandleCreateIssue_PostFailure_403WithMessage_Returns502WithGitHubMessage(t *testing.T) {
-	t.Parallel()
-
-	gh := newFakeGitHubAPI(http.StatusForbidden, `{"message":"token lacks repo scope"}`)
-	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
-	capID := decodeCaptureID(t, postCaptureRequest(t, srv, `{}`))
-
-	rec := postIssueRequest(t, srv, fmt.Sprintf(`{"captureId":%q,"title":"t"}`, capID))
-
-	assert.Equal(t, http.StatusBadGateway, rec.Code)
-	assert.Equal(t, "issue_post_failed", decodeErrorCode(t, rec))
-	var envelope struct {
-		Error struct{ Message string } `json:"error"`
-	}
-	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &envelope))
-	assert.Contains(t, envelope.Error.Message, "403")
-	assert.Contains(t, envelope.Error.Message, "token lacks repo scope")
-}
-
-// TestHandleCreateIssue_PostFailure_WarnLogCarriesStageAndMessage covers review cycle 1
-// Major 1's post-step branch: the warn line must carry postErr.Message, which is already
-// where GitHub's upstream status and message live (built by ghissue.CreateIssue as
-// "github returned %d: %s") — one field closing both halves of the requirement for this branch.
-func TestHandleCreateIssue_PostFailure_WarnLogCarriesStageAndMessage(t *testing.T) {
-	t.Parallel()
-
-	gh := newFakeGitHubAPI(http.StatusForbidden, `{"message":"token lacks repo scope"}`)
-	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
-	capID := decodeCaptureID(t, postCaptureRequest(t, srv, `{}`))
-
-	rec := postIssueRequest(t, srv, fmt.Sprintf(`{"captureId":%q,"title":"t"}`, capID))
-	require.Equal(t, http.StatusBadGateway, rec.Code)
-
-	event := decodeLastLogEvent(t, srv)
-	assert.Equal(t, "post", event["stage"])
-	assert.Equal(t, "github returned 403: token lacks repo scope", event["upstream"])
-	assert.Equal(t, false, event["maybe_created"])
-}
-
-func TestHandleCreateIssue_PostFailure_404NamesConfiguredRepo(t *testing.T) {
-	t.Parallel()
-
-	gh := newFakeGitHubAPI(http.StatusNotFound, `{"message":"Not Found"}`)
-	srv := newIssueTestServer(t, gh.server(t).URL, "acme/typo-repo", issueTestToken)
-	capID := decodeCaptureID(t, postCaptureRequest(t, srv, `{}`))
-
-	rec := postIssueRequest(t, srv, fmt.Sprintf(`{"captureId":%q,"title":"t"}`, capID))
-
-	assert.Equal(t, http.StatusBadGateway, rec.Code)
-	assert.Equal(t, 1, gh.count())
-	assert.Equal(t, "/repos/acme/typo-repo/issues", gh.requestAt(0).path)
-}
-
-// TestHandleCreateIssue_PostFailure_2xxUnparseableBody_Returns502MentioningMayHaveBeenCreated
-// covers Edge Case 9: a 2xx GitHub could not parse must never be reported as a clean
-// failure — the request succeeded upstream.
-func TestHandleCreateIssue_PostFailure_2xxUnparseableBody_Returns502MentioningMayHaveBeenCreated(t *testing.T) {
-	t.Parallel()
-
-	gh := newFakeGitHubAPI(http.StatusCreated, `not json at all`)
-	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
-	capID := decodeCaptureID(t, postCaptureRequest(t, srv, `{}`))
-
-	rec := postIssueRequest(t, srv, fmt.Sprintf(`{"captureId":%q,"title":"t"}`, capID))
-
-	assert.Equal(t, http.StatusBadGateway, rec.Code)
-	assert.Equal(t, "issue_post_failed", decodeErrorCode(t, rec))
-	var envelope struct {
-		Error struct{ Message string } `json:"error"`
-	}
-	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &envelope))
-	assert.Contains(t, envelope.Error.Message, "may")
-	assert.Contains(t, envelope.Error.Message, "created")
-}
-
-// TestHandleCreateIssue_PostFailure_2xxEmptyObjectBody_Returns502AndCaptureNotConsumed
-// covers review cycle 1 Minor 4 at the handler level: a "{}" 2xx body from GitHub must
-// not surface as a 201 "Filed <repo>#0" (an empty href the user could never follow), and
-// must leave the capture usable for a retry exactly like every other post failure.
-func TestHandleCreateIssue_PostFailure_2xxEmptyObjectBody_Returns502AndCaptureNotConsumed(t *testing.T) {
-	t.Parallel()
-
-	gh := newFakeGitHubAPI(http.StatusCreated, `{}`)
-	srv := newIssueTestServer(t, gh.server(t).URL, "acme/widgets", issueTestToken)
-	capID := decodeCaptureID(t, postCaptureRequest(t, srv, `{}`))
-
-	rec := postIssueRequest(t, srv, fmt.Sprintf(`{"captureId":%q,"title":"t"}`, capID))
-
-	assert.Equal(t, http.StatusBadGateway, rec.Code)
-	assert.Equal(t, "issue_post_failed", decodeErrorCode(t, rec))
-	var envelope struct {
-		Error struct{ Message string } `json:"error"`
-	}
-	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &envelope))
-	assert.Contains(t, envelope.Error.Message, "may")
-	assert.Contains(t, envelope.Error.Message, "created")
-
-	srv.issue.captures.mu.Lock()
-	consumed := srv.issue.captures.captures[capID].consumed
-	srv.issue.captures.mu.Unlock()
-	assert.False(t, consumed, "a post failure (including an unusable 2xx body) must not consume the capture (REQ-10)")
-}
-
-// TestHandleCreateIssue_TransportFailure_Returns502 covers Edge Case 8: GitHub
-// unreachable entirely (not just a non-2xx).
-func TestHandleCreateIssue_TransportFailure_Returns502(t *testing.T) {
-	t.Parallel()
-
-	gh := newFakeGitHubAPI(http.StatusCreated, `{}`)
-	deadServer := gh.server(t)
-	badURL := deadServer.URL
-	deadServer.Close() // closed before use: connecting now fails at the transport layer
-	srv := newIssueTestServer(t, badURL, "acme/widgets", issueTestToken)
-	capID := decodeCaptureID(t, postCaptureRequest(t, srv, `{}`))
-
-	rec := postIssueRequest(t, srv, fmt.Sprintf(`{"captureId":%q,"title":"t"}`, capID))
-
-	assert.Equal(t, http.StatusBadGateway, rec.Code)
-	assert.Equal(t, "issue_post_failed", decodeErrorCode(t, rec))
 }
 
 // TestHandleCreateIssue_TokenNeverAppearsInResponseOrLogOnAnyFailurePath is the

@@ -1,13 +1,6 @@
 import { claudeVersionReadout } from "./helpers/connection";
 import { observedVersionRange } from "./helpers/daemon";
-import {
-  expect,
-  type Page,
-  type ScratchDaemon,
-  type ScratchDaemonOptions,
-  settleFor,
-  test,
-} from "./helpers/fixtures";
+import { expect, type Page, type ScratchDaemon, settleFor, test } from "./helpers/fixtures";
 import {
   askPermission,
   bumpPatch,
@@ -82,12 +75,34 @@ test("a restart re-sends nothing already sent or suppressed and sends one Sessio
 
 const FROM_VERSION = "2.0.1";
 
-async function installedVersionChanges(
+async function restartsWithVersion(
   page: Page,
-  startDaemon: (opts?: ScratchDaemonOptions) => Promise<ScratchDaemon>,
+  daemon: ScratchDaemon,
+  tab: NotifyTab,
   to: string,
+  expectedTitles: string[],
   expectedBody: string,
 ): Promise<void> {
+  const before = tab.acceptedCount();
+  await daemon.restartWithStubVersion(to);
+  await reconnected(tab, before);
+  await expect.poll(() => notificationTitles(tab)).toEqual(expectedTitles);
+  expect((await tab.notifications()).at(-1)?.body).toBe(expectedBody);
+
+  // The same version on the next start says nothing.
+  const again = tab.acceptedCount();
+  await daemon.restart();
+  await reconnected(tab, again);
+  await settleFor(page, 1500);
+  expect(await notificationTitles(tab)).toEqual(expectedTitles);
+}
+
+test("the installed Claude Code changing while the daemon is down produces one Claude Code updated naming both versions and whether Muster has verified the new one (E7, REQ-5)", async ({
+  page,
+  startDaemon,
+}) => {
+  const { verified } = await observedVersionRange();
+  const above = bumpPatch(verified);
   const daemon = await startDaemon({ stubClaudeVersion: FROM_VERSION });
   // The developer is looking at the dashboard: Claude Code events notify either way.
   const tab = await openNotifyTab(page, daemon, { focused: true });
@@ -98,43 +113,25 @@ async function installedVersionChanges(
   await expect.poll(() => readKv(daemon.dbPath, "notify.claudeCode")).toContain(FROM_VERSION);
   expect(await tab.notifications()).toEqual([]);
 
-  const before = tab.acceptedCount();
-  await daemon.restartWithStubVersion(to);
-  await reconnected(tab, before);
-  await expect.poll(() => notificationTitles(tab)).toEqual(["Claude Code updated"]);
-  expect((await tab.notifications())[0]?.body).toBe(expectedBody);
+  await test.step("the installed Claude Code changing to a version Muster has verified produces one Claude Code updated naming both versions (E7, REQ-5)", async () => {
+    await restartsWithVersion(
+      page,
+      daemon,
+      tab,
+      verified,
+      ["Claude Code updated"],
+      `${FROM_VERSION} → ${verified} · verified`,
+    );
+  });
 
-  // The same version on the next start says nothing.
-  const again = tab.acceptedCount();
-  await daemon.restart();
-  await reconnected(tab, again);
-  await settleFor(page, 1500);
-  expect(await notificationTitles(tab)).toEqual(["Claude Code updated"]);
-}
-
-test("the installed Claude Code changing to a version Muster has verified produces one Claude Code updated naming both versions (E7, REQ-5)", async ({
-  page,
-  startDaemon,
-}) => {
-  const { verified } = await observedVersionRange();
-  await installedVersionChanges(
-    page,
-    startDaemon,
-    verified,
-    `${FROM_VERSION} → ${verified} · verified`,
-  );
-});
-
-test("the installed Claude Code changing to a version Muster has not verified says so in the notification (E7, REQ-5)", async ({
-  page,
-  startDaemon,
-}) => {
-  const { verified } = await observedVersionRange();
-  const above = bumpPatch(verified);
-  await installedVersionChanges(
-    page,
-    startDaemon,
-    above,
-    `${FROM_VERSION} → ${above} · not verified by Muster yet`,
-  );
+  await test.step("the installed Claude Code changing to a version Muster has not verified says so in the notification (E7, REQ-5)", async () => {
+    await restartsWithVersion(
+      page,
+      daemon,
+      tab,
+      above,
+      ["Claude Code updated", "Claude Code updated"],
+      `${verified} → ${above} · not verified by Muster yet`,
+    );
+  });
 });

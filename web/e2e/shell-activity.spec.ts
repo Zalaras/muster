@@ -28,141 +28,94 @@ function firstShell(sessionId: number): TerminalRef {
 // command prints, so a command that produces no output at all is exactly the case that
 // distinguishes this design from an output-activity gate (plan Implementation Notes).
 
-test("a shell running a silent foreground command shows a spinner in both the mainhead and the tile footer, then a tick once it finishes (REQ-2, REQ-3, REQ-14)", async ({
+test("one shell's activity indicator through a session: busy then a tick that self-clears, a tick held while away on Claude, the tile footer, and a shell killed while busy (REQ-2, REQ-3, REQ-4, REQ-14, User Flows 1-5, E7)", async ({
   page,
   daemon,
 }) => {
   const { path: dir, cleanup } = await scratchDirectory();
   try {
+    // The tick's ~3 s self-clear is the dashboard's own setTimeout (features/surfaces.ts,
+    // SELF_CLEAR_DELAY_MS in terminal/shellactivity.ts), so the page clock is installed before
+    // goto and advanced past it rather than waited out. Busy and done come from the daemon's
+    // tmux poll and stay real-time. The clock still flows on its own between advances.
+    await page.clock.install();
     await page.goto(daemon.dashboardUrl);
     const session = await launchSession(page, daemon, {
       directory: dir,
-      title: "shell-activity-basic",
+      title: "shell-activity-journey",
     });
     await mainheadSurfaceButton(page, "shell").click();
-    const shellRegion = shellSurfaceRegion(page, "shell-activity-basic");
+    const shellRegion = shellSurfaceRegion(page, "shell-activity-journey");
     await awaitTerminalReady(focusHost(page), daemon, firstShell(session.id), shellRegion);
-
-    await shellRegion.click();
-    await page.keyboard.type("sleep 2");
-    await page.keyboard.press("Enter");
-
-    // The mainhead indicator is checked here, while Focus is still the active view —
-    // `main.ts`'s render dispatch (`if (app.state.view === "focus") focus.renderView(frame);
-    // else tiles.renderView(frame)`) runs exactly one of the two per tick, so the mainhead's
-    // own DOM (only ever written by `focus.renderView`) is frozen at whatever it last showed
-    // once Tiles becomes active — pre-existing, unrelated-to-this-plan architecture (the
-    // tiles feature's own "snapshot-not-live rule"), not something this test can observe
-    // past a view switch. The tile footer, not the mainhead, is this test's oracle for the
-    // busy→done transition once Tiles is active.
-    const mainheadIndicator = shellActivityIndicator(mainheadSurfaceButton(page, "shell"));
-    await expect(mainheadIndicator).toHaveAttribute("data-act", "busy", { timeout: 15_000 });
-
-    await page.keyboard.press("Meta+Backslash");
-    await expect(liveTileById(page, session.id)).toBeVisible();
-    const tileIndicator = shellActivityIndicator(tileSurfaceButton(page, session.id, "shell"));
-    await expect(tileIndicator).toHaveAttribute("data-act", "busy", { timeout: 15_000 });
-
-    await expect(tileIndicator).toHaveAttribute("data-act", "done", { timeout: 15_000 });
-  } finally {
-    await cleanup();
-  }
-});
-
-test("the spinner stays visible on the shell segment while the user is on the Claude surface, becomes a tick when the work finishes, and clicking shell clears the tick immediately (User Flows 1-4, REQ-2, REQ-3, REQ-4)", async ({
-  page,
-  daemon,
-}) => {
-  const { path: dir, cleanup } = await scratchDirectory();
-  try {
-    await page.goto(daemon.dashboardUrl);
-    const session = await launchSession(page, daemon, {
-      directory: dir,
-      title: "shell-activity-away",
-    });
-    await mainheadSurfaceButton(page, "shell").click();
-    const shellRegion = shellSurfaceRegion(page, "shell-activity-away");
-    await awaitTerminalReady(focusHost(page), daemon, firstShell(session.id), shellRegion);
-
-    await shellRegion.click();
-    await page.keyboard.type("sleep 2");
-    await page.keyboard.press("Enter");
-
-    // User Flow 2: switch to Claude while the command runs — the spinner stays on the
-    // shared segment regardless of which surface is currently selected.
-    await mainheadSurfaceButton(page, "claude").click();
-    await expect(terminalRegion(page, "shell-activity-away")).toBeVisible({ timeout: 15_000 });
-
     const indicator = shellActivityIndicator(mainheadSurfaceButton(page, "shell"));
-    await expect(indicator).toHaveAttribute("data-act", "busy", { timeout: 15_000 });
 
-    // User Flow 3: the spinner becomes a tick and stays, still on Claude.
-    await expect(indicator).toHaveAttribute("data-act", "done", { timeout: 15_000 });
+    await test.step("a tick clears itself about 3s later when the shell surface was already selected when the work finished (REQ-4, User Flow 5)", async () => {
+      await shellRegion.click();
+      await page.keyboard.type("sleep 2");
+      await page.keyboard.press("Enter");
 
-    // User Flow 4: selecting the shell surface clears the tick.
-    await mainheadSurfaceButton(page, "shell").click();
-    await expect(shellRegion).toBeVisible({ timeout: 15_000 });
-    await expect(indicator).toHaveCount(0);
-  } finally {
-    await cleanup();
-  }
-});
+      await expect(indicator).toHaveAttribute("data-act", "busy", { timeout: 15_000 });
+      await expect(indicator).toHaveAttribute("data-act", "done", { timeout: 15_000 });
 
-test("a tick clears itself about 3s later when the shell surface was already selected when the work finished (REQ-4, User Flow 5)", async ({
-  page,
-  daemon,
-}) => {
-  const { path: dir, cleanup } = await scratchDirectory();
-  try {
-    await page.goto(daemon.dashboardUrl);
-    const session = await launchSession(page, daemon, {
-      directory: dir,
-      title: "shell-activity-selfclear",
+      // Nobody ever selects a different surface here — the tick must clear on its own.
+      await page.clock.runFor(3_100);
+      await expect(indicator).toHaveCount(0, { timeout: 15_000 });
     });
-    await mainheadSurfaceButton(page, "shell").click();
-    const shellRegion = shellSurfaceRegion(page, "shell-activity-selfclear");
-    await awaitTerminalReady(focusHost(page), daemon, firstShell(session.id), shellRegion);
 
-    await shellRegion.click();
-    await page.keyboard.type("sleep 2");
-    await page.keyboard.press("Enter");
+    await test.step("the spinner stays visible on the shell segment while the user is on the Claude surface, becomes a tick when the work finishes, and clicking shell clears the tick immediately (User Flows 1-4, REQ-2, REQ-3, REQ-4)", async () => {
+      await shellRegion.click();
+      await page.keyboard.type("sleep 2");
+      await page.keyboard.press("Enter");
 
-    const indicator = shellActivityIndicator(mainheadSurfaceButton(page, "shell"));
-    await expect(indicator).toHaveAttribute("data-act", "busy", { timeout: 15_000 });
-    await expect(indicator).toHaveAttribute("data-act", "done", { timeout: 15_000 });
+      // User Flow 2: switch to Claude while the command runs — the spinner stays on the
+      // shared segment regardless of which surface is currently selected.
+      await mainheadSurfaceButton(page, "claude").click();
+      await expect(terminalRegion(page, "shell-activity-journey")).toBeVisible({
+        timeout: 15_000,
+      });
+      await expect(indicator).toHaveAttribute("data-act", "busy", { timeout: 15_000 });
 
-    // Nobody ever selects a different surface here — the tick must clear on its own.
-    await expect(indicator).toHaveCount(0, { timeout: 15_000 });
-  } finally {
-    await cleanup();
-  }
-});
+      // User Flow 3: the spinner becomes a tick and stays, still on Claude.
+      await expect(indicator).toHaveAttribute("data-act", "done", { timeout: 15_000 });
 
-test("a shell that exits while busy leaves no spinner and no tick behind (E7, edge case 1)", async ({
-  page,
-  daemon,
-}) => {
-  const { path: dir, cleanup } = await scratchDirectory();
-  try {
-    await page.goto(daemon.dashboardUrl);
-    const session = await launchSession(page, daemon, {
-      directory: dir,
-      title: "shell-activity-e7",
+      // User Flow 4: selecting the shell surface clears the tick.
+      await mainheadSurfaceButton(page, "shell").click();
+      await expect(shellRegion).toBeVisible({ timeout: 15_000 });
+      await expect(indicator).toHaveCount(0);
     });
-    await mainheadSurfaceButton(page, "shell").click();
-    const shellRegion = shellSurfaceRegion(page, "shell-activity-e7");
-    await awaitTerminalReady(focusHost(page), daemon, firstShell(session.id), shellRegion);
 
-    await shellRegion.click();
-    await page.keyboard.type("sleep 30");
-    await page.keyboard.press("Enter");
+    await test.step("a shell running a silent foreground command shows a spinner in both the mainhead and the tile footer, then a tick once it finishes (REQ-2, REQ-3, REQ-14)", async () => {
+      await shellRegion.click();
+      await page.keyboard.type("sleep 2");
+      await page.keyboard.press("Enter");
 
-    const indicator = shellActivityIndicator(mainheadSurfaceButton(page, "shell"));
-    await expect(indicator).toHaveAttribute("data-act", "busy", { timeout: 15_000 });
+      // The mainhead indicator is checked here, while Focus is still the active view —
+      // `main.ts`'s render dispatch runs exactly one of focus.renderView / tiles.renderView
+      // per tick, so the mainhead's own DOM is frozen at whatever it last showed once Tiles
+      // becomes active (the tiles feature's own "snapshot-not-live rule"). The tile footer,
+      // not the mainhead, is the oracle for the busy→done transition once Tiles is active.
+      await expect(indicator).toHaveAttribute("data-act", "busy", { timeout: 15_000 });
 
-    await daemon.killTmuxWindow(shellTmuxTarget(session.id));
+      await page.keyboard.press("Meta+Backslash");
+      await expect(liveTileById(page, session.id)).toBeVisible();
+      const tileIndicator = shellActivityIndicator(tileSurfaceButton(page, session.id, "shell"));
+      await expect(tileIndicator).toHaveAttribute("data-act", "busy", { timeout: 15_000 });
+      await expect(tileIndicator).toHaveAttribute("data-act", "done", { timeout: 15_000 });
 
-    await expect(indicator).toHaveCount(0, { timeout: 15_000 });
+      await page.keyboard.press("Meta+Backslash");
+      await expect(shellRegion).toBeVisible({ timeout: 15_000 });
+    });
+
+    await test.step("a shell that exits while busy leaves no spinner and no tick behind (E7, edge case 1)", async () => {
+      await shellRegion.click();
+      await page.keyboard.type("sleep 30");
+      await page.keyboard.press("Enter");
+      await expect(indicator).toHaveAttribute("data-act", "busy", { timeout: 15_000 });
+
+      await daemon.killTmuxWindow(shellTmuxTarget(session.id));
+
+      await expect(indicator).toHaveCount(0, { timeout: 15_000 });
+    });
   } finally {
     await cleanup();
   }

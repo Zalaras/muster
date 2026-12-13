@@ -1,5 +1,6 @@
 // Locators and measures for the launch dialog's Plugin row and the one-height rule of the
 // launch and Settings dialogs. Pure DOM — no daemon, no fixture knowledge.
+import { boxOf } from "./geometry";
 import type { Locator, Page } from "./harness";
 
 export const NEW_HINT =
@@ -15,13 +16,6 @@ export function pluginSwitch(dialog: Locator): Locator {
 /** `#plugin-hint` — the line under the switch. */
 export function pluginHint(dialog: Locator): Locator {
   return dialog.locator("#plugin-hint");
-}
-
-/** A locator's rendered box, or a thrown error naming what had none. */
-export async function boxOf(loc: Locator) {
-  const box = await loc.boundingBox();
-  if (!box) throw new Error("locator has no box");
-  return box;
 }
 
 /** The dialog's rendered height. */

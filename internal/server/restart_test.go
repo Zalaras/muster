@@ -705,18 +705,6 @@ func TestRestartSessions_RefusesABadIDsList(t *testing.T) {
 	}
 }
 
-func TestRestartSessions_RequiresTheCookie(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-
-	req := httptest.NewRequest(http.MethodPost, pathSessionsRestart, strings.NewReader(`{"ids":[1]}`))
-	rec := httptest.NewRecorder()
-	srv.Handler().ServeHTTP(rec, req)
-
-	assert.Equal(t, http.StatusUnauthorized, rec.Code)
-}
-
 // heldScene is a daemon start that reloaded stored restart marks: a free, a failed and a busy
 // pending session, a free session nobody confirmed and an ended one with its mark gone. The
 // manager has not been told the installed version.

@@ -25,20 +25,6 @@ func putSessionOrderRequest(t *testing.T, srv *testServer, body string) *httptes
 	return rec
 }
 
-// TestHandlePinSession_RequiresCookie covers the auth wiring for the
-// new endpoint.
-func TestHandlePinSession_RequiresCookie(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-
-	req := httptest.NewRequest(http.MethodPut, "/api/sessions/1/pin", strings.NewReader(`{"pinned":true}`))
-	rec := httptest.NewRecorder()
-	srv.Handler().ServeHTTP(rec, req)
-
-	assert.Equal(t, http.StatusUnauthorized, rec.Code)
-}
-
 // TestHandlePinSession_InvalidBodyIs400 covers kb:anchor/sessions.pin's 400 invalid_request clause: body
 // not JSON, or pinned missing/not a boolean.
 func TestHandlePinSession_InvalidBodyIs400(t *testing.T) {
@@ -48,7 +34,6 @@ func TestHandlePinSession_InvalidBodyIs400(t *testing.T) {
 		name string
 		body string
 	}{
-		{"not JSON", `not valid json`},
 		{"pinned missing", `{}`},
 		{"pinned is a string, not a boolean", `{"pinned":"true"}`},
 		{"pinned is null", `{"pinned":null}`},
@@ -66,17 +51,6 @@ func TestHandlePinSession_InvalidBodyIs400(t *testing.T) {
 			assert.Equal(t, "invalid_request", decodeErrorCode(t, rec))
 		})
 	}
-}
-
-func TestHandlePinSession_UnknownSessionIs404(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-
-	rec := putSessionPinRequest(t, srv, 999999, `{"pinned":true}`)
-
-	assert.Equal(t, http.StatusNotFound, rec.Code)
-	assert.Equal(t, "unknown_session", decodeErrorCode(t, rec))
 }
 
 // TestHandlePinSession_SuccessIs204AndPersists checks through the real HTTP handler
@@ -121,35 +95,6 @@ func TestHandlePinSession_NoOpIs204WithNoBroadcast(t *testing.T) {
 	assertNoSessionUpsertArrives(t, c)
 }
 
-// TestSessionOrderAndPinHandlers_RequireCookie extends the shared cookie-check table
-// with the two new endpoints.
-func TestSessionOrderAndPinHandlers_RequireCookie(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name   string
-		method string
-		path   string
-		body   string
-	}{
-		{"pin", http.MethodPut, "/api/sessions/1/pin", `{"pinned":true}`},
-		{"order", http.MethodPut, "/api/sessions/order", `{"ids":[],"pinnedCount":0}`},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			srv := newTestServer(t, ClaudeCodeInfo{})
-
-			req := httptest.NewRequest(tt.method, tt.path, strings.NewReader(tt.body))
-			rec := httptest.NewRecorder()
-			srv.Handler().ServeHTTP(rec, req)
-
-			assert.Equal(t, http.StatusUnauthorized, rec.Code)
-		})
-	}
-}
-
 // TestHandleSetOrder_InvalidBodyIs400 covers kb:anchor/sessions.order's 400 invalid_request clause: body
 // not JSON, ids/pinnedCount missing, a duplicate/unknown id, or pinnedCount out of
 // range — exercised through the real HTTP handler.
@@ -163,7 +108,6 @@ func TestHandleSetOrder_InvalidBodyIs400(t *testing.T) { //nolint:tparallel // S
 		name string
 		body string
 	}{
-		{"not JSON", `not valid json`},
 		{"ids missing", `{"pinnedCount":0}`},
 		{"pinnedCount missing", fmt.Sprintf(`{"ids":[%d]}`, id)},
 		{"pinnedCount negative", fmt.Sprintf(`{"ids":[%d],"pinnedCount":-1}`, id)},
@@ -347,22 +291,6 @@ func seedUnreadRow(state string, unread bool) func(*store.SessionRow) {
 	}
 }
 
-func TestHandleUnreadSession_RequiresCookie(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-	id := seedSessionRow(t, srv, seedUnreadRow("idle", false))
-
-	req := httptest.NewRequest(http.MethodPut, fmt.Sprintf("/api/sessions/%d/unread", id), strings.NewReader(`{"unread":true}`))
-	rec := httptest.NewRecorder()
-	srv.Handler().ServeHTTP(rec, req)
-
-	assert.Equal(t, http.StatusUnauthorized, rec.Code)
-	row, err := srv.store.GetSession(context.Background(), id)
-	require.NoError(t, err)
-	assert.False(t, row.Unread)
-}
-
 func TestHandleUnreadSession_InvalidBodyIs400(t *testing.T) {
 	t.Parallel()
 
@@ -370,7 +298,6 @@ func TestHandleUnreadSession_InvalidBodyIs400(t *testing.T) {
 		name string
 		body string
 	}{
-		{"not JSON", `not valid json`},
 		{"unread missing", `{}`},
 		{"unread is a string, not a boolean", `{"unread":"true"}`},
 		{"unread is null", `{"unread":null}`},
@@ -388,17 +315,6 @@ func TestHandleUnreadSession_InvalidBodyIs400(t *testing.T) {
 			assert.Equal(t, "invalid_request", decodeErrorCode(t, rec))
 		})
 	}
-}
-
-func TestHandleUnreadSession_UnknownSessionIs404(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-
-	rec := putSessionUnreadRequest(t, srv, 999999, `{"unread":true}`)
-
-	assert.Equal(t, http.StatusNotFound, rec.Code)
-	assert.Equal(t, "unknown_session", decodeErrorCode(t, rec))
 }
 
 // TestHandleUnreadSession_Is204AndBroadcastsOnlyAChange crosses the request against

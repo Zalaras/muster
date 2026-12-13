@@ -8,6 +8,11 @@ import type { Locator, Page } from "./harness";
 // --- Locators. The rail card and the strip card share one template, so every card locator
 // here is scoped to its host. ---
 
+/** The rail's cards (`#sessions`) in DOM order, never the Tiles strip's copy of a session. */
+export function railCards(page: Page): Locator {
+  return page.locator("#sessions").getByTestId("session-card");
+}
+
 /** A rail card (`#sessions`), never the Tiles strip's copy of the same session. */
 export function railCardByTitle(page: Page, title: string): Locator {
   return page.locator("#sessions").getByTestId("session-card").filter({ hasText: title });

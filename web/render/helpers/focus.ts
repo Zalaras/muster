@@ -677,12 +677,8 @@ export interface Rect {
   height: number;
 }
 
-/** A locator's bounding box, failing loudly when it has none. */
-export async function boxOf(locator: Locator): Promise<Rect> {
-  const box = await locator.boundingBox();
-  if (!box) throw new Error("expected the element to have a bounding box");
-  return box;
-}
+// web/e2e/helpers/focus-header.ts imports boxOf from here.
+export { boxOf } from "./geometry";
 
 /** A `Box` as the `x/y/width/height` shape `boundingBox()` returns. */
 export function rectOf(b: Box): Rect {

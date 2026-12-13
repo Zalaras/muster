@@ -1,9 +1,9 @@
 // tiles-review — the display properties review cycle 1 of grouped-tile-view added: the tile
 // title's floor ahead of the repo readout, the 540 px header wrap, the off-screen chip's state
 // word and the tab dots' palette. Fixtures are tiles-groups*, tiles-over-limit.
+import { boxOf } from "./helpers/geometry";
 import { expect, type Page, type RenderFixture, test } from "./helpers/harness";
 import {
-  boxOf,
   chips,
   emptyTabMessage,
   inside,

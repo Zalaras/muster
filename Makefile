@@ -58,7 +58,7 @@ web-test: ## Frontend unit tests (Vitest)
 	cd web && npm -s test
 
 .PHONY: web-lint
-web-lint: ## Biome lint + format check over web/src, web/e2e and web/scripts, then shape-lint (no test spells out a whole shared wire shape)
+web-lint: ## Biome lint + format check over web/src, web/e2e and web/scripts, then shape-lint (no test spells out a whole shared wire shape) and unit-lint (no real-time sleep in a Vitest file; warns on a hand-built DOM stand-in)
 	cd web && npm run -s lint
 
 .PHONY: web-fmt
@@ -159,6 +159,10 @@ size-warn: ## Warn-only: long functions (funlen), duplicated blocks (dupl) and f
 # Render tests (kb:adr/process-render-fixtures-generated-from-daemon): the built dashboard in
 # Chromium with no daemon, fed fixtures tools/renderfix records from the real server code.
 # Shared gate lock: nothing here spawns a daemon or tmux, so a sweep beside it is no hazard.
+.PHONY: test-cost
+test-cost: ## Print-only: tests per tier on this branch vs main, declarations added/removed, and the 10 slowest tests in the latest Playwright reports (gates run it after the e2e sweep)
+	python3 .claude/skills/orchestrate/scripts/test-cost.py
+
 .PHONY: gen-render-fixtures
 gen-render-fixtures: ## Regenerate web/render/fixtures/*.json from the daemon code (writes only what changed)
 	go run -tags renderfix ./tools/renderfix gen

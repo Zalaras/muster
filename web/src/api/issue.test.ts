@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { captureIssueSnapshot, fileIssue } from "./issue";
-import { fakeResponse, fakeResponseThatThrows } from "./testfakes";
+import { fakeResponse } from "./testfakes";
 
 const validIssueCapture = {
   captureId: "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4",
@@ -49,54 +49,6 @@ describe("issue — captureIssueSnapshot (POST /api/issue/captures, kb:anchor/is
     await captureIssueSnapshot(null);
     const call = fetchMock.mock.calls[0] as [string, { body: string }];
     expect(JSON.parse(call[1].body)).toEqual({ sessionId: null });
-  });
-
-  it("decodes a 400 invalid_request error envelope (sessionId present and not an integer)", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, {
-        error: { code: "invalid_request", message: "sessionId must be an integer" },
-      }),
-    );
-    const result = await captureIssueSnapshot(7);
-    expect(result).toEqual({
-      ok: false,
-      error: { code: "invalid_request", message: "sessionId must be an integer" },
-    });
-  });
-
-  it("decodes a 404 unknown_session error envelope", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, { error: { code: "unknown_session", message: "no such session" } }),
-    );
-    const result = await captureIssueSnapshot(999);
-    expect(result).toEqual({
-      ok: false,
-      error: { code: "unknown_session", message: "no such session" },
-    });
-  });
-
-  it("decodes a 404 not_found error envelope (feature disabled, -issue-api-url empty, Edge Case 14)", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, {
-        error: { code: "not_found", message: "issue capture is disabled on this daemon" },
-      }),
-    );
-    const result = await captureIssueSnapshot(null);
-    expect(result).toEqual({
-      ok: false,
-      error: { code: "not_found", message: "issue capture is disabled on this daemon" },
-    });
-  });
-
-  it("decodes a 401 unauthorized error envelope (no/invalid cookie)", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, { error: { code: "unauthorized", message: "missing session cookie" } }),
-    );
-    const result = await captureIssueSnapshot(null);
-    expect(result).toEqual({
-      ok: false,
-      error: { code: "unauthorized", message: "missing session cookie" },
-    });
   });
 
   it("falls back to a generic error when the success body is missing captureId", async () => {
@@ -187,102 +139,10 @@ describe("issue — fileIssue (POST /api/issues, kb:anchor/issue.create, plan is
     expect(JSON.parse(call[1].body).note).toBe("  raw text\r\nwith CRLF  ");
   });
 
-  it("decodes a 400 invalid_request error envelope (missing/empty/overlong title, or overlong note)", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, {
-        error: {
-          code: "invalid_request",
-          message: "title must be 1-200 characters after trimming",
-        },
-      }),
-    );
-    const result = await fileIssue({ captureId: "abc123", title: "", note: "" });
-    expect(result).toEqual({
-      ok: false,
-      error: { code: "invalid_request", message: "title must be 1-200 characters after trimming" },
-    });
-  });
-
-  it("decodes a 404 not_found error envelope (feature disabled)", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, {
-        error: { code: "not_found", message: "issue capture is disabled on this daemon" },
-      }),
-    );
-    const result = await fileIssue({ captureId: "abc123", title: "T", note: "" });
-    expect(result).toEqual({
-      ok: false,
-      error: { code: "not_found", message: "issue capture is disabled on this daemon" },
-    });
-  });
-
-  it("decodes a 409 capture_expired error envelope (unknown, expired, or already-consumed captureId — REQ-15, D10)", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, {
-        error: { code: "capture_expired", message: "this snapshot has expired" },
-      }),
-    );
-    const result = await fileIssue({ captureId: "stale", title: "T", note: "" });
-    expect(result).toEqual({
-      ok: false,
-      error: { code: "capture_expired", message: "this snapshot has expired" },
-    });
-  });
-
-  it("decodes a 502 issue_auth_failed error envelope (gh missing/non-zero/empty token — REQ-8, Edge Cases 4/5)", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, {
-        error: {
-          code: "issue_auth_failed",
-          message: "gh auth token: not logged in. run gh auth login.",
-        },
-      }),
-    );
-    const result = await fileIssue({ captureId: "abc123", title: "T", note: "" });
-    expect(result).toEqual({
-      ok: false,
-      error: {
-        code: "issue_auth_failed",
-        message: "gh auth token: not logged in. run gh auth login.",
-      },
-    });
-  });
-
-  it("decodes a 502 issue_post_failed error envelope (GitHub non-2xx/transport failure/unparseable 2xx — Edge Cases 6-9)", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, {
-        error: { code: "issue_post_failed", message: "GitHub returned 403: rate limit exceeded" },
-      }),
-    );
-    const result = await fileIssue({ captureId: "abc123", title: "T", note: "" });
-    expect(result).toEqual({
-      ok: false,
-      error: { code: "issue_post_failed", message: "GitHub returned 403: rate limit exceeded" },
-    });
-  });
-
-  it("never surfaces a bearer token in a decoded error message (INV-3's UI-side half — the token itself never reaches this module)", async () => {
-    // Never leaking a token is a daemon-side invariant; this only proves the client-side decode path
-    // does nothing that could reintroduce a token if one somehow appeared server-side.
-    const msg = "gh auth token: not logged in. run gh auth login.";
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, { error: { code: "issue_auth_failed", message: msg } }),
-    );
-    const result = await fileIssue({ captureId: "abc123", title: "T", note: "" });
-    if (!result.ok) expect(result.error.message).not.toMatch(/gh[oa]_[A-Za-z0-9]{20,}/);
-  });
-
   it("falls back to a generic error when the success body is not a valid FiledIssue (missing/wrong-typed field)", async () => {
     fetchMock.mockResolvedValue(
       fakeResponse(true, { number: "14", url: validFiledIssue.url, repo: validFiledIssue.repo }),
     );
-    const result = await fileIssue({ captureId: "abc123", title: "T", note: "" });
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.code).toBe("unknown_error");
-  });
-
-  it("never throws when the response body isn't valid JSON at all", async () => {
-    fetchMock.mockResolvedValue(fakeResponseThatThrows());
     const result = await fileIssue({ captureId: "abc123", title: "T", note: "" });
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.code).toBe("unknown_error");

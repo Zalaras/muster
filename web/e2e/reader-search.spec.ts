@@ -228,49 +228,6 @@ test("the pop-out shows the icon, opens the bar on click and on Cmd+F, and highl
   }
 });
 
-test("in the pop-out the icon and the open bar hug the reading area's corner with the nav open and collapsed, and stay put while the body scrolls (INV-3)", async ({
-  page,
-  daemon,
-  context,
-}) => {
-  const { path: dir, cleanup } = await scratchDirectory();
-  try {
-    await writeFindFixtures(dir);
-    const { region } = await openFocusDoc(page, daemon, "find-popcorner", dir, FIND_FILES.tall);
-    const popup = await popOut(region, context);
-    const popRegion = readerRegion(popup, "find-popcorner");
-    await expect(renderedBody(popRegion).locator("h1")).toHaveText(FIND_FILES.tall.heading, {
-      timeout: 15_000,
-    });
-    await expect(readerNav(popRegion)).toBeVisible();
-
-    const iconOpen = await expectIconInCorner(popRegion, true, "pop-out icon, nav open");
-    await scrollBodyToEnd(popRegion);
-    expect(samePosition(iconOpen, await boxOf(searchIcon(popRegion)))).toBe(true);
-    await renderedBody(popRegion).evaluate((el) => {
-      el.scrollTop = 0;
-    });
-
-    await openBar(popRegion);
-    await popup.keyboard.type("needle");
-    await expectFindState(popRegion, { index: 1, total: 3 });
-    const barOpen = await expectBarInCorner(popRegion, true, "pop-out bar, nav open");
-    await scrollBodyToEnd(popRegion);
-    expect(samePosition(barOpen, (await barMetrics(popRegion)).box)).toBe(true);
-
-    await navToggle(popRegion).click();
-    await expect(readerNav(popRegion)).toBeHidden();
-    await expectBarInCorner(popRegion, false, "pop-out bar, nav collapsed");
-    await expectFindState(popRegion, { index: 1, total: 3 });
-    await searchBox(popRegion).click();
-    await popup.keyboard.press("Escape");
-    await expect(searchIcon(popRegion)).toBeVisible();
-    await expectIconInCorner(popRegion, false, "pop-out icon, nav collapsed");
-  } finally {
-    await cleanup();
-  }
-});
-
 // ── Review cycle 2, Browser Minor 1: opening or closing the bar never moves scrolled text ──
 
 type ScrollSpot = "mid" | "end" | "near-end";
@@ -285,7 +242,8 @@ const END_GAP = 10;
  * one it had before — right after each flip and again after a render tick. Opening adds a
  * top padding to the body (so the first line clears the bar at scrollTop 0); a scrolled
  * body must absorb it, or every line jumps by the padding. `owner` is the page the region
- * lives on (the pop-out is a second page). */
+ * lives on (the pop-out is a second page); its clock must be installed, since the render tick
+ * is a clock step. */
 async function expectScrolledTextStillAcrossBar(
   owner: Page,
   region: Locator,
@@ -320,7 +278,7 @@ async function expectScrolledTextStillAcrossBar(
       resting,
       0,
     );
-    await settleFor(owner, 1100);
+    await owner.clock.runFor(1_100);
     expect(
       (await boxOf(paragraph)).y,
       `${what}, a render tick later: the paragraph has not moved`,
@@ -346,48 +304,62 @@ async function expectScrolledTextStillAcrossBar(
   await stillAt("bar closed by the close button");
 }
 
-test("opening and closing the bar with the body scrolled keeps a paragraph at the same viewport y in the pop-out (Browser Minor 1, INV-3)", async ({
+// ── Review cycle 3, Correctness Minor 2 / Browser Minor 1: the end of the body ────────────
+
+test("the pop-out's find bar over a tall document keeps scrolled text still across opening and closing mid-body, at the end and near the end, and its icon and bar hug the reading area's corner (Browser Minor 1, INV-3)", async ({
   page,
   daemon,
   context,
 }) => {
   const { path: dir, cleanup } = await scratchDirectory();
   try {
+    // Installed on the context so the pop-out has it from its first script: the
+    // "a render tick later" checks are clock steps instead of real holds.
+    await context.clock.install();
     await writeFindFixtures(dir);
-    const { region } = await openFocusDoc(page, daemon, "find-still-pop", dir, FIND_FILES.tall);
+    const { region } = await openFocusDoc(page, daemon, "find-popcorner", dir, FIND_FILES.tall);
     const popup = await popOut(region, context);
-    const popRegion = readerRegion(popup, "find-still-pop");
+    const popRegion = readerRegion(popup, "find-popcorner");
     await expect(renderedBody(popRegion).locator("h1")).toHaveText(FIND_FILES.tall.heading, {
       timeout: 15_000,
     });
-    await expectScrolledTextStillAcrossBar(popup, popRegion);
+
+    await test.step("opening and closing the bar with the body scrolled keeps a paragraph at the same viewport y in the pop-out (Browser Minor 1, INV-3)", () =>
+      expectScrolledTextStillAcrossBar(popup, popRegion));
+
+    await test.step("closing the bar with the body at the end of its body keeps the last paragraph at the same viewport y in the pop-out (Browser Minor 1, INV-3)", () =>
+      expectScrolledTextStillAcrossBar(popup, popRegion, "end"));
+
+    await test.step("closing the bar with the body 10 px short of the end of its body keeps the last paragraph at the same viewport y in the pop-out (Browser Minor 1, INV-3)", () =>
+      expectScrolledTextStillAcrossBar(popup, popRegion, "near-end"));
+
+    await test.step("in the pop-out the icon and the open bar hug the reading area's corner with the nav open and collapsed, and stay put while the body scrolls (INV-3)", async () => {
+      await expect(readerNav(popRegion)).toBeVisible();
+
+      const iconOpen = await expectIconInCorner(popRegion, true, "pop-out icon, nav open");
+      await scrollBodyToEnd(popRegion);
+      expect(samePosition(iconOpen, await boxOf(searchIcon(popRegion)))).toBe(true);
+      await renderedBody(popRegion).evaluate((el) => {
+        el.scrollTop = 0;
+      });
+
+      await openBar(popRegion);
+      await popup.keyboard.type("needle");
+      await expectFindState(popRegion, { index: 1, total: 3 });
+      const barOpen = await expectBarInCorner(popRegion, true, "pop-out bar, nav open");
+      await scrollBodyToEnd(popRegion);
+      expect(samePosition(barOpen, (await barMetrics(popRegion)).box)).toBe(true);
+
+      await navToggle(popRegion).click();
+      await expect(readerNav(popRegion)).toBeHidden();
+      await expectBarInCorner(popRegion, false, "pop-out bar, nav collapsed");
+      await expectFindState(popRegion, { index: 1, total: 3 });
+      await searchBox(popRegion).click();
+      await popup.keyboard.press("Escape");
+      await expect(searchIcon(popRegion)).toBeVisible();
+      await expectIconInCorner(popRegion, false, "pop-out icon, nav collapsed");
+    });
   } finally {
     await cleanup();
   }
 });
-
-// ── Review cycle 3, Correctness Minor 2 / Browser Minor 1: the end of the body ────────────
-
-for (const spot of ["end", "near-end"] as const) {
-  const label = spot === "end" ? "at the end of its body" : "10 px short of the end of its body";
-
-  test(`closing the bar with the body ${label} keeps the last paragraph at the same viewport y in the pop-out (Browser Minor 1, INV-3)`, async ({
-    page,
-    daemon,
-    context,
-  }) => {
-    const { path: dir, cleanup } = await scratchDirectory();
-    try {
-      await writeFindFixtures(dir);
-      const { region } = await openFocusDoc(page, daemon, `find-${spot}-pop`, dir, FIND_FILES.tall);
-      const popup = await popOut(region, context);
-      const popRegion = readerRegion(popup, `find-${spot}-pop`);
-      await expect(renderedBody(popRegion).locator("h1")).toHaveText(FIND_FILES.tall.heading, {
-        timeout: 15_000,
-      });
-      await expectScrolledTextStillAcrossBar(popup, popRegion, spot);
-    } finally {
-      await cleanup();
-    }
-  });
-}

@@ -108,7 +108,7 @@ func TestRunWaitsUntilReleased(t *testing.T) {
 	path := lockFile(t)
 	release := hold(t, path, modeExclusive)
 	go func() {
-		time.Sleep(100 * time.Millisecond)
+		time.Sleep(100 * time.Millisecond) //nolint:forbidigo // releases a real flock after a delay so the waiter's measured wait is real
 		release()
 	}()
 	start := time.Now()
@@ -137,16 +137,10 @@ func TestAbandonedWaiterReleasesWhenItFinallyWins(t *testing.T) {
 	code, _, _ := runTool(t, nil, "run", "--exclusive", "--wait", "30ms", "--", "true")
 	require.Equal(t, exitBusy, code)
 	release() // the abandoned goroutine now wins the lock and must drop it at once
-	deadline := time.Now().Add(2 * time.Second)
-	for {
+	assert.Eventually(t, func() bool {
 		free, err := probeFree(path)
-		require.NoError(t, err)
-		if free || time.Now().After(deadline) {
-			assert.True(t, free, "an abandoned waiter must not keep the lock")
-			return
-		}
-		time.Sleep(5 * time.Millisecond)
-	}
+		return err == nil && free
+	}, 2*time.Second, 5*time.Millisecond, "an abandoned waiter must not keep the lock")
 }
 
 func TestReentrancy(t *testing.T) {

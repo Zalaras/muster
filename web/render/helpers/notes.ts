@@ -3,6 +3,7 @@
 // knowledge — so the render spec uses it directly. Roles and names are the plan's Testable UI
 // Elements rows; the marker carries only visually hidden text `Has a note`, so it is located by
 // the `.mk` slot and counted while not `hidden`.
+import type { Box } from "./geometry";
 import type { Locator, Page } from "./harness";
 
 /** The Focus header's note glyph: `<button aria-label="Note">`; `exact` keeps it apart from
@@ -45,19 +46,6 @@ export function shownMarker(host: Locator): Locator {
 /** The marker hover tip: the shared `role="tooltip"` whose text starts with `Note`. */
 export function noteTip(page: Page): Locator {
   return page.getByRole("tooltip").filter({ hasText: /^Note/ });
-}
-
-export interface Box {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-export async function boxOf(locator: Locator): Promise<Box> {
-  const box = await locator.boundingBox();
-  if (!box) throw new Error("boxOf: the element has no box");
-  return box;
 }
 
 /** The main slot the popped panel must stay inside: `.main` below the Focus header and the
@@ -109,16 +97,4 @@ export function escapes(inner: Box, outer: Box): string | null {
     problems.push(`bottom ${inner.y + inner.height} > ${outer.y + outer.height}`);
   }
   return problems.length === 0 ? null : problems.join("; ");
-}
-
-/** A token's resolved colour, as the browser computes it for `color`. */
-export async function tokenColor(page: Page, token: string): Promise<string> {
-  return await page.evaluate((t) => {
-    const probe = document.createElement("span");
-    probe.style.color = `var(${t})`;
-    document.body.append(probe);
-    const value = getComputedStyle(probe).color;
-    probe.remove();
-    return value;
-  }, token);
 }

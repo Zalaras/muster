@@ -31,8 +31,8 @@
 // One scratch daemon per file via fileDaemon(): every test launches its own titled
 // session into its own scratch directory and asserts only on that card.
 import { queryEvents } from "./helpers/db";
-import { expect, fileDaemon, settleFor, test } from "./helpers/fixtures";
-import { appendTranscriptLine, transcriptPathIn, writeTranscript } from "./helpers/interrupt";
+import { expect, fileDaemon, test } from "./helpers/fixtures";
+import { transcriptPathIn, writeTranscript } from "./helpers/interrupt";
 import {
   envelopedSessionStart,
   interruptTranscriptLine,
@@ -520,6 +520,11 @@ test("a main Stop while a subagent owns the permission wait keeps needs input an
 
 // Status inconsistencies (#59): Esc emits no hook at all; the daemon finds the interrupt in the
 // transcript the hooks name, on its ~5 s liveness-poll tick.
+// The other interrupt cases — a declined permission prompt (the for-tool-use line) taking a
+// needs input card to idle, and a line for an older prompt id leaving a working card working —
+// are the sweep's unit tests: internal/session/interrupt_test.go TestSweepInterrupts_LandsIdleLikeStop
+// and TestSweepInterrupts_RealTranscriptFile, and internal/claudecode/interpret_transcript_test.go
+// D7/D8. The journey below is the one real-time pass through the ~5 s poll tick.
 test("a working card whose transcript gains an interrupt line for its current prompt reads idle within 10 s (E4, REQ-4)", async ({
   page,
   request,
@@ -553,87 +558,6 @@ test("a working card whose transcript gains an interrupt line for its current pr
     expect(idle.attention).toBeNull();
     expect(idle.failure).toBeNull();
     expect(idle.lastActivity).toBe(working.lastActivity);
-  } finally {
-    await cleanup();
-  }
-});
-
-test("declining a permission prompt, an interrupt for tool use, takes a needs input card to idle and clears its attention (E4, REQ-4)", async ({
-  page,
-  request,
-}) => {
-  const { path: dir, cleanup } = await scratchDirectory();
-  try {
-    await page.goto(daemon().dashboardUrl);
-    const session = await launchSession(page, daemon(), { directory: dir, title: "status-e4c" });
-    const card = sessionCard(page, "status-e4c");
-    const claudeId = "claude-status-e4c";
-    const transcriptPath = transcriptPathIn(dir);
-
-    await request.post(daemon().ingestURL("hook"), {
-      data: envelopedSessionStart(claudeId, {
-        ...(await envelopeOpts(session, daemon())),
-        transcriptPath,
-      }),
-    });
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawUserPromptSubmit(claudeId, { promptId: "p1", transcriptPath }),
-    });
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawPermissionRequest(claudeId, "p1", { transcriptPath }),
-    });
-    await expect(stateBadge(card)).toHaveText(/needs input/i);
-
-    await writeTranscript(transcriptPath, [interruptTranscriptLine("p1", true)]);
-
-    // Shortened from 15 s to the plan's 10 s bound for one ~5 s poll tick.
-    await expect(stateBadge(card)).toHaveText(/idle/i, { timeout: 10_000 });
-    const idle = findSession(await getState(page, daemon()), session.id);
-    expect(idle.attention).toBeNull();
-    expect(idle.failure).toBeNull();
-  } finally {
-    await cleanup();
-  }
-});
-
-// Edge case 7: an interrupt line for an older prompt is not the current turn's.
-test("an interrupt line for an older prompt id leaves a working card working until the current prompt's line arrives (REQ-4)", async ({
-  page,
-  request,
-}) => {
-  const { path: dir, cleanup } = await scratchDirectory();
-  try {
-    await page.goto(daemon().dashboardUrl);
-    const session = await launchSession(page, daemon(), { directory: dir, title: "status-e4d" });
-    const card = sessionCard(page, "status-e4d");
-    const claudeId = "claude-status-e4d";
-    const transcriptPath = transcriptPathIn(dir);
-
-    await request.post(daemon().ingestURL("hook"), {
-      data: envelopedSessionStart(claudeId, {
-        ...(await envelopeOpts(session, daemon())),
-        transcriptPath,
-      }),
-    });
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawUserPromptSubmit(claudeId, { promptId: "p1", transcriptPath }),
-    });
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawStop(claudeId, { promptId: "p1", transcriptPath }),
-    });
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawUserPromptSubmit(claudeId, { promptId: "p2", transcriptPath }),
-    });
-    await expect(stateBadge(card)).toHaveText(/working/i);
-
-    await writeTranscript(transcriptPath, [interruptTranscriptLine("p1")]);
-    // A stays-unchanged hold over more than one ~5 s poll tick.
-    await settleFor(page, 6_000);
-    await expect(stateBadge(card)).toHaveText(/working/i);
-
-    await appendTranscriptLine(transcriptPath, interruptTranscriptLine("p2"));
-    // Shortened from 15 s to the plan's 10 s bound for one ~5 s poll tick.
-    await expect(stateBadge(card)).toHaveText(/idle/i, { timeout: 10_000 });
   } finally {
     await cleanup();
   }

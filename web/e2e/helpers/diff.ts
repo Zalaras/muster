@@ -787,3 +787,36 @@ export async function terminalFitProblems(page: Page, ariaLabel: string): Promis
     return problems;
   }, ariaLabel);
 }
+
+// ── Page clock (the dashboard's own diff poll) ──────────────────────────────────────────
+
+/** The dashboard's diff summary poll period: `POLL_MS` in web/src/features/diff.ts. */
+export const DIFF_POLL_MS = 5_000;
+
+/**
+ * Loads the dashboard with the page clock installed (before any page script runs), so a spec
+ * runs the dashboard's diff poll and render tick forward instead of waiting them out. Time
+ * still flows on its own; `runDiffPoll` only jumps it.
+ */
+export async function gotoWithClock(page: Page, daemon: ScratchDaemon): Promise<void> {
+  await page.clock.install();
+  await page.goto(daemon.dashboardUrl);
+}
+
+/** Runs the page clock through one diff summary poll, so a change on disk is asked about now. */
+export async function runDiffPoll(page: Page): Promise<void> {
+  await page.clock.runFor(DIFF_POLL_MS);
+}
+
+/**
+ * Waits until `count()` reaches `atLeast`, running the page clock one diff poll forward on each
+ * try: the poll is the dashboard's timer, so its requests come as fast as the daemon answers.
+ */
+export async function pollUntil(page: Page, count: () => number, atLeast: number): Promise<void> {
+  await expect
+    .poll(async () => {
+      if (count() < atLeast) await runDiffPoll(page);
+      return count();
+    })
+    .toBeGreaterThanOrEqual(atLeast);
+}

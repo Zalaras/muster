@@ -198,45 +198,6 @@ func tmuxListClientSessions(t *testing.T, socket string) []string {
 	return strings.Split(trimmed, "\n")
 }
 
-// TestHandleTerminal_UnknownSessionIs404 covers the Protocol Contract's pre-upgrade
-// 404 not_found. Uses newFakeTmuxTestServer (the assertion is about handler
-// routing, not a tmux-observable effect — no session exists at all, so no tmux call is
-// ever reachable regardless).
-func TestHandleTerminal_UnknownSessionIs404(t *testing.T) {
-	t.Parallel()
-
-	srv, _ := newFakeTmuxTestServer(t)
-	httpSrv := httptest.NewServer(srv.Handler())
-	t.Cleanup(httpSrv.Close)
-
-	_, resp, err := dialTerminal(t, httpSrv, 999)
-
-	require.Error(t, err)
-	require.NotNil(t, resp)
-	defer func() { _ = resp.Body.Close() }()
-	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
-}
-
-// TestHandleTerminal_NonNumericIDIs404 covers the id-parse failure branch alongside the
-// unknown-id branch (both map to the same 404 not_found per the Protocol Contract).
-func TestHandleTerminal_NonNumericIDIs404(t *testing.T) {
-	t.Parallel()
-
-	srv, _ := newFakeTmuxTestServer(t)
-	httpSrv := httptest.NewServer(srv.Handler())
-	t.Cleanup(httpSrv.Close)
-
-	wsURL := "ws" + httpSrv.URL[len("http"):] + "/ws/terminal/not-a-number"
-	header := http.Header{"Cookie": {authCookieHeader(t, httpSrv.URL)}}
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	_, resp, err := websocket.Dial(ctx, wsURL, &websocket.DialOptions{HTTPHeader: header})
-	require.Error(t, err)
-	require.NotNil(t, resp)
-	defer func() { _ = resp.Body.Close() }()
-	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
-}
-
 // TestHandleTerminal_DeadSessionIs409: a session whose Alive flag is false is
 // rejected pre-upgrade with 409 not_attachable — no attach attempt at all. Uses
 // markSessionDead (a direct store flip + reload) rather than killing a real tmux window
@@ -262,44 +223,64 @@ func TestHandleTerminal_DeadSessionIs409(t *testing.T) {
 	assert.Equal(t, http.StatusConflict, resp.StatusCode)
 }
 
-// TestHandleTerminal_RequiresCookie covers the same auth wiring every other UI route
-// gets (requireCookie), specifically for the new route.
-func TestHandleTerminal_RequiresCookie(t *testing.T) {
-	t.Parallel()
-
-	srv, _ := newFakeTmuxTestServer(t)
-	sess := launchRealSession(t, srv, sleepForeverCommand())
-	httpSrv := httptest.NewServer(srv.Handler())
-	t.Cleanup(httpSrv.Close)
-
-	wsURL := "ws" + httpSrv.URL[len("http"):] + "/ws/terminal/" + strconv.FormatInt(sess.ID, 10)
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	_, resp, err := websocket.Dial(ctx, wsURL, nil) // no cookie
-	require.Error(t, err)
-	require.NotNil(t, resp)
-	defer func() { _ = resp.Body.Close() }()
-	assert.Equal(t, http.StatusUnauthorized, resp.StatusCode)
-}
-
-// TestHandleTerminal_StreamsPTYOutputAndAcceptsInput checks at the full
-// HTTP-handler level (auth → attach → pump), complementing termbridge's own
-// package-level test of the same round trip.
-func TestHandleTerminal_StreamsPTYOutputAndAcceptsInput(t *testing.T) {
+// TestHandleTerminal_StreamsAndIgnoresStrayTextFrames checks the Claude socket at the
+// full handler level (auth, attach, pump) on one real session, step by step on one
+// connection: input reaches the shell and its output streams back, and by the first byte
+// the attach has already marked the unread session seen, persisted (D8); then each stray text
+// frame is ignored and logged and the socket keeps streaming — garbage and unknown types
+// (Edge Case 9), a `scroll` frame that is never misread as a resize to 0x0 (D6), and a
+// `clear` frame that never drops the pane's scrollback, since only terminal sockets
+// clear (D4).
+func TestHandleTerminal_StreamsAndIgnoresStrayTextFrames(t *testing.T) { //nolint:tparallel // Steps serial: they share one socket in order.
 	t.Parallel()
 
 	srv := newTerminalTestServer(t)
 	sess := launchRealSession(t, srv, shellCommand())
 	httpSrv := httptest.NewServer(srv.Handler())
 	t.Cleanup(httpSrv.Close)
-
+	dc := tmux.New(srv.tmuxSocket) // see ResizeFrameAppliesRealGeometry's comment
+	markUnread(t, srv, sess.ID)
 	c := dialTerminalOK(t, httpSrv, sess.ID)
 	defer func() { _ = c.CloseNow() }()
+	display := func(t *testing.T, v string) string {
+		t.Helper()
+		got, err := dc.DisplayVar(context.Background(), sess.TmuxTarget, v)
+		require.NoError(t, err)
+		return got
+	}
+	stillStreams := func(t *testing.T, marker string) {
+		t.Helper()
+		require.NoError(t, c.Write(context.Background(), websocket.MessageBinary, []byte("echo "+marker+"\n")))
+		assert.Contains(t, readUntilContains(t, c, marker, 5*time.Second), marker, "a stray text frame must never close the socket")
+	}
+	sendText := func(t *testing.T, frame string) {
+		t.Helper()
+		require.NoError(t, c.Write(context.Background(), websocket.MessageText, []byte(frame)))
+	}
 
-	require.NoError(t, c.Write(context.Background(), websocket.MessageBinary, []byte("echo MUSTER_WS_MARKER\n")))
-
-	out := readUntilContains(t, c, "MUSTER_WS_MARKER", 5*time.Second)
-	assert.Contains(t, out, "MUSTER_WS_MARKER")
+	t.Run("input reaches the shell, output streams back, the session is seen", func(t *testing.T) {
+		stillStreams(t, "MUSTER_WS_MARKER")
+		assertSeen(t, srv, sess.ID)
+	})
+	t.Run("an unparseable or unknown text frame", func(t *testing.T) {
+		sendText(t, `not even json`)
+		sendText(t, `{"type":"something-else"}`)
+		stillStreams(t, "STILL_ALIVE_MARKER")
+	})
+	t.Run("a scroll frame is never a resize", func(t *testing.T) {
+		widthBefore := display(t, "#{window_width}")
+		sendText(t, `{"type":"scroll","lines":10}`)
+		stillStreams(t, "D6_STILL_ALIVE")
+		assert.Equal(t, widthBefore, display(t, "#{window_width}"), "a scroll frame must never be misread as a resize to 0x0")
+	})
+	t.Run("a clear frame keeps the pane's history", func(t *testing.T) {
+		require.NoError(t, c.Write(context.Background(), websocket.MessageBinary, []byte("seq 1 300; echo HIST_$((40+2))\n")))
+		_ = readUntilContains(t, c, "HIST_42", 5*time.Second)
+		require.NotEqual(t, "0", display(t, "#{history_size}"), "setup: the pane must hold scrollback")
+		sendText(t, `{"type":"clear"}`)
+		stillStreams(t, "D4_STILL_ALIVE")
+		assert.NotEqual(t, "0", display(t, "#{history_size}"), "a clear frame must never drop a Claude pane's history")
+	})
 }
 
 // TestHandleTerminal_ResizeFrameAppliesRealGeometry checks end to end through
@@ -348,92 +329,6 @@ func TestHandleTerminal_ResizeFrameAppliesRealGeometry(t *testing.T) { //nolint:
 			assert.Equal(t, tt.wantHeight, h)
 		})
 	}
-}
-
-// TestHandleTerminal_UnparseableResizeFrameIsIgnoredNotFatal covers Edge Case 9: a
-// garbage text frame must never kill the socket — proven by the same connection still
-// streaming normal data afterward.
-func TestHandleTerminal_UnparseableResizeFrameIsIgnoredNotFatal(t *testing.T) {
-	t.Parallel()
-
-	srv := newTerminalTestServer(t)
-	sess := launchRealSession(t, srv, shellCommand())
-	httpSrv := httptest.NewServer(srv.Handler())
-	t.Cleanup(httpSrv.Close)
-
-	c := dialTerminalOK(t, httpSrv, sess.ID)
-	defer func() { _ = c.CloseNow() }()
-
-	require.NoError(t, c.Write(context.Background(), websocket.MessageText, []byte(`not even json`)))
-	require.NoError(t, c.Write(context.Background(), websocket.MessageText, []byte(`{"type":"something-else"}`)))
-
-	require.NoError(t, c.Write(context.Background(), websocket.MessageBinary, []byte("echo STILL_ALIVE_MARKER\n")))
-	out := readUntilContains(t, c, "STILL_ALIVE_MARKER", 5*time.Second)
-	assert.Contains(t, out, "STILL_ALIVE_MARKER", "a bad text frame must never kill the socket")
-}
-
-// TestHandleTerminal_ScrollFrameIsIgnoredNotFatalAndNeverParsedAsAResize: a
-// `scroll` frame arriving on the Claude socket (a bug, or a stale client) must take the
-// exact same "ignored and logged" path as any other unknown text frame — decodable JSON
-// with a Type applyResizeFrame doesn't recognize, not a parse failure — and must never be
-// misread as a resize (frame.Cols/Rows are both zero, which would clamp to the floor and
-// visibly shrink the pane if it were ever applied).
-func TestHandleTerminal_ScrollFrameIsIgnoredNotFatalAndNeverParsedAsAResize(t *testing.T) {
-	t.Parallel()
-
-	srv := newTerminalTestServer(t)
-	sess := launchRealSession(t, srv, shellCommand())
-	httpSrv := httptest.NewServer(srv.Handler())
-	t.Cleanup(httpSrv.Close)
-	dc := tmux.New(srv.tmuxSocket) // see ResizeFrameAppliesRealGeometry's comment
-
-	c := dialTerminalOK(t, httpSrv, sess.ID)
-	defer func() { _ = c.CloseNow() }()
-
-	widthBefore, err := dc.DisplayVar(context.Background(), sess.TmuxTarget, "#{window_width}")
-	require.NoError(t, err)
-
-	require.NoError(t, c.Write(context.Background(), websocket.MessageText, []byte(`{"type":"scroll","lines":10}`)))
-
-	require.NoError(t, c.Write(context.Background(), websocket.MessageBinary, []byte("echo D6_STILL_ALIVE\n")))
-	out := readUntilContains(t, c, "D6_STILL_ALIVE", 5*time.Second)
-	assert.Contains(t, out, "D6_STILL_ALIVE", "D6: a scroll frame on the Claude socket must never close the socket")
-
-	widthAfter, err := dc.DisplayVar(context.Background(), sess.TmuxTarget, "#{window_width}")
-	require.NoError(t, err)
-	assert.Equal(t, widthBefore, widthAfter, "D6: a scroll frame must never be misread as a resize to 0x0")
-}
-
-// TestHandleTerminal_ClearFrameIsIgnoredNotFatalAndNeverClearsClaudeHistory covers D4's last
-// clause: a `clear` frame on the Claude socket is ignored and logged, never closes the
-// socket and never drops the pane's scrollback (only terminal sockets clear).
-func TestHandleTerminal_ClearFrameIsIgnoredNotFatalAndNeverClearsClaudeHistory(t *testing.T) {
-	t.Parallel()
-
-	srv := newTerminalTestServer(t)
-	sess := launchRealSession(t, srv, shellCommand())
-	httpSrv := httptest.NewServer(srv.Handler())
-	t.Cleanup(httpSrv.Close)
-	dc := tmux.New(srv.tmuxSocket)
-
-	c := dialTerminalOK(t, httpSrv, sess.ID)
-	defer func() { _ = c.CloseNow() }()
-
-	require.NoError(t, c.Write(context.Background(), websocket.MessageBinary, []byte("seq 1 300; echo HIST_$((40+2))\n")))
-	_ = readUntilContains(t, c, "HIST_42", 5*time.Second)
-	historyBefore, err := dc.DisplayVar(context.Background(), sess.TmuxTarget, "#{history_size}")
-	require.NoError(t, err)
-	require.NotEqual(t, "0", historyBefore, "setup: the pane must hold scrollback")
-
-	require.NoError(t, c.Write(context.Background(), websocket.MessageText, []byte(`{"type":"clear"}`)))
-
-	require.NoError(t, c.Write(context.Background(), websocket.MessageBinary, []byte("echo D4_STILL_ALIVE\n")))
-	out := readUntilContains(t, c, "D4_STILL_ALIVE", 5*time.Second)
-	assert.Contains(t, out, "D4_STILL_ALIVE", "a clear frame on the Claude socket must never close the socket")
-
-	historyAfter, err := dc.DisplayVar(context.Background(), sess.TmuxTarget, "#{history_size}")
-	require.NoError(t, err)
-	assert.NotEqual(t, "0", historyAfter, "a clear frame must never drop a Claude pane's history")
 }
 
 // TestHandleTerminal_SecondSocketSupersedesTheFirst checks from the plainest
@@ -655,7 +550,7 @@ func TestHandleTerminal_TakeoverNeverLeavesTwoClientsAttachedAtOnce(t *testing.T
 				if n := sessionAttachedCount(t, srv.tmuxSocket, sessionName); n > maxSeen {
 					maxSeen = n
 				}
-				time.Sleep(2 * time.Millisecond)
+				time.Sleep(2 * time.Millisecond) //nolint:forbidigo // samples a real tmux server's attach count; the poll interval of a sampler, not a wait
 			}
 		}
 	}()

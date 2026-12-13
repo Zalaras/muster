@@ -462,7 +462,7 @@ func TestWriteTurns_FinishWriteOrdersPersistsByTicketNotGoroutineStartOrder(t *t
 		go func() {
 			defer close(finished)
 			persist := func() error {
-				time.Sleep(delay)
+				time.Sleep(delay) //nolint:forbidigo // staggered persist durations make the writes finish out of ticket order, the case under test
 				orderMu.Lock()
 				order = append(order, n)
 				orderMu.Unlock()

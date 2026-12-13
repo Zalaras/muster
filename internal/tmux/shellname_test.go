@@ -2,12 +2,10 @@ package tmux
 
 import (
 	"context"
-	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -111,13 +109,7 @@ func TestNewNamedSession_SetsExtraEnvironmentInThePane(t *testing.T) {
 	}, []string{"/bin/sh", "-c", "echo $MUSTER_TEST_VAR > " + outFile + "; sleep 60"})
 	require.NoError(t, err)
 
-	require.Eventually(t, func() bool {
-		b, readErr := os.ReadFile(outFile)
-		return readErr == nil && len(b) > 0
-	}, 5*time.Second, 50*time.Millisecond)
-	got, err := os.ReadFile(outFile)
-	require.NoError(t, err)
-	assert.Equal(t, "named-session-hello\n", string(got))
+	assert.Equal(t, "named-session-hello\n", paneOutput(t, outFile))
 }
 
 // TestNewNamedSession_DistinctNamesCreateDistinctTmuxSessions covers the shell/Claude

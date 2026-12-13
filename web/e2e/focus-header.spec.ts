@@ -55,7 +55,6 @@ import {
   expect,
   type Page,
   type ScratchDaemon,
-  settleFor,
   test,
 } from "./helpers/fixtures";
 import { createGroupViaApi } from "./helpers/groups";
@@ -308,40 +307,90 @@ test("choosing Stop… and then Resume from the header's Session actions menu en
   }
 });
 
-// A focus round-trip with a real key (never `locator.press()`, which bundles focus and key): the
-// ⋯ is focused, a real Enter opens its menu, Escape closes it, and the same node holds focus
-// through the close and a render tick (kb:lesson/select-rebuilt-every-tick-passed-selectoption).
-test("the Session actions ⋯ keeps focus and node identity when a real Enter opens its menu and Escape closes it, with aria-expanded in step, then across a tick (REQ-4, REQ-5)", async ({
+/** Counts the `sessionUpsert` frames the dashboard receives, so a check can wait for a hook's
+ * re-render deterministically instead of holding for it. */
+function countUpserts(page: Page): () => number {
+  let n = 0;
+  page.on("websocket", (ws) => {
+    ws.on("framereceived", ({ payload }) => {
+      if (typeof payload !== "string") return;
+      try {
+        if ((JSON.parse(payload) as { type?: string }).type === "sessionUpsert") n += 1;
+      } catch {
+        // not a JSON frame
+      }
+    });
+  });
+  return () => n;
+}
+
+// The header's focusable controls on one session, each through a real key and a render tick
+// (never `locator.press()`, which bundles focus and key;
+// kb:lesson/select-rebuilt-every-tick-passed-selectoption). The page clock is installed before
+// the dashboard loads, so each 1 s tick is run rather than waited out, and a hook's re-render is
+// awaited as its session upsert.
+test("the Focus header's Session actions ⋯ and surface switch keep focus and node identity through real keys, re-renders and ticks (REQ-4, REQ-5)", async ({
   page,
   request,
   daemon,
 }) => {
   const repo = await scratchRepo();
   try {
-    await launchBound(page, request, daemon, repo, "hdr-keys", "claude-hdr-keys");
+    await page.clock.install();
+    const upserts = countUpserts(page);
+    const session = await launchBound(page, request, daemon, repo, "hdr-keys", "claude-hdr-keys");
 
-    const more = headerMore(page);
-    await expect(more).toHaveAttribute("aria-haspopup", "menu");
-    await expect(more).toHaveAttribute("aria-expanded", "false");
-    await tagNode(more, "session-actions");
-    await more.focus();
-    expect(await focusedNode(page)).toEqual({ tag: "BUTTON", node: "session-actions" });
+    await test.step("the Session actions ⋯ keeps focus and node identity when a real Enter opens its menu and Escape closes it, with aria-expanded in step, then across a tick (REQ-4, REQ-5)", async () => {
+      const more = headerMore(page);
+      await expect(more).toHaveAttribute("aria-haspopup", "menu");
+      await expect(more).toHaveAttribute("aria-expanded", "false");
+      await tagNode(more, "session-actions");
+      await more.focus();
+      expect(await focusedNode(page)).toEqual({ tag: "BUTTON", node: "session-actions" });
 
-    await page.keyboard.press("Enter");
-    await expect(cardMenu(page)).toHaveAccessibleName("Actions for hdr-keys");
-    await expect(more).toHaveAttribute("aria-expanded", "true");
+      await page.keyboard.press("Enter");
+      await expect(cardMenu(page)).toHaveAccessibleName("Actions for hdr-keys");
+      await expect(more).toHaveAttribute("aria-expanded", "true");
 
-    await page.keyboard.press("Escape");
-    await expect(cardMenu(page)).toHaveCount(0);
-    await expect(more).toHaveAttribute("aria-expanded", "false");
-    await expect
-      .poll(() => focusedNode(page), { message: "focus is back on the node that opened the menu" })
-      .toEqual({ tag: "BUTTON", node: "session-actions" });
+      await page.keyboard.press("Escape");
+      await expect(cardMenu(page)).toHaveCount(0);
+      await expect(more).toHaveAttribute("aria-expanded", "false");
+      await expect
+        .poll(() => focusedNode(page), {
+          message: "focus is back on the node that opened the menu",
+        })
+        .toEqual({ tag: "BUTTON", node: "session-actions" });
 
-    // A stays-unchanged hold: the render tick itself is under test.
-    await settleFor(page, 1_400);
-    expect(await focusedNode(page)).toEqual({ tag: "BUTTON", node: "session-actions" });
-    await expect(headerMore(page)).toHaveCount(1);
+      await page.clock.runFor(1_400);
+      expect(await focusedNode(page)).toEqual({ tag: "BUTTON", node: "session-actions" });
+      await expect(headerMore(page)).toHaveCount(1);
+    });
+
+    await test.step("the surface switch's claude segment keeps focus and node identity across a hook-driven re-render and a tick, and a real Enter on it (REQ-4)", async () => {
+      const claude = mainheadSurfaceButton(page, "claude");
+      await expect(claude).toHaveAttribute("aria-pressed", "true");
+      await tagNode(claude, "claude-segment");
+      await claude.focus();
+      expect(await focusedNode(page)).toEqual({ tag: "BUTTON", node: "claude-segment" });
+
+      const before = upserts();
+      const prompt = await request.post(daemon.ingestURL("hook"), {
+        data: rawUserPromptSubmit("claude-hdr-keys", { promptId: "p-switch" }),
+      });
+      expect(prompt.status()).toBe(200);
+      await expect
+        .poll(async () => findSession(await getState(page, daemon), session.id).state)
+        .toBe("working");
+      await expect.poll(upserts).toBeGreaterThan(before);
+      await page.clock.runFor(1_400);
+      expect(await focusedNode(page)).toEqual({ tag: "BUTTON", node: "claude-segment" });
+
+      await page.keyboard.press("Enter");
+      await expect(claude).toHaveAttribute("aria-pressed", "true");
+      await page.clock.runFor(1_400);
+      expect(await focusedNode(page)).toEqual({ tag: "BUTTON", node: "claude-segment" });
+      await expect(mainheadSurfaceGroup(page)).toHaveCount(1);
+    });
   } finally {
     await repo.cleanup();
   }
@@ -426,50 +475,6 @@ for (const viewport of [2000, 1500]) {
     }
   });
 }
-
-// A focusable control that moved: the surface switch now lives in `.acts`. A render
-// pass (a hook upsert) and a tick must not rebuild it or drop focus
-// (kb:lesson/select-rebuilt-every-tick-passed-selectoption).
-test("the surface switch's claude segment keeps focus and node identity across a hook-driven re-render and a tick, and a real Enter on it (REQ-4)", async ({
-  page,
-  request,
-  daemon,
-}) => {
-  const repo = await scratchRepo();
-  try {
-    const session = await launchBound(
-      page,
-      request,
-      daemon,
-      repo,
-      "switch-focus",
-      "claude-fh-switch",
-    );
-    const claude = mainheadSurfaceButton(page, "claude");
-    await expect(claude).toHaveAttribute("aria-pressed", "true");
-    await tagNode(claude, "claude-segment");
-    await claude.focus();
-    expect(await focusedNode(page)).toEqual({ tag: "BUTTON", node: "claude-segment" });
-
-    const prompt = await request.post(daemon.ingestURL("hook"), {
-      data: rawUserPromptSubmit("claude-fh-switch", { promptId: "p-switch" }),
-    });
-    expect(prompt.status()).toBe(200);
-    await expect
-      .poll(async () => findSession(await getState(page, daemon), session.id).state)
-      .toBe("working");
-    await settleFor(page, 1_400);
-    expect(await focusedNode(page)).toEqual({ tag: "BUTTON", node: "claude-segment" });
-
-    await page.keyboard.press("Enter");
-    await expect(claude).toHaveAttribute("aria-pressed", "true");
-    await settleFor(page, 1_400);
-    expect(await focusedNode(page)).toEqual({ tag: "BUTTON", node: "claude-segment" });
-    await expect(mainheadSurfaceGroup(page)).toHaveCount(1);
-  } finally {
-    await repo.cleanup();
-  }
-});
 
 // ---------------------------------------------------------------------------------------
 // Tiles and back

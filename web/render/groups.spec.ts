@@ -8,6 +8,7 @@
 // the sort, a collapsed section and the states come from the fixtures (`groups-titled*`,
 // `groups-summary`, `groups-needs-input`, `groups-focus-header`), since the dashboard adopts
 // `railSort` and `collapsed` only from the daemon's broadcast.
+import { groupNamed, sessionTitled } from "./helpers/fixture-lookup";
 import {
   barButton,
   bulkRemoveDialog,
@@ -61,10 +62,10 @@ import { mainheadBranch, mainheadFitProblems, mainheadFolder } from "./helpers/c
 import {
   type Dashboard,
   expect,
+  loadFixture,
   type Locator,
   type Page,
   type RenderFixture,
-  type Session,
   settleFor,
   test,
 } from "./helpers/harness";
@@ -91,23 +92,6 @@ function railSortSelect(page: Page): Locator {
 const mainheadName = (page: Page) => page.locator("#mainhead .name");
 
 // --- reading the fixture ---
-
-/** The fixture's group by name — a scenario names each group once. */
-function groupNamed(
-  fixture: RenderFixture,
-  name: string,
-): RenderFixture["snapshot"]["groups"][number] {
-  const group = fixture.snapshot.groups.find((g) => g.name === name);
-  if (!group) throw new Error(`fixture ${fixture.scenario} has no group named ${name}`);
-  return group;
-}
-
-/** The fixture's session by title — every titled scenario titles each session once. */
-function sessionTitled(fixture: RenderFixture, title: string): Session {
-  const session = fixture.snapshot.sessions.find((s) => s.title === title);
-  if (!session) throw new Error(`fixture ${fixture.scenario} has no session titled ${title}`);
-  return session;
-}
 
 /** One section's members in the daemon's own order: pinned block first, then `railPos`. */
 function memberIds(fixture: RenderFixture, groupId: number | null): number[] {
@@ -1140,6 +1124,76 @@ for (const which of INERT_CASES) {
     expect(net.requests()).toEqual([]);
   });
 }
+
+// The new-group chord, moved from web/e2e/groups-focus.spec.ts: inert in Tiles while no group
+// exists, then live in Focus. The view switches are the masthead's `PUT /api/prefs`, answered
+// through `allowWrite`, and the view the page adopts is the `prefs` frame a fixture recorded; the
+// group create is the chord's one `POST /api/groups`, answered with a recorded group. That the
+// daemon keeps a group so named is the header menu's E2E journey in groups-focus.spec.ts.
+test("⌥⌘G is inert in Tiles and in Focus opens a new group with a focused name field (REQ-1, W11)", async ({
+  page,
+  dashboard,
+}) => {
+  await dashboard.allowWrite("PUT", "/api/prefs");
+  const fixture = await dashboard.open("shortcuts-rail");
+  expect(fixture.snapshot.groups).toEqual([]);
+  const focusPrefs = fixture.snapshot.prefs;
+  const tilesPrefs = (await loadFixture("tiles-four")).snapshot.prefs;
+  expect([focusPrefs.view, tilesPrefs.view]).toEqual(["focus", "tiles"]);
+  const field = groupNameInput(page.locator("#sessions"));
+  const groupWrites = () => dashboard.writes().filter((w) => w.path.startsWith("/api/groups"));
+
+  await test.step("⌥⌘G is inert in Tiles: no name field appears, nothing is created, and Focus shows no pending group on return (REQ-1, W11)", async () => {
+    await page.getByRole("button", { name: "Tiles", exact: true }).click();
+    await expect
+      .poll(() => dashboard.writes())
+      .toContainEqual({ method: "PUT", path: "/api/prefs", body: { view: "tiles" } });
+    dashboard.send({ type: "prefs", prefs: tilesPrefs });
+    await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    await page.keyboard.press("Alt+Meta+KeyG");
+    await settleFor(page, 600);
+    await expect(page.getByRole("textbox", { name: "Group name" })).toHaveCount(0);
+    expect(groupWrites()).toEqual([]);
+
+    await page.getByRole("button", { name: "Focus" }).click();
+    await expect
+      .poll(() => dashboard.writes())
+      .toContainEqual({ method: "PUT", path: "/api/prefs", body: { view: "focus" } });
+    dashboard.send({ type: "prefs", prefs: focusPrefs });
+    await expect(page.getByRole("button", { name: "Focus" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(page.getByRole("textbox", { name: "Group name" })).toHaveCount(0);
+    await expect(page.locator("#sessions .ghead")).toHaveCount(0);
+  });
+
+  await test.step("⌥⌘G in Focus opens a new group in the rail with a focused name field that Enter keeps, and ⌘G or ⌥⇧⌘G alone do nothing (REQ-1, W11)", async () => {
+    const recorded = groupNamed(await loadFixture("groups-titled"), "Alpha");
+    await dashboard.allowWrite("POST", "/api/groups", {
+      status: 201,
+      body: { ...recorded, name: "By chord" },
+    });
+
+    await page.keyboard.press("Meta+KeyG");
+    await page.keyboard.press("Alt+Shift+Meta+KeyG");
+    await settleFor(page, 500);
+    await expect(field).toHaveCount(0);
+
+    await page.keyboard.press("Alt+Meta+KeyG");
+    await expect(field).toBeFocused();
+    await page.keyboard.type("By chord");
+    await page.keyboard.press("Enter");
+    await expect
+      .poll(groupWrites)
+      .toEqual([{ method: "POST", path: "/api/groups", body: { name: "By chord" } }]);
+    await expect(field).toHaveCount(0);
+  });
+});
 
 // ═══ web/e2e/groups-launch.spec.ts — the launch dialog's Group row ═══
 

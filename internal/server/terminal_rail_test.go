@@ -13,6 +13,32 @@ import (
 	"github.com/Zalaras/muster/internal/claudecode"
 )
 
+// markUnread binds sess and closes an unwatched turn, which sets Unread.
+func markUnread(t *testing.T, srv *testServer, id int64) {
+	t.Helper()
+	ctx := context.Background()
+	_, err := srv.manager.Apply(ctx, id, "claude-1", nil, claudecode.StateInput{Kind: claudecode.KindBind}, true)
+	require.NoError(t, err)
+	_, err = srv.manager.Apply(ctx, id, "claude-1", nil, claudecode.StateInput{Kind: claudecode.KindTurnClosed}, true)
+	require.NoError(t, err)
+	before, ok := srv.manager.Get(id)
+	require.True(t, ok)
+	require.True(t, before.Unread, "setup: an unwatched turn_closed sets Unread before any attach")
+}
+
+// assertSeen checks a successful attach marked the session seen, in memory and stored.
+// MarkSeen runs synchronously before the pumps start, so once a byte has arrived it has
+// already happened.
+func assertSeen(t *testing.T, srv *testServer, id int64) {
+	t.Helper()
+	after, ok := srv.manager.Get(id)
+	require.True(t, ok)
+	assert.False(t, after.Unread, "a successful attach must mark the session seen")
+	persisted, err := srv.store.GetSession(context.Background(), id)
+	require.NoError(t, err)
+	assert.False(t, persisted.Unread)
+}
+
 // TestTerminalRegistry_Watched: Watched(id) is true iff a connection is
 // registered for id on either surface (Claude or shell). No real websocket is needed —
 // Watched only reads map membership, and terminalConn's zero value is a valid registry
@@ -64,43 +90,6 @@ func TestTerminalRegistry_Watched_MultiSessionIndependence(t *testing.T) {
 	delete(r.conns, keyA)
 	assert.False(t, r.Watched(1))
 	assert.True(t, r.Watched(2), "removing session 1's connection must never affect session 2's")
-}
-
-// TestHandleTerminal_SuccessfulAttachMarksSessionSeen covers the Claude-surface
-// attach side effect: a takeover clears Unread, persists and broadcasts, before any PTY
-// byte is forwarded — proven by asserting the clear has already happened by the time the
-// very first byte arrives on the socket (MarkSeen is a synchronous call in
-// handleTerminal that runs before the pump goroutines even start, terminal.go).
-func TestHandleTerminal_SuccessfulAttachMarksSessionSeen(t *testing.T) {
-	t.Parallel()
-
-	srv := newTerminalTestServer(t)
-	sess := launchRealSession(t, srv, shellCommand())
-	ctx := context.Background()
-	_, err := srv.manager.Apply(ctx, sess.ID, "claude-1", nil, claudecode.StateInput{Kind: claudecode.KindBind}, true)
-	require.NoError(t, err)
-	_, err = srv.manager.Apply(ctx, sess.ID, "claude-1", nil, claudecode.StateInput{Kind: claudecode.KindTurnClosed}, true)
-	require.NoError(t, err)
-	before, ok := srv.manager.Get(sess.ID)
-	require.True(t, ok)
-	require.True(t, before.Unread, "sanity: an unwatched turn_closed set Unread before any attach")
-
-	httpSrv := httptest.NewServer(srv.Handler())
-	t.Cleanup(httpSrv.Close)
-	c := dialTerminalOK(t, httpSrv, sess.ID)
-	defer func() { _ = c.CloseNow() }()
-
-	require.NoError(t, c.Write(ctx, websocket.MessageBinary, []byte("echo MUSTER_SEEN_MARKER\n")))
-	out := readUntilContains(t, c, "MUSTER_SEEN_MARKER", 5*time.Second)
-	require.Contains(t, out, "MUSTER_SEEN_MARKER", "sanity: at least one PTY byte was forwarded")
-
-	after, ok := srv.manager.Get(sess.ID)
-	require.True(t, ok)
-	assert.False(t, after.Unread, "D8: a successful takeover must mark the session seen")
-
-	persisted, perr := srv.store.GetSession(ctx, sess.ID)
-	require.NoError(t, perr)
-	assert.False(t, persisted.Unread)
 }
 
 // TestHandleTerminal_AttachOnAnAlreadyReadSessionDoesNotBroadcast covers the no-op

@@ -329,20 +329,6 @@ export function warmHover(seconds: number): string {
   return `cache warm · cold in ${whole >= 60 ? `${Math.ceil(whole / 60)}m` : `${whole}s`}`;
 }
 
-/** The fixture session carrying exactly this title. */
-export function sessionTitled(fixture: RenderFixture, title: string): Session {
-  const found = fixture.snapshot.sessions.find((s) => s.title === title);
-  if (!found) throw new Error(`fixture ${fixture.scenario} has no session titled "${title}"`);
-  return found;
-}
-
-/** The fixture group carrying exactly this name. */
-export function groupNamed(fixture: RenderFixture, name: string): { id: number; name: string } {
-  const found = fixture.snapshot.groups.find((g) => g.name === name);
-  if (!found) throw new Error(`fixture ${fixture.scenario} has no group named "${name}"`);
-  return found;
-}
-
 /** One known status-line bucket of the fixture's usage object. */
 export function knownBucket(
   fixture: RenderFixture,

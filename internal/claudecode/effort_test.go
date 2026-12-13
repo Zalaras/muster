@@ -31,57 +31,6 @@ func TestValidEffort(t *testing.T) {
 	assert.Equal(t, []string{"low", "medium", "high", "xhigh", "max"}, EffortLevels)
 }
 
-// TestBuildArgv_Effort covers the argv half: --effort <level> follows
-// --permission-mode on a launch and on a resume, appears only for a non-empty level, and
-// appears exactly once.
-func TestBuildArgv_Effort(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name   string
-		params LaunchParams
-		want   []string
-	}{
-		{
-			name:   "a launch with a level",
-			params: LaunchParams{Model: "opus", PermissionMode: "auto", Effort: "max"},
-			want:   []string{"claude", "--model", "opus", "--permission-mode", "auto", "--effort", "max"},
-		},
-		{
-			name:   "default launch sends no flag",
-			params: LaunchParams{Model: "opus", PermissionMode: "auto"},
-			want:   []string{"claude", "--model", "opus", "--permission-mode", "auto"},
-		},
-		{
-			name:   "Resume button: model, resume, mode, effort",
-			params: LaunchParams{Model: "claude-opus-4-5", ResumeSessionID: "abc", PermissionMode: "plan", Effort: "medium"},
-			want:   []string{"claude", "--model", "claude-opus-4-5", "--resume", "abc", "--permission-mode", "plan", "--effort", "medium"},
-		},
-		{
-			name:   "Resume-tab resume: no model, no name",
-			params: LaunchParams{ResumeSessionID: "abc", PermissionMode: "default", Effort: "low"},
-			want:   []string{"claude", "--resume", "abc", "--permission-mode", "default", "--effort", "low"},
-		},
-		{
-			name:   "Resume with no past effort sends none",
-			params: LaunchParams{ResumeSessionID: "abc", PermissionMode: "default"},
-			want:   []string{"claude", "--resume", "abc", "--permission-mode", "default"},
-		},
-		{
-			name:   "a level outside the five is passed verbatim, the caller validates",
-			params: LaunchParams{ResumeSessionID: "abc", Effort: "ultra"},
-			want:   []string{"claude", "--resume", "abc", "--effort", "ultra"},
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			assert.Equal(t, tt.want, BuildArgv("claude", tt.params))
-		})
-	}
-}
-
 func assistantEffortLine(model, effort string) string {
 	return `{"type":"assistant","effort":"` + effort + `","message":{"model":"` + model + `"}}`
 }

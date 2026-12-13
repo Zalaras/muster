@@ -7,7 +7,7 @@ summary: The dashboard has two peer views, Focus and Tiles, switched from the ma
 features: [views, focus, tiles]
 tags: [ux]
 files: [web/src/features/views.ts, internal/server/prefs.go, web/src/render/masthead.ts]
-tests: [TestHandlePutPrefs_SetsViewOnlyLeavesDensityUntouched, web/e2e/views.spec.ts]
+tests: [TestHandlePutPrefs_AcceptedRequests, web/e2e/views.spec.ts]
 refs: [docs/history/spec-changelog.md, docs/design/ux-flows.md, kb:anchor/prefs.put, kb:anchor/ws.prefs]
 supersedes: []
 ---

@@ -7,7 +7,7 @@ summary: The daemon's HTTP server is the standard library's net/http with method
 features: [connection]
 tags: [deps, user-decision]
 files: [internal/server/server.go, go.mod]
-tests: [TestRoutes_APIStateRequiresCookie]
+tests: [TestRoutes_RequireTheCookie]
 refs: [docs/history/spec-changelog.md, docs/conventions.md, kb:anchor/transport, kb:anchor/http]
 supersedes: []
 ---

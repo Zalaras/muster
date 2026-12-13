@@ -17,6 +17,7 @@ import (
 	"github.com/Zalaras/muster/internal/claudecode"
 	"github.com/Zalaras/muster/internal/claudecode/claudecodetest"
 	"github.com/Zalaras/muster/internal/store"
+	"github.com/Zalaras/muster/internal/usage"
 )
 
 // fakeTokenReader builds a claudecode.TokenReader from a plain func — a
@@ -99,130 +100,93 @@ func (s *usageAPIStub) Close() { s.srv.Close() }
 
 func alwaysOKTokenReader(_ context.Context) (string, error) { return "tok", nil }
 
-// TestUsagePoller_Tick_SuccessRecordsWindows covers the success case: a fetch that
-// succeeds ends up recorded on the ModelScoped holder.
-func TestUsagePoller_Tick_SuccessRecordsWindows(t *testing.T) {
+// TestUsagePoller_Tick: one tick records what the fetch returned on the ModelScoped
+// holder. A success records the windows and the fetch time; a 200 with no per-model
+// windows is a recorded empty success, never the never-fetched nil (Edge Case 4). A
+// token-read failure is "no-credentials" and never attempts the fetch; a 401 is
+// "unauthorized"; a 5xx or nothing listening is "unreachable". A failed tick never
+// invents a list and, after a good fetch, keeps the last-good list and fetch time.
+func TestUsagePoller_Tick(t *testing.T) {
 	t.Parallel()
 
-	stub := newUsageAPIStub("success")
-	defer stub.Close()
-	agg, ms := newPollerHolders(t, nil)
-	p := newUsagePoller(stub.srv.Client(), stub.srv.URL, fakeTokenReader(alwaysOKTokenReader), time.Hour, agg, ms, zerolog.Nop())
+	tests := []struct {
+		name        string
+		afterGood   bool   // one successful tick first
+		mode        string // the stub's answer to this tick
+		noCreds     bool
+		unreachable bool
+		wantWindows string // "nil", "empty", "fable" or "kept"
+		wantAt      string // "nil", "set" or "kept"
+		wantErr     string // "" means nil
+	}{
+		{name: "success records windows", mode: "success", wantWindows: "fable", wantAt: "set"},
+		{name: "empty limits is a recorded empty success", mode: "success-empty", wantWindows: "empty", wantAt: "set"},
+		{name: "no credentials never fetches", mode: "success", noCreds: true, wantWindows: "nil", wantAt: "nil", wantErr: "no-credentials"},
+		{name: "401 keeps the last-good list and time", afterGood: true, mode: "401", wantWindows: "kept", wantAt: "kept", wantErr: "unauthorized"},
+		{name: "5xx is unreachable", mode: "500", wantWindows: "nil", wantAt: "nil", wantErr: "unreachable"},
+		{name: "connection refused is unreachable", mode: "success", unreachable: true, wantWindows: "nil", wantAt: "nil", wantErr: "unreachable"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 
-	p.tick(context.Background())
+			stub := newUsageAPIStub("success")
+			defer stub.Close()
+			client, url := stub.srv.Client(), stub.srv.URL
+			if tt.unreachable {
+				stub.Close() // now nothing is listening
+				client = http.DefaultClient
+			}
+			tokens := fakeTokenReader(alwaysOKTokenReader)
+			if tt.noCreds {
+				tokens = fakeTokenReader(func(_ context.Context) (string, error) { return "", claudecode.ErrNoCredentials })
+			}
+			agg, ms := newPollerHolders(t, nil)
+			p := newUsagePoller(client, url, tokens, time.Hour, agg, ms, zerolog.Nop())
+			var good usage.ModelSnapshot
+			if tt.afterGood {
+				p.tick(context.Background())
+				good = ms.Current()
+				require.NotNil(t, good.Windows)
+				require.NotNil(t, good.At)
+			}
+			stub.setMode(tt.mode)
 
-	snap := ms.Current()
-	require.Len(t, snap.Windows, 1)
-	assert.Equal(t, "Fable", snap.Windows[0].DisplayName)
-	assert.Equal(t, 61.0, snap.Windows[0].UsedPct)
-	assert.Nil(t, snap.Error)
-	assert.NotNil(t, snap.At)
-}
+			p.tick(context.Background())
 
-// TestUsagePoller_Tick_NoCredentialsSetsErrorKeepsListNil checks from the
-// never-fetched source state: a token-read failure sets "no-credentials" and never
-// invents a list.
-func TestUsagePoller_Tick_NoCredentialsSetsErrorKeepsListNil(t *testing.T) {
-	t.Parallel()
-
-	stub := newUsageAPIStub("success")
-	defer stub.Close()
-	agg, ms := newPollerHolders(t, nil)
-	failingReader := fakeTokenReader(func(_ context.Context) (string, error) { return "", claudecode.ErrNoCredentials })
-	p := newUsagePoller(stub.srv.Client(), stub.srv.URL, failingReader, time.Hour, agg, ms, zerolog.Nop())
-
-	p.tick(context.Background())
-
-	snap := ms.Current()
-	assert.Nil(t, snap.Windows)
-	assert.Nil(t, snap.At)
-	require.NotNil(t, snap.Error)
-	assert.Equal(t, "no-credentials", *snap.Error)
-	assert.Equal(t, int32(0), stub.reqCount(), "no token means FetchUsage must never even be attempted")
-}
-
-// TestUsagePoller_Tick_UnauthorizedKeepsLastGoodListAndAt checks from the
-// "after a good fetch" source state (m1-sessions lesson: assert invariants from every
-// reachable state, not just the convenient boot one).
-func TestUsagePoller_Tick_UnauthorizedKeepsLastGoodListAndAt(t *testing.T) {
-	t.Parallel()
-
-	stub := newUsageAPIStub("success")
-	defer stub.Close()
-	agg, ms := newPollerHolders(t, nil)
-	p := newUsagePoller(stub.srv.Client(), stub.srv.URL, fakeTokenReader(alwaysOKTokenReader), time.Hour, agg, ms, zerolog.Nop())
-
-	p.tick(context.Background())
-	good := ms.Current()
-	require.NotNil(t, good.Windows)
-	require.NotNil(t, good.At)
-
-	stub.setMode("401")
-	p.tick(context.Background())
-
-	after := ms.Current()
-	assert.Equal(t, good.Windows, after.Windows, "a 401 must never change the last-good list")
-	assert.Equal(t, good.At, after.At, "a 401 must never change the last-good fetch time")
-	require.NotNil(t, after.Error)
-	assert.Equal(t, "unauthorized", *after.Error)
-}
-
-// TestUsagePoller_Tick_5xxMapsToUnreachable covers the "anything else" branch of
-// usageErrorKind.
-func TestUsagePoller_Tick_5xxMapsToUnreachable(t *testing.T) {
-	t.Parallel()
-
-	stub := newUsageAPIStub("500")
-	defer stub.Close()
-	agg, ms := newPollerHolders(t, nil)
-	p := newUsagePoller(stub.srv.Client(), stub.srv.URL, fakeTokenReader(alwaysOKTokenReader), time.Hour, agg, ms, zerolog.Nop())
-
-	p.tick(context.Background())
-
-	snap := ms.Current()
-	require.NotNil(t, snap.Error)
-	assert.Equal(t, "unreachable", *snap.Error)
-	assert.Nil(t, snap.Windows)
-}
-
-// TestUsagePoller_Tick_ConnectionRefusedMapsToUnreachable covers the same mapping from
-// an actually-unreachable endpoint, not just a 5xx response.
-func TestUsagePoller_Tick_ConnectionRefusedMapsToUnreachable(t *testing.T) {
-	t.Parallel()
-
-	stub := newUsageAPIStub("success")
-	closedURL := stub.srv.URL
-	stub.Close() // now nothing is listening
-	agg, ms := newPollerHolders(t, nil)
-	p := newUsagePoller(http.DefaultClient, closedURL, fakeTokenReader(alwaysOKTokenReader), time.Hour, agg, ms, zerolog.Nop())
-
-	p.tick(context.Background())
-
-	snap := ms.Current()
-	require.NotNil(t, snap.Error)
-	assert.Equal(t, "unreachable", *snap.Error)
-}
-
-// TestUsagePoller_Tick_EmptyLimitsIsARecordedEmptySuccess covers Edge Case 4: a 200 with
-// no per-model windows is success, not "unreachable" or "no-credentials" — the
-// poller must still call Record with a non-nil empty slice per its own doc comment
-// ("a successful fetch is represented as a non-nil ... slice even when
-// report.ModelScoped itself is nil").
-func TestUsagePoller_Tick_EmptyLimitsIsARecordedEmptySuccess(t *testing.T) {
-	t.Parallel()
-
-	stub := newUsageAPIStub("success-empty")
-	defer stub.Close()
-	agg, ms := newPollerHolders(t, nil)
-	p := newUsagePoller(stub.srv.Client(), stub.srv.URL, fakeTokenReader(alwaysOKTokenReader), time.Hour, agg, ms, zerolog.Nop())
-
-	p.tick(context.Background())
-
-	snap := ms.Current()
-	assert.NotNil(t, snap.Windows, "an empty successful fetch must not collapse to the never-fetched nil")
-	assert.Empty(t, snap.Windows)
-	assert.NotNil(t, snap.At)
-	assert.Nil(t, snap.Error)
+			snap := ms.Current()
+			switch tt.wantWindows {
+			case "nil":
+				assert.Nil(t, snap.Windows, "a failed fetch never invents a list")
+			case "empty":
+				assert.NotNil(t, snap.Windows, "an empty successful fetch must not collapse to the never-fetched nil")
+				assert.Empty(t, snap.Windows)
+			case "fable":
+				require.Len(t, snap.Windows, 1)
+				assert.Equal(t, "Fable", snap.Windows[0].DisplayName)
+				assert.Equal(t, 61.0, snap.Windows[0].UsedPct)
+			case "kept":
+				assert.Equal(t, good.Windows, snap.Windows, "a failure never changes the last-good list")
+			}
+			switch tt.wantAt {
+			case "nil":
+				assert.Nil(t, snap.At)
+			case "set":
+				assert.NotNil(t, snap.At)
+			case "kept":
+				assert.Equal(t, good.At, snap.At, "a failure never changes the last-good fetch time")
+			}
+			if tt.wantErr == "" {
+				assert.Nil(t, snap.Error)
+			} else {
+				require.NotNil(t, snap.Error)
+				assert.Equal(t, tt.wantErr, *snap.Error)
+			}
+			if tt.noCreds {
+				assert.Equal(t, int32(0), stub.reqCount(), "no token means the fetch is never attempted")
+			}
+		})
+	}
 }
 
 // TestUsagePoller_Refresh_ChannelCoalescesToOneBufferedSignal is a direct test of the
@@ -293,8 +257,7 @@ func TestUsagePoller_Refresh_ConcurrentRefreshesWhileATickIsInFlightCoalesceToOn
 	close(release)
 
 	require.Eventually(t, func() bool { return atomic.LoadInt32(&requests) >= 2 }, time.Second, 5*time.Millisecond, "the coalesced refresh must still produce one more fetch once the in-flight one completes")
-	time.Sleep(150 * time.Millisecond)
-	assert.Equal(t, int32(2), atomic.LoadInt32(&requests), "three refreshes fired while a tick was in flight must coalesce into exactly one extra fetch")
+	assert.Never(t, func() bool { return atomic.LoadInt32(&requests) != 2 }, 150*time.Millisecond, 5*time.Millisecond, "three refreshes fired while a tick was in flight must coalesce into exactly one extra fetch")
 }
 
 // TestUsagePoller_StartStop_LoopExitsPromptly guards against a goroutine leak: Stop must

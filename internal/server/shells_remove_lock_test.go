@@ -128,13 +128,8 @@ func TestHandleCreateShell_BlocksConcurrentRemoveUntilEnsureCompletes(t *testing
 	// by handleCreateShell) to delete it. Polled repeatedly (not a single check after a
 	// fixed sleep) to catch a regression that deletes the row at any point during the
 	// window, not just at its end.
-	deadline := time.Now().Add(300 * time.Millisecond)
-	for time.Now().Before(deadline) {
-		if !srv.manager.Exists(sess.ID) {
-			t.Fatal("Major 3 regression: the session row was removed while handleCreateShell still held session.Manager's per-id lock inside Ensure")
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
+	assert.Never(t, func() bool { return !srv.manager.Exists(sess.ID) }, 300*time.Millisecond, 10*time.Millisecond,
+		"Major 3 regression: the session row was removed while handleCreateShell still held session.Manager's per-id lock inside Ensure")
 
 	close(gated.release)
 

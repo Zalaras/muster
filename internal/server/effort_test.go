@@ -36,46 +36,6 @@ func withWarning(requested string, actual *string, model *string) func(*store.Se
 	}
 }
 
-func TestHandleDismissEffortWarning_RequiresCookie(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-
-	req := httptest.NewRequest(http.MethodDelete, "/api/sessions/1/effort-warning", nil)
-	rec := httptest.NewRecorder()
-	srv.Handler().ServeHTTP(rec, req)
-
-	assert.Equal(t, http.StatusUnauthorized, rec.Code)
-}
-
-// TestHandleDismissEffortWarning_UnknownSessionIs404WithTheSharedBody covers the last
-// clause. The route serves the one shared unknown-session envelope every other session
-// route serves (kb:adr/focus-effort-dismiss-404-uses-shared-body), spelled literally in
-// wantUnknownSessionBody (respond_unknown_session_test.go).
-func TestHandleDismissEffortWarning_UnknownSessionIs404WithTheSharedBody(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name string
-		path string
-	}{
-		{"unknown id", "/api/sessions/999999/effort-warning"},
-		{"malformed id", "/api/sessions/not-a-number/effort-warning"},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			srv := newTestServer(t, ClaudeCodeInfo{})
-
-			rec := authedRequest(t, srv, http.MethodDelete, tt.path, "")
-
-			assert.Equal(t, http.StatusNotFound, rec.Code)
-			assert.JSONEq(t, wantUnknownSessionBody, rec.Body.String())
-		})
-	}
-}
-
 // TestHandleDismissEffortWarning_ClearsPersistsAndBroadcastsOnce covers the first
 // clause through the real handler and a connected socket: 204 with no body, the row's
 // warning columns cleared (effort kept), exactly one sessionUpsert carrying a null

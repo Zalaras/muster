@@ -154,19 +154,6 @@ func TestHandleCreateShell_RepeatCallReturnsCreatedFalse(t *testing.T) {
 	assert.Equal(t, 1, fake.newNamedSessionCalls, "a repeat call must never spawn a second tmux session")
 }
 
-// TestHandleCreateShell_UnknownSessionIs404 covers the Protocol Contract's 404
-// unknown_session.
-func TestHandleCreateShell_UnknownSessionIs404(t *testing.T) {
-	t.Parallel()
-
-	srv, _ := newFakeTmuxTestServer(t)
-
-	rec, _, _ := postShellRequest(t, srv, 999999)
-
-	assert.Equal(t, http.StatusNotFound, rec.Code)
-	assert.Equal(t, "unknown_session", decodeErrorCode(t, rec))
-}
-
 // TestHandleCreateShell_DirectoryMissingIs409: the session's recorded
 // directory no longer exists on disk, checked before the spawn so no tmux session is
 // ever created.
@@ -222,20 +209,6 @@ func TestHandleCreateShell_SpawnFailureIs500ShellSpawnFailed(t *testing.T) {
 	// The body carries only the fixed phrase; the raw error lives in the log.
 	assert.Equal(t, msgShellSpawnFailed, decodeErrorMessage(t, rec))
 	assert.Contains(t, srv.logs.String(), "boom: tmux new-session failed", "D7: the raw error must reach the daemon log")
-}
-
-// TestHandleCreateShell_RequiresCookie covers the auth wiring for the new endpoint.
-func TestHandleCreateShell_RequiresCookie(t *testing.T) {
-	t.Parallel()
-
-	srv, _ := newFakeTmuxTestServer(t)
-	sess := launchRealSession(t, srv, sleepForeverCommand())
-
-	req := httptest.NewRequest(http.MethodPost, "/api/sessions/"+strconv.FormatInt(sess.ID, 10)+"/shell", nil)
-	rec := httptest.NewRecorder()
-	srv.Handler().ServeHTTP(rec, req)
-
-	assert.Equal(t, http.StatusUnauthorized, rec.Code)
 }
 
 // TestHandleCreateShell_LeavesSettingsLocalJSONUnchanged covers the settings half:
@@ -303,23 +276,6 @@ func TestHandleShellTerminal_NoShellIs409NoShell(t *testing.T) {
 	assert.Equal(t, http.StatusConflict, resp.StatusCode)
 }
 
-// TestHandleShellTerminal_UnknownSessionIs404 covers the Protocol Contract's pre-upgrade
-// 404 not_found for an id with no session at all.
-func TestHandleShellTerminal_UnknownSessionIs404(t *testing.T) {
-	t.Parallel()
-
-	srv, _ := newFakeTmuxTestServer(t)
-	httpSrv := httptest.NewServer(srv.Handler())
-	t.Cleanup(httpSrv.Close)
-
-	_, resp, err := dialShell(t, httpSrv, 999999)
-
-	require.Error(t, err)
-	require.NotNil(t, resp)
-	defer func() { _ = resp.Body.Close() }()
-	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
-}
-
 // TestHandleShellTerminal_AttachOnlyNeverSpawns covers the Protocol Contract's "Attach
 // only: this route never spawns" clause directly: dialing before a POST fails 409 (see
 // above), and a *successful* dial only ever follows a POST that already reported
@@ -344,72 +300,40 @@ func TestHandleShellTerminal_AttachOnlyNeverSpawns(t *testing.T) {
 	assert.Equal(t, 0, fake.newNamedSessionCalls, "a rejected/attempted WS dial must never itself spawn a shell")
 }
 
-// TestHandleShellTerminal_StreamsPTYOutputAndAcceptsInput is the shell surface's
-// round trip, mirroring TestHandleTerminal_StreamsPTYOutputAndAcceptsInput for the
-// Claude surface.
-func TestHandleShellTerminal_StreamsPTYOutputAndAcceptsInput(t *testing.T) {
+// TestHandleShellTerminal_AttachStreamsInTheSessionsDirectoryAndMarksSeen is the shell
+// surface's round trip on one real shell, step by step on one socket: input reaches the
+// shell and its output streams back, the attach marks the unread session seen exactly as
+// the Claude surface does (Edge Case 31), and the shell runs in the session's own
+// directory.
+func TestHandleShellTerminal_AttachStreamsInTheSessionsDirectoryAndMarksSeen(t *testing.T) {
 	// Not parallel: it uses t.Setenv.
 	srv := newTerminalTestServer(t)
-	// interactiveShellArgv() (shells.go) reads os.Getenv("SHELL"); pointing it at a
-	// plain, fast shell keeps these tests deterministic and independent of whatever
-	// $SHELL happens to be configured on the machine running them (a heavy zshrc with
-	// nvm/oh-my-zsh etc. can take multiple seconds to become interactive) — proving the
-	// daemon spawns *some* real interactive shell and behaves correctly around it, which
-	// is this suite's job; the E2E suite already covers "the user's
-	// actual $SHELL really works".
+	// interactiveShellArgv() (shells.go) reads $SHELL; a plain, fast shell keeps this
+	// independent of the machine's own (a heavy zshrc can take seconds to become
+	// interactive). The E2E suite covers the user's actual $SHELL.
 	t.Setenv("SHELL", "/bin/sh")
 	sess := launchRealSession(t, srv, sleepForeverCommand())
+	markUnread(t, srv, sess.ID)
 	httpSrv := httptest.NewServer(srv.Handler())
 	t.Cleanup(httpSrv.Close)
 	_, _, created := postShellRequest(t, srv, sess.ID)
 	require.True(t, created)
 	t.Cleanup(func() { _ = srv.tmuxClient.KillSession(context.Background(), tmux.ShellSessionName(sess.ID)) })
-
 	c := dialShellOK(t, httpSrv, sess.ID)
 	defer func() { _ = c.CloseNow() }()
 
-	require.NoError(t, c.Write(context.Background(), websocket.MessageBinary, []byte("echo MUSTER_SHELL_MARKER\n")))
-
-	out := readUntilContains(t, c, "MUSTER_SHELL_MARKER", 5*time.Second)
-	assert.Contains(t, out, "MUSTER_SHELL_MARKER")
-}
-
-// TestHandleShellTerminal_RunsInTheSessionsOwnDirectory covers the daemon-side half:
-// the shell's cwd is the session's own directory, matching the requirement that it do so.
-func TestHandleShellTerminal_RunsInTheSessionsOwnDirectory(t *testing.T) {
-	// Not parallel: it uses t.Setenv.
-	srv := newTerminalTestServer(t)
-	// interactiveShellArgv() (shells.go) reads os.Getenv("SHELL"); pointing it at a
-	// plain, fast shell keeps these tests deterministic and independent of whatever
-	// $SHELL happens to be configured on the machine running them (a heavy zshrc with
-	// nvm/oh-my-zsh etc. can take multiple seconds to become interactive) — proving the
-	// daemon spawns *some* real interactive shell and behaves correctly around it, which
-	// is this suite's job; the E2E suite already covers "the user's
-	// actual $SHELL really works".
-	t.Setenv("SHELL", "/bin/sh")
-	sess := launchRealSession(t, srv, sleepForeverCommand())
-	httpSrv := httptest.NewServer(srv.Handler())
-	t.Cleanup(httpSrv.Close)
-	_, _, created := postShellRequest(t, srv, sess.ID)
-	require.True(t, created)
-	t.Cleanup(func() { _ = srv.tmuxClient.KillSession(context.Background(), tmux.ShellSessionName(sess.ID)) })
-
-	c := dialShellOK(t, httpSrv, sess.ID)
-	defer func() { _ = c.CloseNow() }()
-
-	require.NoError(t, c.Write(context.Background(), websocket.MessageBinary, []byte("pwd\n")))
-
-	// Deliberately NOT filepath.EvalSymlinks(sess.Directory): tmux sets the new pane's
-	// $PWD verbatim from -c's argument (confirmed by this test failing against the
-	// resolved form on macOS, where t.TempDir() lives under a /var/folders symlink to
-	// /private/var/folders) — a shell's logical `pwd` builtin echoes that literal value
-	// back, not the physical getcwd() result. internal/tmux's own
-	// TestNewSession_SpawnsInTheGivenDirectory resolves both sides before comparing
-	// because it spawns a *non-interactive* `sh -c` with no inherited $PWD at all (where
-	// the shell falls back to a real getcwd()); this test's shell is the ordinary
-	// interactive one the spec calls for, which does inherit tmux's own PWD.
-	out := readUntilContains(t, c, sess.Directory, 5*time.Second)
-	assert.Contains(t, out, sess.Directory)
+	t.Run("input reaches the shell, output streams back, the session is seen", func(t *testing.T) {
+		require.NoError(t, c.Write(context.Background(), websocket.MessageBinary, []byte("echo MUSTER_SHELL_MARKER\n")))
+		assert.Contains(t, readUntilContains(t, c, "MUSTER_SHELL_MARKER", 5*time.Second), "MUSTER_SHELL_MARKER")
+		assertSeen(t, srv, sess.ID)
+	})
+	t.Run("the shell runs in the session's own directory", func(t *testing.T) {
+		require.NoError(t, c.Write(context.Background(), websocket.MessageBinary, []byte("pwd\n")))
+		// Not filepath.EvalSymlinks(sess.Directory): tmux sets the pane's $PWD verbatim from
+		// -c's argument and an interactive shell's `pwd` echoes that logical value (on macOS
+		// t.TempDir() sits under a /var/folders symlink).
+		assert.Contains(t, readUntilContains(t, c, sess.Directory, 5*time.Second), sess.Directory)
+	})
 }
 
 // TestHandleShellTerminal_SecondSocketSupersedesFirstButNeverTheClaudeSocket covers
@@ -532,10 +456,10 @@ func TestHandleShellTerminal_ShellDeathNeverNudgesTheParentsLiveness(t *testing.
 
 	// Give any (wrongly-firing) nudge every chance to land before asserting it didn't:
 	// a real nudge against a target that was never created resolves in well under this.
-	time.Sleep(500 * time.Millisecond)
-	got, ok := srv.manager.Get(id)
-	require.True(t, ok)
-	assert.True(t, got.Alive, "kb:anchor/terminal.shell-ws: a shell's own death must never nudge (and so never flip) its parent session's liveness")
+	assert.Never(t, func() bool {
+		got, ok := srv.manager.Get(id)
+		return !ok || !got.Alive
+	}, 500*time.Millisecond, 20*time.Millisecond, "kb:anchor/terminal.shell-ws: a shell's own death must never nudge (and so never flip) its parent session's liveness")
 }
 
 // TestHandleShellTerminal_KilledExternallyClosesSocketWith4001 covers the external-kill

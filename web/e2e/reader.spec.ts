@@ -93,12 +93,14 @@ import { liveTileById, TerminalSocketTracker, terminalRegion } from "./helpers/t
 // its straggler-hook counterpart — both below, still at their original
 // position, titled and asserting the retained plan.
 
-test("in Tiles, selecting docs in one tile shows the reader there only and leaves the other tile's terminal socket and geometry untouched (E2, INV-6)", async ({
+test("in Tiles, docs in one tile leaves the other tile's terminal untouched, and a held file response shows its loading cue in that tile only (E2, E15, INV-6, INV-CUES-PER-INSTANCE)", async ({
   page,
   daemon,
 }) => {
   const [dirA, dirB] = await Promise.all([scratchDirectory(), scratchDirectory()]);
   try {
+    await buildMarkdownFixtureTree(dirA.path);
+    await buildMarkdownFixtureTree(dirB.path);
     // Before anything can open a terminal socket (helpers/terminal.ts: the `websocket`
     // event only fires for connections made after the listener is attached) — both
     // sessions' initial Focus-view render opens a socket during launchSession below.
@@ -112,31 +114,61 @@ test("in Tiles, selecting docs in one tile shows the reader there only and leave
       directory: dirB.path,
       title: "reader-e2-b",
     });
+    const regionA = readerRegionInTile(page, sessionA.id);
+    const regionB = readerRegionInTile(page, sessionB.id);
 
-    await page.keyboard.press("Meta+Backslash");
-    await expect(page.locator("#view-tiles")).toBeVisible();
-    await expect(liveTileById(page, sessionA.id)).toBeVisible();
-    await expect(liveTileById(page, sessionB.id)).toBeVisible();
+    await test.step("in Tiles, selecting docs in one tile shows the reader there only and leaves the other tile's terminal socket and geometry untouched (E2, INV-6)", async () => {
+      await page.keyboard.press("Meta+Backslash");
+      await expect(page.locator("#view-tiles")).toBeVisible();
+      await expect(liveTileById(page, sessionA.id)).toBeVisible();
+      await expect(liveTileById(page, sessionB.id)).toBeVisible();
 
-    await expect.poll(() => tracker.liveCount).toBe(2);
+      await expect.poll(() => tracker.liveCount).toBe(2);
 
-    const widthBefore = await daemon.tmuxDisplay(sessionB.tmuxTarget, "#{window_width}");
-    const heightBefore = await daemon.tmuxDisplay(sessionB.tmuxTarget, "#{window_height}");
+      const widthBefore = await daemon.tmuxDisplay(sessionB.tmuxTarget, "#{window_width}");
+      const heightBefore = await daemon.tmuxDisplay(sessionB.tmuxTarget, "#{window_height}");
 
-    await tileSurfaceButton(page, sessionA.id, "docs").click();
-    await expect(readerRegionInTile(page, sessionA.id)).toBeVisible({ timeout: 15_000 });
+      await tileSurfaceButton(page, sessionA.id, "docs").click();
+      await expect(regionA).toBeVisible({ timeout: 15_000 });
 
-    // A's terminal socket closed; B's is untouched — never 0, never re-opened.
-    await expect.poll(() => tracker.liveCount).toBe(1);
-    await expect(liveTileById(page, sessionB.id).locator(".geo")).toContainText(/\d+\s*×\s*\d+/);
-    expect(await daemon.tmuxDisplay(sessionB.tmuxTarget, "#{window_width}")).toBe(widthBefore);
-    expect(await daemon.tmuxDisplay(sessionB.tmuxTarget, "#{window_height}")).toBe(heightBefore);
+      // A's terminal socket closed; B's is untouched — never 0, never re-opened.
+      await expect.poll(() => tracker.liveCount).toBe(1);
+      await expect(liveTileById(page, sessionB.id).locator(".geo")).toContainText(/\d+\s*×\s*\d+/);
+      expect(await daemon.tmuxDisplay(sessionB.tmuxTarget, "#{window_width}")).toBe(widthBefore);
+      expect(await daemon.tmuxDisplay(sessionB.tmuxTarget, "#{window_height}")).toBe(heightBefore);
+    });
+
+    await test.step("with two tiles on docs, holding one tile's file response shows the loading cue in that tile only, leaving the other tile's status line hidden (E15, INV-CUES-PER-INSTANCE)", async () => {
+      // Tile A already shows docs (step above).
+      await tileSurfaceButton(page, sessionB.id, "docs").click();
+      await expect(regionA).toBeVisible({ timeout: 15_000 });
+      await expect(regionB).toBeVisible({ timeout: 15_000 });
+
+      await fileEntry(regionA, "TODO.md").click();
+      await expect(renderedBody(regionA)).toContainText("TODO", { timeout: 15_000 });
+      await fileEntry(regionB, "TODO.md").click();
+      await expect(renderedBody(regionB)).toContainText("TODO", { timeout: 15_000 });
+
+      const held = await holdReaderFileResponse(page, sessionA.id);
+      await folderEntry(regionA, "docs").click();
+      await folderEntry(regionA, "adr").click();
+      await fileEntry(regionA, "x.md").click();
+
+      await expect(readerStatusLine(regionA)).toHaveText("loading x.md…");
+      await expect(readerStatusLine(regionB)).toBeHidden();
+      await expect(renderedBody(regionA)).toHaveAttribute("aria-busy", "true");
+      await expect(renderedBody(regionB)).not.toHaveAttribute("aria-busy", "true");
+
+      held.release();
+      await expect(renderedBody(regionA)).toContainText("ADR X", { timeout: 15_000 });
+      await expect(readerStatusLine(regionA)).toBeHidden();
+    });
   } finally {
     await Promise.all([dirA.cleanup(), dirB.cleanup()]);
   }
 });
 
-test("after a /clear pair naming a planless transcript, the plan slot still shows the pre-clear plan and its badge (plan frontmatter E1, rewrites markdown-viewing E5, REQ-8, edge case 1)", async ({
+test("after a /clear pair naming a planless transcript, the plan slot keeps the pre-clear plan and its badge, also after a remount and a straggler Write hook from the pre-clear id (plan frontmatter E1, E2, rewrites markdown-viewing E5, E29, REQ-8, REQ-9, edge cases 1 and 5)", async ({
   page,
   daemon,
 }) => {
@@ -151,56 +183,86 @@ test("after a /clear pair naming a planless transcript, the plan slot still show
     const oldTranscript = join(daemon.dataDir, "transcripts", "reader-e5-old.jsonl");
     await writeFakeTranscript(oldTranscript, { planFilePath: oldPlan });
     const oldClaudeId = "claude-reader-e5-old";
-    await page.request.post(daemon.ingestURL("hook"), {
-      data: envelopedSessionStart(oldClaudeId, {
-        ...(await envelopeOpts(session, daemon)),
-        transcriptPath: oldTranscript,
-      }),
-    });
-
-    await mainheadSurfaceButton(page, "docs").click();
     const region = readerRegion(page, "reader-e5");
-    await unfoldClaudeSection(region);
-    await expect(barPlanBadge(region)).toBeVisible({ timeout: 15_000 });
-    await expect(barFileName(region)).toHaveText("reader-e5-old.md");
-    await expect(barPath(region)).toHaveText(oldPlan);
 
-    const newTranscript = join(daemon.dataDir, "transcripts", "reader-e5-new.jsonl");
-    await writeFakeTranscript(newTranscript, {});
-    await page.request.post(daemon.ingestURL("hook"), {
-      data: rawSessionEnd(oldClaudeId, "clear"),
-    });
-    await page.request.post(daemon.ingestURL("hook"), {
-      data: envelopedSessionStart("claude-reader-e5-new", {
-        ...(await envelopeOpts(session, daemon)),
-        source: "clear",
-        transcriptPath: newTranscript,
-      }),
+    await test.step("after a /clear pair naming a planless transcript, the plan slot still shows the pre-clear plan and its badge (plan frontmatter E1, rewrites markdown-viewing E5, REQ-8, edge case 1)", async () => {
+      await page.request.post(daemon.ingestURL("hook"), {
+        data: envelopedSessionStart(oldClaudeId, {
+          ...(await envelopeOpts(session, daemon)),
+          transcriptPath: oldTranscript,
+        }),
+      });
+
+      await mainheadSurfaceButton(page, "docs").click();
+      await unfoldClaudeSection(region);
+      await expect(barPlanBadge(region)).toBeVisible({ timeout: 15_000 });
+      await expect(barFileName(region)).toHaveText("reader-e5-old.md");
+      await expect(barPath(region)).toHaveText(oldPlan);
+
+      const newTranscript = join(daemon.dataDir, "transcripts", "reader-e5-new.jsonl");
+      await writeFakeTranscript(newTranscript, {});
+      await page.request.post(daemon.ingestURL("hook"), {
+        data: rawSessionEnd(oldClaudeId, "clear"),
+      });
+      await page.request.post(daemon.ingestURL("hook"), {
+        data: envelopedSessionStart("claude-reader-e5-new", {
+          ...(await envelopeOpts(session, daemon)),
+          source: "clear",
+          transcriptPath: newTranscript,
+        }),
+      });
+
+      // kb:adr/reader-plan-sticky-once-named: the fresh transcript names no plan,
+      // so the scan the rebind's SessionStart triggers must keep the retained plan rather
+      // than clearing the slot. Nothing is expected to change here, so the wait is a
+      // settle, not a state transition to poll for (the daemon's scan is real time).
+      await settleFor(page, 1_000);
+      await expect(barPlanBadge(region)).toBeVisible();
+      await expect(barFileName(region)).toHaveText("reader-e5-old.md");
+      await expect(barPath(region)).toHaveText(oldPlan);
+      await expect(noPlanText(region)).toHaveCount(0);
     });
 
-    // kb:adr/reader-plan-sticky-once-named: the fresh transcript names no plan,
-    // so the scan the rebind's SessionStart triggers must keep the retained plan rather
-    // than clearing the slot — the reversal of the old markdown-viewing behaviour this makes.
-    // Nothing is expected to change here, so the wait is a settle, not a state transition
-    // to poll for (docs/conventions.md §Testing: settleFor is the sanctioned fixed hold
-    // for a stays-unchanged check).
-    await settleFor(page, 1_000);
-    await expect(barPlanBadge(region)).toBeVisible();
-    await expect(barFileName(region)).toHaveText("reader-e5-old.md");
-    await expect(barPath(region)).toHaveText(oldPlan);
-    await expect(noPlanText(region)).toHaveCount(0);
+    await test.step("after a /clear pair naming a planless transcript, a straggler Write hook from the pre-clear id leaves the plan slot showing the retained plan (plan frontmatter E2, rewrites markdown-viewing E29, REQ-8, REQ-9, edge case 5)", async () => {
+      // A reader mounted after the rebind shows the retained plan too.
+      await mainheadSurfaceButton(page, "claude").click();
+      await expect(region).toHaveCount(0);
+      await mainheadSurfaceButton(page, "docs").click();
+      await unfoldClaudeSection(region);
+      await expect(barPlanBadge(region)).toBeVisible({ timeout: 15_000 });
+      await expect(barFileName(region)).toHaveText("reader-e5-old.md");
+      await expect(noPlanText(region)).toHaveCount(0);
+
+      // Straggler: the OLD claude id and OLD transcript path, arriving after the rebind —
+      // a hook whose Claude session id the session has already left never moves plan
+      // (kb:adr/reader-plan-located-by-transcript-scan), so the retained plan survives.
+      await page.request.post(daemon.ingestURL("hook"), {
+        data: rawPostToolUse(oldClaudeId, {
+          toolName: "Write",
+          transcriptPath: oldTranscript,
+          filePath: join(dir, "TODO.md"),
+        }),
+      });
+
+      await settleFor(page, 1_000);
+      await expect(barPlanBadge(region)).toBeVisible();
+      await expect(barFileName(region)).toHaveText("reader-e5-old.md");
+      await expect(barPath(region)).toHaveText(oldPlan);
+      await expect(noPlanText(region)).toHaveCount(0);
+    });
   } finally {
     await cleanup();
   }
 });
 
-test("a routed Write hook for an unopened file lights its changed dot, cleared by opening it (E9, REQ-13)", async ({
+test("routed writes to a tree file: an unopened file's changed dot, the open file's re-render and cue, a file over 10 MiB, a deleted open file, and a remembered path deleted before mount (E9, E10, E14, E25, E26, REQ-6, REQ-13, REQ-18, REQ-28, edge case 3)", async ({
   page,
   daemon,
 }) => {
   const { path: dir, cleanup } = await scratchDirectory();
   try {
-    await buildMarkdownFixtureTree(dir);
+    const fx = await buildMarkdownFixtureTree(dir);
+    await writeFile(join(dir, "big.md"), Buffer.alloc(10 * 1024 * 1024 + 1, "a"));
     await page.goto(daemon.dashboardUrl);
     const session = await launchSession(page, daemon, { directory: dir, title: "reader-e9" });
     const claudeId = "claude-reader-e9";
@@ -210,52 +272,83 @@ test("a routed Write hook for an unopened file lights its changed dot, cleared b
 
     await mainheadSurfaceButton(page, "docs").click();
     const region = readerRegion(page, "reader-e9");
-    await expect(fileEntry(region, "TODO.md")).toBeVisible({ timeout: 15_000 });
 
-    await page.request.post(daemon.ingestURL("hook"), {
-      data: rawPostToolUse(claudeId, { toolName: "Write", filePath: join(dir, "TODO.md") }),
+    await test.step("a routed Write hook for an unopened file lights its changed dot, cleared by opening it (E9, REQ-13)", async () => {
+      await expect(fileEntry(region, "TODO.md")).toBeVisible({ timeout: 15_000 });
+
+      await page.request.post(daemon.ingestURL("hook"), {
+        data: rawPostToolUse(claudeId, { toolName: "Write", filePath: join(dir, "TODO.md") }),
+      });
+
+      await expect(changedDot(fileEntry(region, "TODO.md"))).toHaveCount(1, { timeout: 15_000 });
+      await fileEntry(region, "TODO.md").click();
+      await expect(changedDot(fileEntry(region, "TODO.md"))).toHaveCount(0);
     });
 
-    await expect(changedDot(fileEntry(region, "TODO.md"))).toHaveCount(1, { timeout: 15_000 });
-    await fileEntry(region, "TODO.md").click();
-    await expect(changedDot(fileEntry(region, "TODO.md"))).toHaveCount(0);
+    await test.step("rewriting the open file on disk and posting a Write hook for it re-renders the new content with a changed cue (E10, REQ-18)", async () => {
+      await expect(renderedBody(region)).toContainText("TODO", { timeout: 15_000 });
+
+      await writeFile(fx.todoPath, "# TODO\n\nUpdated content marker.\n");
+      await page.request.post(daemon.ingestURL("hook"), {
+        data: rawPostToolUse(claudeId, { toolName: "Write", filePath: fx.todoPath }),
+      });
+
+      await expect(renderedBody(region)).toContainText("Updated content marker", {
+        timeout: 15_000,
+      });
+      await expect(freshnessCue(region)).toHaveText(/^changed (now|.+ ago)$/, { timeout: 15_000 });
+    });
+
+    await test.step("opening a file over 10 MiB clears the loading cue and the grey-out, shows the too_large message, and leaves the body unchanged (E26, REQ-6; markdown-render-fixes E12, REQ-6/REQ-8/REQ-14)", async () => {
+      await fileEntry(region, "TODO.md").click();
+      await expect(renderedBody(region)).toContainText("TODO", { timeout: 15_000 });
+
+      const held = await holdReaderFileResponse(page, session.id);
+      await fileEntry(region, "big.md").click();
+      await expect(readerStatusLine(region)).toContainText("loading big.md…", { timeout: 15_000 });
+      await expect(renderedBody(region)).toHaveAttribute("aria-busy", "true");
+      await expect(renderedBody(region)).toContainText("TODO");
+
+      held.release();
+      await expect(readerStatusLine(region)).toContainText(/too large|10 MB/i, { timeout: 15_000 });
+      await expect(renderedBody(region)).not.toHaveAttribute("aria-busy", "true");
+      await expect(renderedBody(region)).toContainText("TODO");
+    });
+
+    await test.step("deleting the open file and posting a Write hook for it shows file no longer exists while keeping the last render (E25, REQ-28)", async () => {
+      await fileEntry(region, "TODO.md").click();
+      await expect(renderedBody(region)).toContainText("TODO", { timeout: 15_000 });
+
+      await rm(fx.todoPath);
+      await page.request.post(daemon.ingestURL("hook"), {
+        data: rawPostToolUse(claudeId, { toolName: "Write", filePath: fx.todoPath }),
+      });
+
+      await expect(readerStatusLine(region)).toContainText(
+        `file no longer exists — ${fx.todoPath}`,
+        { timeout: 15_000 },
+      );
+      await expect(renderedBody(region)).toContainText("TODO");
+    });
+
+    await test.step("a reader whose remembered open path was deleted before mount settles its body on nothing open — pick a file, never on loading… (E14, edge case 3)", async () => {
+      // TODO.md is the remembered open path, and the step above deleted it.
+      await expect(barFileName(region)).toHaveText("TODO.md");
+
+      await mainheadSurfaceButton(page, "claude").click();
+      await page.reload();
+      await mainheadSurfaceButton(page, "docs").click();
+
+      const region2 = readerRegion(page, "reader-e9");
+      await expect(bodyPlaceholder(region2)).toBeVisible({ timeout: 15_000 });
+      await expect(bodyLoadingPlaceholder(region2)).toHaveCount(0);
+    });
   } finally {
     await cleanup();
   }
 });
 
-test("rewriting the open file on disk and posting a Write hook for it re-renders the new content with a changed cue (E10, REQ-18)", async ({
-  page,
-  daemon,
-}) => {
-  const { path: dir, cleanup } = await scratchDirectory();
-  try {
-    const fx = await buildMarkdownFixtureTree(dir);
-    await page.goto(daemon.dashboardUrl);
-    const session = await launchSession(page, daemon, { directory: dir, title: "reader-e10" });
-    const claudeId = "claude-reader-e10";
-    await page.request.post(daemon.ingestURL("hook"), {
-      data: envelopedSessionStart(claudeId, await envelopeOpts(session, daemon)),
-    });
-
-    await mainheadSurfaceButton(page, "docs").click();
-    const region = readerRegion(page, "reader-e10");
-    await fileEntry(region, "TODO.md").click();
-    await expect(renderedBody(region)).toContainText("TODO", { timeout: 15_000 });
-
-    await writeFile(fx.todoPath, "# TODO\n\nUpdated content marker.\n");
-    await page.request.post(daemon.ingestURL("hook"), {
-      data: rawPostToolUse(claudeId, { toolName: "Write", filePath: fx.todoPath }),
-    });
-
-    await expect(renderedBody(region)).toContainText("Updated content marker", { timeout: 15_000 });
-    await expect(freshnessCue(region)).toHaveText(/^changed (now|.+ ago)$/, { timeout: 15_000 });
-  } finally {
-    await cleanup();
-  }
-});
-
-test("rewriting the plan on disk and switching away and back to docs shows the new content (E12, REQ-19)", async ({
+test("a rewritten plan shows its new content after a docs switch and after a window focus event, and the plan is in the slot again after a daemon restart and reload (E12, E13, E28, REQ-19, INV-3)", async ({
   page,
   daemon,
 }) => {
@@ -277,46 +370,40 @@ test("rewriting the plan on disk and switching away and back to docs shows the n
 
     await mainheadSurfaceButton(page, "docs").click();
     const region = readerRegion(page, "reader-e12");
-    await expect(renderedBody(region)).toContainText("Original", { timeout: 15_000 });
 
-    await writeFile(planPath, "# Plan\n\nRevised content marker.\n");
-    await mainheadSurfaceButton(page, "claude").click();
-    await mainheadSurfaceButton(page, "docs").click();
+    await test.step("rewriting the plan on disk and switching away and back to docs shows the new content (E12, REQ-19)", async () => {
+      await expect(renderedBody(region)).toContainText("Original", { timeout: 15_000 });
 
-    await expect(renderedBody(region)).toContainText("Revised content marker", { timeout: 15_000 });
-  } finally {
-    await cleanup();
-  }
-});
+      await writeFile(planPath, "# Plan\n\nRevised content marker.\n");
+      await mainheadSurfaceButton(page, "claude").click();
+      await mainheadSurfaceButton(page, "docs").click();
 
-test("rewriting the plan on disk and dispatching a window focus event shows the new content (E13, REQ-19)", async ({
-  page,
-  daemon,
-}) => {
-  const { path: dir, cleanup } = await scratchDirectory();
-  try {
-    await page.goto(daemon.dashboardUrl);
-    const session = await launchSession(page, daemon, { directory: dir, title: "reader-e13" });
-    const planPath = join(daemon.dataDir, "plans", "reader-e13.md");
-    await mkdir(dirname(planPath), { recursive: true });
-    await writeFile(planPath, "# Plan\n\nOriginal.\n");
-    const transcriptPath = join(daemon.dataDir, "transcripts", "reader-e13.jsonl");
-    await writeFakeTranscript(transcriptPath, { planFilePath: planPath });
-    await page.request.post(daemon.ingestURL("hook"), {
-      data: envelopedSessionStart("claude-reader-e13", {
-        ...(await envelopeOpts(session, daemon)),
-        transcriptPath,
-      }),
+      await expect(renderedBody(region)).toContainText("Revised content marker", {
+        timeout: 15_000,
+      });
     });
 
-    await mainheadSurfaceButton(page, "docs").click();
-    const region = readerRegion(page, "reader-e13");
-    await expect(renderedBody(region)).toContainText("Original", { timeout: 15_000 });
+    await test.step("rewriting the plan on disk and dispatching a window focus event shows the new content (E13, REQ-19)", async () => {
+      await writeFile(planPath, "# Plan\n\nFocus-triggered marker.\n");
+      await page.evaluate(() => window.dispatchEvent(new Event("focus")));
 
-    await writeFile(planPath, "# Plan\n\nFocus-triggered marker.\n");
-    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+      await expect(renderedBody(region)).toContainText("Focus-triggered marker", {
+        timeout: 15_000,
+      });
+    });
 
-    await expect(renderedBody(region)).toContainText("Focus-triggered marker", { timeout: 15_000 });
+    await test.step("after a daemon restart and reload, switching to docs shows the plan in the slot (E28, INV-3)", async () => {
+      await expect(barPlanBadge(region)).toBeVisible({ timeout: 15_000 });
+
+      await daemon.restart();
+      await page.reload();
+      await expect(page.getByRole("status")).toHaveText(/connected/i, { timeout: 15_000 });
+
+      await mainheadSurfaceButton(page, "docs").click();
+      await expect(barPlanBadge(readerRegion(page, "reader-e12"))).toBeVisible({
+        timeout: 15_000,
+      });
+    });
   } finally {
     await cleanup();
   }
@@ -329,6 +416,9 @@ test("with a reader open and nothing happening, no further requests reach /reade
   const { path: dir, cleanup } = await scratchDirectory();
   try {
     await buildMarkdownFixtureTree(dir);
+    // The page clock runs the dashboard's own timers (render tick, any poll) through the
+    // quiet window at once; only the dashboard issues /reader requests.
+    await page.clock.install();
     await page.goto(daemon.dashboardUrl);
     await launchSession(page, daemon, { directory: dir, title: "reader-e14" });
 
@@ -338,9 +428,9 @@ test("with a reader open and nothing happening, no further requests reach /reade
     await expect(renderedBody(region)).toContainText("TODO", { timeout: 15_000 });
 
     // Constructed only after the mount's own listing/file fetches have already happened —
-    // it must count nothing further over the settle window.
+    // it must count nothing further over the quiet window.
     const tracker = new ReaderRequestTracker(page);
-    await settleFor(page, 3_000);
+    await page.clock.runFor(3_000);
     expect(tracker.total).toBe(0);
   } finally {
     await cleanup();
@@ -383,7 +473,7 @@ test("reader/file returns 404 for .. traversal, an outside symlink and the plan'
   }
 });
 
-test("the pop out link opens a second page with the reader for the same file, and a docChanged re-renders it there too (E21, REQ-8, REQ-27)", async ({
+test("the pop-out: the nav toggle keeps focus on both hosts, a docChanged re-renders the pop-out, and its own status line reports file-gone and then unreachable (E2, E21, E30, REQ-4, REQ-8, REQ-27, REQ-28)", async ({
   page,
   daemon,
   context,
@@ -400,22 +490,63 @@ test("the pop out link opens a second page with the reader for the same file, an
 
     await mainheadSurfaceButton(page, "docs").click();
     const region = readerRegion(page, "reader-e21");
-    await fileEntry(region, "TODO.md").click();
-    await expect(renderedBody(region)).toContainText("TODO", { timeout: 15_000 });
+    let popup: Page | undefined;
+    const popRegion = (): Locator => readerRegion(popup as Page, "reader-e21");
 
-    const [popup] = await Promise.all([context.waitForEvent("page"), popOutLink(region).click()]);
-    await popup.waitForLoadState();
-    expect(popup.url()).toContain(`/doc.html?session=${session.id}`);
-    const popRegion = readerRegion(popup, "reader-e21");
-    await expect(popRegion).toBeVisible({ timeout: 15_000 });
-    await expect(renderedBody(popRegion)).toContainText("TODO");
-    await expect(popOutLink(popRegion)).toHaveCount(0);
+    await test.step("keyboard-activating the nav toggle leaves focus on it, in both directions, on the Focus host and on the pop-out (E2, REQ-4)", async () => {
+      await expect(navToggle(region)).toBeVisible({ timeout: 15_000 });
+      await assertNavToggleKeepsFocus(page, region);
 
-    await writeFile(fx.todoPath, "# TODO\n\nPopout marker.\n");
-    await page.request.post(daemon.ingestURL("hook"), {
-      data: rawPostToolUse(claudeId, { toolName: "Write", filePath: fx.todoPath }),
+      // A file must be open for `pop out ↗` to exist (markdown-viewing); the
+      // toggles above leave the nav open, so the tree is reachable here.
+      await fileEntry(region, "TODO.md").click();
+      await expect(renderedBody(region)).toContainText("TODO", { timeout: 15_000 });
+
+      // Pop out and repeat both directions there — the same shared component, a
+      // second composition root.
+      [popup] = await Promise.all([context.waitForEvent("page"), popOutLink(region).click()]);
+      await popup.waitForLoadState();
+      await expect(navToggle(popRegion())).toBeVisible({ timeout: 15_000 });
+      await assertNavToggleKeepsFocus(popup, popRegion());
     });
-    await expect(renderedBody(popRegion)).toContainText("Popout marker", { timeout: 15_000 });
+
+    await test.step("the pop out link opens a second page with the reader for the same file, and a docChanged re-renders it there too (E21, REQ-8, REQ-27)", async () => {
+      expect(popup?.url()).toContain(`/doc.html?session=${session.id}`);
+      await expect(popRegion()).toBeVisible({ timeout: 15_000 });
+      await expect(renderedBody(popRegion())).toContainText("TODO");
+      await expect(popOutLink(popRegion())).toHaveCount(0);
+
+      await writeFile(fx.todoPath, "# TODO\n\nPopout marker.\n");
+      await page.request.post(daemon.ingestURL("hook"), {
+        data: rawPostToolUse(claudeId, { toolName: "Write", filePath: fx.todoPath }),
+      });
+      await expect(renderedBody(popRegion())).toContainText("Popout marker", { timeout: 15_000 });
+    });
+
+    await test.step("the pop-out's own status line is hidden while healthy, shows file-gone on a routed delete, and then genuinely unreachable once the daemon dies (E30, REQ-8, REQ-27, REQ-28)", async () => {
+      // Healthy: the pop-out's own socket has said hello, so the notice must stay hidden
+      // and empty rather than asserting a connection fact it was never told.
+      const popStatus = readerStatusLine(popRegion());
+      await expect(popStatus).toBeHidden({ timeout: 15_000 });
+      await expect(popStatus).toHaveText("");
+
+      await rm(fx.todoPath);
+      await page.request.post(daemon.ingestURL("hook"), {
+        data: rawPostToolUse(claudeId, { toolName: "Write", filePath: fx.todoPath }),
+      });
+      await expect(popStatus).toContainText(`file no longer exists — ${fx.todoPath}`, {
+        timeout: 15_000,
+      });
+      await expect(renderedBody(popRegion())).toContainText("TODO");
+
+      // Genuinely down now, not the same false message the file-gone case already ruled
+      // out one line above.
+      await daemon.kill();
+      await expect(popStatus).toHaveText("musterd unreachable — showing last render", {
+        timeout: 15_000,
+      });
+      await expect(renderedBody(popRegion())).toContainText("TODO");
+    });
   } finally {
     await cleanup();
   }
@@ -451,150 +582,152 @@ test("on an ended session whose directory was removed, the status line shows the
   }
 });
 
-test("stopping the daemon disables the docs segment and shows the unreachable status while keeping the render, and restarting restores it (E24, edge case 13)", async ({
+test("loading cues: a held listing, a held first open, the first routed write's cue beside a fixed nav toggle, a held file switch, and the daemon stopping after a render and mid-load (E4, E6–E9, E13, E16, E24, REQ-5, REQ-7–REQ-10, REQ-14, REQ-15, edge case 13)", async ({
   page,
   daemon,
 }) => {
   const { path: dir, cleanup } = await scratchDirectory();
   try {
-    await buildMarkdownFixtureTree(dir);
+    const fx = await buildMarkdownFixtureTree(dir);
     await page.goto(daemon.dashboardUrl);
-    await launchSession(page, daemon, { directory: dir, title: "reader-e24" });
+    const session = await launchSession(page, daemon, {
+      directory: dir,
+      title: "reader-listing-loading",
+    });
+    const region = readerRegion(page, "reader-listing-loading");
 
-    await mainheadSurfaceButton(page, "docs").click();
-    const region = readerRegion(page, "reader-e24");
-    await fileEntry(region, "TODO.md").click();
-    await expect(renderedBody(region)).toContainText("TODO", { timeout: 15_000 });
+    await test.step("with the listing response held, the body reads loading… and the tree shows one loading… row (E9, REQ-9, REQ-10)", async () => {
+      const held = await holdReaderListingResponse(page, session.id);
+      await mainheadSurfaceButton(page, "docs").click();
+      await expect(region).toBeVisible({ timeout: 15_000 });
+      await expect(bodyLoadingPlaceholder(region)).toBeVisible();
+      await expect(treeLoadingRow(region)).toBeVisible();
+      // The "listing pending" state: the toggle is unaffected.
+      await expect(navToggle(region)).toBeVisible();
 
-    await daemon.kill();
+      held.release();
+      await expect(fileEntry(region, "TODO.md")).toBeVisible({ timeout: 15_000 });
+      await expect(treeLoadingRow(region)).toHaveCount(0);
+      await expect(bodyPlaceholder(region)).toBeVisible({ timeout: 15_000 });
+    });
+
+    await test.step("a first open on a plan-less session, held, shows loading… in the body and never nothing open — pick a file (REQ-9; review markdown-render-fixes cycle 1 Major 1)", async () => {
+      // No hook has been posted, so the session has no plan and no remembered `openPath`:
+      // the body has settled on the placeholder before anything is clicked.
+      await expect(bodyPlaceholder(region)).toBeVisible({ timeout: 15_000 });
+
+      const held = await holdReaderFileResponse(page, session.id);
+      await fileEntry(region, "TODO.md").click();
+
+      // With nothing rendered yet the status-line cue is suppressed, so the body's own
+      // `loading…` placeholder is the only cue — never "nothing open — pick a file".
+      await expect(bodyLoadingPlaceholder(region)).toBeVisible();
+      await expect(bodyPlaceholder(region)).toHaveCount(0);
+      await expect(renderedBody(region)).toHaveAttribute("aria-busy", "true");
+      await expect(readerStatusLine(region)).toBeHidden();
+
+      held.release();
+      await expect(renderedBody(region)).toContainText("TODO", { timeout: 15_000 });
+      await expect(bodyLoadingPlaceholder(region)).toHaveCount(0);
+      await expect(renderedBody(region)).not.toHaveAttribute("aria-busy", "true");
+    });
+
+    await test.step("the nav toggle's right edge is unchanged after the first routed write makes the freshness cue appear (E4, REQ-5, INV-ARROW-FIXED)", async () => {
+      const claudeId = "claude-reader-arrow-chg";
+      await page.request.post(daemon.ingestURL("hook"), {
+        data: envelopedSessionStart(claudeId, await envelopeOpts(session, daemon)),
+      });
+      await expect(renderedBody(region)).toContainText("TODO", { timeout: 15_000 });
+      await expect(freshnessCue(region)).toHaveCount(0);
+
+      const toggle = navToggle(region);
+      const beforeBox = await toggle.boundingBox();
+      expect(beforeBox).not.toBeNull();
+
+      await writeFile(fx.todoPath, "# TODO\n\nUpdated.\n");
+      await page.request.post(daemon.ingestURL("hook"), {
+        data: rawPostToolUse(claudeId, { toolName: "Write", filePath: fx.todoPath }),
+      });
+      await expect(freshnessCue(region)).toBeVisible({ timeout: 15_000 });
+
+      const afterBox = await toggle.boundingBox();
+      expect(afterBox).not.toBeNull();
+      expect(
+        Math.abs(beforeBox!.x + beforeBox!.width - (afterBox!.x + afterBox!.width)),
+      ).toBeLessThanOrEqual(1);
+    });
+
+    await test.step("with the file response held, selecting a tree file moves aria-current and the bar filename immediately, shows the loading status and greys the body, and releasing renders the new content and clears both (E6, E7, E8, E16, REQ-7, REQ-8, REQ-14)", async () => {
+      await fileEntry(region, "TODO.md").click();
+      await expect(renderedBody(region)).toContainText("TODO", { timeout: 15_000 });
+
+      const held = await holdReaderFileResponse(page, session.id);
+      await folderEntry(region, "docs").click();
+      await folderEntry(region, "adr").click();
+      await fileEntry(region, "x.md").click();
+
+      // The bar and aria-current move synchronously, before the fetch resolves.
+      await expect(barFileName(region)).toHaveText("x.md");
+      await expect(fileEntry(region, "x.md")).toHaveAttribute("aria-current", "true");
+
+      // The status line names the file in flight; the body stays put
+      // and greys out rather than being replaced or blanked.
+      await expect(readerStatusLine(region)).toHaveText("loading x.md…");
+      await expect(renderedBody(region)).toContainText("TODO");
+      await expect(renderedBody(region)).toHaveAttribute("aria-busy", "true");
+
+      held.release();
+
+      // Releasing clears the status line, renders the new document and lifts the grey-out.
+      await expect(renderedBody(region)).toContainText("ADR X", { timeout: 15_000 });
+      await expect(readerStatusLine(region)).toBeHidden();
+      await expect(renderedBody(region)).not.toHaveAttribute("aria-busy", "true");
+    });
+
     const banner = page.getByRole("alert");
-    await expect(banner).toBeVisible({ timeout: 15_000 });
-    await expect(banner).toHaveText(/musterd unreachable/i);
-    await expect(mainheadSurfaceButton(page, "docs")).toBeDisabled();
-    await expect(readerStatusLine(region)).toContainText(/unreachable/i, { timeout: 15_000 });
-    await expect(renderedBody(region)).toContainText("TODO");
 
-    await daemon.restart();
-    await expect(banner).toBeHidden({ timeout: 15_000 });
-    await expect(mainheadSurfaceButton(page, "docs")).toBeEnabled();
-  } finally {
-    await cleanup();
-  }
-});
+    await test.step("stopping the daemon disables the docs segment and shows the unreachable status while keeping the render, and restarting restores it (E24, edge case 13)", async () => {
+      await fileEntry(region, "TODO.md").click();
+      await expect(renderedBody(region)).toContainText("TODO", { timeout: 15_000 });
 
-test("deleting the open file and posting a Write hook for it shows file no longer exists while keeping the last render (E25, REQ-28)", async ({
-  page,
-  daemon,
-}) => {
-  const { path: dir, cleanup } = await scratchDirectory();
-  try {
-    const fx = await buildMarkdownFixtureTree(dir);
-    await page.goto(daemon.dashboardUrl);
-    const session = await launchSession(page, daemon, { directory: dir, title: "reader-e25" });
-    const claudeId = "claude-reader-e25";
-    await page.request.post(daemon.ingestURL("hook"), {
-      data: envelopedSessionStart(claudeId, await envelopeOpts(session, daemon)),
+      await daemon.kill();
+      await expect(banner).toBeVisible({ timeout: 15_000 });
+      await expect(banner).toHaveText(/musterd unreachable/i);
+      await expect(mainheadSurfaceButton(page, "docs")).toBeDisabled();
+      await expect(readerStatusLine(region)).toContainText(/unreachable/i, { timeout: 15_000 });
+      await expect(renderedBody(region)).toContainText("TODO");
+
+      await daemon.restart();
+      await expect(banner).toBeHidden({ timeout: 15_000 });
+      await expect(mainheadSurfaceButton(page, "docs")).toBeEnabled();
     });
 
-    await mainheadSurfaceButton(page, "docs").click();
-    const region = readerRegion(page, "reader-e25");
-    await fileEntry(region, "TODO.md").click();
-    await expect(renderedBody(region)).toContainText("TODO", { timeout: 15_000 });
+    await test.step("stopping the daemon mid-load shows the unreachable text and leaves no loading cue once it is restarted (E13, REQ-15)", async () => {
+      await fileEntry(region, "TODO.md").click();
+      await expect(renderedBody(region)).toContainText("TODO", { timeout: 15_000 });
 
-    await rm(fx.todoPath);
-    await page.request.post(daemon.ingestURL("hook"), {
-      data: rawPostToolUse(claudeId, { toolName: "Write", filePath: fx.todoPath }),
+      // docs/ and adr/ are still expanded from the held-file step above.
+      const held = await holdReaderFileResponse(page, session.id);
+      await fileEntry(region, "x.md").click();
+      await expect(readerStatusLine(region)).toHaveText("loading x.md…");
+      await expect(renderedBody(region)).toHaveAttribute("aria-busy", "true");
+
+      await daemon.kill();
+      await expect(banner).toBeVisible({ timeout: 15_000 });
+
+      // Releasing now lets the held request reach the dead daemon and reject with a network
+      // error — edge case 6: the rejected fetch clears loadingPath itself, ahead of any
+      // restart, while the unreachable text has already won the status line.
+      held.release();
+      await expect(readerStatusLine(region)).toContainText(/unreachable/i, { timeout: 15_000 });
+      await expect(renderedBody(region)).not.toHaveAttribute("aria-busy", "true");
+      await expect(renderedBody(region)).toContainText("TODO");
+
+      await daemon.restart();
+      await expect(banner).toBeHidden({ timeout: 15_000 });
+      await expect(readerStatusLine(region)).not.toContainText("loading", { timeout: 15_000 });
+      await expect(renderedBody(region)).not.toHaveAttribute("aria-busy", "true");
     });
-
-    await expect(readerStatusLine(region)).toContainText(`file no longer exists — ${fx.todoPath}`, {
-      timeout: 15_000,
-    });
-    await expect(renderedBody(region)).toContainText("TODO");
-  } finally {
-    await cleanup();
-  }
-});
-
-test("opening a file over 10 MiB clears the loading cue and the grey-out, shows the too_large message, and leaves the body unchanged (E26, REQ-6; markdown-render-fixes E12, REQ-6/REQ-8/REQ-14)", async ({
-  page,
-  daemon,
-}) => {
-  const { path: dir, cleanup } = await scratchDirectory();
-  try {
-    await buildMarkdownFixtureTree(dir);
-    await writeFile(join(dir, "big.md"), Buffer.alloc(10 * 1024 * 1024 + 1, "a"));
-    await page.goto(daemon.dashboardUrl);
-    const session = await launchSession(page, daemon, { directory: dir, title: "reader-e26" });
-
-    await mainheadSurfaceButton(page, "docs").click();
-    const region = readerRegion(page, "reader-e26");
-    await fileEntry(region, "TODO.md").click();
-    await expect(renderedBody(region)).toContainText("TODO", { timeout: 15_000 });
-
-    const held = await holdReaderFileResponse(page, session.id);
-    await fileEntry(region, "big.md").click();
-    await expect(readerStatusLine(region)).toContainText("loading big.md…", { timeout: 15_000 });
-    await expect(renderedBody(region)).toHaveAttribute("aria-busy", "true");
-    await expect(renderedBody(region)).toContainText("TODO");
-
-    held.release();
-    await expect(readerStatusLine(region)).toContainText(/too large|10 MB/i, { timeout: 15_000 });
-    await expect(renderedBody(region)).not.toHaveAttribute("aria-busy", "true");
-    await expect(renderedBody(region)).toContainText("TODO");
-  } finally {
-    await cleanup();
-  }
-});
-
-test("the pop-out's own status line is hidden while healthy, shows file-gone on a routed delete, and then genuinely unreachable once the daemon dies (E30, REQ-8, REQ-27, REQ-28)", async ({
-  page,
-  daemon,
-  context,
-}) => {
-  const { path: dir, cleanup } = await scratchDirectory();
-  try {
-    const fx = await buildMarkdownFixtureTree(dir);
-    await page.goto(daemon.dashboardUrl);
-    const session = await launchSession(page, daemon, { directory: dir, title: "reader-e30" });
-    const claudeId = "claude-reader-e30";
-    await page.request.post(daemon.ingestURL("hook"), {
-      data: envelopedSessionStart(claudeId, await envelopeOpts(session, daemon)),
-    });
-
-    await mainheadSurfaceButton(page, "docs").click();
-    const region = readerRegion(page, "reader-e30");
-    await fileEntry(region, "TODO.md").click();
-    await expect(renderedBody(region)).toContainText("TODO", { timeout: 15_000 });
-
-    const [popup] = await Promise.all([context.waitForEvent("page"), popOutLink(region).click()]);
-    await popup.waitForLoadState();
-    const popRegion = readerRegion(popup, "reader-e30");
-    await expect(popRegion).toBeVisible({ timeout: 15_000 });
-    await expect(renderedBody(popRegion)).toContainText("TODO");
-
-    // Healthy: the pop-out's own socket has said hello, so the notice must stay hidden
-    // and empty rather than asserting a connection fact it was never told (review cycle
-    // 5 Critical 1 — before the fix this was permanently "musterd unreachable").
-    const popStatus = readerStatusLine(popRegion);
-    await expect(popStatus).toBeHidden({ timeout: 15_000 });
-    await expect(popStatus).toHaveText("");
-
-    await rm(fx.todoPath);
-    await page.request.post(daemon.ingestURL("hook"), {
-      data: rawPostToolUse(claudeId, { toolName: "Write", filePath: fx.todoPath }),
-    });
-    await expect(popStatus).toContainText(`file no longer exists — ${fx.todoPath}`, {
-      timeout: 15_000,
-    });
-    await expect(renderedBody(popRegion)).toContainText("TODO");
-
-    // Genuinely down now, not the same false message the file-gone case already ruled
-    // out one line above — this is the state the pop-out could never previously report.
-    await daemon.kill();
-    await expect(popStatus).toHaveText("musterd unreachable — showing last render", {
-      timeout: 15_000,
-    });
-    await expect(renderedBody(popRegion)).toContainText("TODO");
   } finally {
     await cleanup();
   }
@@ -669,106 +802,6 @@ test("compact follows the current host across a Focus/Tiles switch, not the moun
     // The return-leg order check (review cycle 2 Major 1): `.path` must still precede
     // `.chg`, not just both be present.
     await expect(docBar(focusRegionAgain).locator(".path ~ .chg")).toHaveCount(1);
-  } finally {
-    await cleanup();
-  }
-});
-
-test("after a daemon restart and reload, switching to docs shows the plan in the slot (E28, INV-3)", async ({
-  page,
-  daemon,
-}) => {
-  const { path: dir, cleanup } = await scratchDirectory();
-  try {
-    await page.goto(daemon.dashboardUrl);
-    const session = await launchSession(page, daemon, { directory: dir, title: "reader-e28" });
-    const planPath = join(daemon.dataDir, "plans", "reader-e28.md");
-    await mkdir(dirname(planPath), { recursive: true });
-    await writeFile(planPath, "# plan\n");
-    const transcriptPath = join(daemon.dataDir, "transcripts", "reader-e28.jsonl");
-    await writeFakeTranscript(transcriptPath, { planFilePath: planPath });
-    await page.request.post(daemon.ingestURL("hook"), {
-      data: envelopedSessionStart("claude-reader-e28", {
-        ...(await envelopeOpts(session, daemon)),
-        transcriptPath,
-      }),
-    });
-
-    await mainheadSurfaceButton(page, "docs").click();
-    await expect(barPlanBadge(readerRegion(page, "reader-e28"))).toBeVisible({ timeout: 15_000 });
-
-    await daemon.restart();
-    await page.reload();
-    await expect(page.getByRole("status")).toHaveText(/connected/i, { timeout: 15_000 });
-
-    await mainheadSurfaceButton(page, "docs").click();
-    await expect(barPlanBadge(readerRegion(page, "reader-e28"))).toBeVisible({ timeout: 15_000 });
-  } finally {
-    await cleanup();
-  }
-});
-
-test("after a /clear pair naming a planless transcript, a straggler Write hook from the pre-clear id leaves the plan slot showing the retained plan (plan frontmatter E2, rewrites markdown-viewing E29, REQ-8, REQ-9, edge case 5)", async ({
-  page,
-  daemon,
-}) => {
-  const { path: dir, cleanup } = await scratchDirectory();
-  try {
-    await page.goto(daemon.dashboardUrl);
-    const session = await launchSession(page, daemon, { directory: dir, title: "reader-e29" });
-
-    const oldPlan = join(daemon.dataDir, "plans", "reader-e29-old.md");
-    await mkdir(dirname(oldPlan), { recursive: true });
-    await writeFile(oldPlan, "# old\n");
-    const oldTranscript = join(daemon.dataDir, "transcripts", "reader-e29-old.jsonl");
-    await writeFakeTranscript(oldTranscript, { planFilePath: oldPlan });
-    const oldClaudeId = "claude-reader-e29-old";
-    await page.request.post(daemon.ingestURL("hook"), {
-      data: envelopedSessionStart(oldClaudeId, {
-        ...(await envelopeOpts(session, daemon)),
-        transcriptPath: oldTranscript,
-      }),
-    });
-
-    const newTranscript = join(daemon.dataDir, "transcripts", "reader-e29-new.jsonl");
-    await writeFakeTranscript(newTranscript, {});
-    await page.request.post(daemon.ingestURL("hook"), {
-      data: rawSessionEnd(oldClaudeId, "clear"),
-    });
-    await page.request.post(daemon.ingestURL("hook"), {
-      data: envelopedSessionStart("claude-reader-e29-new", {
-        ...(await envelopeOpts(session, daemon)),
-        source: "clear",
-        transcriptPath: newTranscript,
-      }),
-    });
-
-    await mainheadSurfaceButton(page, "docs").click();
-    const region = readerRegion(page, "reader-e29");
-    await unfoldClaudeSection(region);
-    // The rebind's planless scan retains the pre-clear plan (isolated by the first
-    // test above) rather than clearing to "no plan yet".
-    await expect(barPlanBadge(region)).toBeVisible({ timeout: 15_000 });
-    await expect(barFileName(region)).toHaveText("reader-e29-old.md");
-    await expect(noPlanText(region)).toHaveCount(0);
-
-    // Straggler: the OLD claude id and OLD transcript path, arriving after the rebind —
-    // The gate (kb:adr/reader-plan-located-by-transcript-scan, unchanged by this
-    // work) must still hold: a hook whose Claude session id the session has already left
-    // never moves plan, so the retained plan is exactly what survives here too.
-    await page.request.post(daemon.ingestURL("hook"), {
-      data: rawPostToolUse(oldClaudeId, {
-        toolName: "Write",
-        transcriptPath: oldTranscript,
-        filePath: join(dir, "TODO.md"),
-      }),
-    });
-
-    await settleFor(page, 1_000);
-    await expect(barPlanBadge(region)).toBeVisible();
-    await expect(barFileName(region)).toHaveText("reader-e29-old.md");
-    await expect(barPath(region)).toHaveText(oldPlan);
-    await expect(noPlanText(region)).toHaveCount(0);
   } finally {
     await cleanup();
   }
@@ -948,6 +981,9 @@ test("keyboard-activating the plan slot, a tree file and an outline entry keeps 
     const transcriptPath = join(daemon.dataDir, "transcripts", "reader-kbd.jsonl");
     await writeFakeTranscript(transcriptPath, { planFilePath: planPath });
 
+    // The page clock drives the dashboard's 1 s render tick, so "across a render tick" is
+    // a clock step, not a real hold.
+    await page.clock.install();
     await page.goto(daemon.dashboardUrl);
     const session = await launchSession(page, daemon, { directory: dir, title: "reader-kbd" });
     const claudeId = "claude-reader-kbd";
@@ -980,7 +1016,7 @@ test("keyboard-activating the plan slot, a tree file and an outline entry keeps 
     const planHandle = await planEntry.elementHandle();
     if (!planHandle) throw new Error("plan slot button not found");
     await page.keyboard.press("Enter");
-    await settleFor(page, 1100);
+    await page.clock.runFor(1_100);
     await expect(planEntry).toBeFocused();
     expect(await page.evaluate((n) => document.activeElement === n, planHandle)).toBe(true);
 
@@ -994,7 +1030,7 @@ test("keyboard-activating the plan slot, a tree file and an outline entry keeps 
     if (!treeHandle) throw new Error("tree file button not found");
     await page.keyboard.press("Enter");
     await expect(renderedBody(region)).toContainText("TODO", { timeout: 15_000 });
-    await settleFor(page, 1100);
+    await page.clock.runFor(1_100);
     await expect(treeEntry).toBeFocused();
     expect(await page.evaluate((n) => document.activeElement === n, treeHandle)).toBe(true);
 
@@ -1015,6 +1051,7 @@ test("keyboard-activating the plan slot, a tree file and an outline entry keeps 
     await page.request.post(daemon.ingestURL("hook"), {
       data: rawUserPromptSubmit(claudeId),
     });
+    // Real time: the sessionUpsert reaches the page on the daemon's schedule.
     await settleFor(page, 1100);
     await expect(treeEntry).toBeFocused();
     expect(await page.evaluate((n) => document.activeElement === n, treeHandle)).toBe(true);
@@ -1028,7 +1065,7 @@ test("keyboard-activating the plan slot, a tree file and an outline entry keeps 
     if (!outlineHandle) throw new Error("outline button not found");
     await page.keyboard.press("Enter");
     await expect(outlineBtn).toHaveAttribute("aria-current", "true", { timeout: 15_000 });
-    await settleFor(page, 1100);
+    await page.clock.runFor(1_100);
     await expect(outlineBtn).toBeFocused();
     expect(await page.evaluate((n) => document.activeElement === n, outlineHandle)).toBe(true);
   } finally {
@@ -1066,205 +1103,11 @@ async function assertNavToggleKeepsFocus(page: Page, region: Locator): Promise<v
   expect(await page.evaluate((n) => document.activeElement === n, handle)).toBe(true);
 }
 
-test("keyboard-activating the nav toggle leaves focus on it, in both directions, on the Focus host and on the pop-out (E2, REQ-4)", async ({
-  page,
-  daemon,
-  context,
-}) => {
-  const { path: dir, cleanup } = await scratchDirectory();
-  try {
-    await buildMarkdownFixtureTree(dir);
-    await page.goto(daemon.dashboardUrl);
-    await launchSession(page, daemon, { directory: dir, title: "reader-arrow-focus" });
-
-    await mainheadSurfaceButton(page, "docs").click();
-    const region = readerRegion(page, "reader-arrow-focus");
-    await expect(navToggle(region)).toBeVisible({ timeout: 15_000 });
-    await assertNavToggleKeepsFocus(page, region);
-
-    // A file must be open for `pop out ↗` to exist (markdown-viewing); the
-    // toggles above leave the nav open, so the tree is reachable here.
-    await fileEntry(region, "TODO.md").click();
-    await expect(renderedBody(region)).toContainText("TODO", { timeout: 15_000 });
-
-    // Pop out and repeat both directions there — the same shared component, a
-    // second composition root.
-    const [popup] = await Promise.all([context.waitForEvent("page"), popOutLink(region).click()]);
-    await popup.waitForLoadState();
-    const popRegion = readerRegion(popup, "reader-arrow-focus");
-    await expect(navToggle(popRegion)).toBeVisible({ timeout: 15_000 });
-    await assertNavToggleKeepsFocus(popup, popRegion);
-  } finally {
-    await cleanup();
-  }
-});
-
 // ─── markdown-render-fixes: the remaining acceptance criteria
 // not already folded into an updated markdown-viewing test above. Every held-
 // response test below copies actions.spec.ts:703-756's shape (Implementation Notes): hold
 // the real `/reader` or `/reader/file` response behind a promise gate rather than
 // fabricating a payload, so the otherwise sub-second loading window is observable.
-
-test("the nav toggle's right edge is unchanged after the first routed write makes the freshness cue appear (E4, REQ-5, INV-ARROW-FIXED)", async ({
-  page,
-  daemon,
-}) => {
-  const { path: dir, cleanup } = await scratchDirectory();
-  try {
-    const fx = await buildMarkdownFixtureTree(dir);
-    await page.goto(daemon.dashboardUrl);
-    const session = await launchSession(page, daemon, {
-      directory: dir,
-      title: "reader-arrow-chg",
-    });
-    const claudeId = "claude-reader-arrow-chg";
-    await page.request.post(daemon.ingestURL("hook"), {
-      data: envelopedSessionStart(claudeId, await envelopeOpts(session, daemon)),
-    });
-
-    await mainheadSurfaceButton(page, "docs").click();
-    const region = readerRegion(page, "reader-arrow-chg");
-    await fileEntry(region, "TODO.md").click();
-    await expect(renderedBody(region)).toContainText("TODO", { timeout: 15_000 });
-    await expect(freshnessCue(region)).toHaveCount(0);
-
-    const toggle = navToggle(region);
-    const beforeBox = await toggle.boundingBox();
-    expect(beforeBox).not.toBeNull();
-
-    await writeFile(fx.todoPath, "# TODO\n\nUpdated.\n");
-    await page.request.post(daemon.ingestURL("hook"), {
-      data: rawPostToolUse(claudeId, { toolName: "Write", filePath: fx.todoPath }),
-    });
-    await expect(freshnessCue(region)).toBeVisible({ timeout: 15_000 });
-
-    const afterBox = await toggle.boundingBox();
-    expect(afterBox).not.toBeNull();
-    expect(
-      Math.abs(beforeBox!.x + beforeBox!.width - (afterBox!.x + afterBox!.width)),
-    ).toBeLessThanOrEqual(1);
-  } finally {
-    await cleanup();
-  }
-});
-
-test("with the file response held, selecting a tree file moves aria-current and the bar filename immediately, shows the loading status and greys the body, and releasing renders the new content and clears both (E6, E7, E8, E16, REQ-7, REQ-8, REQ-14)", async ({
-  page,
-  daemon,
-}) => {
-  const { path: dir, cleanup } = await scratchDirectory();
-  try {
-    await buildMarkdownFixtureTree(dir);
-    await page.goto(daemon.dashboardUrl);
-    const session = await launchSession(page, daemon, {
-      directory: dir,
-      title: "reader-loading-file",
-    });
-
-    await mainheadSurfaceButton(page, "docs").click();
-    const region = readerRegion(page, "reader-loading-file");
-    await fileEntry(region, "TODO.md").click();
-    await expect(renderedBody(region)).toContainText("TODO", { timeout: 15_000 });
-
-    const held = await holdReaderFileResponse(page, session.id);
-    await folderEntry(region, "docs").click();
-    await folderEntry(region, "adr").click();
-    await fileEntry(region, "x.md").click();
-
-    // The bar and aria-current move synchronously, before the fetch resolves.
-    await expect(barFileName(region)).toHaveText("x.md");
-    await expect(fileEntry(region, "x.md")).toHaveAttribute("aria-current", "true");
-
-    // The status line names the file in flight; the body stays put
-    // and greys out rather than being replaced or blanked.
-    await expect(readerStatusLine(region)).toHaveText("loading x.md…");
-    await expect(renderedBody(region)).toContainText("TODO");
-    await expect(renderedBody(region)).toHaveAttribute("aria-busy", "true");
-
-    held.release();
-
-    // Releasing clears the status line, renders the new document and lifts the grey-out.
-    await expect(renderedBody(region)).toContainText("ADR X", { timeout: 15_000 });
-    await expect(readerStatusLine(region)).toBeHidden();
-    await expect(renderedBody(region)).not.toHaveAttribute("aria-busy", "true");
-  } finally {
-    await cleanup();
-  }
-});
-
-test("with the listing response held, the body reads loading… and the tree shows one loading… row (E9, REQ-9, REQ-10)", async ({
-  page,
-  daemon,
-}) => {
-  const { path: dir, cleanup } = await scratchDirectory();
-  try {
-    await buildMarkdownFixtureTree(dir);
-    await page.goto(daemon.dashboardUrl);
-    const session = await launchSession(page, daemon, {
-      directory: dir,
-      title: "reader-listing-loading",
-    });
-
-    const held = await holdReaderListingResponse(page, session.id);
-    await mainheadSurfaceButton(page, "docs").click();
-    const region = readerRegion(page, "reader-listing-loading");
-    await expect(region).toBeVisible({ timeout: 15_000 });
-    await expect(bodyLoadingPlaceholder(region)).toBeVisible();
-    await expect(treeLoadingRow(region)).toBeVisible();
-    // The "listing pending" state: the toggle is unaffected.
-    await expect(navToggle(region)).toBeVisible();
-
-    held.release();
-    await expect(fileEntry(region, "TODO.md")).toBeVisible({ timeout: 15_000 });
-    await expect(treeLoadingRow(region)).toHaveCount(0);
-    await expect(bodyPlaceholder(region)).toBeVisible({ timeout: 15_000 });
-  } finally {
-    await cleanup();
-  }
-});
-
-test("a first open on a plan-less session, held, shows loading… in the body and never nothing open — pick a file (REQ-9; review markdown-render-fixes cycle 1 Major 1)", async ({
-  page,
-  daemon,
-}) => {
-  const { path: dir, cleanup } = await scratchDirectory();
-  try {
-    await buildMarkdownFixtureTree(dir);
-    await page.goto(daemon.dashboardUrl);
-    const session = await launchSession(page, daemon, {
-      directory: dir,
-      title: "reader-first-open-loading",
-    });
-
-    // No hook is posted, so the session has no plan and no remembered `openPath` —
-    // `decideInitialOpen` settles the body on the placeholder before anything is
-    // clicked, the exact starting state Major 1's bug needed (issue #25's report: the
-    // common case of a session's very first open, not a re-open over a rendered doc).
-    await mainheadSurfaceButton(page, "docs").click();
-    const region = readerRegion(page, "reader-first-open-loading");
-    await expect(bodyPlaceholder(region)).toBeVisible({ timeout: 15_000 });
-
-    const held = await holdReaderFileResponse(page, session.id);
-    await fileEntry(region, "TODO.md").click();
-
-    // review markdown-render-fixes cycle-1 Major 1: with nothing rendered yet
-    // (`bodyRendered === false`), `deriveNotice` deliberately suppresses the status-line
-    // cue (plan § The loading cues table, row 2), so the body's own `loading…`
-    // placeholder is the only cue — it must never leave "nothing open — pick a file" on
-    // screen (even dimmed) while the bar already names the file being fetched.
-    await expect(bodyLoadingPlaceholder(region)).toBeVisible();
-    await expect(bodyPlaceholder(region)).toHaveCount(0);
-    await expect(renderedBody(region)).toHaveAttribute("aria-busy", "true");
-    await expect(readerStatusLine(region)).toBeHidden();
-
-    held.release();
-    await expect(renderedBody(region)).toContainText("TODO", { timeout: 15_000 });
-    await expect(bodyLoadingPlaceholder(region)).toHaveCount(0);
-    await expect(renderedBody(region)).not.toHaveAttribute("aria-busy", "true");
-  } finally {
-    await cleanup();
-  }
-});
 
 test("a window focus event on an open plan and a routed write for an open tree file each re-render silently, never showing a loading cue or article.md carrying aria-busy (E10, REQ-11)", async ({
   page,
@@ -1334,130 +1177,6 @@ test("a window focus event on an open plan and a routed write for an open tree f
     await expect(renderedBody(region)).not.toHaveAttribute("aria-busy", "true");
   } finally {
     await cleanup();
-  }
-});
-
-test("a reader whose remembered open path was deleted before mount settles its body on nothing open — pick a file, never on loading… (E14, edge case 3)", async ({
-  page,
-  daemon,
-}) => {
-  const { path: dir, cleanup } = await scratchDirectory();
-  try {
-    await buildMarkdownFixtureTree(dir);
-    await page.goto(daemon.dashboardUrl);
-    await launchSession(page, daemon, { directory: dir, title: "reader-e14" });
-
-    await mainheadSurfaceButton(page, "docs").click();
-    const region = readerRegion(page, "reader-e14");
-    await fileEntry(region, "TODO.md").click();
-    await expect(barFileName(region)).toHaveText("TODO.md");
-
-    await mainheadSurfaceButton(page, "claude").click();
-    await rm(join(dir, "TODO.md"));
-    await page.reload();
-    await mainheadSurfaceButton(page, "docs").click();
-
-    const region2 = readerRegion(page, "reader-e14");
-    await expect(bodyPlaceholder(region2)).toBeVisible({ timeout: 15_000 });
-    await expect(bodyLoadingPlaceholder(region2)).toHaveCount(0);
-  } finally {
-    await cleanup();
-  }
-});
-
-test("stopping the daemon mid-load shows the unreachable text and leaves no loading cue once it is restarted (E13, REQ-15)", async ({
-  page,
-  daemon,
-}) => {
-  const { path: dir, cleanup } = await scratchDirectory();
-  try {
-    await buildMarkdownFixtureTree(dir);
-    await page.goto(daemon.dashboardUrl);
-    const session = await launchSession(page, daemon, {
-      directory: dir,
-      title: "reader-daemon-down-load",
-    });
-
-    await mainheadSurfaceButton(page, "docs").click();
-    const region = readerRegion(page, "reader-daemon-down-load");
-    await fileEntry(region, "TODO.md").click();
-    await expect(renderedBody(region)).toContainText("TODO", { timeout: 15_000 });
-
-    const held = await holdReaderFileResponse(page, session.id);
-    await folderEntry(region, "docs").click();
-    await folderEntry(region, "adr").click();
-    await fileEntry(region, "x.md").click();
-    await expect(readerStatusLine(region)).toHaveText("loading x.md…");
-    await expect(renderedBody(region)).toHaveAttribute("aria-busy", "true");
-
-    await daemon.kill();
-    const banner = page.getByRole("alert");
-    await expect(banner).toBeVisible({ timeout: 15_000 });
-
-    // Releasing now lets the held request reach the dead daemon and reject with a network
-    // error — edge case 6: the rejected fetch clears loadingPath itself, ahead of any
-    // restart, while the unreachable text has already won the status line.
-    held.release();
-    await expect(readerStatusLine(region)).toContainText(/unreachable/i, { timeout: 15_000 });
-    await expect(renderedBody(region)).not.toHaveAttribute("aria-busy", "true");
-    await expect(renderedBody(region)).toContainText("TODO");
-
-    await daemon.restart();
-    await expect(banner).toBeHidden({ timeout: 15_000 });
-    await expect(readerStatusLine(region)).not.toContainText("loading", { timeout: 15_000 });
-    await expect(renderedBody(region)).not.toHaveAttribute("aria-busy", "true");
-  } finally {
-    await cleanup();
-  }
-});
-
-test("with two tiles on docs, holding one tile's file response shows the loading cue in that tile only, leaving the other tile's status line hidden (E15, INV-CUES-PER-INSTANCE)", async ({
-  page,
-  daemon,
-}) => {
-  const [dirA, dirB] = await Promise.all([scratchDirectory(), scratchDirectory()]);
-  try {
-    await buildMarkdownFixtureTree(dirA.path);
-    await buildMarkdownFixtureTree(dirB.path);
-    await page.goto(daemon.dashboardUrl);
-    const sessionA = await launchSession(page, daemon, {
-      directory: dirA.path,
-      title: "reader-e15-a",
-    });
-    const sessionB = await launchSession(page, daemon, {
-      directory: dirB.path,
-      title: "reader-e15-b",
-    });
-
-    await page.keyboard.press("Meta+Backslash");
-    await expect(page.locator("#view-tiles")).toBeVisible();
-    await tileSurfaceButton(page, sessionA.id, "docs").click();
-    await tileSurfaceButton(page, sessionB.id, "docs").click();
-    const regionA = readerRegionInTile(page, sessionA.id);
-    const regionB = readerRegionInTile(page, sessionB.id);
-    await expect(regionA).toBeVisible({ timeout: 15_000 });
-    await expect(regionB).toBeVisible({ timeout: 15_000 });
-
-    await fileEntry(regionA, "TODO.md").click();
-    await expect(renderedBody(regionA)).toContainText("TODO", { timeout: 15_000 });
-    await fileEntry(regionB, "TODO.md").click();
-    await expect(renderedBody(regionB)).toContainText("TODO", { timeout: 15_000 });
-
-    const held = await holdReaderFileResponse(page, sessionA.id);
-    await folderEntry(regionA, "docs").click();
-    await folderEntry(regionA, "adr").click();
-    await fileEntry(regionA, "x.md").click();
-
-    await expect(readerStatusLine(regionA)).toHaveText("loading x.md…");
-    await expect(readerStatusLine(regionB)).toBeHidden();
-    await expect(renderedBody(regionA)).toHaveAttribute("aria-busy", "true");
-    await expect(renderedBody(regionB)).not.toHaveAttribute("aria-busy", "true");
-
-    held.release();
-    await expect(renderedBody(regionA)).toContainText("ADR X", { timeout: 15_000 });
-    await expect(readerStatusLine(regionA)).toBeHidden();
-  } finally {
-    await Promise.all([dirA.cleanup(), dirB.cleanup()]);
   }
 });
 
@@ -1658,7 +1377,7 @@ async function openBothHostsWithAdrExpanded(
 // reader-expanded-persists, review cycle 3 (cycle-2 browser Minor 1): a host adopts the
 // other host's write, so its display is current without any click of its own, and a click
 // then does what it looks like it does. Pins the fix — expected to pass.
-test("a dashboard's collapse of adr/ shows in the pop-out with no click there and the pop-out's next adr/ click expands it in both (reader-expanded-persists REQ-1, shared memory live adoption)", async ({
+test("with docs/adr expanded on both hosts, the pop-out adopts the dashboard's collapse with no click, and with its storage events defeated a click collapses what it shows (reader-expanded-persists REQ-1, shared memory live adoption, stale display)", async ({
   page,
   daemon,
   context,
@@ -1674,33 +1393,72 @@ test("a dashboard's collapse of adr/ shows in the pop-out with no click there an
       "reader-adopt",
     );
 
-    // The dashboard collapses adr/; the pop-out is not touched.
-    await folderEntry(region, "adr").click();
-    await expect(folderEntry(region, "adr")).toHaveAttribute("aria-expanded", "false", {
-      timeout: 15_000,
-    });
-    await expect(fileEntry(region, "x.md")).toHaveCount(0);
+    await test.step("a dashboard's collapse of adr/ shows in the pop-out with no click there and the pop-out's next adr/ click expands it in both (reader-expanded-persists REQ-1, shared memory live adoption)", async () => {
+      // The dashboard collapses adr/; the pop-out is not touched.
+      await folderEntry(region, "adr").click();
+      await expect(folderEntry(region, "adr")).toHaveAttribute("aria-expanded", "false", {
+        timeout: 15_000,
+      });
+      await expect(fileEntry(region, "x.md")).toHaveCount(0);
 
-    // The pop-out follows with no click: adr/ collapsed, x.md gone, docs/ still open.
-    await expect(folderEntry(popRegion, "adr")).toHaveAttribute("aria-expanded", "false", {
-      timeout: 15_000,
-    });
-    await expect(fileEntry(popRegion, "x.md")).toHaveCount(0);
-    await expect(folderEntry(popRegion, "docs")).toHaveAttribute("aria-expanded", "true");
+      // The pop-out follows with no click: adr/ collapsed, x.md gone, docs/ still open.
+      await expect(folderEntry(popRegion, "adr")).toHaveAttribute("aria-expanded", "false", {
+        timeout: 15_000,
+      });
+      await expect(fileEntry(popRegion, "x.md")).toHaveCount(0);
+      await expect(folderEntry(popRegion, "docs")).toHaveAttribute("aria-expanded", "true");
 
-    // Now the pop-out's click expands adr/ there, and the dashboard follows.
-    await folderEntry(popRegion, "adr").click();
-    await expect(folderEntry(popRegion, "adr")).toHaveAttribute("aria-expanded", "true", {
-      timeout: 15_000,
+      // Now the pop-out's click expands adr/ there, and the dashboard follows.
+      await folderEntry(popRegion, "adr").click();
+      await expect(folderEntry(popRegion, "adr")).toHaveAttribute("aria-expanded", "true", {
+        timeout: 15_000,
+      });
+      await expect(fileEntry(popRegion, "x.md")).toBeVisible({ timeout: 15_000 });
+      await expect
+        .poll(async () => (await storedReaderMemory(popup)).expanded, { timeout: 15_000 })
+        .toEqual(["docs", "docs/adr"]);
+      await expect(folderEntry(region, "adr")).toHaveAttribute("aria-expanded", "true", {
+        timeout: 15_000,
+      });
+      await expect(fileEntry(region, "x.md")).toBeVisible({ timeout: 15_000 });
     });
-    await expect(fileEntry(popRegion, "x.md")).toBeVisible({ timeout: 15_000 });
-    await expect
-      .poll(async () => (await storedReaderMemory(popup)).expanded, { timeout: 15_000 })
-      .toEqual(["docs", "docs/adr"]);
-    await expect(folderEntry(region, "adr")).toHaveAttribute("aria-expanded", "true", {
-      timeout: 15_000,
+
+    await test.step("a click on a pop-out's displayed-expanded adr/ collapses it and stores the collapse when its storage events never land (reader-expanded-persists REQ-1, stale display)", async () => {
+      // Both hosts show docs/adr expanded again (the step above), as openBothHostsWithAdrExpanded
+      // leaves them. Defeat the storage event in the pop-out only: the reader ignores an event
+      // whose key is null, exactly as for any other key, so this host keeps its stale display.
+      // This is a test-only stand-in for "the event has not landed yet".
+      await popup.evaluate(() => {
+        Object.defineProperty(StorageEvent.prototype, "key", { get: () => null });
+      });
+
+      // The dashboard collapses adr/; the pop-out's storage holds the collapse...
+      await folderEntry(region, "adr").click();
+      await expect(folderEntry(region, "adr")).toHaveAttribute("aria-expanded", "false", {
+        timeout: 15_000,
+      });
+      await expect
+        .poll(async () => (await storedReaderMemory(popup)).expanded, { timeout: 15_000 })
+        .toEqual(["docs"]);
+      // ...but its display is stale: adr/ still shows expanded with x.md. (A stays-unchanged
+      // check, so the one sanctioned fixed hold.)
+      await settleFor(popup, 1_500);
+      await expect(folderEntry(popRegion, "adr")).toHaveAttribute("aria-expanded", "true");
+      await expect(fileEntry(popRegion, "x.md")).toBeVisible();
+
+      // Clicking what it shows as expanded collapses it, rather than re-expanding it.
+      await folderEntry(popRegion, "adr").click();
+      await expect(folderEntry(popRegion, "adr")).toHaveAttribute("aria-expanded", "false", {
+        timeout: 15_000,
+      });
+      await expect(fileEntry(popRegion, "x.md")).toHaveCount(0);
+      await expect
+        .poll(async () => (await storedReaderMemory(popup)).expanded, { timeout: 15_000 })
+        .toEqual(["docs"]);
+      await settleFor(popup, 1_500);
+      await expect(folderEntry(popRegion, "adr")).toHaveAttribute("aria-expanded", "false");
+      expect((await storedReaderMemory(page)).expanded).toEqual(["docs"]);
     });
-    await expect(fileEntry(region, "x.md")).toBeVisible({ timeout: 15_000 });
   } finally {
     await cleanup();
   }
@@ -1709,56 +1467,3 @@ test("a dashboard's collapse of adr/ shows in the pop-out with no click there an
 // The listener is the primary path; this pins the fallback the review asked for: when a
 // host's display is stale (its storage event never lands), a click toggles from what it
 // shows, so a displayed-expanded folder collapses and the stored set is the collapse.
-test("a click on a pop-out's displayed-expanded adr/ collapses it and stores the collapse when its storage events never land (reader-expanded-persists REQ-1, stale display)", async ({
-  page,
-  daemon,
-  context,
-}) => {
-  const { path: dir, cleanup } = await scratchDirectory();
-  try {
-    await buildMarkdownFixtureTree(dir);
-    const { region, popup, popRegion } = await openBothHostsWithAdrExpanded(
-      page,
-      daemon,
-      context,
-      dir,
-      "reader-stale",
-    );
-
-    // Defeat the storage event in the pop-out only: the reader ignores an event whose key
-    // is null, exactly as for any other key, so this host keeps its stale display. This is
-    // a test-only stand-in for "the event has not landed yet" (it cannot be timed by hand).
-    await popup.evaluate(() => {
-      Object.defineProperty(StorageEvent.prototype, "key", { get: () => null });
-    });
-
-    // The dashboard collapses adr/; the pop-out's storage holds the collapse...
-    await folderEntry(region, "adr").click();
-    await expect(folderEntry(region, "adr")).toHaveAttribute("aria-expanded", "false", {
-      timeout: 15_000,
-    });
-    await expect
-      .poll(async () => (await storedReaderMemory(popup)).expanded, { timeout: 15_000 })
-      .toEqual(["docs"]);
-    // ...but its display is stale: adr/ still shows expanded with x.md. (A stays-unchanged
-    // check, so the one sanctioned fixed hold.)
-    await settleFor(popup, 1_500);
-    await expect(folderEntry(popRegion, "adr")).toHaveAttribute("aria-expanded", "true");
-    await expect(fileEntry(popRegion, "x.md")).toBeVisible();
-
-    // Clicking what it shows as expanded collapses it, rather than re-expanding it.
-    await folderEntry(popRegion, "adr").click();
-    await expect(folderEntry(popRegion, "adr")).toHaveAttribute("aria-expanded", "false", {
-      timeout: 15_000,
-    });
-    await expect(fileEntry(popRegion, "x.md")).toHaveCount(0);
-    await expect
-      .poll(async () => (await storedReaderMemory(popup)).expanded, { timeout: 15_000 })
-      .toEqual(["docs"]);
-    await settleFor(popup, 1_500);
-    await expect(folderEntry(popRegion, "adr")).toHaveAttribute("aria-expanded", "false");
-    expect((await storedReaderMemory(page)).expanded).toEqual(["docs"]);
-  } finally {
-    await cleanup();
-  }
-});

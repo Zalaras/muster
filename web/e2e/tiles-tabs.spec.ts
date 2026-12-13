@@ -324,6 +324,7 @@ test("Stop from a tile's menu leaves the tile in its slot as the dead surface wi
   request,
   daemon,
 }) => {
+  await page.clock.install();
   await page.goto(daemon.dashboardUrl);
   const { sessions, cleanup } = await launchTitled(page, daemon, ["st-a", "st-b", "st-c"]);
   try {
@@ -346,7 +347,8 @@ test("Stop from a tile's menu leaves the tile in its slot as the dead surface wi
     ).toHaveCount(0);
     expect(await gridSessionIds(page)).toEqual(order);
 
-    // A state change in a neighbour and the render tick never move or drop the ended tile.
+    // A state change in a neighbour and the render tick (advanced on the page's clock) never
+    // move or drop the ended tile.
     await request.post(daemon.ingestURL("hook"), {
       data: rawUserPromptSubmit(`claude-${b.title}`),
     });
@@ -354,7 +356,7 @@ test("Stop from a tile's menu leaves the tile in its slot as the dead surface wi
       data: rawNotification(`claude-${b.title}`, "p1", "permission_prompt"),
     });
     await expect(liveTileById(page, b.id)).toHaveClass(/s-blocked/);
-    await settleFor(page, 1_500);
+    await page.clock.runFor(1_500);
     expect(await gridSessionIds(page)).toEqual(order);
     await expect(tileEndcap(tileA).getByRole("button", { name: "Resume" })).toBeVisible();
 
@@ -383,46 +385,75 @@ test("Stop from a tile's menu leaves the tile in its slot as the dead surface wi
   }
 });
 
-test("the tile's group control opens Move to, the session leaves the group tab's grid but stays on All, and No group adds an Ungrouped tab (E6, REQ-9)", async ({
+// Alpha holds three sessions and Bravo one: a move made elsewhere, then one made from a tile's group
+// control, each leave the rest of Alpha's grid alone. The page clock is installed before the first
+// load so the render tick is advanced, not waited out.
+test("a group move made elsewhere or from a tile's group control takes the tile off the old group tab and leaves it on All, and No group adds an Ungrouped tab (E6, REQ-9, INV-2, edge case 1)", async ({
   page,
   daemon,
 }) => {
+  await page.clock.install();
   await page.goto(daemon.dashboardUrl);
-  const { sessions, cleanup } = await launchTitled(page, daemon, ["mv-a1", "mv-a2", "mv-b1"]);
+  const { sessions, cleanup } = await launchTitled(page, daemon, [
+    "mv-a1",
+    "mv-a2",
+    "mv-a3",
+    "mv-b1",
+  ]);
   try {
-    const [a1, a2, b1] = sessions;
-    if (!a1 || !a2 || !b1) throw new Error("expected 3 sessions");
-    await createGroupViaApi(page, daemon, "Alpha", [a1.id, a2.id]);
+    const [a1, a2, a3, b1] = sessions;
+    if (!a1 || !a2 || !a3 || !b1) throw new Error("expected 4 sessions");
+    await createGroupViaApi(page, daemon, "Alpha", [a1.id, a2.id, a3.id]);
     const bravo = await createGroupViaApi(page, daemon, "Bravo", [b1.id]);
 
     await enterTiles(page);
-    await chooseTab(page, "Alpha");
-    await expect(gridTiles(page)).toHaveCount(2);
-    await expect(tileTab(page, "Ungrouped")).toHaveCount(0);
+    await expect(gridTiles(page)).toHaveCount(4);
 
-    const net = trackMutations(page);
-    await tileGroupControl(liveTileById(page, a1.id)).click();
-    await expect(openMenu(page)).toBeVisible();
-    await menuItem(page, "Bravo").click();
-    await expect
-      .poll(
-        async () =>
-          (await getGroupsState(page, daemon)).sessions.find((s) => s.id === a1.id)?.groupId,
-      )
-      .toBe(bravo.id);
-    expect(net.requests()).toEqual(["PUT /api/sessions/group"]);
-    await expect(liveTileById(page, a1.id)).toHaveCount(0);
-    await expect(liveTileById(page, a2.id)).toBeVisible();
+    await test.step("a group move made elsewhere takes the tile off the old group tab and leaves it on All, with no other tile touched (E6, INV-2, edge case 1)", async () => {
+      await chooseTab(page, "Alpha");
+      await expect(gridTiles(page)).toHaveCount(3);
+      const before = await gridSessionIds(page);
 
-    await chooseTab(page, "All");
-    await expect(gridTiles(page)).toHaveCount(3);
-    await expect(tileGroupControl(liveTileById(page, a1.id))).toHaveAccessibleName("Bravo ▾");
+      await moveToGroupViaApi(page, daemon, [a1.id], bravo.id);
+      await expect(liveTileById(page, a1.id)).toHaveCount(0);
+      // Past a render tick on the page's clock, the rest stay where they were.
+      await page.clock.runFor(1_300);
+      expect(await gridSessionIds(page)).toEqual(before.filter((id) => id !== a1.id));
 
-    await tileGroupControl(liveTileById(page, a1.id)).click();
-    await menuItem(page, "No group").click();
-    await expect(tileGroupControl(liveTileById(page, a1.id))).toHaveAccessibleName("No group ▾");
-    await expect(tileTab(page, "Ungrouped")).toBeVisible();
-    await expect(gridTiles(page)).toHaveCount(3);
+      await chooseTab(page, "All");
+      await expect(gridTiles(page)).toHaveCount(4);
+      await expect(liveTileById(page, a1.id)).toBeVisible();
+    });
+
+    await test.step("the tile's group control opens Move to, the session leaves the group tab's grid but stays on All, and No group adds an Ungrouped tab (E6, REQ-9)", async () => {
+      await chooseTab(page, "Alpha");
+      await expect(gridTiles(page)).toHaveCount(2);
+      await expect(tileTab(page, "Ungrouped")).toHaveCount(0);
+
+      const net = trackMutations(page);
+      await tileGroupControl(liveTileById(page, a2.id)).click();
+      await expect(openMenu(page)).toBeVisible();
+      await menuItem(page, "Bravo").click();
+      await expect
+        .poll(
+          async () =>
+            (await getGroupsState(page, daemon)).sessions.find((s) => s.id === a2.id)?.groupId,
+        )
+        .toBe(bravo.id);
+      expect(net.requests()).toEqual(["PUT /api/sessions/group"]);
+      await expect(liveTileById(page, a2.id)).toHaveCount(0);
+      await expect(liveTileById(page, a3.id)).toBeVisible();
+
+      await chooseTab(page, "All");
+      await expect(gridTiles(page)).toHaveCount(4);
+      await expect(tileGroupControl(liveTileById(page, a2.id))).toHaveAccessibleName("Bravo ▾");
+
+      await tileGroupControl(liveTileById(page, a2.id)).click();
+      await menuItem(page, "No group").click();
+      await expect(tileGroupControl(liveTileById(page, a2.id))).toHaveAccessibleName("No group ▾");
+      await expect(tileTab(page, "Ungrouped")).toBeVisible();
+      await expect(gridTiles(page)).toHaveCount(4);
+    });
   } finally {
     await cleanup();
   }
@@ -489,114 +520,74 @@ test("a session waiting in another group shows in the inbox, picking it switches
   }
 });
 
-test("the chosen tab survives a reload in this window only, tabs run All, groups, Ungrouped while a session has none, and deleting the chosen group returns the bar to All (REQ-1, edge case 2)", async ({
+// The ungrouped session is launched first, so its place in the flat attention order (first)
+// differs from its place in the rail (last, after every group's cards). The chord step runs
+// first; the reload step then reshapes the groups.
+test("Opt+Cmd+N in Tiles names the rail's Nth displayed card, and the chosen tab survives a reload in this window only and falls back to All when its group goes (REQ-1, REQ-5, REQ-30, edge case 2)", async ({
   page,
   browser,
   daemon,
 }) => {
   await page.goto(daemon.dashboardUrl);
-  const { sessions, cleanup } = await launchTitled(page, daemon, ["rl-a1", "rl-b1", "rl-u1"]);
-  const contextB = await browser.newContext();
-  try {
-    const [a1, b1, u1] = sessions;
-    if (!a1 || !b1 || !u1) throw new Error("expected 3 sessions");
-    const alpha = await createGroupViaApi(page, daemon, "Alpha", [a1.id]);
-    const bravo = await createGroupViaApi(page, daemon, "Bravo", [b1.id]);
-
-    await enterTiles(page);
-    const names = async () =>
-      (await tabLabels(page)).map((l) => /^(All|Alpha|Bravo|Ungrouped)/.exec(l)?.[1]);
-    await expect.poll(names).toEqual(["All", "Alpha", "Bravo", "Ungrouped"]);
-
-    await chooseTab(page, "Alpha");
-    await page.reload();
-    await expect(tileTab(page, "Alpha")).toHaveAttribute("aria-selected", "true");
-
-    const pageB = await contextB.newPage();
-    await pageB.goto(daemon.dashboardUrl);
-    await expect(tileTab(pageB, "All")).toHaveAttribute("aria-selected", "true");
-
-    await moveToGroupViaApi(page, daemon, [u1.id], bravo.id);
-    await expect.poll(names).toEqual(["All", "Alpha", "Bravo"]);
-
-    await deleteGroupViaApi(page, daemon, alpha.id, { sessions: "ungroup" });
-    await expect(tileTab(page, "Alpha")).toHaveCount(0);
-    await expect(tileTab(page, "All")).toHaveAttribute("aria-selected", "true");
-    await expect.poll(names).toEqual(["All", "Bravo", "Ungrouped"]);
-  } finally {
-    await contextB.close();
-    await cleanup();
-  }
-});
-
-test("a group move made elsewhere takes the tile off the old group tab and leaves it on All, with no other tile touched (E6, INV-2, edge case 1)", async ({
-  page,
-  daemon,
-}) => {
-  await page.goto(daemon.dashboardUrl);
-  const { sessions, cleanup } = await launchTitled(page, daemon, ["bc-a1", "bc-a2", "bc-b1"]);
-  try {
-    const [a1, a2, b1] = sessions;
-    if (!a1 || !a2 || !b1) throw new Error("expected 3 sessions");
-    await createGroupViaApi(page, daemon, "Alpha", [a1.id, a2.id]);
-    const bravo = await createGroupViaApi(page, daemon, "Bravo", [b1.id]);
-
-    await enterTiles(page);
-    await chooseTab(page, "Alpha");
-    await expect(gridTiles(page)).toHaveCount(2);
-
-    await moveToGroupViaApi(page, daemon, [a1.id], bravo.id);
-    await expect(liveTileById(page, a1.id)).toHaveCount(0);
-    await settleFor(page, 1_300);
-    expect(await gridSessionIds(page)).toEqual([a2.id]);
-
-    await chooseTab(page, "All");
-    await expect(gridTiles(page)).toHaveCount(3);
-    await expect(liveTileById(page, a1.id)).toBeVisible();
-  } finally {
-    await cleanup();
-  }
-});
-
-test("Opt+Cmd+N in Tiles names the rail's Nth displayed card as in Focus, switching to the tab holding it and selecting it without moving keyboard focus (REQ-5, REQ-30)", async ({
-  page,
-  daemon,
-}) => {
-  await page.goto(daemon.dashboardUrl);
-  // The ungrouped session is launched first, so its place in the flat attention order (first)
-  // differs from its place in the rail (last, after every group's cards).
   const { sessions, cleanup } = await launchTitled(page, daemon, [
     "ch-u1",
     "ch-a1",
     "ch-a2",
     "ch-b1",
   ]);
+  const contextB = await browser.newContext();
   try {
     const [u1, a1, a2, b1] = sessions;
     if (!u1 || !a1 || !a2 || !b1) throw new Error("expected 4 sessions");
-    await createGroupViaApi(page, daemon, "Alpha", [a1.id, a2.id]);
-    await createGroupViaApi(page, daemon, "Bravo", [b1.id]);
+    const alpha = await createGroupViaApi(page, daemon, "Alpha", [a1.id, a2.id]);
+    const bravo = await createGroupViaApi(page, daemon, "Bravo", [b1.id]);
 
     await enterTiles(page);
-    await chooseTab(page, "Alpha");
-    await expect(gridTiles(page)).toHaveCount(2);
 
-    // The rail shows Alpha's cards, Bravo's, then the Ungrouped one: the fourth card is ch-u1,
-    // which the flat order would count first. Focus counts the same rail order.
-    await page.keyboard.press("Alt+Meta+Digit4");
-    await expect(tileTab(page, "Ungrouped")).toHaveAttribute("aria-selected", "true");
-    await expect(liveTileById(page, u1.id)).toBeVisible();
+    await test.step("Opt+Cmd+N in Tiles names the rail's Nth displayed card as in Focus, switching to the tab holding it and selecting it without moving keyboard focus (REQ-5, REQ-30)", async () => {
+      await chooseTab(page, "Alpha");
+      await expect(gridTiles(page)).toHaveCount(2);
 
-    // The third card is ch-b1, and the first still ch-a1: the count is not the flat order.
-    await page.keyboard.press("Alt+Meta+Digit3");
-    await expect(tileTab(page, "Bravo")).toHaveAttribute("aria-selected", "true");
-    await expect(liveTileById(page, b1.id)).toBeVisible();
-    await page.keyboard.press("Alt+Meta+Digit1");
-    await expect(tileTab(page, "Alpha")).toHaveAttribute("aria-selected", "true");
-    await expect(liveTileById(page, a1.id)).toBeVisible();
-    await settleFor(page, 600);
-    expect(await activeElementInsideAnyTerminal(page)).toBe(false);
+      // The rail shows Alpha's cards, Bravo's, then the Ungrouped one: the fourth card is
+      // ch-u1, which the flat order would count first. Focus counts the same rail order.
+      await page.keyboard.press("Alt+Meta+Digit4");
+      await expect(tileTab(page, "Ungrouped")).toHaveAttribute("aria-selected", "true");
+      await expect(liveTileById(page, u1.id)).toBeVisible();
+
+      // The third card is ch-b1, and the first still ch-a1: the count is not the flat order.
+      await page.keyboard.press("Alt+Meta+Digit3");
+      await expect(tileTab(page, "Bravo")).toHaveAttribute("aria-selected", "true");
+      await expect(liveTileById(page, b1.id)).toBeVisible();
+      await page.keyboard.press("Alt+Meta+Digit1");
+      await expect(tileTab(page, "Alpha")).toHaveAttribute("aria-selected", "true");
+      await expect(liveTileById(page, a1.id)).toBeVisible();
+      await settleFor(page, 600);
+      expect(await activeElementInsideAnyTerminal(page)).toBe(false);
+    });
+
+    await test.step("the chosen tab survives a reload in this window only, tabs run All, groups, Ungrouped while a session has none, and deleting the chosen group returns the bar to All (REQ-1, edge case 2)", async () => {
+      const names = async () =>
+        (await tabLabels(page)).map((l) => /^(All|Alpha|Bravo|Ungrouped)/.exec(l)?.[1]);
+      await expect.poll(names).toEqual(["All", "Alpha", "Bravo", "Ungrouped"]);
+
+      await chooseTab(page, "Alpha");
+      await page.reload();
+      await expect(tileTab(page, "Alpha")).toHaveAttribute("aria-selected", "true");
+
+      const pageB = await contextB.newPage();
+      await pageB.goto(daemon.dashboardUrl);
+      await expect(tileTab(pageB, "All")).toHaveAttribute("aria-selected", "true");
+
+      await moveToGroupViaApi(page, daemon, [u1.id], bravo.id);
+      await expect.poll(names).toEqual(["All", "Alpha", "Bravo"]);
+
+      await deleteGroupViaApi(page, daemon, alpha.id, { sessions: "ungroup" });
+      await expect(tileTab(page, "Alpha")).toHaveCount(0);
+      await expect(tileTab(page, "All")).toHaveAttribute("aria-selected", "true");
+      await expect.poll(names).toEqual(["All", "Bravo", "Ungrouped"]);
+    });
   } finally {
+    await contextB.close();
     await cleanup();
   }
 });
@@ -605,6 +596,7 @@ test("a tab's grid emptied by moves stays empty with its chips and the pointing 
   page,
   daemon,
 }) => {
+  await page.clock.install();
   await page.goto(daemon.dashboardUrl);
   const tracker = new TerminalSocketTracker(page);
   const { sessions, cleanup } = await launchTitled(page, daemon, [
@@ -645,7 +637,7 @@ test("a tab's grid emptied by moves stays empty with its chips and the pointing 
 
     // Past a render tick the emptied grid refills nothing and attaches nothing.
     const opened = tracker.totalOpened;
-    await settleFor(page, 1_300);
+    await page.clock.runFor(1_300);
     await expect(gridTiles(page)).toHaveCount(0);
     expect(tracker.totalOpened).toBe(opened);
 
@@ -653,7 +645,7 @@ test("a tab's grid emptied by moves stays empty with its chips and the pointing 
     const moved = byId(sessions, onScreen[0]);
     await moveToGroupViaApi(page, daemon, [moved.id], alpha.id);
     await expect(offScreenChip(page, moved.title ?? "")).toBeVisible();
-    await settleFor(page, 1_300);
+    await page.clock.runFor(1_300);
     await expect(gridTiles(page)).toHaveCount(0);
     await expect(nothingOnScreenMessage(page, "Alpha")).toBeVisible();
     expect(tracker.totalOpened).toBe(opened);
@@ -674,6 +666,7 @@ test("a visited tab emptied to no members and no chips stays empty when a sessio
   page,
   daemon,
 }) => {
+  await page.clock.install();
   await page.goto(daemon.dashboardUrl);
   const tracker = new TerminalSocketTracker(page);
   const { sessions, cleanup } = await launchTitled(page, daemon, ["ez-1", "ez-2", "ez-3", "ez-x"]);
@@ -714,7 +707,7 @@ test("a visited tab emptied to no members and no chips stays empty when a sessio
     await moveToGroupViaApi(page, daemon, [arrived.id], alpha.id);
     await expect(offScreenChip(page, arrived.title ?? "")).toBeVisible();
     await expect(nothingOnScreenMessage(page, "Alpha")).toBeVisible();
-    await settleFor(page, 1_300);
+    await page.clock.runFor(1_300);
     await expect(gridTiles(page)).toHaveCount(0);
     await expect(nothingOnScreenMessage(page, "Alpha")).toBeVisible();
     await expect(offScreenChip(page, arrived.title ?? "")).toBeVisible();
@@ -734,6 +727,7 @@ test("a tab chosen while it had no members records its grid, so a session moved 
   page,
   daemon,
 }) => {
+  await page.clock.install();
   await page.goto(daemon.dashboardUrl);
   const tracker = new TerminalSocketTracker(page);
   const { sessions, cleanup } = await launchTitledInBrowseRoot(page, daemon, ["np-x"]);
@@ -755,7 +749,7 @@ test("a tab chosen while it had no members records its grid, so a session moved 
     await moveToGroupViaApi(page, daemon, [x.id], alpha.id);
     await expect(offScreenChip(page, x.title ?? "")).toBeVisible();
     await expect(nothingOnScreenMessage(page, "Alpha")).toBeVisible();
-    await settleFor(page, 1_300);
+    await page.clock.runFor(1_300);
     await expect(gridTiles(page)).toHaveCount(0);
     await expect(nothingOnScreenMessage(page, "Alpha")).toBeVisible();
     await expect(offScreenChip(page, x.title ?? "")).toBeVisible();

@@ -160,7 +160,7 @@ func TestOpen_DefaultOpenWithTerminalStdinRunsStubOnce(t *testing.T) {
 
 	// A late second invocation would be a real defect (auto-open promises a single run) —
 	// give one long enough for a bug to show up before reading the final content.
-	time.Sleep(300 * time.Millisecond)
+	time.Sleep(300 * time.Millisecond) //nolint:forbidigo // a late second invocation by the musterd subprocess must not happen; the file is re-read after this window
 
 	b, err := os.ReadFile(recordFile)
 	require.NoError(t, err)
@@ -185,10 +185,8 @@ func TestOpen_OpenFalseNeverRunsStub(t *testing.T) {
 	t.Cleanup(func() { terminate(cmd) })
 
 	waitForTokensFile(t, dataDir)
-	time.Sleep(500 * time.Millisecond) // let a buggy auto-open goroutine have its chance to fire
-
-	_, err := os.ReadFile(recordFile)
-	assert.True(t, os.IsNotExist(err), "-open=false must never run the stub")
+	// Let a buggy auto-open goroutine have its chance to fire.
+	assert.Never(t, func() bool { return fileExists(recordFile) }, 500*time.Millisecond, 20*time.Millisecond, "-open=false must never run the stub")
 }
 
 // TestOpen_DefaultOpenWithDevNullStdinNeverRunsStub covers D9b: the terminal condition,
@@ -209,10 +207,8 @@ func TestOpen_DefaultOpenWithDevNullStdinNeverRunsStub(t *testing.T) {
 	t.Cleanup(func() { terminate(cmd) })
 
 	waitForTokensFile(t, dataDir)
-	time.Sleep(500 * time.Millisecond)
-
-	_, err := os.ReadFile(recordFile)
-	assert.True(t, os.IsNotExist(err), "D9b: a /dev/null stdin must never trigger auto-open regardless of the -open flag")
+	assert.Never(t, func() bool { return fileExists(recordFile) }, 500*time.Millisecond, 20*time.Millisecond,
+		"D9b: a /dev/null stdin must never trigger auto-open regardless of the -open flag")
 }
 
 // TestOpen_MusterRestartedSuppressesAutoOpenEvenWithATerminalStdin: a startup
@@ -237,10 +233,9 @@ func TestOpen_MusterRestartedSuppressesAutoOpenEvenWithATerminalStdin(t *testing
 	t.Cleanup(func() { terminate(cmd) })
 
 	waitForTokensFile(t, dataDir)
-	time.Sleep(500 * time.Millisecond) // let a buggy auto-open goroutine have its chance to fire
-
-	_, err := os.ReadFile(recordFile)
-	assert.True(t, os.IsNotExist(err), "MUSTER_RESTARTED must suppress auto-open even with a terminal stdin; stderr: %s", &stderr)
+	// Let a buggy auto-open goroutine have its chance to fire.
+	assert.Never(t, func() bool { return fileExists(recordFile) }, 500*time.Millisecond, 20*time.Millisecond,
+		"MUSTER_RESTARTED must suppress auto-open even with a terminal stdin; stderr: %s", &stderr)
 }
 
 // TestOpen_NonexistentOpenCmdStillReachesServingState: a -open-cmd
@@ -287,4 +282,10 @@ func TestOpen_NonexistentOpenCmdStillReachesServingState(t *testing.T) {
 	require.NotEmpty(t, warningLine, "stderr so far: %s", &stderr)
 	assert.NotContains(t, warningLine, tf.UIToken, "R4: the auto-open warning must never leak the UI token")
 	assert.NotContains(t, warningLine, tf.DashboardURL, "R4: the auto-open warning must never carry the dashboard URL")
+}
+
+// fileExists reports whether path exists; safe to poll from assert.Never's goroutine.
+func fileExists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
 }

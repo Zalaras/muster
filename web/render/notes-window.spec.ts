@@ -2,7 +2,7 @@
 // the harness's routes, so each test opens the dashboard scenario for its fixture and then
 // navigates the same page to the note window.
 import { expect, RENDER_ORIGIN, test } from "./helpers/harness";
-import { tokenColor } from "./helpers/notes";
+import { tokenColor } from "./helpers/style";
 
 const TITLE = "notes-long";
 

@@ -330,48 +330,39 @@ test("Dismiss removes the strip and the tint, leaves the effort and the model as
   expect((await wireEffort(page, daemon, s.session.id)).effortWarning).toBeNull();
 });
 
-test("Dismiss is reachable and activates from the keyboard (REQ-9)", async ({
+// The page clock is installed, so the render tick the focused Dismiss must survive is run rather
+// than waited out.
+test("Dismiss is reachable from the keyboard, keeps its node across a tick, and a real Enter dismisses with focus put in the session's terminal (REQ-9, REQ-1, E4)", async ({
   page,
   request,
   daemon,
 }) => {
-  await page.goto(daemon.dashboardUrl);
-  await warnedSession(page, request, daemon, "effort-dismiss-key");
-
-  // Setup, not evidence: focus on the button. The key press is the activation.
-  await stripDismiss(page).focus();
-  await expect(stripDismiss(page)).toBeFocused();
-  await tagNode(stripDismiss(page), "dismiss");
-  await settleFor(page, 1_200);
-  expect(await focusedNode(page)).toEqual({ tag: "BUTTON", node: "dismiss" });
-
-  await page.keyboard.press("Enter");
-
-  await expect(effortStrip(page)).toHaveCount(0);
-  await expect(headerEff(page)).not.toHaveClass(/\bwarn\b/);
-});
-
-test("a keyboard Dismiss puts focus in the session's terminal (REQ-1, E4)", async ({
-  page,
-  request,
-  daemon,
-}) => {
+  await page.clock.install();
   await page.goto(daemon.dashboardUrl);
   await warnedSession(page, request, daemon, "effort-dismiss-focus-term");
   await expect(terminalRegion(page, "effort-dismiss-focus-term")).toContainText(
     "MUSTER-STUB-READY",
   );
 
-  // Setup, not evidence: focus on the button. The key press is the activation.
-  await stripDismiss(page).focus();
-  await expect(stripDismiss(page)).toBeFocused();
+  await test.step("Dismiss is reachable and activates from the keyboard (REQ-9)", async () => {
+    // Setup, not evidence: focus on the button. The key press is the activation.
+    await stripDismiss(page).focus();
+    await expect(stripDismiss(page)).toBeFocused();
+    await tagNode(stripDismiss(page), "dismiss");
+    await page.clock.runFor(1_200);
+    expect(await focusedNode(page)).toEqual({ tag: "BUTTON", node: "dismiss" });
 
-  await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
 
-  await expect(effortStrip(page)).toHaveCount(0);
-  await expect
-    .poll(() => activeElementInsideTerminal(page, "effort-dismiss-focus-term"))
-    .toBe(true);
+    await expect(effortStrip(page)).toHaveCount(0);
+    await expect(headerEff(page)).not.toHaveClass(/\bwarn\b/);
+  });
+
+  await test.step("a keyboard Dismiss puts focus in the session's terminal (REQ-1, E4)", async () => {
+    await expect
+      .poll(() => activeElementInsideTerminal(page, "effort-dismiss-focus-term"))
+      .toBe(true);
+  });
 });
 
 test("a keyboard Dismiss with Docs selected puts focus on the header's Session actions ⋯, never on the page (REQ-1, E4)", async ({
@@ -399,14 +390,18 @@ test("the header's effort node survives render ticks and a repeat post of the sa
   request,
   daemon,
 }) => {
+  // The page clock runs the render ticks; only the repeat post's processing, which the daemon does
+  // after answering and which broadcasts nothing to wait for, is given a short real hold.
+  await page.clock.install();
   await page.goto(daemon.dashboardUrl);
   const s = await warnedSession(page, request, daemon, "effort-node-identity");
   await expect(headerEff(page)).toHaveText(" (high)");
   await tagNode(headerEff(page), "eff");
 
-  await settleFor(page, 2_500);
+  await page.clock.runFor(2_500);
   await postEffort(request, daemon, s.session, s.claudeId, { level: "high" });
-  await settleFor(page, 1_500);
+  await settleFor(page, 500);
+  await page.clock.runFor(1_500);
 
   await expect(page.locator('#mainhead .meta .model .eff[data-e2e-node="eff"]')).toHaveText(
     " (high)",
@@ -765,6 +760,8 @@ test("a terminal that holds keyboard focus keeps the same focused node when the 
   request,
   daemon,
 }) => {
+  // The page clock runs the render tick after the strip appears.
+  await page.clock.install();
   await page.goto(daemon.dashboardUrl);
   const s = await launchBound(page, request, daemon, {
     title: "effort-term-focus",
@@ -780,7 +777,7 @@ test("a terminal that holds keyboard focus keeps the same focused node when the 
 
   await postEffort(request, daemon, s.session, s.claudeId, { level: "high" });
   await expect(effortStrip(page)).toHaveCount(1);
-  await settleFor(page, 1_200);
+  await page.clock.runFor(1_200);
 
   expect(await activeElementInsideTerminal(page, "effort-term-focus")).toBe(true);
   expect(await page.evaluate(() => (document.activeElement as HTMLElement).dataset.e2eNode)).toBe(

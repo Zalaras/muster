@@ -115,7 +115,9 @@ async function clickTerminalClear(page: Page, title: string): Promise<void> {
   await region.click({ position: { x: 24, y: box.height - 24 } });
 }
 
-test("typing a note and leaving edit mode turns the glyph foreground and shows the rail marker, and a reload shows the same text rendered (E1, REQ-6, REQ-7, REQ-8, REQ-18)", async ({
+// One session's note through its whole edit cycle: typed and rendered, cleared, autosaved
+// while still typing, and flushed by a reload — each step starting from where the last left it.
+test("one session's note is typed, cleared, autosaved and kept across a reload (E1, E2, E3, E4)", async ({
   page,
   request,
   daemon,
@@ -124,112 +126,98 @@ test("typing a note and leaving edit mode turns the glyph foreground and shows t
   const { session } = await launchNoted(page, request, daemon, "note-e1");
   const card = sessionCard(page, "note-e1");
   await expect(mainheadHeading(page)).toContainText("note-e1");
-
   const fg = await resolvedCssVar(page, "--fg", "color");
-  await expect(noteGlyph(page)).not.toHaveCSS("color", fg);
-  await expect(cardNoteMarker(card)).toHaveCount(0);
+  const written = "## Where I am\n\nPlan written, ask about the migration next";
 
-  await noteGlyph(page).click();
-  await expect(notePanel(page)).toBeVisible();
-  await expect(notePanel(page)).toContainText(/Note\s*·\s*note-e1/);
-  await expect(emptyNoteLine(page)).toBeVisible();
+  await test.step("typing a note and leaving edit mode turns the glyph foreground and shows the rail marker, and a reload shows the same text rendered (E1, REQ-6, REQ-7, REQ-8, REQ-18)", async () => {
+    await expect(noteGlyph(page)).not.toHaveCSS("color", fg);
+    await expect(cardNoteMarker(card)).toHaveCount(0);
 
-  await emptyNoteLine(page).click();
-  await expect(noteEditor(page)).toBeFocused();
-  await page.keyboard.type("## Where I am\n\nPlan written, ask about the migration next");
-  await page.keyboard.press("Escape");
+    await noteGlyph(page).click();
+    await expect(notePanel(page)).toBeVisible();
+    await expect(notePanel(page)).toContainText(/Note\s*·\s*note-e1/);
+    await expect(emptyNoteLine(page)).toBeVisible();
 
-  await expect(noteEditor(page)).toHaveCount(0);
-  await expect(notePanel(page)).toBeVisible();
-  await expect(notePanel(page).getByRole("heading", { name: "Where I am" })).toBeVisible();
-  await expect(notePanel(page)).toContainText("Plan written, ask about the migration next");
-  await expect(notePanel(page)).not.toContainText("##");
+    await emptyNoteLine(page).click();
+    await expect(noteEditor(page)).toBeFocused();
+    await page.keyboard.type(written);
+    await page.keyboard.press("Escape");
 
-  await expect(noteGlyph(page)).toHaveCSS("color", fg);
-  await expect(cardNoteMarker(card)).toHaveCount(1);
-  await expect
-    .poll(() => noteOnWire(page, daemon, session.id), { message: "the note reached musterd" })
-    .toBe("## Where I am\n\nPlan written, ask about the migration next");
+    await expect(noteEditor(page)).toHaveCount(0);
+    await expect(notePanel(page)).toBeVisible();
+    await expect(notePanel(page).getByRole("heading", { name: "Where I am" })).toBeVisible();
+    await expect(notePanel(page)).toContainText("Plan written, ask about the migration next");
+    await expect(notePanel(page)).not.toContainText("##");
 
-  await page.reload();
-  await expect(mainheadHeading(page)).toContainText("note-e1");
-  await noteGlyph(page).click();
-  await expect(notePanel(page)).toContainText("Plan written, ask about the migration next");
-  await expect(notePanel(page).getByRole("heading", { name: "Where I am" })).toBeVisible();
-  await expect(notePanel(page)).not.toContainText("##");
-  await expect(noteEditor(page)).toHaveCount(0);
-});
+    await expect(noteGlyph(page)).toHaveCSS("color", fg);
+    await expect(cardNoteMarker(card)).toHaveCount(1);
+    await expect
+      .poll(() => noteOnWire(page, daemon, session.id), { message: "the note reached musterd" })
+      .toBe(written);
 
-test("clearing a note's text to whitespace turns the glyph muted, removes the rail marker and stores null (E2, REQ-2, REQ-6, REQ-18)", async ({
-  page,
-  request,
-  daemon,
-}) => {
-  await page.goto(daemon.dashboardUrl);
-  const { session } = await launchNoted(page, request, daemon, "note-e2", "to be cleared");
-  const card = sessionCard(page, "note-e2");
-  const fg = await resolvedCssVar(page, "--fg", "color");
-  await expect(noteGlyph(page)).toHaveCSS("color", fg);
-  await expect(cardNoteMarker(card)).toHaveCount(1);
+    await page.reload();
+    await expect(mainheadHeading(page)).toContainText("note-e1");
+    await noteGlyph(page).click();
+    await expect(notePanel(page)).toContainText("Plan written, ask about the migration next");
+    await expect(notePanel(page).getByRole("heading", { name: "Where I am" })).toBeVisible();
+    await expect(notePanel(page)).not.toContainText("##");
+    await expect(noteEditor(page)).toHaveCount(0);
+    await closeNoteButton(page).click();
+    await expect(notePanel(page)).toHaveCount(0);
+  });
 
-  await noteGlyph(page).click();
-  await notePanel(page).getByText("to be cleared").click();
-  await expect(noteEditor(page)).toBeFocused();
-  await page.keyboard.press("ControlOrMeta+A");
-  await page.keyboard.press("Backspace");
-  await page.keyboard.type("  ");
-  await page.keyboard.press("Enter");
-  await page.keyboard.type(" ");
-  await page.keyboard.press("Escape");
+  await test.step("clearing a note's text to whitespace turns the glyph muted, removes the rail marker and stores null (E2, REQ-2, REQ-6, REQ-18)", async () => {
+    await expect(noteGlyph(page)).toHaveCSS("color", fg);
+    await expect(cardNoteMarker(card)).toHaveCount(1);
 
-  await expect(noteEditor(page)).toHaveCount(0);
-  await expect(noteGlyph(page)).not.toHaveCSS("color", fg);
-  await expect(cardNoteMarker(card)).toHaveCount(0);
-  await expect(emptyNoteLine(page)).toBeVisible();
-  await expect.poll(() => noteOnWire(page, daemon, session.id)).toBeNull();
-});
+    await noteGlyph(page).click();
+    await notePanel(page).getByText("Plan written, ask about the migration next").click();
+    await expect(noteEditor(page)).toBeFocused();
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.press("Backspace");
+    await page.keyboard.type("  ");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type(" ");
+    await page.keyboard.press("Escape");
 
-test("typing without leaving edit mode puts the text in the daemon's state within two seconds (E3, REQ-9)", async ({
-  page,
-  request,
-  daemon,
-}) => {
-  await page.goto(daemon.dashboardUrl);
-  const { session } = await launchNoted(page, request, daemon, "note-e3");
-  await openAndEdit(page);
-  await page.keyboard.type("autosaved while still typing");
+    await expect(noteEditor(page)).toHaveCount(0);
+    await expect(noteGlyph(page)).not.toHaveCSS("color", fg);
+    await expect(cardNoteMarker(card)).toHaveCount(0);
+    await expect(emptyNoteLine(page)).toBeVisible();
+    await expect.poll(() => noteOnWire(page, daemon, session.id)).toBeNull();
+    await closeNoteButton(page).click();
+    await expect(notePanel(page)).toHaveCount(0);
+  });
 
-  // 2 s, not the 15 s default: the budget for "within about a second of the last
-  // keystroke" — a save that only lands on leaving edit mode must fail here.
-  await expect
-    .poll(() => noteOnWire(page, daemon, session.id), {
-      timeout: 2_000,
-      message: "autosave reached musterd while the editor was still open",
-    })
-    .toBe("autosaved while still typing");
-  await expect(noteEditor(page)).toBeFocused();
-});
+  await test.step("typing without leaving edit mode puts the text in the daemon's state within two seconds (E3, REQ-9)", async () => {
+    await openAndEdit(page);
+    await page.keyboard.type("autosaved while still typing");
 
-test("typing and reloading at once keeps every character after the reload (E4, REQ-9, REQ-10)", async ({
-  page,
-  request,
-  daemon,
-}) => {
-  await page.goto(daemon.dashboardUrl);
-  const { session } = await launchNoted(page, request, daemon, "note-e4");
-  const text = "reload right after the last keystroke, 0123456789 abcdefghijklmnopqrstuvwxyz";
-  await openAndEdit(page);
-  await page.keyboard.type(text);
-  await page.reload();
+    // 2 s, not the 15 s default: the budget for "within about a second of the last
+    // keystroke" — a save that only lands on leaving edit mode must fail here.
+    await expect
+      .poll(() => noteOnWire(page, daemon, session.id), {
+        timeout: 2_000,
+        message: "autosave reached musterd while the editor was still open",
+      })
+      .toBe("autosaved while still typing");
+    await expect(noteEditor(page)).toBeFocused();
+  });
 
-  await expect(mainheadHeading(page)).toContainText("note-e4");
-  await expect
-    .poll(() => noteOnWire(page, daemon, session.id), {
-      message: "the text reached musterd, flushed on unload or re-sent from the browser",
-    })
-    .toBe(text);
-  await noteGlyph(page).click();
-  await expect(notePanel(page)).toContainText(text);
+  await test.step("typing and reloading at once keeps every character after the reload (E4, REQ-9, REQ-10)", async () => {
+    const text = "reload right after the last keystroke, 0123456789 abcdefghijklmnopqrstuvwxyz";
+    await replaceText(page, text);
+    await page.reload();
+
+    await expect(mainheadHeading(page)).toContainText("note-e1");
+    await expect
+      .poll(() => noteOnWire(page, daemon, session.id), {
+        message: "the text reached musterd, flushed on unload or re-sent from the browser",
+      })
+      .toBe(text);
+    await noteGlyph(page).click();
+    await expect(notePanel(page)).toContainText(text);
+  });
 });
 
 test("with the panel popped out for A, typing and then focusing B saves the text to A and shows no panel for B, and focusing A again shows A's panel with the text (E8, REQ-1, REQ-9, REQ-15, INV-1, INV-3)", async ({
@@ -482,11 +470,12 @@ test("with musterd stopped, typing shows the unsaved status and keeps the text, 
   await expect(notePanel(page)).toContainText("typed while musterd is down");
 });
 
-test("with the panel popped out, clicking the terminal and typing leaves the panel open and the typed text reaches the pane (E9, REQ-12)", async ({
+test("with the panel popped out and the terminal focused, typing and Escape reach the pane and leave the panel open (E9, E10)", async ({
   page,
   request,
   daemon,
 }) => {
+  const recorder = new WsByteRecorder(page, "/ws/terminal/");
   await page.goto(daemon.dashboardUrl);
   await launchNoted(page, request, daemon, "note-e9", "stays beside the terminal");
   const region = terminalRegion(page, "note-e9");
@@ -496,51 +485,39 @@ test("with the panel popped out, clicking the terminal and typing leaves the pan
   await popOutButton(page).click();
   await expect(popInButton(page)).toBeVisible();
 
-  await clickTerminalClear(page, "note-e9");
-  await expect.poll(() => activeElementInsideTerminal(page, "note-e9")).toBe(true);
-  await page.keyboard.type("hello-from-the-keyboard");
-  await page.keyboard.press("Enter");
+  await test.step("with the panel popped out, clicking the terminal and typing leaves the panel open and the typed text reaches the pane (E9, REQ-12)", async () => {
+    await clickTerminalClear(page, "note-e9");
+    await expect.poll(() => activeElementInsideTerminal(page, "note-e9")).toBe(true);
+    await page.keyboard.type("hello-from-the-keyboard");
+    await page.keyboard.press("Enter");
 
-  await expect(region).toContainText("stub-echo:hello-from-the-keyboard");
-  await expect(notePanel(page)).toBeVisible();
-  await expect(popInButton(page)).toBeVisible();
-  expect(await activeElementInsideTerminal(page, "note-e9")).toBe(true);
-});
-
-test("with the panel popped out and the terminal focused, Escape reaches the terminal and leaves the panel open (E10, REQ-23, INV-2)", async ({
-  page,
-  request,
-  daemon,
-}) => {
-  const recorder = new WsByteRecorder(page, "/ws/terminal/");
-  await page.goto(daemon.dashboardUrl);
-  await launchNoted(page, request, daemon, "note-e10", "panel stays on Escape");
-  await expect(terminalRegion(page, "note-e10")).toContainText("MUSTER-STUB-READY", {
-    timeout: 15_000,
+    await expect(region).toContainText("stub-echo:hello-from-the-keyboard");
+    await expect(notePanel(page)).toBeVisible();
+    await expect(popInButton(page)).toBeVisible();
+    expect(await activeElementInsideTerminal(page, "note-e9")).toBe(true);
   });
 
-  await noteGlyph(page).click();
-  await popOutButton(page).click();
-  await expect(popInButton(page)).toBeVisible();
-  await clickTerminalClear(page, "note-e10");
-  await expect.poll(() => activeElementInsideTerminal(page, "note-e10")).toBe(true);
+  await test.step("with the panel popped out and the terminal focused, Escape reaches the terminal and leaves the panel open (E10, REQ-23, INV-2)", async () => {
+    await clickTerminalClear(page, "note-e9");
+    await expect.poll(() => activeElementInsideTerminal(page, "note-e9")).toBe(true);
 
-  const escFrames = () =>
-    recorder.sent.filter((frame) => frame.length === 1 && frame[0] === 0x1b).length;
-  expect(escFrames()).toBe(0);
-  await page.keyboard.press("Escape");
-  await expect
-    .poll(escFrames, { message: "the Escape keystroke was sent to the pane as a raw ESC byte" })
-    .toBe(1);
+    const escFrames = () =>
+      recorder.sent.filter((frame) => frame.length === 1 && frame[0] === 0x1b).length;
+    expect(escFrames()).toBe(0);
+    await page.keyboard.press("Escape");
+    await expect
+      .poll(escFrames, { message: "the Escape keystroke was sent to the pane as a raw ESC byte" })
+      .toBe(1);
 
-  // A stays-unchanged hold: a late close would show here.
-  await settleFor(page, 500);
-  await expect(notePanel(page)).toBeVisible();
-  await expect(popInButton(page)).toBeVisible();
-  await expect(popOutButton(page)).toHaveCount(0);
+    // A stays-unchanged hold: a late close would show here.
+    await settleFor(page, 500);
+    await expect(notePanel(page)).toBeVisible();
+    await expect(popInButton(page)).toBeVisible();
+    await expect(popOutButton(page)).toHaveCount(0);
+  });
 });
 
-test("removing a session whose note panel is popped out shows no panel for the next focused session, which is not popped out, and the removed note is gone from the state (E11, REQ-1, edge case 9)", async ({
+test("removing a session whose popped-out panel is open closes it, first with another session left and then as the only one (E11, REQ-15)", async ({
   page,
   request,
   daemon,
@@ -549,44 +526,39 @@ test("removing a session whose note panel is popped out shows no panel for the n
   const a = await launchNoted(page, request, daemon, "note-e11-a", "note of the removed");
   await launchNoted(page, request, daemon, "note-e11-b", "note of the survivor");
 
-  await sessionCard(page, "note-e11-a").click();
-  await expect(mainheadHeading(page)).toContainText("note-e11-a");
-  await noteGlyph(page).click();
-  await popOutButton(page).click();
-  await expect(notePanel(page)).toContainText("note of the removed");
+  await test.step("removing a session whose note panel is popped out shows no panel for the next focused session, which is not popped out, and the removed note is gone from the state (E11, REQ-1, edge case 9)", async () => {
+    await sessionCard(page, "note-e11-a").click();
+    await expect(mainheadHeading(page)).toContainText("note-e11-a");
+    await noteGlyph(page).click();
+    await popOutButton(page).click();
+    await expect(notePanel(page)).toContainText("note of the removed");
 
-  await removeFromCardMenu(page, sessionCard(page, "note-e11-a"));
-  await expect(sessionCard(page, "note-e11-a")).toHaveCount(0, { timeout: 15_000 });
+    await removeFromCardMenu(page, sessionCard(page, "note-e11-a"));
+    await expect(sessionCard(page, "note-e11-a")).toHaveCount(0, { timeout: 15_000 });
 
-  await expect(mainheadHeading(page)).toContainText("note-e11-b");
-  await expect(notePanel(page)).toHaveCount(0);
+    await expect(mainheadHeading(page)).toContainText("note-e11-b");
+    await expect(notePanel(page)).toHaveCount(0);
 
-  await noteGlyph(page).click();
-  await expect(popOutButton(page)).toBeVisible();
-  await expect(popInButton(page)).toHaveCount(0);
-  await expect(notePanel(page)).toContainText("note of the survivor");
-  await expect(notePanel(page)).not.toContainText("note of the removed");
+    await noteGlyph(page).click();
+    await expect(popOutButton(page)).toBeVisible();
+    await expect(popInButton(page)).toHaveCount(0);
+    await expect(notePanel(page)).toContainText("note of the survivor");
+    await expect(notePanel(page)).not.toContainText("note of the removed");
 
-  const state = await getState(page, daemon);
-  expect(state.sessions.find((s) => s.id === a.session.id)).toBeUndefined();
-  expect(JSON.stringify(state)).not.toContain("note of the removed");
-});
+    const state = await getState(page, daemon);
+    expect(state.sessions.find((s) => s.id === a.session.id)).toBeUndefined();
+    expect(JSON.stringify(state)).not.toContain("note of the removed");
+  });
 
-test("removing the only session closes a popped-out panel (REQ-15, edge case 9)", async ({
-  page,
-  request,
-  daemon,
-}) => {
-  await page.goto(daemon.dashboardUrl);
-  await launchNoted(page, request, daemon, "note-r15-only", "the last note");
-  await noteGlyph(page).click();
-  await popOutButton(page).click();
-  await expect(popInButton(page)).toBeVisible();
+  await test.step("removing the only session closes a popped-out panel (REQ-15, edge case 9)", async () => {
+    await popOutButton(page).click();
+    await expect(popInButton(page)).toBeVisible();
 
-  await removeFromCardMenu(page, sessionCard(page, "note-r15-only"));
-  await expect(sessionCard(page, "note-r15-only")).toHaveCount(0, { timeout: 15_000 });
+    await removeFromCardMenu(page, sessionCard(page, "note-e11-b"));
+    await expect(sessionCard(page, "note-e11-b")).toHaveCount(0, { timeout: 15_000 });
 
-  await expect(notePanel(page)).toHaveCount(0);
+    await expect(notePanel(page)).toHaveCount(0);
+  });
 });
 
 test("a popped-out panel reloads popped out at the same position and size (E12, REQ-13, REQ-16)", async ({
@@ -706,106 +678,152 @@ test("click-away and the glyph leave a popped-out panel open, Pop in returns it 
   await expect(notePanel(page)).toHaveCount(0);
 });
 
-test("the glyph keeps focus and node identity across a tick, and a real Enter opens the panel without dropping focus to the page (REQ-6, REQ-7)", async ({
-  page,
-  request,
-  daemon,
-}) => {
-  await page.goto(daemon.dashboardUrl);
-  await launchNoted(page, request, daemon, "note-key-glyph");
-  await expect(mainheadHeading(page)).toContainText("note-key-glyph");
-
-  await tagNode(noteGlyph(page), "note-glyph");
-  await noteGlyph(page).focus();
-  expect(await focusedNode(page)).toEqual({ tag: "BUTTON", node: "note-glyph" });
-
-  // A stays-unchanged hold: the render tick itself is under test.
-  await settleFor(page, 1_400);
-  expect(await focusedNode(page)).toEqual({ tag: "BUTTON", node: "note-glyph" });
-
-  await page.keyboard.press("Enter");
-  await expect(notePanel(page)).toBeVisible();
-  const tagged = page.locator('[data-e2e-node="note-glyph"]');
-  await expect(tagged).toHaveCount(1);
-  await expect(tagged).toHaveAttribute("aria-expanded", "true");
-
-  await settleFor(page, 1_400);
-  await expect(page.locator('[data-e2e-node="note-glyph"]')).toHaveCount(1);
-  await expect(page.locator('[data-e2e-node="note-glyph"]')).toHaveAttribute(
-    "aria-expanded",
-    "true",
-  );
-  await expect(notePanel(page)).toBeVisible();
-  const active = await page.evaluate(() => {
-    const el = document.activeElement as HTMLElement | null;
-    return {
-      onGlyph: el?.dataset.e2eNode === "note-glyph",
-      inPanel: el?.closest('[role="dialog"][aria-label="Note"]') != null,
-    };
+/** Counts the `sessionUpsert` frames the dashboard receives, so a check can wait for the daemon's
+ * re-render-causing echo deterministically instead of holding for it. */
+function countUpserts(page: Page): () => number {
+  let n = 0;
+  page.on("websocket", (ws) => {
+    ws.on("framereceived", ({ payload }) => {
+      if (typeof payload !== "string") return;
+      try {
+        if ((JSON.parse(payload) as { type?: string }).type === "sessionUpsert") n += 1;
+      } catch {
+        // not a JSON frame
+      }
+    });
   });
-  expect(active.onGlyph || active.inPanel).toBe(true);
-});
+  return () => n;
+}
 
-test("Pop out, Pop in and Close work from the keyboard and leave focus in the panel across a tick (REQ-12)", async ({
+// The note controls' keyboard and focus journey on one session. The page clock is installed
+// before the dashboard loads, so each 1 s render tick under test is run (`page.clock.runFor`)
+// rather than waited out; a step whose save reaches the daemon first waits for the session
+// upsert that echoes it, the re-render that would replace the node.
+test("the note's glyph, panel controls and editor keep focus and node identity across ticks and work from the keyboard (REQ-6, REQ-7, REQ-8, REQ-9, REQ-12)", async ({
   page,
   request,
   daemon,
 }) => {
+  await page.clock.install();
+  const upserts = countUpserts(page);
   await page.goto(daemon.dashboardUrl);
-  await launchNoted(page, request, daemon, "note-key-controls", "keyboard controls");
-  await expect(mainheadHeading(page)).toContainText("note-key-controls");
-
-  await noteGlyph(page).click();
-  await popOutButton(page).focus();
-  await expect.poll(() => activeElementInsideNotePanel(page)).toBe(true);
-  await page.keyboard.press("Enter");
-  await expect(popInButton(page)).toBeVisible();
-  await expect.poll(() => activeElementInsideNotePanel(page)).toBe(true);
-  await settleFor(page, 1_400);
-  expect(await activeElementInsideNotePanel(page)).toBe(true);
-  await expect(popInButton(page)).toBeVisible();
-
-  await popInButton(page).focus();
-  await page.keyboard.press("Space");
-  await expect(popOutButton(page)).toBeVisible();
-  await expect(popInButton(page)).toHaveCount(0);
-  await expect.poll(() => activeElementInsideNotePanel(page)).toBe(true);
-  await settleFor(page, 1_400);
-  expect(await activeElementInsideNotePanel(page)).toBe(true);
-
-  await popOutButton(page).focus();
-  await page.keyboard.press("Enter");
-  await expect(closeNoteButton(page)).toBeVisible();
-  await closeNoteButton(page).focus();
-  await page.keyboard.press("Enter");
-  await expect(notePanel(page)).toHaveCount(0);
-});
-
-test("the editor keeps focus, node identity and its text across render ticks and a session upsert while typing (REQ-8, REQ-9)", async ({
-  page,
-  request,
-  daemon,
-}) => {
-  await page.goto(daemon.dashboardUrl);
-  const { session, claudeId } = await launchNoted(page, request, daemon, "note-key-editor");
-  await openAndEdit(page);
-  await tagNode(noteEditor(page), "note-editor");
-  await page.keyboard.type("first");
-  await settleFor(page, 1_400);
-  expect(await focusedNode(page)).toEqual({ tag: "TEXTAREA", node: "note-editor" });
-
-  await request.post(daemon.ingestURL("hook"), {
-    data: rawUserPromptSubmit(claudeId, { prompt: "a turn that upserts the session" }),
+  const { session, claudeId } = await launchNoted(page, request, daemon, "note-key");
+  await expect(mainheadHeading(page)).toContainText("note-key");
+  await expect(terminalRegion(page, "note-key")).toContainText("MUSTER-STUB-READY", {
+    timeout: 15_000,
   });
-  await expect(sessionCard(page, "note-key-editor")).toContainText(
-    "a turn that upserts the session",
-  );
-  await page.keyboard.type(" second");
-  await settleFor(page, 1_400);
 
-  expect(await focusedNode(page)).toEqual({ tag: "TEXTAREA", node: "note-editor" });
-  await expect(noteEditor(page)).toHaveValue("first second");
-  await expect.poll(() => noteOnWire(page, daemon, session.id)).toBe("first second");
+  await test.step("the glyph keeps focus and node identity across a tick, and a real Enter opens the panel without dropping focus to the page (REQ-6, REQ-7)", async () => {
+    await tagNode(noteGlyph(page), "note-glyph");
+    await noteGlyph(page).focus();
+    expect(await focusedNode(page)).toEqual({ tag: "BUTTON", node: "note-glyph" });
+
+    await page.clock.runFor(1_400);
+    expect(await focusedNode(page)).toEqual({ tag: "BUTTON", node: "note-glyph" });
+
+    await page.keyboard.press("Enter");
+    await expect(notePanel(page)).toBeVisible();
+    const tagged = page.locator('[data-e2e-node="note-glyph"]');
+    await expect(tagged).toHaveCount(1);
+    await expect(tagged).toHaveAttribute("aria-expanded", "true");
+
+    await page.clock.runFor(1_400);
+    await expect(page.locator('[data-e2e-node="note-glyph"]')).toHaveCount(1);
+    await expect(page.locator('[data-e2e-node="note-glyph"]')).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    await expect(notePanel(page)).toBeVisible();
+    const active = await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement | null;
+      return {
+        onGlyph: el?.dataset.e2eNode === "note-glyph",
+        inPanel: el?.closest('[role="dialog"][aria-label="Note"]') != null,
+      };
+    });
+    expect(active.onGlyph || active.inPanel).toBe(true);
+    await closeNoteButton(page).click();
+    await expect(notePanel(page)).toHaveCount(0);
+  });
+
+  await test.step("the editor keeps focus, node identity and its text across render ticks and a session upsert while typing (REQ-8, REQ-9)", async () => {
+    await openAndEdit(page);
+    await tagNode(noteEditor(page), "note-editor");
+    const before = upserts();
+    await page.keyboard.type("first");
+    await page.clock.runFor(1_400);
+    // The autosave the tick ran has reached musterd and its upsert has come back.
+    await expect.poll(() => noteOnWire(page, daemon, session.id)).toBe("first");
+    await expect.poll(upserts).toBeGreaterThan(before);
+    await page.clock.runFor(1_100);
+    expect(await focusedNode(page)).toEqual({ tag: "TEXTAREA", node: "note-editor" });
+
+    await request.post(daemon.ingestURL("hook"), {
+      data: rawUserPromptSubmit(claudeId, { prompt: "a turn that upserts the session" }),
+    });
+    await expect(sessionCard(page, "note-key")).toContainText("a turn that upserts the session");
+    await page.keyboard.type(" second");
+    await page.clock.runFor(1_400);
+
+    expect(await focusedNode(page)).toEqual({ tag: "TEXTAREA", node: "note-editor" });
+    await expect(noteEditor(page)).toHaveValue("first second");
+    await expect.poll(() => noteOnWire(page, daemon, session.id)).toBe("first second");
+    await page.keyboard.press("Escape");
+    await expect(noteEditor(page)).toHaveCount(0);
+    await closeNoteButton(page).click();
+    await expect(notePanel(page)).toHaveCount(0);
+  });
+
+  await test.step("Pop out, Pop in and Close work from the keyboard and leave focus in the panel across a tick (REQ-12)", async () => {
+    await noteGlyph(page).click();
+    await popOutButton(page).focus();
+    await expect.poll(() => activeElementInsideNotePanel(page)).toBe(true);
+    await page.keyboard.press("Enter");
+    await expect(popInButton(page)).toBeVisible();
+    await expect.poll(() => activeElementInsideNotePanel(page)).toBe(true);
+    await page.clock.runFor(1_400);
+    expect(await activeElementInsideNotePanel(page)).toBe(true);
+    await expect(popInButton(page)).toBeVisible();
+
+    await popInButton(page).focus();
+    await page.keyboard.press("Space");
+    await expect(popOutButton(page)).toBeVisible();
+    await expect(popInButton(page)).toHaveCount(0);
+    await expect.poll(() => activeElementInsideNotePanel(page)).toBe(true);
+    await page.clock.runFor(1_400);
+    expect(await activeElementInsideNotePanel(page)).toBe(true);
+
+    await popOutButton(page).focus();
+    await page.keyboard.press("Enter");
+    await expect(closeNoteButton(page)).toBeVisible();
+    await closeNoteButton(page).focus();
+    await page.keyboard.press("Enter");
+    await expect(notePanel(page)).toHaveCount(0);
+  });
+
+  await test.step("Close and Open in window work from the keyboard on the anchored panel and keep focus across a tick before they act (REQ-6, REQ-7, REQ-8)", async () => {
+    await noteGlyph(page).click();
+    await expect(popOutButton(page)).toBeVisible();
+    await tagNode(closeNoteButton(page), "note-close");
+    await closeNoteButton(page).focus();
+    expect(await focusedNode(page)).toEqual({ tag: "BUTTON", node: "note-close" });
+    await page.clock.runFor(1_400);
+    expect(await focusedNode(page)).toEqual({ tag: "BUTTON", node: "note-close" });
+    await page.keyboard.press("Enter");
+    await expect(notePanel(page)).toHaveCount(0);
+    await expect.poll(() => activeElementInsideTerminal(page, "note-key")).toBe(true);
+
+    await noteGlyph(page).click();
+    await tagNode(openInWindowButton(page), "note-window");
+    await openInWindowButton(page).focus();
+    expect(await focusedNode(page)).toEqual({ tag: "BUTTON", node: "note-window" });
+    await page.clock.runFor(1_400);
+    expect(await focusedNode(page)).toEqual({ tag: "BUTTON", node: "note-window" });
+    const [win] = await Promise.all([page.waitForEvent("popup"), page.keyboard.press("Enter")]);
+    await win.waitForLoadState();
+    await expectWindowReady(win, "note-key");
+    await expect(notePanel(page)).toHaveCount(0);
+  });
 });
 
 /** Makes `window.localStorage` and `window.sessionStorage` throw on read, as a browser with site
@@ -1374,40 +1392,6 @@ test("Close on the anchored panel saves the typed text at once, closes it and re
     })
     .toBe("saved by closing");
   await expect.poll(() => activeElementInsideTerminal(page, "note-pe6c")).toBe(true);
-});
-
-test("Close and Open in window work from the keyboard on the anchored panel and keep focus across a tick before they act (REQ-6, REQ-7, REQ-8)", async ({
-  page,
-  request,
-  daemon,
-}) => {
-  await page.goto(daemon.dashboardUrl);
-  await launchNoted(page, request, daemon, "note-pe7k", "keyboard controls");
-  await expect(terminalRegion(page, "note-pe7k")).toContainText("MUSTER-STUB-READY", {
-    timeout: 15_000,
-  });
-
-  await noteGlyph(page).click();
-  await tagNode(closeNoteButton(page), "note-close");
-  await closeNoteButton(page).focus();
-  expect(await focusedNode(page)).toEqual({ tag: "BUTTON", node: "note-close" });
-  // A stays-unchanged hold: the render tick itself is under test.
-  await settleFor(page, 1_400);
-  expect(await focusedNode(page)).toEqual({ tag: "BUTTON", node: "note-close" });
-  await page.keyboard.press("Enter");
-  await expect(notePanel(page)).toHaveCount(0);
-  await expect.poll(() => activeElementInsideTerminal(page, "note-pe7k")).toBe(true);
-
-  await noteGlyph(page).click();
-  await tagNode(openInWindowButton(page), "note-window");
-  await openInWindowButton(page).focus();
-  expect(await focusedNode(page)).toEqual({ tag: "BUTTON", node: "note-window" });
-  await settleFor(page, 1_400);
-  expect(await focusedNode(page)).toEqual({ tag: "BUTTON", node: "note-window" });
-  const [win] = await Promise.all([page.waitForEvent("popup"), page.keyboard.press("Enter")]);
-  await win.waitForLoadState();
-  await expectWindowReady(win, "note-pe7k");
-  await expect(notePanel(page)).toHaveCount(0);
 });
 
 test("with browser storage blocked, popping out, placing, Close and Open in window all work and raise no page error (REQ-13, edge case 15)", async ({

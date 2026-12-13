@@ -30,7 +30,7 @@ import { hasClass, railCard, railOrderIds, railSortSelect } from "./helpers/rail
 // registered" before a hook that depends on watched state is posted — without it, a Stop
 // fired immediately after a click could race the WS handshake and land unread anyway.
 
-test("a Stop for an unwatched session sets its unread marker; a Stop for the watched session never does (E3, REQ-9)", async ({
+test("an unwatched session's turn close marks it unread; attaching another session leaves the marker, a new prompt clears it, and clicking its card clears it (E3, E4, REQ-9, INV-2, edge case 5)", async ({
   page,
   request,
   daemon,
@@ -38,79 +38,81 @@ test("a Stop for an unwatched session sets its unread marker; a Stop for the wat
   const [dirA, dirB] = await Promise.all([scratchDirectory(), scratchDirectory()]);
   try {
     await page.goto(daemon.dashboardUrl);
-    const a = await launchSession(page, daemon, { directory: dirA.path, title: "unread-e3-a" });
-    const b = await launchSession(page, daemon, { directory: dirB.path, title: "unread-e3-b" });
+    const a = await launchSession(page, daemon, { directory: dirA.path, title: "unread-a" });
+    const b = await launchSession(page, daemon, { directory: dirB.path, title: "unread-b" });
 
     // A is launched first, so it is the default-focus fallback — its terminal attaches
-    // (and so is watched) without any click; B is never clicked, so it stays unwatched
-    // for the whole test.
-    await expect(terminalRegion(page, "unread-e3-a")).toContainText("MUSTER-STUB-READY", {
+    // (and so is watched) without any click; B is never clicked until the last step, so it
+    // stays unwatched until then.
+    await expect(terminalRegion(page, "unread-a")).toContainText("MUSTER-STUB-READY", {
       timeout: 15_000,
     });
+    const claudeA = "claude-unread-a";
+    const claudeB = "claude-unread-b";
+    const cardA = railCard(page, "unread-a");
+    const cardB = railCard(page, "unread-b");
 
-    const claudeA = "claude-unread-e3-a";
-    const claudeB = "claude-unread-e3-b";
-    await request.post(daemon.ingestURL("hook"), {
-      data: envelopedSessionStart(claudeA, await envelopeOpts(a, daemon)),
-    });
-    await request.post(daemon.ingestURL("hook"), {
-      data: envelopedSessionStart(claudeB, await envelopeOpts(b, daemon)),
-    });
-    await request.post(daemon.ingestURL("hook"), { data: rawUserPromptSubmit(claudeA) });
-    await request.post(daemon.ingestURL("hook"), { data: rawUserPromptSubmit(claudeB) });
-    await request.post(daemon.ingestURL("hook"), { data: rawStop(claudeA) });
-    await request.post(daemon.ingestURL("hook"), { data: rawStop(claudeB) });
+    await test.step("a Stop for an unwatched session sets its unread marker; a Stop for the watched session never does (E3, REQ-9)", async () => {
+      await request.post(daemon.ingestURL("hook"), {
+        data: envelopedSessionStart(claudeA, await envelopeOpts(a, daemon)),
+      });
+      await request.post(daemon.ingestURL("hook"), {
+        data: envelopedSessionStart(claudeB, await envelopeOpts(b, daemon)),
+      });
+      await request.post(daemon.ingestURL("hook"), {
+        data: rawUserPromptSubmit(claudeA, { promptId: "p1" }),
+      });
+      await request.post(daemon.ingestURL("hook"), {
+        data: rawUserPromptSubmit(claudeB, { promptId: "p1" }),
+      });
+      await request.post(daemon.ingestURL("hook"), { data: rawStop(claudeA, { promptId: "p1" }) });
+      await request.post(daemon.ingestURL("hook"), { data: rawStop(claudeB, { promptId: "p1" }) });
 
-    const cardA = railCard(page, "unread-e3-a");
-    const cardB = railCard(page, "unread-e3-b");
-    await expect(stateBadge(cardA)).toHaveText(/idle/i);
-    await expect(stateBadge(cardB)).toHaveText(/idle/i);
+      await expect(stateBadge(cardA)).toHaveText(/idle/i);
+      await expect(stateBadge(cardB)).toHaveText(/idle/i);
 
-    await expect(cardB).toHaveAttribute("data-unread", "true");
-    await expect.poll(() => hasClass(cardB, "unread")).toBe(true);
-    await expect(cardB).toHaveAttribute("aria-label", /, unread$/);
+      await expect(cardB).toHaveAttribute("data-unread", "true");
+      await expect.poll(() => hasClass(cardB, "unread")).toBe(true);
+      await expect(cardB).toHaveAttribute("aria-label", /, unread$/);
 
-    await expect(cardA).not.toHaveAttribute("data-unread", "true");
-    await expect.poll(() => hasClass(cardA, "unread")).toBe(false);
-  } finally {
-    await Promise.all([dirA.cleanup(), dirB.cleanup()]);
-  }
-});
-
-test("clicking an unread card clears the marker, and /api/state reports unread:false (E4)", async ({
-  page,
-  request,
-  daemon,
-}) => {
-  const [dirA, dirB] = await Promise.all([scratchDirectory(), scratchDirectory()]);
-  try {
-    await page.goto(daemon.dashboardUrl);
-    await launchSession(page, daemon, { directory: dirA.path, title: "unread-e4-a" });
-    const b = await launchSession(page, daemon, { directory: dirB.path, title: "unread-e4-b" });
-    await expect(terminalRegion(page, "unread-e4-a")).toContainText("MUSTER-STUB-READY", {
-      timeout: 15_000,
+      await expect(cardA).not.toHaveAttribute("data-unread", "true");
+      await expect.poll(() => hasClass(cardA, "unread")).toBe(false);
     });
 
-    const claudeB = "claude-unread-e4-b";
-    await request.post(daemon.ingestURL("hook"), {
-      data: envelopedSessionStart(claudeB, await envelopeOpts(b, daemon)),
-    });
-    await request.post(daemon.ingestURL("hook"), { data: rawUserPromptSubmit(claudeB) });
-    await request.post(daemon.ingestURL("hook"), { data: rawStop(claudeB) });
+    await test.step("attaching one session never clears a different session's unread marker (INV-2)", async () => {
+      // Attach a DIFFERENT session (A) — B's marker must be unaffected.
+      await cardA.click();
+      await expect(terminalRegion(page, "unread-a")).toContainText("MUSTER-STUB-READY", {
+        timeout: 15_000,
+      });
 
-    const cardB = railCard(page, "unread-e4-b");
-    await expect(cardB).toHaveAttribute("data-unread", "true");
-
-    await cardB.click();
-    await expect(terminalRegion(page, "unread-e4-b")).toContainText("MUSTER-STUB-READY", {
-      timeout: 15_000,
+      await expect(cardB).toHaveAttribute("data-unread", "true");
+      expect(findSession(await getState(page, daemon), b.id).unread).toBe(true);
     });
 
-    await expect(cardB).not.toHaveAttribute("data-unread", "true");
-    await expect.poll(() => hasClass(cardB, "unread")).toBe(false);
+    await test.step("a new prompt on an unread idle session clears its marker with no attach at all (edge case 5)", async () => {
+      // A second prompt reopens the turn — B is still never clicked or attached.
+      await request.post(daemon.ingestURL("hook"), {
+        data: rawUserPromptSubmit(claudeB, { promptId: "p2" }),
+      });
+      await expect(stateBadge(cardB)).toHaveText(/working/i);
+      await expect(cardB).not.toHaveAttribute("data-unread", "true");
+    });
 
-    const state = await getState(page, daemon);
-    expect(findSession(state, b.id).unread).toBe(false);
+    await test.step("clicking an unread card clears the marker, and /api/state reports unread:false (E4)", async () => {
+      // B's second turn closes unwatched, marking it again.
+      await request.post(daemon.ingestURL("hook"), { data: rawStop(claudeB, { promptId: "p2" }) });
+      await expect(cardB).toHaveAttribute("data-unread", "true");
+
+      await cardB.click();
+      await expect(terminalRegion(page, "unread-b")).toContainText("MUSTER-STUB-READY", {
+        timeout: 15_000,
+      });
+
+      await expect(cardB).not.toHaveAttribute("data-unread", "true");
+      await expect.poll(() => hasClass(cardB, "unread")).toBe(false);
+      expect(findSession(await getState(page, daemon), b.id).unread).toBe(false);
+    });
   } finally {
     await Promise.all([dirA.cleanup(), dirB.cleanup()]);
   }
@@ -154,76 +156,6 @@ test("a session watched only by a second window is not marked unread when its tu
     await expect(cardBInWindow1).not.toHaveAttribute("data-unread", "true");
   } finally {
     await contextB.close();
-    await Promise.all([dirA.cleanup(), dirB.cleanup()]);
-  }
-});
-
-test("attaching one session never clears a different session's unread marker (INV-2)", async ({
-  page,
-  request,
-  daemon,
-}) => {
-  const [dirA, dirB] = await Promise.all([scratchDirectory(), scratchDirectory()]);
-  try {
-    await page.goto(daemon.dashboardUrl);
-    await launchSession(page, daemon, { directory: dirA.path, title: "unread-inv2-a" });
-    const b = await launchSession(page, daemon, { directory: dirB.path, title: "unread-inv2-b" });
-
-    const claudeB = "claude-unread-inv2-b";
-    await request.post(daemon.ingestURL("hook"), {
-      data: envelopedSessionStart(claudeB, await envelopeOpts(b, daemon)),
-    });
-    await request.post(daemon.ingestURL("hook"), { data: rawUserPromptSubmit(claudeB) });
-    await request.post(daemon.ingestURL("hook"), { data: rawStop(claudeB) });
-    const cardB = railCard(page, "unread-inv2-b");
-    await expect(cardB).toHaveAttribute("data-unread", "true");
-
-    // Attach a DIFFERENT session (A) — B's marker must be unaffected.
-    await railCard(page, "unread-inv2-a").click();
-    await expect(terminalRegion(page, "unread-inv2-a")).toContainText("MUSTER-STUB-READY", {
-      timeout: 15_000,
-    });
-
-    await expect(cardB).toHaveAttribute("data-unread", "true");
-    const state = await getState(page, daemon);
-    expect(findSession(state, b.id).unread).toBe(true);
-  } finally {
-    await Promise.all([dirA.cleanup(), dirB.cleanup()]);
-  }
-});
-
-test("a new prompt on an unread idle session clears its marker with no attach at all (edge case 5)", async ({
-  page,
-  request,
-  daemon,
-}) => {
-  const [dirA, dirB] = await Promise.all([scratchDirectory(), scratchDirectory()]);
-  try {
-    await page.goto(daemon.dashboardUrl);
-    await launchSession(page, daemon, { directory: dirA.path, title: "unread-ta-a" });
-    const b = await launchSession(page, daemon, { directory: dirB.path, title: "unread-ta-b" });
-    await expect(terminalRegion(page, "unread-ta-a")).toContainText("MUSTER-STUB-READY", {
-      timeout: 15_000,
-    });
-
-    const claudeB = "claude-unread-ta-b";
-    await request.post(daemon.ingestURL("hook"), {
-      data: envelopedSessionStart(claudeB, await envelopeOpts(b, daemon)),
-    });
-    await request.post(daemon.ingestURL("hook"), {
-      data: rawUserPromptSubmit(claudeB, { promptId: "p1" }),
-    });
-    await request.post(daemon.ingestURL("hook"), { data: rawStop(claudeB, { promptId: "p1" }) });
-    const cardB = railCard(page, "unread-ta-b");
-    await expect(cardB).toHaveAttribute("data-unread", "true");
-
-    // A second prompt reopens the turn — B is still never clicked or attached.
-    await request.post(daemon.ingestURL("hook"), {
-      data: rawUserPromptSubmit(claudeB, { promptId: "p2" }),
-    });
-    await expect(stateBadge(cardB)).toHaveText(/working/i);
-    await expect(cardB).not.toHaveAttribute("data-unread", "true");
-  } finally {
     await Promise.all([dirA.cleanup(), dirB.cleanup()]);
   }
 });

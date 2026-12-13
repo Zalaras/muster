@@ -30,262 +30,299 @@ func putPrefsRequest(t *testing.T, srv *testServer, body string) *httptest.Respo
 	return rec
 }
 
-func TestHandlePutPrefs_RequiresCookie(t *testing.T) {
+// wantPrefs is defaultPrefs with the JSON overlay's fields set over it; nested
+// notification keys the overlay leaves out keep their defaults.
+func wantPrefs(t *testing.T, overlay string) PrefsInfo {
+	t.Helper()
+	p := defaultPrefs()
+	if overlay != "" {
+		require.NoError(t, json.Unmarshal([]byte(overlay), &p))
+	}
+	return p
+}
+
+func mustJSON(t *testing.T, v any) string {
+	t.Helper()
+	b, err := json.Marshal(v)
+	require.NoError(t, err)
+	return string(b)
+}
+
+// TestLoadPrefs_DefaultsBeforeAnyPUT: before any PUT every field loads its default and is
+// present in the prefs object, never omitted (kb:anchor/prefs.put).
+func TestLoadPrefs_DefaultsBeforeAnyPUT(t *testing.T) {
 	t.Parallel()
 
 	srv := newTestServer(t, ClaudeCodeInfo{})
+	var got map[string]json.RawMessage
+	require.NoError(t, json.Unmarshal([]byte(mustJSON(t, loadPrefs(context.Background(), srv.store))), &got))
 
-	req := httptest.NewRequest(http.MethodPut, "/api/prefs", strings.NewReader(`{"view":"tiles"}`))
-	rec := httptest.NewRecorder()
-	srv.Handler().ServeHTTP(rec, req)
+	tests := []struct {
+		key  string
+		want string
+	}{
+		{"view", `"focus"`},
+		{"density", `"2x2"`},
+		{"usageModel", `"Fable"`},
+		{"railSort", `"manual"`},
+		{"theme", `"follow"`},
+		{"updateCheck", `true`},
+		{"railDensity", `"comfortable"`},
+		{"railActivity", `"turn"`},
+		{"hideEnded", `false`},
+		{"notifications", defaultNotificationsJSON},
+	}
+	for _, tt := range tests {
+		t.Run(tt.key, func(t *testing.T) {
+			t.Parallel()
 
-	assert.Equal(t, http.StatusUnauthorized, rec.Code)
+			require.Contains(t, got, tt.key, "always present, never omitted")
+			assert.JSONEq(t, tt.want, string(got[tt.key]))
+		})
+	}
 }
 
-func TestHandlePutPrefs_InvalidJSONBodyIs400(t *testing.T) {
+const msgPrefsNoField = "at least one of view, density, usageModel, railSort, theme, railDensity, railActivity, updateCheck, hideEnded or notifications is required"
+
+// TestHandlePutPrefs_RejectedRequests: a request with no known field, or any field
+// outside its range, is a 400 invalid_request naming the field. From a state where
+// every field is already off its default, a refused PUT leaves the stored blob
+// byte-for-byte unchanged (a valid sibling field included) and broadcasts nothing.
+func TestHandlePutPrefs_RejectedRequests(t *testing.T) {
 	t.Parallel()
 
-	srv := newTestServer(t, ClaudeCodeInfo{})
-
-	rec := putPrefsRequest(t, srv, `not valid json`)
-
-	assert.Equal(t, http.StatusBadRequest, rec.Code)
-	assert.Equal(t, "invalid_request", decodeErrorCode(t, rec))
-}
-
-// TestHandlePutPrefs_ValidationErrors covers the Protocol Contract's 400
-// invalid_request clause: no known field present, or a field whose value is outside
-// its enum. Every case here must also leave the persisted prefs (and any connected
-// socket) completely untouched — see
-// TestHandlePutPrefs_RejectedRequestsNeverPersistOrBroadcast.
-func TestHandlePutPrefs_ValidationErrors(t *testing.T) {
-	t.Parallel()
-
+	const (
+		msgView         = "view must be one of focus, tiles"
+		msgDensity      = "density must be one of 2x2, 3x2"
+		msgUsageModel   = "usageModel must be 1-32 characters after trim"
+		msgRailSort     = "railSort must be one of manual, attention"
+		msgTheme        = "theme must be 1-32 chars of a-z, 0-9 or -, starting with a letter"
+		msgRailDensity  = "railDensity must be one of compact, comfortable, expanded"
+		msgRailActivity = "railActivity must be one of turn, prompt, reply, both"
+		msgHideEnded    = "hideEnded must be a boolean"
+	)
 	tests := []struct {
 		name string
 		body string
+		msg  string
 	}{
-		{"empty object, no known field", `{}`},
-		{"only unknown fields", `{"bogus":"whatever"}`},
-		{"invalid view enum", `{"view":"sideways"}`},
-		{"invalid density enum", `{"density":"4x4"}`},
-		{"empty string view", `{"view":""}`},
-		{"empty string density", `{"density":""}`},
+		{"empty object, no known field", `{}`, msgPrefsNoField},
+		{"only unknown fields", `{"bogus":"whatever"}`, msgPrefsNoField},
+		{"null hideEnded counts as absent", `{"hideEnded":null}`, msgPrefsNoField},
+		{"null notifications alone is not a field", `{"notifications":null}`, msgPrefsNoField},
+		{"invalid view enum", `{"view":"sideways"}`, msgView},
+		{"empty string view", `{"view":""}`, msgView},
+		{"invalid density enum", `{"density":"4x4"}`, msgDensity},
+		{"empty string density", `{"density":""}`, msgDensity},
+		{"usageModel empty string", `{"usageModel":""}`, msgUsageModel},
+		{"usageModel whitespace-only trims to empty", `{"usageModel":"   "}`, msgUsageModel},
+		{"usageModel 33 chars, one over the limit", `{"usageModel":"` + strings.Repeat("x", 33) + `"}`, msgUsageModel},
+		{"railSort empty string", `{"railSort":""}`, msgRailSort},
+		{"railSort unknown enum value", `{"railSort":"alphabetical"}`, msgRailSort},
+		{"railSort case-sensitive mismatch", `{"railSort":"Manual"}`, msgRailSort},
+		{"theme empty string", `{"theme":""}`, msgTheme},
+		{"theme spaces and punctuation", `{"theme":"Dark Mode!"}`, msgTheme},
+		{"theme uppercase", `{"theme":"Dark"}`, msgTheme},
+		{"theme starts with a digit", `{"theme":"1dark"}`, msgTheme},
+		{"theme contains a space", `{"theme":"dark mode"}`, msgTheme},
+		{"theme 33 chars, one over the limit", `{"theme":"` + strings.Repeat("a", 33) + `"}`, msgTheme},
+		{"railDensity empty string", `{"railDensity":""}`, msgRailDensity},
+		{"railDensity unknown enum value", `{"railDensity":"cosy"}`, msgRailDensity},
+		{"railDensity case-sensitive mismatch", `{"railDensity":"Compact"}`, msgRailDensity},
+		{"railActivity empty string", `{"railActivity":""}`, msgRailActivity},
+		{"railActivity unknown enum value", `{"railActivity":"summary"}`, msgRailActivity},
+		{"railActivity case-sensitive mismatch", `{"railActivity":"Turn"}`, msgRailActivity},
+		{"hideEnded string", `{"hideEnded":"true"}`, msgHideEnded},
+		{"hideEnded number", `{"hideEnded":1}`, msgHideEnded},
+		{"hideEnded object", `{"hideEnded":{}}`, msgHideEnded},
+		{"hideEnded array", `{"hideEnded":[]}`, msgHideEnded},
+		{"hideEnded non-boolean with a valid sibling", `{"view":"tiles","hideEnded":"yes"}`, msgHideEnded},
+		{"notifications channel", `{"notifications":{"channel":"x"}}`, "notifications.channel must be one of auto, browser, inpage"},
+		{"notifications fiveHourAt", `{"notifications":{"fiveHourAt":85}}`, "notifications.fiveHourAt must be one of 50, 75, 80, 90, 95, 100"},
+		{"notifications event value", `{"notifications":{"events":{"sessionEnded":"y"}}}`, "notifications.events.sessionEnded must be a boolean"},
+		{"notifications enabled", `{"notifications":{"enabled":1}}`, "notifications.enabled must be a boolean"},
+		{"notifications not an object", `{"notifications":"on"}`, "notifications must be an object"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
 			srv := newTestServer(t, ClaudeCodeInfo{})
+			require.Equal(t, http.StatusNoContent, putPrefsRequest(t, srv,
+				`{"density":"3x2","usageModel":"Opus","railSort":"attention","theme":"dark","railDensity":"compact","railActivity":"both","hideEnded":true,"notifications":{"sound":false}}`).Code)
+			before, _, err := srv.store.KVGet(context.Background(), "prefs")
+			require.NoError(t, err)
+			httpSrv := httptest.NewServer(srv.Handler())
+			t.Cleanup(httpSrv.Close)
+			c := dialUISocket(t, httpSrv)
 
 			rec := putPrefsRequest(t, srv, tt.body)
 
 			assert.Equal(t, http.StatusBadRequest, rec.Code)
 			assert.Equal(t, "invalid_request", decodeErrorCode(t, rec))
+			assert.Equal(t, tt.msg, decodeErrorMessage(t, rec))
+			after, _, err := srv.store.KVGet(context.Background(), "prefs")
+			require.NoError(t, err)
+			assert.Equal(t, before, after, "a refused PUT must not touch the stored prefs")
+			assertNoPrefsMessageArrives(t, c)
 		})
 	}
 }
 
-func TestHandlePutPrefs_UnknownFieldsAlongsideAKnownOneAreIgnored(t *testing.T) {
+// TestHandlePutPrefs_AcceptedRequests: any one known field alone satisfies "at least
+// one field"; an accepted PUT changes only the fields it names (unknown fields are
+// ignored, earlier PUTs' fields survive), persists the full object under the single
+// "prefs" kv key, and broadcasts exactly one `prefs` message carrying the full object
+// to every connected UI socket — once per accepted PUT, never coalesced.
+func TestHandlePutPrefs_AcceptedRequests(t *testing.T) {
 	t.Parallel()
 
-	srv := newTestServer(t, ClaudeCodeInfo{})
-
-	rec := putPrefsRequest(t, srv, `{"view":"tiles","bogus":123}`)
-
-	require.Equal(t, http.StatusNoContent, rec.Code)
-	assert.Equal(t, "tiles", loadPrefs(context.Background(), srv.store).View)
-}
-
-func TestHandlePutPrefs_SetsViewOnlyLeavesDensityUntouched(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-	require.Equal(t, http.StatusNoContent, putPrefsRequest(t, srv, `{"density":"3x2"}`).Code)
-
-	rec := putPrefsRequest(t, srv, `{"view":"tiles"}`)
-
-	require.Equal(t, http.StatusNoContent, rec.Code)
-	got := loadPrefs(context.Background(), srv.store)
-	assert.Equal(t, "tiles", got.View)
-	assert.Equal(t, "3x2", got.Density, "a view-only PUT must not reset density back to its default")
-}
-
-func TestHandlePutPrefs_SetsDensityOnlyLeavesViewUntouched(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-	require.Equal(t, http.StatusNoContent, putPrefsRequest(t, srv, `{"view":"tiles"}`).Code)
-
-	rec := putPrefsRequest(t, srv, `{"density":"3x2"}`)
-
-	require.Equal(t, http.StatusNoContent, rec.Code)
-	got := loadPrefs(context.Background(), srv.store)
-	assert.Equal(t, "tiles", got.View, "a density-only PUT must not reset view back to its default")
-	assert.Equal(t, "3x2", got.Density)
-}
-
-func TestHandlePutPrefs_SetsBothFieldsInOneRequest(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-
-	rec := putPrefsRequest(t, srv, `{"view":"tiles","density":"3x2"}`)
-
-	require.Equal(t, http.StatusNoContent, rec.Code)
-	got := loadPrefs(context.Background(), srv.store)
-	assert.Equal(t, "tiles", got.View)
-	assert.Equal(t, "3x2", got.Density)
-}
-
-// TestHandlePutPrefs_PersistsToKVUnderOneJSONKey covers the plan's Schema Changes note
-// directly against the store, not just via loadPrefs/GET /api/state.
-func TestHandlePutPrefs_PersistsToKVUnderOneJSONKey(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-
-	rec := putPrefsRequest(t, srv, `{"view":"tiles","density":"3x2"}`)
-	require.Equal(t, http.StatusNoContent, rec.Code)
-
-	raw, ok, err := srv.store.KVGet(context.Background(), "prefs")
-	require.NoError(t, err)
-	require.True(t, ok)
-	assert.JSONEq(t, `{"view":"tiles","density":"3x2","usageModel":"Fable","railSort":"manual","theme":"follow","updateCheck":true,"railDensity":"comfortable","railActivity":"turn","hideEnded":false,"notifications":`+defaultNotificationsJSON+`}`, raw)
-}
-
-func TestLoadPrefs_DefaultsBeforeAnyPUT(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-
-	got := loadPrefs(context.Background(), srv.store)
-
-	assert.Equal(t, "focus", got.View)
-	assert.Equal(t, "2x2", got.Density)
-}
-
-// TestLoadPrefs_CorruptKVValueFallsBackToDefaults covers loadPrefs' own doc comment: a
-// bad kv row must never fail a snapshot.
-func TestLoadPrefs_CorruptKVValueFallsBackToDefaults(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-	require.NoError(t, srv.store.KVSet(context.Background(), "prefs", `{not valid json`))
-
-	got := loadPrefs(context.Background(), srv.store)
-
-	assert.Equal(t, "focus", got.View)
-	assert.Equal(t, "2x2", got.Density)
-}
-
-// TestLoadPrefs_InvalidEnumValuesInKVFallBackPerField covers a corrupt-but-well-formed
-// kv row (e.g. hand-edited, or from a future version with a since-removed enum value):
-// each field falls back independently rather than the whole object being discarded.
-func TestLoadPrefs_InvalidEnumValuesInKVFallBackPerField(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-	require.NoError(t, srv.store.KVSet(context.Background(), "prefs", `{"view":"sideways","density":"3x2"}`))
-
-	got := loadPrefs(context.Background(), srv.store)
-
-	assert.Equal(t, "focus", got.View, "an invalid persisted view must fall back to the default, not propagate")
-	assert.Equal(t, "3x2", got.Density, "a valid sibling field must survive the other field's fallback")
-}
-
-// TestHandlePutPrefs_RejectedRequestsNeverPersistOrBroadcast asserts the "iff accepted"
-// half of that rule from a non-empty starting state (m1-sessions lesson: assert invariants
-// from every reachable state, not just the convenient one) — prefs already set to a
-// non-default value, then a rejected PUT must change neither the persisted value nor
-// produce a broadcast.
-func TestHandlePutPrefs_RejectedRequestsNeverPersistOrBroadcast(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-	require.Equal(t, http.StatusNoContent, putPrefsRequest(t, srv, `{"view":"tiles","density":"3x2"}`).Code)
-
-	httpSrv := httptest.NewServer(srv.Handler())
-	t.Cleanup(httpSrv.Close)
-	wsURL := "ws" + httpSrv.URL[len("http"):] + "/ws"
-	c, err := dialWS(t, wsURL, nil)
-	require.NoError(t, err)
-	defer func() { _ = c.CloseNow() }()
-	_ = readJSON[helloWire](t, c)
-	_ = readJSON[snapshotWire](t, c)
-
-	rec := putPrefsRequest(t, srv, `{"view":"sideways"}`)
-	require.Equal(t, http.StatusBadRequest, rec.Code)
-
-	got := loadPrefs(context.Background(), srv.store)
-	assert.Equal(t, "tiles", got.View, "a rejected PUT must not touch the persisted prefs")
-	assert.Equal(t, "3x2", got.Density)
-
-	assertNoPrefsMessageArrives(t, c)
-}
-
-// TestHandlePutPrefs_BroadcastsExactlyOnePrefsMessageToEveryConnectedUISocket covers
-// Every accepted PUT produces exactly one `prefs` broadcast carrying the
-// full object, fanned out to every connected UI socket (not just the one that PUT).
-func TestHandlePutPrefs_BroadcastsExactlyOnePrefsMessageToEveryConnectedUISocket(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-	httpSrv := httptest.NewServer(srv.Handler())
-	t.Cleanup(httpSrv.Close)
-	wsURL := "ws" + httpSrv.URL[len("http"):] + "/ws"
-
-	var conns []*websocket.Conn
-	for range 2 {
-		c, err := dialWS(t, wsURL, nil)
-		require.NoError(t, err)
-		defer func() { _ = c.CloseNow() }()
-		_ = readJSON[helloWire](t, c)
-		_ = readJSON[snapshotWire](t, c)
-		conns = append(conns, c)
+	type row struct {
+		name   string
+		before []string // accepted PUTs applied first, each broadcasting the stored object
+		body   string
+		want   string // overlay on defaultPrefs
 	}
-
-	rec := putPrefsRequest(t, srv, `{"view":"tiles","density":"3x2"}`)
-	require.Equal(t, http.StatusNoContent, rec.Code)
-
-	for i, c := range conns {
-		msg := readJSON[prefsWire](t, c)
-		assert.Equal(t, "prefs", msg.Type, "socket %d", i)
-		assert.Equal(t, "tiles", msg.Prefs.View, "socket %d", i)
-		assert.Equal(t, "3x2", msg.Prefs.Density, "socket %d", i)
+	tests := []row{
+		{name: "unknown fields alongside a known one are ignored", body: `{"view":"tiles","bogus":123}`, want: `{"view":"tiles"}`},
+		{name: "view only leaves density untouched", before: []string{`{"density":"3x2"}`}, body: `{"view":"tiles"}`, want: `{"view":"tiles","density":"3x2"}`},
+		{name: "density only leaves view untouched, a second PUT broadcasts again", before: []string{`{"view":"tiles"}`}, body: `{"density":"3x2"}`, want: `{"view":"tiles","density":"3x2"}`},
+		{name: "view and density in one request", body: `{"view":"tiles","density":"3x2"}`, want: `{"view":"tiles","density":"3x2"}`},
+		{name: "usageModel alone", body: `{"usageModel":"Opus"}`, want: `{"usageModel":"Opus"}`},
+		{name: "usageModel exactly 32 chars", body: `{"usageModel":"` + strings.Repeat("x", 32) + `"}`, want: `{"usageModel":"` + strings.Repeat("x", 32) + `"}`},
+		{name: "usageModel is trimmed before persisting", body: `{"usageModel":"  Opus  "}`, want: `{"usageModel":"Opus"}`},
+		{name: "usageModel alongside view and density", body: `{"view":"tiles","density":"3x2","usageModel":"Opus"}`, want: `{"view":"tiles","density":"3x2","usageModel":"Opus"}`},
+		{name: "usageModel only leaves view and density untouched", before: []string{`{"view":"tiles","density":"3x2"}`}, body: `{"usageModel":"Opus"}`, want: `{"view":"tiles","density":"3x2","usageModel":"Opus"}`},
+		{name: "railSort only leaves other fields untouched", before: []string{`{"view":"tiles","density":"3x2","usageModel":"Opus"}`}, body: `{"railSort":"attention"}`, want: `{"view":"tiles","density":"3x2","usageModel":"Opus","railSort":"attention"}`},
+		{name: "theme follow round-trips after an override", before: []string{`{"theme":"dark"}`}, body: `{"theme":"follow"}`, want: `{"theme":"follow"}`},
+		{name: "theme only leaves other fields untouched", before: []string{`{"view":"tiles","density":"3x2","usageModel":"Opus","railSort":"attention"}`}, body: `{"theme":"dark"}`, want: `{"view":"tiles","density":"3x2","usageModel":"Opus","railSort":"attention","theme":"dark"}`},
+		{name: "railDensity alone", body: `{"railDensity":"expanded"}`, want: `{"railDensity":"expanded"}`},
+		{name: "railActivity alone", body: `{"railActivity":"both"}`, want: `{"railActivity":"both"}`},
+		{name: "railDensity and railActivity in one request", body: `{"railDensity":"compact","railActivity":"both"}`, want: `{"railDensity":"compact","railActivity":"both"}`},
+		{name: "railDensity and railActivity broadcast together", body: `{"railDensity":"expanded","railActivity":"reply"}`, want: `{"railDensity":"expanded","railActivity":"reply"}`},
+		{name: "railDensity only leaves other fields untouched", before: []string{`{"view":"tiles","density":"3x2","railActivity":"prompt"}`}, body: `{"railDensity":"compact"}`, want: `{"view":"tiles","density":"3x2","railActivity":"prompt","railDensity":"compact"}`},
+		{name: "railActivity only leaves other fields untouched", before: []string{`{"view":"tiles","railDensity":"expanded"}`}, body: `{"railActivity":"reply"}`, want: `{"view":"tiles","railDensity":"expanded","railActivity":"reply"}`},
+		{name: "hideEnded on keeps every other field", before: []string{`{"view":"tiles","density":"3x2","theme":"dark","usageModel":"Opus","hideEnded":false}`}, body: `{"hideEnded":true}`, want: `{"view":"tiles","density":"3x2","theme":"dark","usageModel":"Opus","hideEnded":true}`},
+		{name: "hideEnded off after on keeps every other field", before: []string{`{"view":"tiles","density":"3x2","theme":"dark","usageModel":"Opus","hideEnded":true}`}, body: `{"hideEnded":false}`, want: `{"view":"tiles","density":"3x2","theme":"dark","usageModel":"Opus","hideEnded":false}`},
+		{name: "hideEnded off alongside density, earlier fields survive", before: []string{`{"hideEnded":true}`, `{"view":"tiles"}`}, body: `{"hideEnded":false,"density":"3x2"}`, want: `{"view":"tiles","density":"3x2"}`},
+		{
+			name:   "partial notifications merge, keys from earlier PUTs survive",
+			before: []string{`{"railSort":"attention"}`, `{"notifications":{"sound":false,"events":{"turnFinished":true}}}`},
+			body:   `{"notifications":{"channel":"inpage"}}`,
+			want:   `{"railSort":"attention","notifications":{"sound":false,"channel":"inpage","events":{"turnFinished":true}}}`,
+		},
 	}
+	for _, v := range []string{"manual", "attention"} {
+		tests = append(tests, row{name: "railSort " + v, body: `{"railSort":"` + v + `"}`, want: `{"railSort":"` + v + `"}`})
+	}
+	// The daemon never interprets theme beyond its pattern; the client owns the registry.
+	for _, v := range []string{"follow", "dark", "light", "instrument", "a", "dark-daltonized", strings.Repeat("a", 32)} {
+		tests = append(tests, row{name: "theme accepts " + v, body: `{"theme":"` + v + `"}`, want: `{"theme":"` + v + `"}`})
+	}
+	for _, v := range []string{"compact", "comfortable", "expanded"} {
+		tests = append(tests, row{name: "railDensity " + v, body: `{"railDensity":"` + v + `"}`, want: `{"railDensity":"` + v + `"}`})
+	}
+	for _, v := range []string{"turn", "prompt", "reply", "both"} {
+		tests = append(tests, row{name: "railActivity " + v, body: `{"railActivity":"` + v + `"}`, want: `{"railActivity":"` + v + `"}`})
+	}
+	// A PUT of any other field leaves a stored hideEnded alone.
+	for _, body := range []string{`{"view":"tiles"}`, `{"theme":"dark"}`, `{"railDensity":"compact"}`, `{"updateCheck":false}`} {
+		tests = append(tests, row{
+			name: "hideEnded survives " + body, before: []string{`{"hideEnded":true}`}, body: body,
+			want: strings.TrimSuffix(body, "}") + `,"hideEnded":true}`,
+		})
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 
-	// Exactly one, not two: nothing further should arrive on either socket.
-	for _, c := range conns {
-		assertNoPrefsMessageArrives(t, c)
+			srv := newTestServer(t, ClaudeCodeInfo{})
+			httpSrv := httptest.NewServer(srv.Handler())
+			t.Cleanup(httpSrv.Close)
+			socks := []*websocket.Conn{dialUISocket(t, httpSrv), dialUISocket(t, httpSrv)}
+			for _, body := range tt.before {
+				require.Equal(t, http.StatusNoContent, putPrefsRequest(t, srv, body).Code, body)
+				stored := loadPrefs(context.Background(), srv.store)
+				for i, c := range socks {
+					assert.Equal(t, prefsMessage{Type: "prefs", Prefs: stored}, readJSON[prefsMessage](t, c), "socket %d after %s", i, body)
+				}
+			}
+
+			rec := putPrefsRequest(t, srv, tt.body)
+
+			require.Equal(t, http.StatusNoContent, rec.Code)
+			want := wantPrefs(t, tt.want)
+			assert.Equal(t, want, loadPrefs(context.Background(), srv.store))
+			raw, ok, err := srv.store.KVGet(context.Background(), "prefs")
+			require.NoError(t, err)
+			require.True(t, ok)
+			assert.JSONEq(t, mustJSON(t, want), raw, "the full object persists under the one prefs key")
+			for i, c := range socks {
+				assert.Equal(t, prefsMessage{Type: "prefs", Prefs: want}, readJSON[prefsMessage](t, c), "socket %d", i)
+			}
+			for _, c := range socks {
+				assertNoPrefsMessageArrives(t, c)
+			}
+		})
 	}
 }
 
-// TestHandlePutPrefs_TwoAcceptedPutsProduceTwoBroadcasts covers the same invariant from
-// a second reachable state — a second accepted PUT (last-write-wins per Edge Case 8)
-// must broadcast again, not be coalesced/deduplicated away.
-func TestHandlePutPrefs_TwoAcceptedPutsProduceTwoBroadcasts(t *testing.T) {
+// TestLoadPrefs_StoredBlob: a bad kv row never fails a snapshot. Corrupt JSON loads
+// every default; a well-formed row (hand-edited, or from a version with a since-removed
+// value) falls back per field, so each invalid field loads its own default and every
+// other stored field survives.
+func TestLoadPrefs_StoredBlob(t *testing.T) {
 	t.Parallel()
 
-	srv := newTestServer(t, ClaudeCodeInfo{})
-	httpSrv := httptest.NewServer(srv.Handler())
-	t.Cleanup(httpSrv.Close)
-	wsURL := "ws" + httpSrv.URL[len("http"):] + "/ws"
+	type row struct {
+		name   string
+		stored string
+		want   string // overlay on defaultPrefs
+	}
+	tests := []row{
+		{"corrupt JSON loads every default", `{not valid json`, ``},
+		{"invalid view falls back, density survives", `{"view":"sideways","density":"3x2"}`, `{"density":"3x2"}`},
+		{"invalid usageModel falls back to Fable", `{"view":"tiles","density":"3x2","usageModel":""}`, `{"view":"tiles","density":"3x2"}`},
+		{"invalid railSort falls back to manual", `{"view":"tiles","density":"3x2","usageModel":"Opus","railSort":"bogus"}`, `{"view":"tiles","density":"3x2","usageModel":"Opus"}`},
+		{
+			"invalid theme falls back to follow",
+			`{"view":"tiles","density":"3x2","usageModel":"Opus","railSort":"attention","theme":"BAD VALUE"}`,
+			`{"view":"tiles","density":"3x2","usageModel":"Opus","railSort":"attention"}`,
+		},
+		{"invalid railDensity falls back to comfortable", `{"view":"tiles","railDensity":"cosy","railActivity":"prompt"}`, `{"view":"tiles","railActivity":"prompt"}`},
+		{"invalid railActivity falls back to turn", `{"view":"tiles","railDensity":"expanded","railActivity":"summary"}`, `{"view":"tiles","railDensity":"expanded"}`},
+		{"blob without notifications", `{"view":"tiles","density":"3x2"}`, `{"view":"tiles","density":"3x2"}`},
+		{
+			"bad notification keys load defaults, others stay",
+			`{"view":"tiles","density":"3x2","notifications":{"channel":"zzz","sound":false,"fiveHourAt":"x"}}`,
+			`{"view":"tiles","density":"3x2","notifications":{"sound":false}}`,
+		},
+		{"notifications not an object", `{"view":"tiles","density":"3x2","notifications":7}`, `{"view":"tiles","density":"3x2"}`},
+	}
+	// A missing or non-boolean hideEnded loads false and keeps every other stored field,
+	// including a false updateCheck, whose *bool would fail a bad blob.
+	const hideBase = `{"view":"tiles","density":"3x2","theme":"dark","updateCheck":false,"railDensity":"compact"`
+	for _, h := range []struct{ name, stored, want string }{
+		{"absent", ``, `false`},
+		{"string", `,"hideEnded":"true"`, `false`},
+		{"number", `,"hideEnded":1`, `false`},
+		{"null", `,"hideEnded":null`, `false`},
+		{"object", `,"hideEnded":{}`, `false`},
+		{"array", `,"hideEnded":[true]`, `false`},
+		{"true", `,"hideEnded":true`, `true`},
+	} {
+		tests = append(tests, row{"hideEnded " + h.name, hideBase + h.stored + `}`, hideBase + `,"hideEnded":` + h.want + `}`})
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 
-	c, err := dialWS(t, wsURL, nil)
-	require.NoError(t, err)
-	defer func() { _ = c.CloseNow() }()
-	_ = readJSON[helloWire](t, c)
-	_ = readJSON[snapshotWire](t, c)
+			srv := newTestServer(t, ClaudeCodeInfo{})
+			require.NoError(t, srv.store.KVSet(context.Background(), "prefs", tt.stored))
 
-	require.Equal(t, http.StatusNoContent, putPrefsRequest(t, srv, `{"view":"tiles"}`).Code)
-	first := readJSON[prefsWire](t, c)
-	assert.Equal(t, "tiles", first.Prefs.View)
-
-	require.Equal(t, http.StatusNoContent, putPrefsRequest(t, srv, `{"density":"3x2"}`).Code)
-	second := readJSON[prefsWire](t, c)
-	assert.Equal(t, "tiles", second.Prefs.View)
-	assert.Equal(t, "3x2", second.Prefs.Density)
+			assert.Equal(t, wantPrefs(t, tt.want), loadPrefs(context.Background(), srv.store))
+		})
+	}
 }
 
 // restartAndReloadPrefs: it PUTs body against a Server backed by a
@@ -317,547 +354,29 @@ func restartAndReloadPrefs(t *testing.T, body string) PrefsInfo {
 	return loadPrefs(context.Background(), srv2.store)
 }
 
-// TestPrefs_PersistAcrossADaemonRestart checks for every pref field added so
-// far: each row PUTs one field (or pair, for the two rail-card fields that shipped
-// together) against a fresh on-disk store, then asserts a second Server opened
-// against the same path still returns it. Table-driven — the five
-// per-field cases differed only in the PUT body and the fields checked afterward.
+// TestPrefs_PersistAcrossADaemonRestart: each pref field PUT against a fresh on-disk
+// store is what a second Server opened against the same path loads (D10).
 func TestPrefs_PersistAcrossADaemonRestart(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
 		name string
 		body string
-		want func(t *testing.T, got PrefsInfo)
 	}{
-		{
-			name: "view and density",
-			body: `{"view":"tiles","density":"3x2"}`,
-			want: func(t *testing.T, got PrefsInfo) {
-				assert.Equal(t, "tiles", got.View, "prefs must survive a daemon restart (D10)")
-				assert.Equal(t, "3x2", got.Density)
-			},
-		},
-		{
-			name: "usageModel",
-			body: `{"usageModel":"Opus"}`,
-			want: func(t *testing.T, got PrefsInfo) {
-				assert.Equal(t, "Opus", got.UsageModel)
-			},
-		},
-		{
-			name: "railSort",
-			body: `{"railSort":"attention"}`,
-			want: func(t *testing.T, got PrefsInfo) {
-				assert.Equal(t, "attention", got.RailSort)
-			},
-		},
-		{
-			name: "theme",
-			body: `{"theme":"dark"}`,
-			want: func(t *testing.T, got PrefsInfo) {
-				assert.Equal(t, "dark", got.Theme)
-			},
-		},
-		{
-			name: "railDensity and railActivity",
-			body: `{"railDensity":"compact","railActivity":"both"}`,
-			want: func(t *testing.T, got PrefsInfo) {
-				assert.Equal(t, "compact", got.RailDensity)
-				assert.Equal(t, "both", got.RailActivity)
-			},
-		},
+		{"view and density", `{"view":"tiles","density":"3x2"}`},
+		{"usageModel", `{"usageModel":"Opus"}`},
+		{"railSort", `{"railSort":"attention"}`},
+		{"theme", `{"theme":"dark"}`},
+		{"railDensity and railActivity", `{"railDensity":"compact","railActivity":"both"}`},
+		{"hideEnded and density", `{"hideEnded":true,"density":"3x2"}`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			tt.want(t, restartAndReloadPrefs(t, tt.body))
+			assert.Equal(t, wantPrefs(t, tt.body), restartAndReloadPrefs(t, tt.body))
 		})
 	}
-}
-
-type prefsWire struct {
-	Type  string `json:"type"`
-	Prefs struct {
-		View       string `json:"view"`
-		Density    string `json:"density"`
-		UsageModel string `json:"usageModel"`
-	} `json:"prefs"`
-}
-
-// TestLoadPrefs_DefaultUsageModelIsFable covers kb:anchor/prefs.put's default-before-any-PUT clause for
-// the new field.
-func TestLoadPrefs_DefaultUsageModelIsFable(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-
-	got := loadPrefs(context.Background(), srv.store)
-
-	assert.Equal(t, "Fable", got.UsageModel)
-}
-
-// TestHandlePutPrefs_UsageModelValidationErrors covers kb:anchor/prefs.put's 400 invalid_request
-// clause for usageModel: present and empty, or present and over 32 chars after trim.
-func TestHandlePutPrefs_UsageModelValidationErrors(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name string
-		body string
-	}{
-		{"empty string", `{"usageModel":""}`},
-		{"whitespace-only string trims to empty", `{"usageModel":"   "}`},
-		{"33 chars, one over the limit", `{"usageModel":"` + strings.Repeat("x", 33) + `"}`},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			srv := newTestServer(t, ClaudeCodeInfo{})
-
-			rec := putPrefsRequest(t, srv, tt.body)
-
-			assert.Equal(t, http.StatusBadRequest, rec.Code)
-			assert.Equal(t, "invalid_request", decodeErrorCode(t, rec))
-		})
-	}
-}
-
-// TestHandlePutPrefs_UsageModelExactly32CharsIsAccepted covers the boundary of kb:anchor/prefs.put's
-// "1-32 chars after trim" range.
-func TestHandlePutPrefs_UsageModelExactly32CharsIsAccepted(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-	name := strings.Repeat("x", 32)
-
-	rec := putPrefsRequest(t, srv, `{"usageModel":"`+name+`"}`)
-
-	require.Equal(t, http.StatusNoContent, rec.Code)
-	assert.Equal(t, name, loadPrefs(context.Background(), srv.store).UsageModel)
-}
-
-// TestHandlePutPrefs_SetsUsageModelOnlyLeavesViewAndDensityUntouched covers the
-// per-field independence required, mirroring
-// TestHandlePutPrefs_SetsViewOnlyLeavesDensityUntouched for the third field.
-func TestHandlePutPrefs_SetsUsageModelOnlyLeavesViewAndDensityUntouched(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-	require.Equal(t, http.StatusNoContent, putPrefsRequest(t, srv, `{"view":"tiles","density":"3x2"}`).Code)
-
-	rec := putPrefsRequest(t, srv, `{"usageModel":"Opus"}`)
-
-	require.Equal(t, http.StatusNoContent, rec.Code)
-	got := loadPrefs(context.Background(), srv.store)
-	assert.Equal(t, "tiles", got.View, "a usageModel-only PUT must not reset view")
-	assert.Equal(t, "3x2", got.Density, "a usageModel-only PUT must not reset density")
-	assert.Equal(t, "Opus", got.UsageModel)
-}
-
-// TestHandlePutPrefs_UsageModelIsTrimmedBeforePersisting covers kb:anchor/prefs.put's "optional
-// string, 1-32 chars after trim" — the persisted/echoed value itself must be trimmed,
-// not just validated as if it were.
-func TestHandlePutPrefs_UsageModelIsTrimmedBeforePersisting(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-
-	rec := putPrefsRequest(t, srv, `{"usageModel":"  Opus  "}`)
-
-	require.Equal(t, http.StatusNoContent, rec.Code)
-	assert.Equal(t, "Opus", loadPrefs(context.Background(), srv.store).UsageModel)
-}
-
-// TestHandlePutPrefs_UsageModelPresentAloneSatisfiesAtLeastOneFieldRequired covers the
-// "at least one of view, density or usageModel is required" clause from usageModel's
-// side — a request naming only usageModel must not be rejected as empty.
-func TestHandlePutPrefs_UsageModelPresentAloneSatisfiesAtLeastOneFieldRequired(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-
-	rec := putPrefsRequest(t, srv, `{"usageModel":"Opus"}`)
-
-	assert.Equal(t, http.StatusNoContent, rec.Code)
-}
-
-// TestHandlePutPrefs_UsageModelPersistsToKVAlongsideViewAndDensity covers the plan's
-// Schema Changes note ("Prefs stay in the kv JSON blob") for the new field.
-func TestHandlePutPrefs_UsageModelPersistsToKVAlongsideViewAndDensity(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-
-	rec := putPrefsRequest(t, srv, `{"view":"tiles","density":"3x2","usageModel":"Opus"}`)
-	require.Equal(t, http.StatusNoContent, rec.Code)
-
-	raw, ok, err := srv.store.KVGet(context.Background(), "prefs")
-	require.NoError(t, err)
-	require.True(t, ok)
-	assert.JSONEq(t, `{"view":"tiles","density":"3x2","usageModel":"Opus","railSort":"manual","theme":"follow","updateCheck":true,"railDensity":"comfortable","railActivity":"turn","hideEnded":false,"notifications":`+defaultNotificationsJSON+`}`, raw)
-}
-
-// TestHandlePutPrefs_BroadcastsUsageModelInPrefsMessage covers the echo clause
-// for the new field: an accepted PUT broadcasts the full prefs object including
-// usageModel to every connected UI socket.
-func TestHandlePutPrefs_BroadcastsUsageModelInPrefsMessage(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-	httpSrv := httptest.NewServer(srv.Handler())
-	t.Cleanup(httpSrv.Close)
-	wsURL := "ws" + httpSrv.URL[len("http"):] + "/ws"
-
-	c, err := dialWS(t, wsURL, nil)
-	require.NoError(t, err)
-	defer func() { _ = c.CloseNow() }()
-	_ = readJSON[helloWire](t, c)
-	_ = readJSON[snapshotWire](t, c)
-
-	rec := putPrefsRequest(t, srv, `{"usageModel":"Opus"}`)
-	require.Equal(t, http.StatusNoContent, rec.Code)
-
-	msg := readJSON[prefsWire](t, c)
-	assert.Equal(t, "prefs", msg.Type)
-	assert.Equal(t, "Opus", msg.Prefs.UsageModel)
-}
-
-// TestLoadPrefs_InvalidUsageModelInKVFallsBackToFableIndependently extends
-// TestLoadPrefs_InvalidEnumValuesInKVFallBackPerField's per-field-independence coverage
-// to the third field: an over-length usageModel in a hand-edited/legacy kv row must
-// fall back to the default without discarding the other two fields.
-func TestLoadPrefs_InvalidUsageModelInKVFallsBackToFableIndependently(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-	require.NoError(t, srv.store.KVSet(context.Background(), "prefs", `{"view":"tiles","density":"3x2","usageModel":""}`))
-
-	got := loadPrefs(context.Background(), srv.store)
-
-	assert.Equal(t, "tiles", got.View)
-	assert.Equal(t, "3x2", got.Density)
-	assert.Equal(t, "Fable", got.UsageModel, "an invalid persisted usageModel must fall back to the default")
-}
-
-// TestLoadPrefs_DefaultRailSortIsManual covers kb:anchor/prefs.put's
-// default-before-any-PUT clause for the new field.
-func TestLoadPrefs_DefaultRailSortIsManual(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-
-	got := loadPrefs(context.Background(), srv.store)
-
-	assert.Equal(t, "manual", got.RailSort)
-}
-
-// TestHandlePutPrefs_RailSortValidationErrors covers kb:anchor/prefs.put's 400 invalid_request clause
-// for railSort: anything other than "manual" or "attention".
-func TestHandlePutPrefs_RailSortValidationErrors(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name string
-		body string
-	}{
-		{"empty string", `{"railSort":""}`},
-		{"unknown enum value", `{"railSort":"alphabetical"}`},
-		{"case-sensitive mismatch", `{"railSort":"Manual"}`},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			srv := newTestServer(t, ClaudeCodeInfo{})
-
-			rec := putPrefsRequest(t, srv, tt.body)
-
-			assert.Equal(t, http.StatusBadRequest, rec.Code)
-			assert.Equal(t, "invalid_request", decodeErrorCode(t, rec))
-		})
-	}
-}
-
-// TestHandlePutPrefs_RailSortAcceptsBothEnumValues covers both accepted values of the
-// new field round-tripping through loadPrefs.
-func TestHandlePutPrefs_RailSortAcceptsBothEnumValues(t *testing.T) {
-	t.Parallel()
-
-	for _, v := range []string{"manual", "attention"} {
-		t.Run(v, func(t *testing.T) {
-			t.Parallel()
-
-			srv := newTestServer(t, ClaudeCodeInfo{})
-
-			rec := putPrefsRequest(t, srv, `{"railSort":"`+v+`"}`)
-
-			require.Equal(t, http.StatusNoContent, rec.Code)
-			assert.Equal(t, v, loadPrefs(context.Background(), srv.store).RailSort)
-		})
-	}
-}
-
-// TestHandlePutPrefs_RailSortPresentAloneSatisfiesAtLeastOneFieldRequired mirrors the
-// usageModel case: a request naming only railSort must not be rejected as empty.
-func TestHandlePutPrefs_RailSortPresentAloneSatisfiesAtLeastOneFieldRequired(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-
-	rec := putPrefsRequest(t, srv, `{"railSort":"attention"}`)
-
-	assert.Equal(t, http.StatusNoContent, rec.Code)
-}
-
-// TestHandlePutPrefs_SetsRailSortOnlyLeavesOtherFieldsUntouched covers the per-field
-// independence required, mirroring the view/density/usageModel equivalents.
-func TestHandlePutPrefs_SetsRailSortOnlyLeavesOtherFieldsUntouched(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-	require.Equal(t, http.StatusNoContent, putPrefsRequest(t, srv, `{"view":"tiles","density":"3x2","usageModel":"Opus"}`).Code)
-
-	rec := putPrefsRequest(t, srv, `{"railSort":"attention"}`)
-
-	require.Equal(t, http.StatusNoContent, rec.Code)
-	got := loadPrefs(context.Background(), srv.store)
-	assert.Equal(t, "tiles", got.View, "a railSort-only PUT must not reset view")
-	assert.Equal(t, "3x2", got.Density, "a railSort-only PUT must not reset density")
-	assert.Equal(t, "Opus", got.UsageModel, "a railSort-only PUT must not reset usageModel")
-	assert.Equal(t, "attention", got.RailSort)
-}
-
-// TestLoadPrefs_InvalidRailSortInKVFallsBackToManualIndependently extends the
-// per-field-independence coverage to the fourth field: an invalid persisted railSort in
-// a hand-edited/legacy kv row must fall back to the default without discarding the
-// other three fields.
-func TestLoadPrefs_InvalidRailSortInKVFallsBackToManualIndependently(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-	require.NoError(t, srv.store.KVSet(context.Background(), "prefs", `{"view":"tiles","density":"3x2","usageModel":"Opus","railSort":"bogus"}`))
-
-	got := loadPrefs(context.Background(), srv.store)
-
-	assert.Equal(t, "tiles", got.View)
-	assert.Equal(t, "3x2", got.Density)
-	assert.Equal(t, "Opus", got.UsageModel)
-	assert.Equal(t, "manual", got.RailSort, "an invalid persisted railSort must fall back to the default")
-}
-
-// TestHandlePutPrefs_BroadcastsRailSortInPrefsMessage covers the echo clause for
-// the new field: an accepted PUT broadcasts the full prefs object including railSort to
-// every connected UI socket.
-func TestHandlePutPrefs_BroadcastsRailSortInPrefsMessage(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-	httpSrv := httptest.NewServer(srv.Handler())
-	t.Cleanup(httpSrv.Close)
-	wsURL := "ws" + httpSrv.URL[len("http"):] + "/ws"
-
-	c, err := dialWS(t, wsURL, nil)
-	require.NoError(t, err)
-	defer func() { _ = c.CloseNow() }()
-	_ = readJSON[helloWire](t, c)
-	_ = readJSON[snapshotWire](t, c)
-
-	rec := putPrefsRequest(t, srv, `{"railSort":"attention"}`)
-	require.Equal(t, http.StatusNoContent, rec.Code)
-
-	msg := readJSON[prefsWireWithRailSort](t, c)
-	assert.Equal(t, "prefs", msg.Type)
-	assert.Equal(t, "attention", msg.Prefs.RailSort)
-}
-
-type prefsWireWithRailSort struct {
-	Type  string `json:"type"`
-	Prefs struct {
-		RailSort string `json:"railSort"`
-	} `json:"prefs"`
-}
-
-// TestLoadPrefs_DefaultThemeIsFollow covers kb:anchor/prefs.put's default-before-any-PUT clause for the
-// new field.
-func TestLoadPrefs_DefaultThemeIsFollow(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-
-	got := loadPrefs(context.Background(), srv.store)
-
-	assert.Equal(t, "follow", got.Theme)
-}
-
-// TestHandlePutPrefs_ThemeValidationErrors covers the Protocol Contract's 400
-// invalid_request clause for theme: anything not matching
-// ^[a-z][a-z0-9-]{0,31}$.
-func TestHandlePutPrefs_ThemeValidationErrors(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name string
-		body string
-	}{
-		{"empty string", `{"theme":""}`},
-		{"spaces and punctuation (D13's exact case)", `{"theme":"Dark Mode!"}`},
-		{"uppercase", `{"theme":"Dark"}`},
-		{"starts with a digit", `{"theme":"1dark"}`},
-		{"contains a space", `{"theme":"dark mode"}`},
-		{"33 chars, one over the limit", `{"theme":"` + strings.Repeat("a", 33) + `"}`},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			srv := newTestServer(t, ClaudeCodeInfo{})
-
-			rec := putPrefsRequest(t, srv, tt.body)
-
-			assert.Equal(t, http.StatusBadRequest, rec.Code)
-			assert.Equal(t, "invalid_request", decodeErrorCode(t, rec))
-		})
-	}
-}
-
-// TestHandlePutPrefs_ThemeAcceptsTheOpaquePattern covers the accepted half of the
-// pattern: the daemon never interprets the value beyond validThemePattern ("the
-// client owns the theme registry"), so any 1-32 char lowercase/digit/hyphen string
-// starting with a letter is accepted, known theme name or not.
-func TestHandlePutPrefs_ThemeAcceptsTheOpaquePattern(t *testing.T) {
-	t.Parallel()
-
-	tests := []string{"follow", "dark", "light", "instrument", "a", "dark-daltonized", strings.Repeat("a", 32)}
-	for _, v := range tests {
-		t.Run(v, func(t *testing.T) {
-			t.Parallel()
-
-			srv := newTestServer(t, ClaudeCodeInfo{})
-
-			rec := putPrefsRequest(t, srv, `{"theme":"`+v+`"}`)
-
-			require.Equal(t, http.StatusNoContent, rec.Code)
-			assert.Equal(t, v, loadPrefs(context.Background(), srv.store).Theme)
-		})
-	}
-}
-
-// TestHandlePutPrefs_ThemePersistsToKV: a PUT naming theme lands in the kv
-// blob under the existing single "prefs" key.
-func TestHandlePutPrefs_ThemePersistsToKV(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-
-	rec := putPrefsRequest(t, srv, `{"theme":"dark"}`)
-	require.Equal(t, http.StatusNoContent, rec.Code)
-
-	raw, ok, err := srv.store.KVGet(context.Background(), "prefs")
-	require.NoError(t, err)
-	require.True(t, ok)
-	assert.JSONEq(t, `{"view":"focus","density":"2x2","usageModel":"Fable","railSort":"manual","theme":"dark","updateCheck":true,"railDensity":"comfortable","railActivity":"turn","hideEnded":false,"notifications":`+defaultNotificationsJSON+`}`, raw)
-}
-
-// TestHandlePutPrefs_ThemeFollowRoundTripsAfterAnOverride checks from the "returning
-// to follow" reachable state, not just the fresh-daemon default: after overriding to
-// "dark", a PUT of "follow" is accepted and the stored value is exactly "follow".
-func TestHandlePutPrefs_ThemeFollowRoundTripsAfterAnOverride(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-	require.Equal(t, http.StatusNoContent, putPrefsRequest(t, srv, `{"theme":"dark"}`).Code)
-	require.Equal(t, "dark", loadPrefs(context.Background(), srv.store).Theme)
-
-	rec := putPrefsRequest(t, srv, `{"theme":"follow"}`)
-
-	require.Equal(t, http.StatusNoContent, rec.Code)
-	assert.Equal(t, "follow", loadPrefs(context.Background(), srv.store).Theme)
-}
-
-// TestHandlePutPrefs_ThemePresentAloneSatisfiesAtLeastOneFieldRequired mirrors the other
-// fields: a request naming only theme must not be rejected as empty.
-func TestHandlePutPrefs_ThemePresentAloneSatisfiesAtLeastOneFieldRequired(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-
-	rec := putPrefsRequest(t, srv, `{"theme":"dark"}`)
-
-	assert.Equal(t, http.StatusNoContent, rec.Code)
-}
-
-// TestHandlePutPrefs_SetsThemeOnlyLeavesOtherFieldsUntouched covers the per-field
-// independence required, mirroring the view/density/usageModel/railSort
-// equivalents.
-func TestHandlePutPrefs_SetsThemeOnlyLeavesOtherFieldsUntouched(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-	require.Equal(t, http.StatusNoContent, putPrefsRequest(t, srv, `{"view":"tiles","density":"3x2","usageModel":"Opus","railSort":"attention"}`).Code)
-
-	rec := putPrefsRequest(t, srv, `{"theme":"dark"}`)
-
-	require.Equal(t, http.StatusNoContent, rec.Code)
-	got := loadPrefs(context.Background(), srv.store)
-	assert.Equal(t, "tiles", got.View, "a theme-only PUT must not reset view")
-	assert.Equal(t, "3x2", got.Density, "a theme-only PUT must not reset density")
-	assert.Equal(t, "Opus", got.UsageModel, "a theme-only PUT must not reset usageModel")
-	assert.Equal(t, "attention", got.RailSort, "a theme-only PUT must not reset railSort")
-	assert.Equal(t, "dark", got.Theme)
-}
-
-// TestLoadPrefs_InvalidThemeInKVFallsBackToFollowIndependently: a persisted
-// theme value that fails validThemePattern (hand-edited, or from a since-removed shape)
-// falls back to "follow" without discarding the other fields (m1-sessions per-field
-// independence lesson).
-func TestLoadPrefs_InvalidThemeInKVFallsBackToFollowIndependently(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-	require.NoError(t, srv.store.KVSet(context.Background(), "prefs", `{"view":"tiles","density":"3x2","usageModel":"Opus","railSort":"attention","theme":"BAD VALUE"}`))
-
-	got := loadPrefs(context.Background(), srv.store)
-
-	assert.Equal(t, "tiles", got.View)
-	assert.Equal(t, "3x2", got.Density)
-	assert.Equal(t, "Opus", got.UsageModel)
-	assert.Equal(t, "attention", got.RailSort)
-	assert.Equal(t, "follow", got.Theme, "an invalid persisted theme must fall back to follow")
-}
-
-// TestHandlePutPrefs_BroadcastsThemeInPrefsMessage covers the echo clause for the
-// new field: an accepted PUT broadcasts the full prefs object including theme to every
-// connected UI socket.
-func TestHandlePutPrefs_BroadcastsThemeInPrefsMessage(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-	httpSrv := httptest.NewServer(srv.Handler())
-	t.Cleanup(httpSrv.Close)
-	wsURL := "ws" + httpSrv.URL[len("http"):] + "/ws"
-
-	c, err := dialWS(t, wsURL, nil)
-	require.NoError(t, err)
-	defer func() { _ = c.CloseNow() }()
-	_ = readJSON[helloWire](t, c)
-	_ = readJSON[snapshotWire](t, c)
-
-	rec := putPrefsRequest(t, srv, `{"theme":"dark"}`)
-	require.Equal(t, http.StatusNoContent, rec.Code)
-
-	msg := readJSON[prefsWireWithTheme](t, c)
-	assert.Equal(t, "prefs", msg.Type)
-	assert.Equal(t, "dark", msg.Prefs.Theme)
-}
-
-type prefsWireWithTheme struct {
-	Type  string `json:"type"`
-	Prefs struct {
-		Theme string `json:"theme"`
-	} `json:"prefs"`
 }
 
 // assertNoPrefsMessageArrives reads with a short deadline and requires that either the

@@ -35,6 +35,8 @@ FILES = {
     ".claude/skills/orchestrate/scripts/doc-checks.py": "import sys\nprint('doc-checks args', sys.argv[2:])\nsys.exit(1 if open('plans/t/plan.md').read().count('DOCFAIL') else 0)\n",
     ".claude/skills/orchestrate/scripts/affected-go-packages.py": "print('./...')\n",
     ".claude/skills/orchestrate/scripts/size-warn.sh": "#!/bin/sh\nexit 0\n",
+    # Records that it ran, then fails: the cost signal must never turn a gate red.
+    ".claude/skills/orchestrate/scripts/test-cost.py": "import os, sys\nopen(os.environ['SHIM_LOG'], 'a').write('test-cost\\n')\nsys.exit(1)\n",
 }
 SUITES = ["make test-race", "make check-render-fixtures", "make render-test", "make e2e", "go test ./internal/x"]
 GO_SUITES = ["make test-race", "make check-render-fixtures", "go test ./internal/x", "make lint"]
@@ -190,6 +192,15 @@ class GatesTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         for cmd in ("make test-race", "make render-test", "make lint", "make e2e"):
             self.assertIn(cmd, ran, out)
+
+    def test_the_cost_signal_reads_the_reports_after_the_sweeps_and_never_fails(self):
+        code, out, ran = self.gates("--full-e2e")
+        self.assertEqual(code, 0, out)
+        self.assertIn("WARN  test-cost", out)
+        self.assertGreater(ran.index("test-cost"), ran.index("make e2e"), ran)
+        self.assertGreater(ran.index("test-cost"), ran.index("make render-test"), ran)
+        code, out, ran = self.gates("--full-e2e", "--fresh", fail="check-kb")
+        self.assertNotIn("test-cost", ran, out)
 
     def test_main_mode_runs_no_e2e_for_a_plan_whose_e2e_scope_is_none(self):
         self.write("plans/t/plan.md", PLAN.replace("**Features**: none", "**E2E Scope**: none\n**Features**: none"))

@@ -106,125 +106,9 @@ async function stageInstaller(version: string): Promise<StagedBinary> {
   return await stageBinary(binary);
 }
 
-test("a strictly newer release badges Settings and shows Running/Available in the dialog (E1, INV-2)", async ({
-  page,
-  startDaemon,
-}) => {
-  const { fakeServer, pubKeyPath, cleanup } = await startReleaseServer();
-  let staged: StagedBinary | undefined;
-  try {
-    staged = await stageInstaller(OLD_VERSION);
-    const newBinary = await buildVersionedMusterd(NEW_VERSION);
-    await fakeServer.publish({ tag: NEW_TAG, binaryPath: newBinary });
-    fakeServer.setLatest(NEW_TAG);
-    const daemon = await startDaemon({
-      binary: staged.path,
-      updateBaseURL: fakeServer.baseURL,
-      updatePublicKeyFile: pubKeyPath,
-    });
-
-    await page.goto(daemon.dashboardUrl);
-    await expect(settingsButton(page)).toHaveAttribute("aria-label", "Settings, update available");
-    await expect(settingsButton(page)).toHaveAttribute("data-update", "available");
-    await expect(settingsBadgeDot(page)).toBeVisible();
-
-    const dialog = await openSettingsDialog(page);
-    await expect(updateRunningReadout(dialog)).toHaveText(`v${OLD_VERSION}`);
-    // The Available readout now carries the age of
-    // the last successful check (the daemon's own on-listen check, here) alongside the
-    // version.
-    await expect(updateAvailableReadout(dialog)).toHaveText(`v${NEW_VERSION} · checked now`);
-    await expect(updateCheckToggle(dialog)).toBeChecked();
-    await expect(updateApplyButton(dialog)).toBeEnabled();
-    await expect(updateRestartButton(dialog)).toBeEnabled();
-  } finally {
-    if (staged) await staged.cleanup();
-    await cleanup();
-  }
-});
-
-test("pref persisted off across a daemon restart: two check intervals pass with zero further /latest requests (E2, INV-1, edge case 6)", async ({
-  page,
-  startDaemon,
-}) => {
-  const { fakeServer, pubKeyPath, cleanup } = await startReleaseServer();
-  let staged: StagedBinary | undefined;
-  try {
-    staged = await stageInstaller(OLD_VERSION);
-    const daemon = await startDaemon({
-      binary: staged.path,
-      updateBaseURL: fakeServer.baseURL,
-      updatePublicKeyFile: pubKeyPath,
-      updateCheckInterval: "1s",
-    });
-
-    await page.goto(daemon.dashboardUrl);
-    const dialog = await openSettingsDialog(page);
-    await updateCheckToggle(dialog).uncheck();
-    await expect(updateCheckToggle(dialog)).not.toBeChecked();
-
-    // Whatever this FIRST lifetime's own immediate on-listen check already did to
-    // requestCount("/latest") (it ran before the toggle above landed) is irrelevant —
-    // The "startup with the pref persisted off" clause is about the SECOND
-    // lifetime, below, which must never touch /latest at all.
-    await daemon.restart();
-    const countAtRestart = fakeServer.requestCount("/latest");
-    // Two full "-update-check-interval"s (1s each) plus margin — the one legitimate
-    // fixed hold, proving nothing happened over a bounded window (helpers/fixtures.ts).
-    await settleFor(page, 2_500);
-    expect(fakeServer.requestCount("/latest")).toBe(countAtRestart);
-
-    await page.goto(daemon.dashboardUrl);
-    await expect(settingsBadgeDot(page)).toBeHidden();
-  } finally {
-    if (staged) await staged.cleanup();
-    await cleanup();
-  }
-});
-
-test("unchecking the toggle clears the badge and available version; rechecking triggers an immediate check (E3, REQ-3, INV-1; plan rail-card-improvements-2 REQ-11)", async ({
-  page,
-  startDaemon,
-}) => {
-  const { fakeServer, pubKeyPath, cleanup } = await startReleaseServer();
-  let staged: StagedBinary | undefined;
-  try {
-    staged = await stageInstaller(OLD_VERSION);
-    const newBinary = await buildVersionedMusterd(NEW_VERSION);
-    await fakeServer.publish({ tag: NEW_TAG, binaryPath: newBinary });
-    fakeServer.setLatest(NEW_TAG);
-    const daemon = await startDaemon({
-      binary: staged.path,
-      updateBaseURL: fakeServer.baseURL,
-      updatePublicKeyFile: pubKeyPath,
-    });
-
-    await page.goto(daemon.dashboardUrl);
-    await expect(settingsBadgeDot(page)).toBeVisible();
-    const dialog = await openSettingsDialog(page);
-    await expect(updateCheckToggle(dialog)).toBeChecked();
-
-    await updateCheckToggle(dialog).uncheck();
-    await expect(settingsBadgeDot(page)).toBeHidden();
-    // The readout's disabled-check branch is
-    // removed entirely — turning the toggle off still clears `checkedAt` (the pref's
-    // documented side effect is unchanged), which now reads as the same "no data yet"
-    // state a session that has never checked shows.
-    await expect(updateAvailableReadout(dialog)).toHaveText("not checked yet");
-
-    const countBefore = fakeServer.requestCount("/latest");
-    await updateCheckToggle(dialog).check();
-    await expect.poll(() => fakeServer.requestCount("/latest")).toBeGreaterThan(countBefore);
-    await expect(settingsBadgeDot(page)).toBeVisible();
-    // Rechecking is itself a successful check, so the age suffix reappears.
-    await expect(updateAvailableReadout(dialog)).toHaveText(`v${NEW_VERSION} · checked now`);
-  } finally {
-    if (staged) await staged.cleanup();
-    await cleanup();
-  }
-});
-
-test("clicking Update swaps the on-disk binary and reports Updated without restarting the running process (E4, User Flow 2)", async ({
+// One daemon, one newer release: the badge, the toggle, a plain Update and then Restart now
+// are steps of one journey, each step titled with the test it used to be.
+test("a newer release badges Settings, the toggle clears and rechecks it, Update swaps the binary without restarting, and Restart now finishes with no second download", async ({
   page,
   startDaemon,
 }) => {
@@ -233,6 +117,7 @@ test("clicking Update swaps the on-disk binary and reports Updated without resta
   try {
     const oldBinary = await buildVersionedMusterd(OLD_VERSION);
     staged = await stageBinary(oldBinary);
+    const stagedPath = staged.path;
     const newBinary = await buildVersionedMusterd(NEW_VERSION);
     const { assetName } = await fakeServer.publish({ tag: NEW_TAG, binaryPath: newBinary });
     fakeServer.setLatest(NEW_TAG);
@@ -243,106 +128,184 @@ test("clicking Update swaps the on-disk binary and reports Updated without resta
     });
 
     await page.goto(daemon.dashboardUrl);
-    await expect(settingsBadgeDot(page)).toBeVisible();
-    const dialog = await openSettingsDialog(page);
+    const dialog =
+      await test.step("a strictly newer release badges Settings and shows Running/Available in the dialog (E1, INV-2)", async () => {
+        await expect(settingsButton(page)).toHaveAttribute(
+          "aria-label",
+          "Settings, update available",
+        );
+        await expect(settingsButton(page)).toHaveAttribute("data-update", "available");
+        await expect(settingsBadgeDot(page)).toBeVisible();
 
-    const shaBefore = await sha256File(staged.path);
-    expect(shaBefore).toBe(await sha256File(oldBinary));
+        const d = await openSettingsDialog(page);
+        await expect(updateRunningReadout(d)).toHaveText(`v${OLD_VERSION}`);
+        // The Available readout carries the age of the last successful check (the
+        // daemon's own on-listen check, here) alongside the version.
+        await expect(updateAvailableReadout(d)).toHaveText(`v${NEW_VERSION} · checked now`);
+        await expect(updateCheckToggle(d)).toBeChecked();
+        await expect(updateApplyButton(d)).toBeEnabled();
+        await expect(updateRestartButton(d)).toBeEnabled();
+        return d;
+      });
 
-    // Holds the WHOLE fake server (not just the archive), so the apply pipeline sits
-    // deterministically in "downloading" until release() — a fast local fixture would
-    // otherwise race past that phase before the assertion below ever polls it.
-    fakeServer.hold();
-    await updateApplyButton(dialog).click();
-    await expect(updateStatusLine(dialog)).toHaveText(`Downloading v${NEW_VERSION}…`);
-    fakeServer.release();
+    await test.step("unchecking the toggle clears the badge and available version; rechecking triggers an immediate check (E3, REQ-3, INV-1; plan rail-card-improvements-2 REQ-11)", async () => {
+      await expect(settingsBadgeDot(page)).toBeVisible();
+      await expect(updateCheckToggle(dialog)).toBeChecked();
 
-    await expect(updateStatusLine(dialog)).toHaveText(
-      `Updated to v${NEW_VERSION}. Restart musterd to finish.`,
-    );
-    await expect(updateApplyButton(dialog)).toBeDisabled();
-    await expect(updateRestartButton(dialog)).toHaveText("Restart now");
-    await expect(settingsBadgeDot(page)).toBeHidden();
-    // The process itself hasn't restarted — its own Running readout (which duplicates
-    // `hello.daemon.version`, kb:anchor/ws.update — one object, one source) still reads OLD.
-    await expect(updateRunningReadout(dialog)).toHaveText(`v${OLD_VERSION}`);
+      await updateCheckToggle(dialog).uncheck();
+      await expect(settingsBadgeDot(page)).toBeHidden();
+      // Turning the toggle off clears `checkedAt`, which reads as the same "no data yet"
+      // state a session that has never checked shows.
+      await expect(updateAvailableReadout(dialog)).toHaveText("not checked yet");
 
-    const shaAfter = await sha256File(staged.path);
-    expect(shaAfter).toBe(await sha256File(newBinary));
-    expect(shaAfter).not.toBe(shaBefore);
+      const countBefore = fakeServer.requestCount("/latest");
+      await updateCheckToggle(dialog).check();
+      await expect.poll(() => fakeServer.requestCount("/latest")).toBeGreaterThan(countBefore);
+      await expect(settingsBadgeDot(page)).toBeVisible();
+      // Rechecking is itself a successful check, so the age suffix reappears.
+      await expect(updateAvailableReadout(dialog)).toHaveText(`v${NEW_VERSION} · checked now`);
+    });
 
-    const { stdout } = await execFileAsync(staged.path, ["-version"]);
-    expect(stdout).toContain(NEW_VERSION);
+    await test.step("clicking Update swaps the on-disk binary and reports Updated without restarting the running process (E4, User Flow 2)", async () => {
+      await expect(settingsBadgeDot(page)).toBeVisible();
+      const shaBefore = await sha256File(stagedPath);
+      expect(shaBefore).toBe(await sha256File(oldBinary));
 
-    expect(fakeServer.requestCount(`/download/${NEW_TAG}/${assetName}`)).toBe(1);
+      // Holds the WHOLE fake server (not just the archive), so the apply pipeline sits
+      // deterministically in "downloading" until release() — a fast local fixture would
+      // otherwise race past that phase before the assertion below ever polls it.
+      fakeServer.hold();
+      await updateApplyButton(dialog).click();
+      await expect(updateStatusLine(dialog)).toHaveText(`Downloading v${NEW_VERSION}…`);
+      fakeServer.release();
+
+      await expect(updateStatusLine(dialog)).toHaveText(
+        `Updated to v${NEW_VERSION}. Restart musterd to finish.`,
+      );
+      await expect(updateApplyButton(dialog)).toBeDisabled();
+      await expect(updateRestartButton(dialog)).toHaveText("Restart now");
+      await expect(settingsBadgeDot(page)).toBeHidden();
+      // The process itself hasn't restarted — its own Running readout (which duplicates
+      // `hello.daemon.version`, kb:anchor/ws.update — one object, one source) still reads OLD.
+      await expect(updateRunningReadout(dialog)).toHaveText(`v${OLD_VERSION}`);
+
+      const shaAfter = await sha256File(stagedPath);
+      expect(shaAfter).toBe(await sha256File(newBinary));
+      expect(shaAfter).not.toBe(shaBefore);
+
+      const { stdout } = await execFileAsync(stagedPath, ["-version"]);
+      expect(stdout).toContain(NEW_VERSION);
+
+      expect(fakeServer.requestCount(`/download/${NEW_TAG}/${assetName}`)).toBe(1);
+    });
+
+    await test.step("Restart now after a plain Update shows the confirm and completes with no second download (E15, REQ-25)", async () => {
+      const archivePath = `/download/${NEW_TAG}/${assetName}`;
+      const countBeforeRestart = fakeServer.requestCount(archivePath);
+
+      const confirm = await openUpdateRestartConfirm(page, dialog);
+      await expect(confirm).toBeVisible();
+      await restartConfirmButton(confirm).click();
+
+      const banner = page.getByRole("alert");
+      await expect(banner).toBeVisible();
+      await expect(banner).toBeHidden();
+
+      const after = await openSettingsDialog(page);
+      await expect(updateRunningReadout(after)).toHaveText(`v${NEW_VERSION}`);
+      // The restarted daemon's own on-listen check refreshes `checkedAt`.
+      await expect(updateAvailableReadout(after)).toHaveText("up to date · checked now");
+      // Semantics per kb:anchor/update.apply: `installed` already equalled `available`,
+      // so the restart-only apply skips the download entirely — no second archive fetch.
+      expect(fakeServer.requestCount(archivePath)).toBe(countBeforeRestart);
+    });
   } finally {
     if (staged) await staged.cleanup();
     await cleanup();
   }
 });
 
-test("Update and restart brings back the same Claude session, its terminal, and an unchanged tmux pane PID (E5, INV-5 one-session case)", async ({
+// Release checks that never find anything newer, on a 1 s check interval: equal, then older,
+// then the pref turned off across a restart, then a manual check with the pref still off.
+test("an equal then older release reads up to date with no badge; with the pref off a restarted daemon never checks on its own, and Check now still does", async ({
   page,
   startDaemon,
 }) => {
   const { fakeServer, pubKeyPath, cleanup } = await startReleaseServer();
-  const { path: dir, cleanup: cleanupDir } = await scratchDirectory();
   let staged: StagedBinary | undefined;
   try {
-    staged = await stageInstaller(OLD_VERSION);
-    const newBinary = await buildVersionedMusterd(NEW_VERSION);
-    await fakeServer.publish({ tag: NEW_TAG, binaryPath: newBinary });
-    fakeServer.setLatest(NEW_TAG);
+    const oldBinary = await buildVersionedMusterd(OLD_VERSION);
+    staged = await stageBinary(oldBinary);
+    const equalTag = `v${OLD_VERSION}`;
+    await fakeServer.publish({ tag: equalTag, binaryPath: oldBinary });
+    fakeServer.setLatest(equalTag);
     const daemon = await startDaemon({
       binary: staged.path,
       updateBaseURL: fakeServer.baseURL,
       updatePublicKeyFile: pubKeyPath,
+      updateCheckInterval: "1s",
     });
 
     await page.goto(daemon.dashboardUrl);
-    const session = await launchSession(page, daemon, { directory: dir, title: "restart-e5" });
+    const dialog = await openSettingsDialog(page);
 
-    await expect(settingsBadgeDot(page)).toBeVisible();
-    let dialog = await openSettingsDialog(page);
-    await expect(updateRunningReadout(dialog)).toHaveText(`v${OLD_VERSION}`);
-    await expect(updateAvailableReadout(dialog)).toHaveText(`v${NEW_VERSION} · checked now`);
+    await test.step("fake latest equal to running, then older: Available reads up to date and no badge either way (E10, D9, edge case 4)", async () => {
+      // Every successful check carries the age suffix.
+      await expect(updateAvailableReadout(dialog)).toHaveText("up to date · checked now");
+      await expect(settingsBadgeDot(page)).toBeHidden();
 
-    const panePidBefore = await daemon.tmuxDisplay(session.tmuxTarget, "#{pane_pid}");
-    const serverPidBefore = await daemon.tmuxDisplay(session.tmuxTarget, "#{pid}");
+      // Reuses oldBinary's bytes as filler content — this release's archive is never
+      // downloaded (older than running is never `available`), only its tag/comparison.
+      const olderTag = "v0.0.9";
+      await fakeServer.publish({ tag: olderTag, binaryPath: oldBinary });
+      const countBefore = fakeServer.requestCount("/latest");
+      fakeServer.setLatest(olderTag);
+      await expect.poll(() => fakeServer.requestCount("/latest")).toBeGreaterThan(countBefore);
+      await expect(updateAvailableReadout(dialog)).toHaveText("up to date · checked now");
+      await expect(settingsBadgeDot(page)).toBeHidden();
+    });
 
-    const confirm = await openUpdateRestartConfirm(page, dialog);
-    await expect(restartConfirmBody(confirm)).toHaveText(
-      "No plain-terminal shells are open. Claude sessions keep running and are re-adopted after the restart.",
-    );
-    await restartConfirmButton(confirm).click();
+    await test.step("pref persisted off across a daemon restart: two check intervals pass with zero further /latest requests (E2, INV-1, edge case 6)", async () => {
+      await updateCheckToggle(dialog).uncheck();
+      // Confirms the PUT (and its broadcast) landed before restarting — this dashboard
+      // never renders the checkbox optimistically.
+      await expect(updateCheckToggle(dialog)).not.toBeChecked();
 
-    const banner = page.getByRole("alert");
-    await expect(banner).toBeVisible();
-    await expect(banner).toBeHidden();
+      // Whatever this FIRST lifetime's checks did to requestCount("/latest") is irrelevant —
+      // the "startup with the pref persisted off" clause is about the SECOND lifetime,
+      // below, which must never touch /latest at all.
+      await daemon.restart();
+      const countAtRestart = fakeServer.requestCount("/latest");
+      // Two full "-update-check-interval"s (1s each) plus margin, on the daemon's own
+      // clock — the one legitimate fixed hold, proving nothing happened over a bounded
+      // window (helpers/fixtures.ts).
+      await settleFor(page, 2_500);
+      expect(fakeServer.requestCount("/latest")).toBe(countAtRestart);
 
-    // The re-exec must not touch tmux at all — same server PID, same pane PID.
-    expect(await daemon.tmuxDisplay(session.tmuxTarget, "#{pane_pid}")).toBe(panePidBefore);
-    expect(await daemon.tmuxDisplay(session.tmuxTarget, "#{pid}")).toBe(serverPidBefore);
+      await page.goto(daemon.dashboardUrl);
+      await expect(settingsBadgeDot(page)).toBeHidden();
+    });
 
-    dialog = await openSettingsDialog(page);
-    await expect(updateRunningReadout(dialog)).toHaveText(`v${NEW_VERSION}`);
-    // The restarted daemon's own on-listen check refreshes `checkedAt`.
-    await expect(updateAvailableReadout(dialog)).toHaveText("up to date · checked now");
-    await settingsCloseButton(dialog).click();
+    await test.step("with daily checking off from startup, the Available readout reads not checked yet, and pressing Check now replaces it with a checked age (E10)", async () => {
+      // The second lifetime booted with the pref already persisted off, so its own
+      // immediate on-listen check never fired, leaving `checkedAt` null at load.
+      const after = await openSettingsDialog(page);
+      await expect(updateCheckToggle(after)).not.toBeChecked();
+      await expect(updateAvailableReadout(after)).toHaveText("not checked yet");
 
-    const card = sessionCard(page, "restart-e5");
-    await expect(card).toBeVisible();
-    await card.click();
-    const region = terminalRegion(page, "restart-e5");
-    await expect(region).toContainText("MUSTER-STUB-READY");
+      // A user-initiated check runs regardless of the pref. The latest tag (older than
+      // running) reads up to date.
+      await expect(updateCheckButton(after)).toBeEnabled();
+      await updateCheckButton(after).click();
+      await expect(updateAvailableReadout(after)).toHaveText(/^up to date · checked now$/);
+    });
   } finally {
     if (staged) await staged.cleanup();
-    await cleanupDir();
     await cleanup();
   }
 });
 
-test("Update and restart with two Claude sessions and a plain shell names the shell in the confirm, then removes only the shell (E6, INV-5 two-session case)", async ({
+test("Update and restart keeps both Claude sessions and the tmux server, closes only the plain shell, reloads the page on the same port and tokens, and shows the new version", async ({
   page,
   startDaemon,
 }) => {
@@ -355,10 +318,51 @@ test("Update and restart with two Claude sessions and a plain shell names the sh
     const newBinary = await buildVersionedMusterd(NEW_VERSION);
     await fakeServer.publish({ tag: NEW_TAG, binaryPath: newBinary });
     fakeServer.setLatest(NEW_TAG);
+    // Every scratch daemon already runs on its own freshly allocated `-port` and a
+    // scratch `-data-dir`/`-tmux-socket` (helpers/daemon.ts's spawnAndWait), so every
+    // daemon this harness starts already IS "non-default" by construction.
     const daemon = await startDaemon({
       binary: staged.path,
       updateBaseURL: fakeServer.baseURL,
       updatePublicKeyFile: pubKeyPath,
+    });
+    const uiTokenBefore = daemon.uiToken;
+    const ingestTokenBefore = daemon.ingestToken;
+    const baseURLBefore = daemon.baseURL;
+
+    // The 3 s is a duration, not just an eventual outcome — a bare `toBeHidden()`
+    // inherits the 15 s expect timeout, so a confirmation that lingers for anywhere up
+    // to ~15 s would still pass. `addInitScript` re-runs on every fresh document this
+    // `page` loads, including the reload the restart triggers, so the observer is
+    // attached from the confirmation's very first paint on the post-reload page —
+    // reading its own text/hidden mutations, not Playwright's poll timing, is what makes
+    // the recorded shown/hidden timestamps trustworthy to within a few ms.
+    await page.addInitScript(() => {
+      const attach = (): void => {
+        const banner = document.getElementById("banner");
+        if (!banner) return;
+        const events: Array<{ t: number; hidden: boolean; text: string }> = [];
+        const observer = new MutationObserver(() => {
+          events.push({
+            t: performance.now(),
+            hidden: Boolean(banner.hidden),
+            text: banner.textContent ?? "",
+          });
+        });
+        observer.observe(banner, {
+          attributes: true,
+          attributeFilter: ["hidden"],
+          childList: true,
+          subtree: true,
+          characterData: true,
+        });
+        (window as unknown as { __bannerEvents?: typeof events }).__bannerEvents = events;
+      };
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", attach);
+      } else {
+        attach();
+      }
     });
 
     await page.goto(daemon.dashboardUrl);
@@ -370,48 +374,118 @@ test("Update and restart with two Claude sessions and a plain shell names the sh
       directory: dirB.path,
       title: "restart-e6-b",
     });
-
-    await expect(settingsBadgeDot(page)).toBeVisible();
-    let dialog = await openSettingsDialog(page);
-
-    // No shell yet — open the confirm, read the "none" phrasing, then Cancel: nothing
-    // may actually restart from this half of the test.
-    let confirm = await openUpdateRestartConfirm(page, dialog);
-    await expect(restartConfirmBody(confirm)).toHaveText(
-      "No plain-terminal shells are open. Claude sessions keep running and are re-adopted after the restart.",
-    );
-    await restartConfirmCancelButton(confirm).click();
-    await expect(confirm).toBeHidden();
-
-    const shell = await createShellViaApi(page, daemon.baseURL, sessionA.id);
-    expect(shell.created).toBe(true);
     const shellTarget = shellTmuxTarget(sessionA.id);
-    expect(await daemon.tmuxSessions()).toContain(shellTarget);
 
-    const panePidA = await daemon.tmuxDisplay(sessionA.tmuxTarget, "#{pane_pid}");
-    const panePidB = await daemon.tmuxDisplay(sessionB.tmuxTarget, "#{pane_pid}");
-    const serverPidBefore = await daemon.tmuxDisplay(sessionA.tmuxTarget, "#{pid}");
+    const before =
+      await test.step("the restart confirm reads none with no shell open, then names the one plain shell (E5 and E6 confirm)", async () => {
+        await expect(settingsBadgeDot(page)).toBeVisible();
+        const dialog = await openSettingsDialog(page);
+        await expect(updateRunningReadout(dialog)).toHaveText(`v${OLD_VERSION}`);
+        await expect(updateAvailableReadout(dialog)).toHaveText(`v${NEW_VERSION} · checked now`);
 
-    confirm = await openUpdateRestartConfirm(page, dialog);
-    await expect(restartConfirmBody(confirm)).toHaveText(
-      /^1 plain-terminal shell will close: restart-e6-a/,
-    );
-    await restartConfirmButton(confirm).click();
+        // No shell yet — open the confirm, read the "none" phrasing, then Cancel: nothing
+        // may actually restart from this half.
+        let confirm = await openUpdateRestartConfirm(page, dialog);
+        await expect(restartConfirmBody(confirm)).toHaveText(
+          "No plain-terminal shells are open. Claude sessions keep running and are re-adopted after the restart.",
+        );
+        await restartConfirmCancelButton(confirm).click();
+        await expect(confirm).toBeHidden();
 
-    const banner = page.getByRole("alert");
-    await expect(banner).toBeVisible();
-    await expect(banner).toBeHidden();
+        const shell = await createShellViaApi(page, daemon.baseURL, sessionA.id);
+        expect(shell.created).toBe(true);
+        expect(await daemon.tmuxSessions()).toContain(shellTarget);
 
-    expect(await daemon.tmuxSessions()).not.toContain(shellTarget);
-    // Both Claude sessions' panes — and the tmux server itself — are untouched by the
-    // re-exec; only the plain-terminal shell (killed by the reconcile sweep,
-    // kb:anchor/sessions.shell / kb:anchor/state.liveness, already covered by reconcile.spec.ts) is gone.
-    expect(await daemon.tmuxDisplay(sessionA.tmuxTarget, "#{pane_pid}")).toBe(panePidA);
-    expect(await daemon.tmuxDisplay(sessionB.tmuxTarget, "#{pane_pid}")).toBe(panePidB);
-    expect(await daemon.tmuxDisplay(sessionA.tmuxTarget, "#{pid}")).toBe(serverPidBefore);
+        const pids = {
+          paneA: await daemon.tmuxDisplay(sessionA.tmuxTarget, "#{pane_pid}"),
+          paneB: await daemon.tmuxDisplay(sessionB.tmuxTarget, "#{pane_pid}"),
+          server: await daemon.tmuxDisplay(sessionA.tmuxTarget, "#{pid}"),
+        };
 
-    dialog = await openSettingsDialog(page);
-    await expect(updateRunningReadout(dialog)).toHaveText(`v${NEW_VERSION}`);
+        // A marker on `window` survives only a WS reconnect (resilience.spec.ts already
+        // proves an ordinary kill/restart never reloads); its disappearance is independent
+        // proof that the `location.reload()` actually ran, alongside the confirmation banner.
+        await page.evaluate(() => {
+          (window as unknown as { __e2eMarker?: string }).__e2eMarker = "before-restart";
+        });
+
+        confirm = await openUpdateRestartConfirm(page, dialog);
+        await expect(restartConfirmBody(confirm)).toHaveText(
+          /^1 plain-terminal shell will close: restart-e6-a/,
+        );
+        await restartConfirmButton(confirm).click();
+        return pids;
+      });
+
+    await test.step("Update and restart reloads the page: a pre-restart window marker is gone afterwards, the banner confirms the new version then hides, and Running shows it (E5, E6, REQ-16, REQ-17)", async () => {
+      // Only the settled, post-reload confirmation is asserted — the transient
+      // "Updating musterd… — restarting" banner is a sub-second display during a real
+      // restart, which review-browser watches.
+      const banner = page.getByRole("alert");
+      await expect(banner).toHaveText(`Updated to v${NEW_VERSION}.`);
+      // Shortened from the config's 15 s default (per the harness's "shorten only"
+      // rule): the hide is scheduled within ~100 ms of the 3 s mark, so 4.5 s leaves
+      // margin for jitter while still failing fast on the pre-fix ~4 s behaviour.
+      await expect(banner).toBeHidden({ timeout: 4_500 });
+
+      const elapsedMs = await page.evaluate((wantText) => {
+        const events = (
+          window as unknown as {
+            __bannerEvents?: Array<{ t: number; hidden: boolean; text: string }>;
+          }
+        ).__bannerEvents;
+        if (!events) return null;
+        const shownEvent = events.find((e) => !e.hidden && e.text === wantText);
+        if (!shownEvent) return null;
+        const hiddenEvent = events.find((e) => e.t > shownEvent.t && e.hidden);
+        if (!hiddenEvent) return null;
+        return hiddenEvent.t - shownEvent.t;
+      }, `Updated to v${NEW_VERSION}.`);
+      // kb:adr/update-restart-reloads-dashboard: the confirmation hides within about
+      // 100 ms of the 3 s mark, widened for scheduling jitter without admitting a
+      // ~1 s-late regression (a confirmation left to the next 1 s render tick instead
+      // of its own scheduled hide misses this window by hundreds of ms).
+      expect(elapsedMs).not.toBeNull();
+      expect(elapsedMs as number).toBeGreaterThan(2_700);
+      expect(elapsedMs as number).toBeLessThan(3_400);
+
+      expect(
+        await page.evaluate(() => (window as unknown as { __e2eMarker?: string }).__e2eMarker),
+      ).toBeUndefined();
+
+      const dialog = await openSettingsDialog(page);
+      await expect(updateRunningReadout(dialog)).toHaveText(`v${NEW_VERSION}`);
+      // The restarted daemon's own on-listen check refreshes `checkedAt`.
+      await expect(updateAvailableReadout(dialog)).toHaveText("up to date · checked now");
+      await settingsCloseButton(dialog).click();
+    });
+
+    await test.step("Update and restart with two Claude sessions and a plain shell names the shell in the confirm, then removes only the shell (E6, INV-5 two-session case)", async () => {
+      expect(await daemon.tmuxSessions()).not.toContain(shellTarget);
+      // Both Claude sessions' panes — and the tmux server itself — are untouched by the
+      // re-exec; only the plain-terminal shell (killed by the reconcile sweep,
+      // kb:anchor/sessions.shell / kb:anchor/state.liveness, covered by reconcile.spec.ts) is gone.
+      expect(await daemon.tmuxDisplay(sessionA.tmuxTarget, "#{pane_pid}")).toBe(before.paneA);
+      expect(await daemon.tmuxDisplay(sessionB.tmuxTarget, "#{pane_pid}")).toBe(before.paneB);
+      expect(await daemon.tmuxDisplay(sessionA.tmuxTarget, "#{pid}")).toBe(before.server);
+    });
+
+    await test.step("Update and restart brings back the same Claude session, its terminal, and an unchanged tmux pane PID (E5, INV-5 one-session case)", async () => {
+      const card = sessionCard(page, "restart-e6-a");
+      await expect(card).toBeVisible();
+      await card.click();
+      await expect(terminalRegion(page, "restart-e6-a")).toContainText("MUSTER-STUB-READY");
+    });
+
+    await test.step("Update and restart returns the dashboard on the same port and data dir (E12, INV-7)", async () => {
+      // All three survive the re-exec verbatim, observed as "the same origin and tokens
+      // answer after the restart", not a fresh instance's.
+      expect(daemon.baseURL).toBe(baseURLBefore);
+      expect(daemon.uiToken).toBe(uiTokenBefore);
+      expect(daemon.ingestToken).toBe(ingestTokenBefore);
+      const res = await page.request.get(`${daemon.baseURL}/healthz`);
+      expect(res.status()).toBe(200);
+    });
   } finally {
     if (staged) await staged.cleanup();
     await dirA.cleanup();
@@ -420,43 +494,84 @@ test("Update and restart with two Claude sessions and a plain shell names the sh
   }
 });
 
-test("each verification refusal reports Update failed and leaves the on-disk binary byte-identical (E7, INV-3, REQ-24)", async ({
+test("every refused or failed Update leaves the on-disk binary byte-identical, and Check now against a stopped host keeps the known version", async ({
   page,
   startDaemon,
 }) => {
-  const kinds: TamperKind[] = ["checksums", "missing-minisig", "foreign-key", "sha-mismatch"];
-  for (const kind of kinds) {
-    const { fakeServer, pubKeyPath, cleanup } = await startReleaseServer();
-    let staged: StagedBinary | undefined;
-    try {
-      staged = await stageInstaller(OLD_VERSION);
-      const newBinary = await buildVersionedMusterd(NEW_VERSION);
-      await fakeServer.publish({ tag: NEW_TAG, binaryPath: newBinary });
-      fakeServer.tamper(NEW_TAG, kind);
-      fakeServer.setLatest(NEW_TAG);
-      const daemon = await startDaemon({
-        binary: staged.path,
-        updateBaseURL: fakeServer.baseURL,
-        updatePublicKeyFile: pubKeyPath,
-      });
+  const { fakeServer, pubKeyPath, cleanup } = await startReleaseServer();
+  let staged: StagedBinary | undefined;
+  try {
+    staged = await stageInstaller(OLD_VERSION);
+    const stagedPath = staged.path;
+    const newBinary = await buildVersionedMusterd(NEW_VERSION);
+    await fakeServer.publish({ tag: NEW_TAG, binaryPath: newBinary });
+    fakeServer.setLatest(NEW_TAG);
+    const daemon = await startDaemon({
+      binary: staged.path,
+      updateBaseURL: fakeServer.baseURL,
+      updatePublicKeyFile: pubKeyPath,
+    });
 
-      await page.goto(daemon.dashboardUrl);
-      await expect(settingsBadgeDot(page)).toBeVisible();
-      const dialog = await openSettingsDialog(page);
-      const shaBefore = await sha256File(staged.path);
+    await page.goto(daemon.dashboardUrl);
+    await expect(settingsBadgeDot(page)).toBeVisible();
+    const dialog = await openSettingsDialog(page);
 
+    await test.step("each verification refusal reports Update failed and leaves the on-disk binary byte-identical (E7, INV-3, REQ-24)", async () => {
+      const kinds: TamperKind[] = ["checksums", "missing-minisig", "foreign-key", "sha-mismatch"];
+      for (const kind of kinds) {
+        // A fresh, intact release re-published under the same tag, then tampered one way.
+        await fakeServer.publish({ tag: NEW_TAG, binaryPath: newBinary });
+        fakeServer.tamper(NEW_TAG, kind);
+        const shaBefore = await sha256File(stagedPath);
+
+        // Held until the apply is seen in flight, so each kind's "Update failed" is this
+        // attempt's own, never the previous kind's line still showing.
+        fakeServer.hold();
+        await updateApplyButton(dialog).click();
+        await expect(updateStatusLine(dialog)).toHaveText(`Downloading v${NEW_VERSION}…`);
+        fakeServer.release();
+        await expect(updateStatusLine(dialog)).toHaveText(/^Update failed: /);
+
+        const shaAfter = await sha256File(stagedPath);
+        expect(shaAfter, `binary hash changed after a refused apply (tamper kind: ${kind})`).toBe(
+          shaBefore,
+        );
+        await expect(updateApplyButton(dialog)).toBeEnabled();
+      }
+    });
+
+    await test.step("Update fails with the exact download-failure sentence when the release host stops before the click, leaving the on-disk binary byte-identical (E4, REQ-9)", async () => {
+      // The on-listen check succeeded before the host stops, so Update is enabled and the
+      // download itself — not the version check — is what fails. Stopping the fake server
+      // is the sanctioned way to make the release host fail.
+      const shaBefore = await sha256File(stagedPath);
+      await fakeServer.stop();
       await updateApplyButton(dialog).click();
-      await expect(updateStatusLine(dialog)).toHaveText(/^Update failed: /);
 
-      const shaAfter = await sha256File(staged.path);
-      expect(shaAfter, `binary hash changed after a refused apply (tamper kind: ${kind})`).toBe(
-        shaBefore,
+      const assetName = archiveAssetName(NEW_VERSION, goArch());
+      await expect(updateStatusLine(dialog)).toHaveText(
+        `Update failed: couldn't download ${assetName} (connection refused); nothing was installed`,
       );
-      await expect(updateApplyButton(dialog)).toBeEnabled();
-    } finally {
-      if (staged) await staged.cleanup();
-      await cleanup();
-    }
+      expect(await sha256File(stagedPath)).toBe(shaBefore);
+    });
+
+    await test.step("pressing Check now against a stopped release host shows a reason in the status line while the Available readout keeps its previous value (E11)", async () => {
+      // The daemon's own on-listen check succeeded before the host stopped.
+      await expect(updateAvailableReadout(dialog)).toHaveText(`v${NEW_VERSION} · checked now`);
+      await updateCheckButton(dialog).click();
+      await expect(updateStatusLine(dialog)).toHaveText(/fail/i);
+      await test.step("Check now against a stopped release host shows the exact couldn't-reach-the-release-host sentence (E3, REQ-8)", async () => {
+        await expect(updateStatusLine(dialog)).toHaveText(
+          "update check failed: couldn't reach the release host (connection refused)",
+        );
+      });
+      // A transient check failure never erases a known version — the readout (and its
+      // age suffix, still reflecting the earlier successful check) is untouched.
+      await expect(updateAvailableReadout(dialog)).toHaveText(`v${NEW_VERSION} · checked now`);
+    });
+  } finally {
+    if (staged) await staged.cleanup();
+    await cleanup();
   }
 });
 
@@ -543,46 +658,6 @@ test("a binary staged under $HOMEBREW_PREFIX badges but disables both buttons wi
   }
 });
 
-test("fake latest equal to running, then older: Available reads up to date and no badge either way (E10, D9, edge case 4)", async ({
-  page,
-  startDaemon,
-}) => {
-  const { fakeServer, pubKeyPath, cleanup } = await startReleaseServer();
-  let staged: StagedBinary | undefined;
-  try {
-    const oldBinary = await buildVersionedMusterd(OLD_VERSION);
-    staged = await stageBinary(oldBinary);
-    const equalTag = `v${OLD_VERSION}`;
-    await fakeServer.publish({ tag: equalTag, binaryPath: oldBinary });
-    fakeServer.setLatest(equalTag);
-    const daemon = await startDaemon({
-      binary: staged.path,
-      updateBaseURL: fakeServer.baseURL,
-      updatePublicKeyFile: pubKeyPath,
-      updateCheckInterval: "1s",
-    });
-
-    await page.goto(daemon.dashboardUrl);
-    const dialog = await openSettingsDialog(page);
-    // Every successful check carries the age suffix.
-    await expect(updateAvailableReadout(dialog)).toHaveText("up to date · checked now");
-    await expect(settingsBadgeDot(page)).toBeHidden();
-
-    // Reuses oldBinary's bytes as filler content — this release's archive is never
-    // downloaded (older than running is never `available`), only its tag/comparison.
-    const olderTag = "v0.0.9";
-    await fakeServer.publish({ tag: olderTag, binaryPath: oldBinary });
-    const countBefore = fakeServer.requestCount("/latest");
-    fakeServer.setLatest(olderTag);
-    await expect.poll(() => fakeServer.requestCount("/latest")).toBeGreaterThan(countBefore);
-    await expect(updateAvailableReadout(dialog)).toHaveText("up to date · checked now");
-    await expect(settingsBadgeDot(page)).toBeHidden();
-  } finally {
-    if (staged) await staged.cleanup();
-    await cleanup();
-  }
-});
-
 test("two pages clicking Update while the archive is held: exactly one download, both report Updated (E11, REQ-20)", async ({
   page,
   startDaemon,
@@ -655,54 +730,7 @@ test("two pages clicking Update while the archive is held: exactly one download,
   }
 });
 
-test("Update and restart returns the dashboard on the same port and data dir (E12, INV-7)", async ({
-  page,
-  startDaemon,
-}) => {
-  const { fakeServer, pubKeyPath, cleanup } = await startReleaseServer();
-  let staged: StagedBinary | undefined;
-  try {
-    staged = await stageInstaller(OLD_VERSION);
-    const newBinary = await buildVersionedMusterd(NEW_VERSION);
-    await fakeServer.publish({ tag: NEW_TAG, binaryPath: newBinary });
-    fakeServer.setLatest(NEW_TAG);
-    // Every scratch daemon already runs on its own freshly allocated `-port` and a
-    // scratch `-data-dir`/`-tmux-socket` (helpers/daemon.ts's spawnAndWait) — i.e. every
-    // daemon this harness starts already IS "non-default" by construction. The
-    // proof is that all three survive the re-exec verbatim, observed here as "the same
-    // origin and tokens answer after the restart", not a fresh instance's.
-    const daemon = await startDaemon({
-      binary: staged.path,
-      updateBaseURL: fakeServer.baseURL,
-      updatePublicKeyFile: pubKeyPath,
-    });
-
-    const uiTokenBefore = daemon.uiToken;
-    const ingestTokenBefore = daemon.ingestToken;
-    const baseURLBefore = daemon.baseURL;
-
-    await page.goto(daemon.dashboardUrl);
-    await expect(settingsBadgeDot(page)).toBeVisible();
-    const dialog = await openSettingsDialog(page);
-    const confirm = await openUpdateRestartConfirm(page, dialog);
-    await restartConfirmButton(confirm).click();
-
-    const banner = page.getByRole("alert");
-    await expect(banner).toBeVisible();
-    await expect(banner).toBeHidden();
-
-    expect(daemon.baseURL).toBe(baseURLBefore);
-    expect(daemon.uiToken).toBe(uiTokenBefore);
-    expect(daemon.ingestToken).toBe(ingestTokenBefore);
-    const res = await page.request.get(`${daemon.baseURL}/healthz`);
-    expect(res.status()).toBe(200);
-  } finally {
-    if (staged) await staged.cleanup();
-    await cleanup();
-  }
-});
-
-test("a binary staged inside a scratch git tree badges but disables both buttons naming the installer (E13, REQ-21, edge case 9)", async ({
+test("a binary staged inside a scratch git tree badges but disables both buttons with the checkout root in the remedy; removing .git and pressing Check now enables Update", async ({
   page,
   startDaemon,
 }) => {
@@ -715,12 +743,17 @@ test("a binary staged inside a scratch git tree badges but disables both buttons
     await fakeServer.publish({ tag: NEW_TAG, binaryPath: newBinary });
     fakeServer.setLatest(NEW_TAG);
 
-    // Unmanaged simulation per the plan's own E2E harness note: `git init` in the
-    // staging dir (never `git config user.*` here — CLAUDE.md hard rule — a bare
-    // `git init` with no commit is enough for the classifier's ".git ancestor" check).
-    scratchRoot = await mkdtemp(join(tmpdir(), "muster-e2e-unmanaged-"));
-    staged = await stageBinary(oldBinary, scratchRoot);
-    await execFileAsync("git", ["init"], { cwd: scratchRoot });
+    // Unmanaged simulation: `git init` in the staging dir (never `git config user.*` —
+    // CLAUDE.md hard rule — a bare `git init` with no commit is enough for the
+    // classifier's ".git ancestor" check). Same symlink-resolution precedent as the
+    // Homebrew test: `mkdtemp(tmpdir())` on macOS returns a `/var/folders/...` symlink to
+    // `/private/var/folders/...`, and the `<root>` is built from the daemon's own resolved
+    // executable path, so the expected string must be built from the resolved form.
+    scratchRoot = await mkdtemp(join(tmpdir(), "muster-e2e-settings-git-"));
+    const resolvedRoot = await realpath(scratchRoot);
+    staged = await stageBinary(oldBinary, resolvedRoot);
+    const stagedPath = staged.path;
+    await execFileAsync("git", ["init"], { cwd: resolvedRoot });
 
     const daemon = await startDaemon({
       binary: staged.path,
@@ -729,15 +762,33 @@ test("a binary staged inside a scratch git tree badges but disables both buttons
     });
 
     await page.goto(daemon.dashboardUrl);
-    await expect(settingsBadgeDot(page)).toBeVisible();
-    const dialog = await openSettingsDialog(page);
-    await expect(updateAvailableReadout(dialog)).toHaveText(`v${NEW_VERSION} · checked now`);
-    await expect(updateApplyButton(dialog)).toBeDisabled();
-    await expect(updateRestartButton(dialog)).toBeDisabled();
-    // Exact remedy wording isn't pinned (only "names the
-    // installer one-liner") — matched loosely against `scripts/install.sh`'s own name;
-    // a validate-mode repair target if daemon-impl's actual string differs.
-    await expect(updateStatusLine(dialog)).toHaveText(/install\.sh|curl/i);
+    const dialog =
+      await test.step("a binary staged inside a scratch git tree badges but disables both buttons naming the installer (E13, REQ-21, edge case 9)", async () => {
+        await expect(settingsBadgeDot(page)).toBeVisible();
+        const d = await openSettingsDialog(page);
+        await expect(updateAvailableReadout(d)).toHaveText(`v${NEW_VERSION} · checked now`);
+        await expect(updateApplyButton(d)).toBeDisabled();
+        await expect(updateRestartButton(d)).toBeDisabled();
+        await expect(updateStatusLine(d)).toHaveText(/install\.sh|curl/i);
+        return d;
+      });
+
+    await test.step("a binary staged inside a scratch git tree shows the checkout root in the remedy; removing .git and pressing Check now enables Update and clears the status line (E1, REQ-2)", async () => {
+      await expect(updateStatusLine(dialog)).toHaveText(
+        `can't update ${stagedPath}: it is inside the git checkout ${resolvedRoot} — install with: curl -fsSL https://raw.githubusercontent.com/Zalaras/muster/main/scripts/install.sh | sh`,
+      );
+      // kb:adr/update-remedy-names-path-and-cause: the remedy's long unbreakable tokens
+      // (the checkout root here) must not widen the dialog past its own edge, clipping the
+      // Theme/Rail-card controls beside the status line — `toHaveText` above never touches
+      // either box.
+      await expectRemedyContained(dialog);
+
+      await rm(join(resolvedRoot, ".git"), { recursive: true, force: true });
+      await updateCheckButton(dialog).click();
+      await expect(updateApplyButton(dialog)).toBeEnabled();
+      await expect(updateRestartButton(dialog)).toBeEnabled();
+      await expect(updateStatusLine(dialog)).toHaveText("");
+    });
   } finally {
     if (staged) await staged.cleanup();
     await cleanup();
@@ -787,365 +838,6 @@ test("`musterd -update` while the daemon runs is detected within one tick, showi
   } finally {
     if (staged) await staged.cleanup();
     await cleanup();
-  }
-});
-
-test("Restart now after a plain Update shows the confirm and completes with no second download (E15, REQ-25)", async ({
-  page,
-  startDaemon,
-}) => {
-  const { fakeServer, pubKeyPath, cleanup } = await startReleaseServer();
-  let staged: StagedBinary | undefined;
-  try {
-    staged = await stageInstaller(OLD_VERSION);
-    const newBinary = await buildVersionedMusterd(NEW_VERSION);
-    const { assetName } = await fakeServer.publish({ tag: NEW_TAG, binaryPath: newBinary });
-    fakeServer.setLatest(NEW_TAG);
-    const daemon = await startDaemon({
-      binary: staged.path,
-      updateBaseURL: fakeServer.baseURL,
-      updatePublicKeyFile: pubKeyPath,
-    });
-
-    await page.goto(daemon.dashboardUrl);
-    await expect(settingsBadgeDot(page)).toBeVisible();
-    let dialog = await openSettingsDialog(page);
-    await updateApplyButton(dialog).click();
-    await expect(updateStatusLine(dialog)).toHaveText(
-      `Updated to v${NEW_VERSION}. Restart musterd to finish.`,
-    );
-    await expect(updateRestartButton(dialog)).toHaveText("Restart now");
-
-    const archivePath = `/download/${NEW_TAG}/${assetName}`;
-    const countBeforeRestart = fakeServer.requestCount(archivePath);
-
-    const confirm = await openUpdateRestartConfirm(page, dialog);
-    await expect(confirm).toBeVisible();
-    await restartConfirmButton(confirm).click();
-
-    const banner = page.getByRole("alert");
-    await expect(banner).toBeVisible();
-    await expect(banner).toBeHidden();
-
-    dialog = await openSettingsDialog(page);
-    await expect(updateRunningReadout(dialog)).toHaveText(`v${NEW_VERSION}`);
-    // The restarted daemon's own on-listen check refreshes `checkedAt`.
-    await expect(updateAvailableReadout(dialog)).toHaveText("up to date · checked now");
-    // Semantics per kb:anchor/update.apply: `installed` already equalled `available`,
-    // so the restart-only apply skips the download entirely — no second archive fetch.
-    expect(fakeServer.requestCount(archivePath)).toBe(countBeforeRestart);
-  } finally {
-    if (staged) await staged.cleanup();
-    await cleanup();
-  }
-});
-
-// (#48: the `Check now` button and
-// `POST /api/update/check`).
-
-test("pressing Check now with a newer release published shows that version in the Available readout and badges the Settings button (E9)", async ({
-  page,
-  startDaemon,
-}) => {
-  const { fakeServer, pubKeyPath, cleanup } = await startReleaseServer();
-  let staged: StagedBinary | undefined;
-  try {
-    staged = await stageInstaller(OLD_VERSION);
-    // No release published yet — the daemon's own immediate on-listen check (from
-    // the auto-update work) finds nothing at `/latest` and leaves `checkedAt` null, so
-    // the version shown after clicking Check now can only have come from THIS click.
-    const daemon = await startDaemon({
-      binary: staged.path,
-      updateBaseURL: fakeServer.baseURL,
-      updatePublicKeyFile: pubKeyPath,
-    });
-
-    await page.goto(daemon.dashboardUrl);
-    const dialog = await openSettingsDialog(page);
-    await expect(updateAvailableReadout(dialog)).toHaveText("not checked yet");
-    await expect(settingsBadgeDot(page)).toBeHidden();
-
-    const newBinary = await buildVersionedMusterd(NEW_VERSION);
-    await fakeServer.publish({ tag: NEW_TAG, binaryPath: newBinary });
-    fakeServer.setLatest(NEW_TAG);
-
-    await updateCheckButton(dialog).click();
-    // A successful check, manual or automatic, always carries the age suffix.
-    await expect(updateAvailableReadout(dialog)).toHaveText(`v${NEW_VERSION} · checked now`);
-    await expect(settingsBadgeDot(page)).toBeVisible();
-    await expect(settingsButton(page)).toHaveAttribute("aria-label", "Settings, update available");
-  } finally {
-    if (staged) await staged.cleanup();
-    await cleanup();
-  }
-});
-
-test("with daily checking off from startup, the Available readout reads not checked yet, and pressing Check now replaces it with a checked age (E10)", async ({
-  page,
-  startDaemon,
-}) => {
-  const { fakeServer, pubKeyPath, cleanup } = await startReleaseServer();
-  let staged: StagedBinary | undefined;
-  try {
-    staged = await stageInstaller(OLD_VERSION);
-    // Published tag equals the running version, so a successful check reads "up to
-    // date" — this test cares about the checked-age suffix, not a version bump (an
-    // earlier test already covers that).
-    await fakeServer.publish({
-      tag: `v${OLD_VERSION}`,
-      binaryPath: await buildVersionedMusterd(OLD_VERSION),
-    });
-    fakeServer.setLatest(`v${OLD_VERSION}`);
-    const daemon = await startDaemon({
-      binary: staged.path,
-      updateBaseURL: fakeServer.baseURL,
-      updatePublicKeyFile: pubKeyPath,
-    });
-
-    // Turn the pref off, then restart so the SECOND lifetime boots with it already
-    // persisted off (mirrors the pre-existing "pref persisted off across a restart"
-    // test above) — only then does the daemon's own immediate on-listen check never
-    // fire, leaving `checkedAt` null at load, i.e. genuinely "off from startup".
-    await page.goto(daemon.dashboardUrl);
-    let dialog = await openSettingsDialog(page);
-    await updateCheckToggle(dialog).uncheck();
-    // Confirms the PUT (and its broadcast) landed before restarting — this dashboard
-    // never renders the checkbox optimistically (rail-layout.spec.ts's own
-    // "no-optimistic-state" precedent).
-    await expect(updateCheckToggle(dialog)).not.toBeChecked();
-    await daemon.restart();
-
-    await page.goto(daemon.dashboardUrl);
-    dialog = await openSettingsDialog(page);
-    await expect(updateCheckToggle(dialog)).not.toBeChecked();
-    await expect(updateAvailableReadout(dialog)).toHaveText("not checked yet");
-
-    // A user-initiated check runs regardless of the pref.
-    await expect(updateCheckButton(dialog)).toBeEnabled();
-    await updateCheckButton(dialog).click();
-    await expect(updateAvailableReadout(dialog)).toHaveText(/^up to date · checked now$/);
-  } finally {
-    if (staged) await staged.cleanup();
-    await cleanup();
-  }
-});
-
-test("pressing Check now against a stopped release host shows a reason in the status line while the Available readout keeps its previous value (E11)", async ({
-  page,
-  startDaemon,
-}) => {
-  const { fakeServer, pubKeyPath, cleanup } = await startReleaseServer();
-  let staged: StagedBinary | undefined;
-  try {
-    staged = await stageInstaller(OLD_VERSION);
-    const newBinary = await buildVersionedMusterd(NEW_VERSION);
-    await fakeServer.publish({ tag: NEW_TAG, binaryPath: newBinary });
-    fakeServer.setLatest(NEW_TAG);
-    const daemon = await startDaemon({
-      binary: staged.path,
-      updateBaseURL: fakeServer.baseURL,
-      updatePublicKeyFile: pubKeyPath,
-    });
-
-    await page.goto(daemon.dashboardUrl);
-    await expect(settingsBadgeDot(page)).toBeVisible();
-    const dialog = await openSettingsDialog(page);
-    // The daemon's own on-listen check already succeeded once.
-    await expect(updateAvailableReadout(dialog)).toHaveText(`v${NEW_VERSION} · checked now`);
-
-    // Plan Affected Files: stopping the fake server is the sanctioned way to make
-    // `/latest` fail for this case — no new FakeReleaseServer tamper kind needed.
-    await fakeServer.stop();
-
-    await updateCheckButton(dialog).click();
-    // Exact wording isn't pinned (only "renders its reason") —
-    // matched loosely, a validate-mode repair target if daemon-impl's actual string
-    // differs, mirroring the precedent above.
-    await expect(updateStatusLine(dialog)).toHaveText(/fail/i);
-    // A transient check failure never erases a known version — the readout (and
-    // its age suffix, still reflecting the earlier successful check) is untouched.
-    await expect(updateAvailableReadout(dialog)).toHaveText(`v${NEW_VERSION} · checked now`);
-  } finally {
-    if (staged) await staged.cleanup();
-    await cleanup();
-  }
-});
-
-// Maintainability cleanup: `check()` used to mutate its own
-// `checkState` without ever calling `app.render()` itself, relying entirely on
-// `main.ts`'s unconditional `setInterval(app.render, 1000)` to eventually show the
-// result — up to a second late, and invisible to the Check now tests above because their default
-// `expect` timeout comfortably outlasts that one tick. `page.clock` is installed and
-// then paused right before the click so that periodic tick genuinely cannot fire during
-// this test (Playwright's clock only fakes Date/setTimeout/setInterval, never the real
-// fetch/WebSocket I/O the daemon round trip itself uses) — on the pre-fix code these
-// `expect` calls time out instead of racing a real clock.
-test("Check now disables the button the instant it starts and shows its result the instant it settles, not on the next periodic render tick (e-note-4)", async ({
-  page,
-  startDaemon,
-}) => {
-  const { fakeServer, pubKeyPath, cleanup } = await startReleaseServer();
-  let staged: StagedBinary | undefined;
-  try {
-    staged = await stageInstaller(OLD_VERSION);
-    // No tag ever published — `/latest` 404s once let through, a deterministic failure
-    // with no dependence on tearing down the server mid-test (the `fakeServer.stop()` used elsewhere).
-    const daemon = await startDaemon({
-      binary: staged.path,
-      updateBaseURL: fakeServer.baseURL,
-      updatePublicKeyFile: pubKeyPath,
-    });
-
-    await page.clock.install();
-    await page.goto(daemon.dashboardUrl);
-    const dialog = await openSettingsDialog(page);
-    await expect(updateCheckButton(dialog)).toBeEnabled();
-
-    // Freezes the page's own clock from here on — main.ts's periodic `app.render()`
-    // tick cannot fire again until this test explicitly advances it (it never does).
-    // The target is read off the page's own fake clock plus a margin, never Node's wall
-    // clock: `pauseAt` refuses a target behind the fake clock ("Cannot fast-forward to
-    // the past"), and the two clocks differ by a few milliseconds either way. Jumping
-    // forward fires any due timers once, which is harmless before the click; nothing
-    // can fire after the pause.
-    const fakeNow = await page.evaluate(() => Date.now());
-    await page.clock.pauseAt(fakeNow + 2000);
-    fakeServer.hold();
-    await updateCheckButton(dialog).click();
-
-    // No `expect.poll`/timeout here on purpose: `click()` only resolves once the
-    // browser's synchronous handling of the click event (including `check()`'s own
-    // body up to the `await`-free `.then()` registration) has completed, so a render
-    // `check()` triggers itself is already in the DOM by this point on the fixed code,
-    // and the frozen periodic tick could not have supplied it another way.
-    expect(await updateCheckButton(dialog).isDisabled()).toBe(true);
-    expect(await updateCheckButton(dialog).getAttribute("aria-busy")).toBe("true");
-
-    fakeServer.release();
-    // With the clock frozen, only a render `check()`'s own `.then()` callback issues
-    // can ever satisfy these — the periodic tick that used to paper over the pre-fix
-    // gap cannot run. On the pre-fix code these two hang until the suite's expect
-    // timeout.
-    await expect(updateStatusLine(dialog)).toHaveText(/fail/i);
-    await expect(updateCheckButton(dialog)).toBeEnabled();
-    await expect(updateCheckButton(dialog)).not.toHaveAttribute("aria-busy", "true");
-  } finally {
-    if (staged) await staged.cleanup();
-    await cleanup();
-  }
-});
-
-// Focus lands (#76 sibling): a disabled button drops focus in Chrome, so an
-// in-flight check must leave Check now enabled to the browser (`aria-disabled`) and the
-// button focused from the press through the settle. Focus is placed with `.focus()` as
-// setup; the press itself is a real Enter key.
-test("pressing Check now by keyboard keeps focus on it through the check and after it settles (REQ-3, E4)", async ({
-  page,
-  startDaemon,
-}) => {
-  const { fakeServer, pubKeyPath, cleanup } = await startReleaseServer();
-  let staged: StagedBinary | undefined;
-  try {
-    staged = await stageInstaller(OLD_VERSION);
-    // No tag ever published, so the held check settles as a failure with a status line.
-    const daemon = await startDaemon({
-      binary: staged.path,
-      updateBaseURL: fakeServer.baseURL,
-      updatePublicKeyFile: pubKeyPath,
-    });
-
-    await page.goto(daemon.dashboardUrl);
-    const dialog = await openSettingsDialog(page);
-    const checkBtn = updateCheckButton(dialog);
-    await expect(checkBtn).toBeEnabled();
-
-    const focusOnCheck = () =>
-      page.evaluate(() => document.activeElement?.id === "update-check-button");
-
-    await checkBtn.focus();
-    expect(await focusOnCheck()).toBe(true);
-
-    fakeServer.hold();
-    await page.keyboard.press("Enter");
-    await expect(checkBtn).toHaveAttribute("aria-busy", "true");
-    expect(await focusOnCheck()).toBe(true);
-
-    // One render tick (> 1 s) while the check is still held.
-    await settleFor(page, 1_500);
-    expect(await focusOnCheck()).toBe(true);
-
-    fakeServer.release();
-    await expect(updateStatusLine(dialog)).toHaveText(/fail/i);
-    await expect(checkBtn).not.toHaveAttribute("aria-busy", "true");
-    expect(await focusOnCheck()).toBe(true);
-  } finally {
-    if (staged) await staged.cleanup();
-    await cleanup();
-  }
-});
-
-// Update blockers (#53 and the two sibling items).
-// The recheck-on-every-check means the first two tests below assert BOTH the initial remedy text
-// (the exact composed sentence, not the old loose install.sh-or-curl
-// match those tests keep — the earlier tests above are untouched) AND
-// that clearing the blocker and pressing Check now enables Update without a restart —
-// the actual behaviour this adds on top of the existing one-time startup
-// classification. the last two assert only the settled post-reload state: the transient
-// "Updating musterd… — restarting" banner is a sub-second display during a real
-// restart and is review-browser's job, not this suite's.
-
-test("a binary staged inside a scratch git tree shows the checkout root in the remedy; removing .git and pressing Check now enables Update and clears the status line (E1, REQ-2)", async ({
-  page,
-  startDaemon,
-}) => {
-  const { fakeServer, pubKeyPath, cleanup } = await startReleaseServer();
-  let scratchRoot: string | undefined;
-  let staged: StagedBinary | undefined;
-  try {
-    const oldBinary = await buildVersionedMusterd(OLD_VERSION);
-    const newBinary = await buildVersionedMusterd(NEW_VERSION);
-    await fakeServer.publish({ tag: NEW_TAG, binaryPath: newBinary });
-    fakeServer.setLatest(NEW_TAG);
-
-    // Same symlink-resolution precedent as the pre-existing Homebrew test above:
-    // `mkdtemp(tmpdir())` on macOS returns a `/var/folders/...` path that is itself a
-    // symlink to `/private/var/folders/...`, and the `<root>` is built from the
-    // daemon's own resolved executable path, so the expected string here must be built
-    // from the same resolved form or the two can never agree.
-    scratchRoot = await mkdtemp(join(tmpdir(), "muster-e2e-settings-git-"));
-    const resolvedRoot = await realpath(scratchRoot);
-    staged = await stageBinary(oldBinary, resolvedRoot);
-    await execFileAsync("git", ["init"], { cwd: resolvedRoot });
-
-    const daemon = await startDaemon({
-      binary: staged.path,
-      updateBaseURL: fakeServer.baseURL,
-      updatePublicKeyFile: pubKeyPath,
-    });
-
-    await page.goto(daemon.dashboardUrl);
-    await expect(settingsBadgeDot(page)).toBeVisible();
-    const dialog = await openSettingsDialog(page);
-    await expect(updateStatusLine(dialog)).toHaveText(
-      `can't update ${staged.path}: it is inside the git checkout ${resolvedRoot} — install with: curl -fsSL https://raw.githubusercontent.com/Zalaras/muster/main/scripts/install.sh | sh`,
-    );
-    await expect(updateApplyButton(dialog)).toBeDisabled();
-    await expect(updateRestartButton(dialog)).toBeDisabled();
-    // kb:adr/update-remedy-names-path-and-cause: the remedy's long unbreakable tokens
-    // (the checkout root here) must not widen the dialog past its own edge, clipping the
-    // Theme/Rail-card controls beside the status line — `toHaveText` above never touches
-    // either box.
-    await expectRemedyContained(dialog);
-
-    await rm(join(resolvedRoot, ".git"), { recursive: true, force: true });
-    await updateCheckButton(dialog).click();
-    await expect(updateApplyButton(dialog)).toBeEnabled();
-    await expect(updateRestartButton(dialog)).toBeEnabled();
-    await expect(updateStatusLine(dialog)).toHaveText("");
-  } finally {
-    if (staged) await staged.cleanup();
-    await cleanup();
-    if (scratchRoot) await rm(scratchRoot, { recursive: true, force: true });
   }
 });
 
@@ -1207,7 +899,13 @@ test("a binary staged in a chmod 0555 directory shows the not-writable remedy; c
   }
 });
 
-test("Check now against a stopped release host shows the exact couldn't-reach-the-release-host sentence (E3, REQ-8)", async ({
+// No release is published at first, so every held check settles as a failure (`/latest`
+// 404s once let through) — until the last step publishes one. `page.clock` is installed before
+// the page loads: the first step freezes it so main.ts's periodic `setInterval(app.render,
+// 1000)` cannot paper over a render `check()` forgot to issue (Playwright's clock fakes only
+// Date/timers, never the fetch/WebSocket I/O of the daemon round trip), and the second step
+// advances it past a render tick instead of waiting one out in real time.
+test("Check now with nothing published renders its own start and result without a tick, keeps keyboard focus through a held check, and shows a release published later", async ({
   page,
   startDaemon,
 }) => {
@@ -1215,175 +913,90 @@ test("Check now against a stopped release host shows the exact couldn't-reach-th
   let staged: StagedBinary | undefined;
   try {
     staged = await stageInstaller(OLD_VERSION);
-    // Stopped before the daemon even starts: its own on-listen check also fails this
-    // way, but that failure is silent (automatic checks never surface an error and
-    // "stay at debug"), so the only reason this sentence can appear on screen is the
-    // Check now click below.
-    await fakeServer.stop();
     const daemon = await startDaemon({
       binary: staged.path,
       updateBaseURL: fakeServer.baseURL,
       updatePublicKeyFile: pubKeyPath,
     });
 
+    await page.clock.install();
     await page.goto(daemon.dashboardUrl);
     const dialog = await openSettingsDialog(page);
-    await updateCheckButton(dialog).click();
-    await expect(updateStatusLine(dialog)).toHaveText(
-      "update check failed: couldn't reach the release host (connection refused)",
-    );
-  } finally {
-    if (staged) await staged.cleanup();
-    await cleanup();
-  }
-});
+    const checkBtn = updateCheckButton(dialog);
+    await expect(checkBtn).toBeEnabled();
 
-test("Update fails with the exact download-failure sentence when the release host stops before the click, leaving the on-disk binary byte-identical (E4, REQ-9)", async ({
-  page,
-  startDaemon,
-}) => {
-  const { fakeServer, pubKeyPath, cleanup } = await startReleaseServer();
-  let staged: StagedBinary | undefined;
-  try {
-    staged = await stageInstaller(OLD_VERSION);
-    const newBinary = await buildVersionedMusterd(NEW_VERSION);
-    await fakeServer.publish({ tag: NEW_TAG, binaryPath: newBinary });
-    fakeServer.setLatest(NEW_TAG);
-    const daemon = await startDaemon({
-      binary: staged.path,
-      updateBaseURL: fakeServer.baseURL,
-      updatePublicKeyFile: pubKeyPath,
+    await test.step("Check now disables the button the instant it starts and shows its result the instant it settles, not on the next periodic render tick (e-note-4)", async () => {
+      // Freezes the page's own clock from here on — the periodic render tick cannot fire
+      // again until a later step advances it. The target is read off the page's own fake
+      // clock plus a margin, never Node's wall clock: `pauseAt` refuses a target behind
+      // the fake clock ("Cannot fast-forward to the past"). Jumping forward fires any due
+      // timers once, which is harmless before the click; nothing can fire after the pause.
+      const fakeNow = await page.evaluate(() => Date.now());
+      await page.clock.pauseAt(fakeNow + 2000);
+      fakeServer.hold();
+      await checkBtn.click();
+
+      // No `expect.poll`/timeout here on purpose: `click()` only resolves once the
+      // browser's synchronous handling of the click event has completed, so a render
+      // `check()` triggers itself is already in the DOM by this point, and the frozen
+      // periodic tick could not have supplied it another way.
+      expect(await checkBtn.isDisabled()).toBe(true);
+      expect(await checkBtn.getAttribute("aria-busy")).toBe("true");
+
+      fakeServer.release();
+      // With the clock frozen, only a render `check()`'s own `.then()` callback issues
+      // can ever satisfy these.
+      await expect(updateStatusLine(dialog)).toHaveText(/fail/i);
+      await expect(checkBtn).toBeEnabled();
+      await expect(checkBtn).not.toHaveAttribute("aria-busy", "true");
     });
 
-    await page.goto(daemon.dashboardUrl);
-    // The on-listen check already succeeded (badge visible) before the host stops, so
-    // Update is enabled and the download itself — not the version check — is what fails.
-    await expect(settingsBadgeDot(page)).toBeVisible();
-    const dialog = await openSettingsDialog(page);
-    const shaBefore = await sha256File(staged.path);
+    // Focus lands (#76 sibling): a disabled button drops focus in Chrome, so an in-flight
+    // check must leave Check now enabled to the browser (`aria-disabled`) and the button
+    // focused from the press through the settle. Focus is placed with `.focus()` as setup;
+    // the press itself is a real Enter key.
+    await test.step("pressing Check now by keyboard keeps focus on it through the check and after it settles (REQ-3, E4)", async () => {
+      const focusOnCheck = () =>
+        page.evaluate(() => document.activeElement?.id === "update-check-button");
 
-    await fakeServer.stop();
-    await updateApplyButton(dialog).click();
+      await checkBtn.focus();
+      expect(await focusOnCheck()).toBe(true);
 
-    const assetName = archiveAssetName(NEW_VERSION, goArch());
-    await expect(updateStatusLine(dialog)).toHaveText(
-      `Update failed: couldn't download ${assetName} (connection refused); nothing was installed`,
-    );
-    const shaAfter = await sha256File(staged.path);
-    expect(shaAfter).toBe(shaBefore);
-  } finally {
-    if (staged) await staged.cleanup();
-    await cleanup();
-  }
-});
+      fakeServer.hold();
+      await page.keyboard.press("Enter");
+      await expect(checkBtn).toHaveAttribute("aria-busy", "true");
+      expect(await focusOnCheck()).toBe(true);
 
-test("Update and restart reloads the page: a pre-restart window marker is gone afterwards, the banner confirms the new version then hides, and Running shows it (E5, E6, REQ-16, REQ-17)", async ({
-  page,
-  startDaemon,
-}) => {
-  const { fakeServer, pubKeyPath, cleanup } = await startReleaseServer();
-  let staged: StagedBinary | undefined;
-  try {
-    staged = await stageInstaller(OLD_VERSION);
-    const newBinary = await buildVersionedMusterd(NEW_VERSION);
-    await fakeServer.publish({ tag: NEW_TAG, binaryPath: newBinary });
-    fakeServer.setLatest(NEW_TAG);
-    const daemon = await startDaemon({
-      binary: staged.path,
-      updateBaseURL: fakeServer.baseURL,
-      updatePublicKeyFile: pubKeyPath,
+      // Past one render tick (> 1 s) on the page's clock while the check is still held.
+      await page.clock.runFor(1_500);
+      expect(await focusOnCheck()).toBe(true);
+
+      fakeServer.release();
+      await expect(checkBtn).not.toHaveAttribute("aria-busy", "true");
+      await expect(updateStatusLine(dialog)).toHaveText(/fail/i);
+      expect(await focusOnCheck()).toBe(true);
     });
 
-    // The 3 s is a duration, not just an eventual outcome — a bare `toBeHidden()`
-    // below inherits the 15 s expect timeout, so a confirmation that lingers for
-    // anywhere up to ~15 s would still pass. `addInitScript` re-runs on every fresh
-    // document this `page` loads, including the reload that follows triggers, so the observer
-    // is already attached from the confirmation's very first paint on the post-reload
-    // page — reading its own text/hidden mutations, not Playwright's poll timing, is what
-    // makes the recorded shown/hidden timestamps trustworthy to within a few ms.
-    await page.addInitScript(() => {
-      const attach = (): void => {
-        const banner = document.getElementById("banner");
-        if (!banner) return;
-        const events: Array<{ t: number; hidden: boolean; text: string }> = [];
-        const observer = new MutationObserver(() => {
-          events.push({
-            t: performance.now(),
-            hidden: Boolean(banner.hidden),
-            text: banner.textContent ?? "",
-          });
-        });
-        observer.observe(banner, {
-          attributes: true,
-          attributeFilter: ["hidden"],
-          childList: true,
-          subtree: true,
-          characterData: true,
-        });
-        (window as unknown as { __bannerEvents?: typeof events }).__bannerEvents = events;
-      };
-      if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", attach);
-      } else {
-        attach();
-      }
+    await test.step("pressing Check now with a newer release published shows that version in the Available readout and badges the Settings button (E9)", async () => {
+      await page.clock.resume();
+      // Every check so far failed, so `checkedAt` is still null: the version shown after
+      // this click can only have come from THIS click.
+      await expect(updateAvailableReadout(dialog)).toHaveText("not checked yet");
+      await expect(settingsBadgeDot(page)).toBeHidden();
+
+      const newBinary = await buildVersionedMusterd(NEW_VERSION);
+      await fakeServer.publish({ tag: NEW_TAG, binaryPath: newBinary });
+      fakeServer.setLatest(NEW_TAG);
+
+      await checkBtn.click();
+      // A successful check, manual or automatic, always carries the age suffix.
+      await expect(updateAvailableReadout(dialog)).toHaveText(`v${NEW_VERSION} · checked now`);
+      await expect(settingsBadgeDot(page)).toBeVisible();
+      await expect(settingsButton(page)).toHaveAttribute(
+        "aria-label",
+        "Settings, update available",
+      );
     });
-
-    await page.goto(daemon.dashboardUrl);
-    await expect(settingsBadgeDot(page)).toBeVisible();
-    let dialog = await openSettingsDialog(page);
-    await expect(updateRunningReadout(dialog)).toHaveText(`v${OLD_VERSION}`);
-
-    // A marker on `window` survives only a WS reconnect (resilience.spec.ts already
-    // proves an ordinary kill/restart never reloads); its disappearance is this test's
-    // independent proof that the `location.reload()` actually ran, alongside the
-    // confirmation banner below.
-    await page.evaluate(() => {
-      (window as unknown as { __e2eMarker?: string }).__e2eMarker = "before-restart";
-    });
-
-    const confirm = await openUpdateRestartConfirm(page, dialog);
-    await restartConfirmButton(confirm).click();
-
-    // Only the settled, post-reload confirmation is asserted here — the
-    // transient "Updating musterd… — restarting" banner is a sub-second display
-    // during a real restart (left to the reviewer), which review-browser watches.
-    const banner = page.getByRole("alert");
-    await expect(banner).toHaveText(`Updated to v${NEW_VERSION}.`);
-
-    // Shortened from the config's 15 s default (with this comment, per the harness's
-    // "shorten only" rule): the fix schedules the hide within ~100 ms of the 3 s mark, so
-    // 4.5 s leaves ample margin for CI jitter while still failing fast on the pre-fix
-    // ~4 s behaviour instead of waiting out the full default.
-    await expect(banner).toBeHidden({ timeout: 4_500 });
-
-    const elapsedMs = await page.evaluate((wantText) => {
-      const events = (
-        window as unknown as {
-          __bannerEvents?: Array<{ t: number; hidden: boolean; text: string }>;
-        }
-      ).__bannerEvents;
-      if (!events) return null;
-      const shownEvent = events.find((e) => !e.hidden && e.text === wantText);
-      if (!shownEvent) return null;
-      const hiddenEvent = events.find((e) => e.t > shownEvent.t && e.hidden);
-      if (!hiddenEvent) return null;
-      return hiddenEvent.t - shownEvent.t;
-    }, `Updated to v${NEW_VERSION}.`);
-    // kb:adr/update-restart-reloads-dashboard: the confirmation hides within about
-    // 100 ms of the 3 s mark, widened here to allow for CI scheduling jitter without
-    // admitting a ~1 s-late regression (a confirmation left to the next 1 s render tick
-    // instead of its own scheduled hide misses this window by hundreds of ms).
-    expect(elapsedMs).not.toBeNull();
-    expect(elapsedMs as number).toBeGreaterThan(2_700);
-    expect(elapsedMs as number).toBeLessThan(3_400);
-
-    expect(
-      await page.evaluate(() => (window as unknown as { __e2eMarker?: string }).__e2eMarker),
-    ).toBeUndefined();
-
-    dialog = await openSettingsDialog(page);
-    await expect(updateRunningReadout(dialog)).toHaveText(`v${NEW_VERSION}`);
   } finally {
     if (staged) await staged.cleanup();
     await cleanup();

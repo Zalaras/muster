@@ -55,25 +55,6 @@ func decodePastSessions(t *testing.T, rec *httptest.ResponseRecorder) pastSessio
 	return out
 }
 
-// TestHandleListPastSessions_RequiresCookie covers the route's auth wiring through the
-// real server — every other test in this file calls the handler directly.
-func TestHandleListPastSessions_RequiresCookie(t *testing.T) {
-	t.Parallel()
-
-	dir := t.TempDir()
-	srv := New(Config{
-		Store: openLauncherTestStore(t), Logger: zerolog.Nop(), UIToken: testUIToken, IngestToken: testIngestToken,
-		WebDist: t.TempDir(), DaemonVersion: "test-version",
-		Launch: LaunchConfig{ProjectsDir: t.TempDir()},
-	})
-
-	req := httptest.NewRequest(http.MethodGet, "/api/past-sessions?directory="+url.QueryEscape(dir), nil)
-	rec := httptest.NewRecorder()
-	srv.Handler().ServeHTTP(rec, req)
-
-	assert.Equal(t, http.StatusUnauthorized, rec.Code)
-}
-
 func TestHandleListPastSessions_MissingDirectoryIs400(t *testing.T) {
 	t.Parallel()
 

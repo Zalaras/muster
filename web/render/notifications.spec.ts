@@ -3,6 +3,7 @@
 // the recorded prefs states, and the in-page card for a `notify` frame. Journeys (a hook
 // producing a notification, a click bringing a session forward, persistence across a restart)
 // stay in web/e2e/notifications*.spec.ts.
+import { type Box, boxOf } from "./helpers/geometry";
 import { expect, type Locator, type Page, test } from "./helpers/harness";
 import {
   NOTIFY_EVENT_LABELS,
@@ -356,14 +357,6 @@ for (const [state, word] of [
 }
 
 // --- review cycle 1: where the card stack sits and how it is bounded (kb:adr/notifications-card-stack-below-the-view-header) ---
-
-type Box = { x: number; y: number; width: number; height: number };
-
-async function boxOf(loc: Locator): Promise<Box> {
-  const b = await loc.boundingBox();
-  if (!b) throw new Error("no bounding box");
-  return b;
-}
 
 const intersects = (a: Box, b: Box): boolean =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;

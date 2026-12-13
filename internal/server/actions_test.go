@@ -451,17 +451,6 @@ func TestHandleEndSession_AlreadyDeadSessionIs409NotAlive(t *testing.T) {
 	assert.Equal(t, "not_alive", decodeErrorCode(t, rec))
 }
 
-func TestHandleEndSession_UnknownSessionIs404(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-
-	rec := sessionActionRequest(t, srv, http.MethodPost, "/api/sessions/999999/end")
-
-	assert.Equal(t, http.StatusNotFound, rec.Code)
-	assert.Equal(t, "unknown_session", decodeErrorCode(t, rec))
-}
-
 // TestHandleResumeSession_LiveSessionIs409NotResumable covers the second clause
 // (kb:anchor/sessions.resume): resuming a still-alive session is a conflict.
 func TestHandleResumeSession_LiveSessionIs409NotResumable(t *testing.T) {
@@ -498,30 +487,6 @@ func TestHandleResumeSession_DeadSessionWithoutClaudeIDIs409NotResumable(t *test
 
 	assert.Equal(t, http.StatusConflict, rec.Code)
 	assert.Equal(t, "not_resumable", decodeErrorCode(t, rec))
-}
-
-func TestHandleResumeSession_UnknownSessionIs404(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-
-	rec := sessionActionRequest(t, srv, http.MethodPost, "/api/sessions/999999/resume")
-
-	assert.Equal(t, http.StatusNotFound, rec.Code)
-	assert.Equal(t, "unknown_session", decodeErrorCode(t, rec))
-}
-
-// TestHandleRemoveSession_UnknownSessionIs404 covers the fourth clause
-// (kb:anchor/sessions.remove): DELETE against an id nothing knows about is a 404, not a silent 204.
-func TestHandleRemoveSession_UnknownSessionIs404(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-
-	rec := sessionActionRequest(t, srv, http.MethodDelete, "/api/sessions/999999")
-
-	assert.Equal(t, http.StatusNotFound, rec.Code)
-	assert.Equal(t, "unknown_session", decodeErrorCode(t, rec))
 }
 
 // TestHandleRemoveSession_DeadSessionSucceeds covers the ordinary (non-alive) Remove path
@@ -574,47 +539,6 @@ func TestHandlePaneSnapshot_404BeforeCaptureThen200WithTextAfter(t *testing.T) {
 	// the handler formats with the same layout, so exact string equality is sound and
 	// deterministic, not a flaky sub-second race.
 	assert.Equal(t, capturedAt.Format(time.RFC3339), body.CapturedAt)
-}
-
-func TestHandlePaneSnapshot_UnknownSessionIs404UnknownSession(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-
-	rec := sessionActionRequest(t, srv, http.MethodGet, "/api/sessions/999999/pane")
-
-	assert.Equal(t, http.StatusNotFound, rec.Code)
-	assert.Equal(t, "unknown_session", decodeErrorCode(t, rec))
-}
-
-// TestSessionActionHandlers_RequireCookie covers the auth wiring shared by all four new
-// endpoints — none of them may be reachable without the muster_auth cookie.
-func TestSessionActionHandlers_RequireCookie(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name   string
-		method string
-		path   string
-	}{
-		{"end", http.MethodPost, "/api/sessions/1/end"},
-		{"resume", http.MethodPost, "/api/sessions/1/resume"},
-		{"remove", http.MethodDelete, "/api/sessions/1"},
-		{"pane", http.MethodGet, "/api/sessions/1/pane"},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			srv := newTestServer(t, ClaudeCodeInfo{})
-
-			req := httptest.NewRequest(tt.method, tt.path, nil)
-			rec := httptest.NewRecorder()
-			srv.Handler().ServeHTTP(rec, req)
-
-			assert.Equal(t, http.StatusUnauthorized, rec.Code)
-		})
-	}
 }
 
 // batchBody decodes a batch endpoint's 200 body into its three lists.

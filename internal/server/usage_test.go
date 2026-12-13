@@ -67,16 +67,6 @@ func TestHandleUsageRefresh_DisabledPollingReturns404(t *testing.T) {
 	assert.Equal(t, "not_found", decodeErrorCode(t, rec))
 }
 
-func TestHandleUsageRefresh_RequiresCookie(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-
-	rec := usageRefreshRequest(t, srv.Server, false)
-
-	assert.Equal(t, http.StatusUnauthorized, rec.Code)
-}
-
 // TestHandleUsageRefresh_EnabledPollingReturns202AndTriggersAFetch covers the happy
 // path end to end through the real HTTP handler.
 func TestHandleUsageRefresh_EnabledPollingReturns202AndTriggersAFetch(t *testing.T) {

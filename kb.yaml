@@ -124,7 +124,7 @@ pack:
     e2e-specs: [Testing, Knowledge records]
     review: [Stack, Go, TypeScript, Composition roots, Testing, Knowledge records]
     review-browser: [Stack, TypeScript, Testing, Knowledge records]
-    review-maintainability: [Stack, Go, TypeScript, Composition roots, Design, Knowledge records]
+    review-maintainability: [Stack, Go, TypeScript, Composition roots, Design, Testing, Knowledge records]
 
 # kb refs: every repo path, make target and flag a comment or markdown line cites must exist
 # (kb:adr/knowledge-refs-and-scope-are-kb-subcommands); check runs it over every tracked file.

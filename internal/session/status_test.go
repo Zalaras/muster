@@ -104,208 +104,115 @@ func TestApplyStatusUpdate_NeverTouchesStateMachineOwnedFields(t *testing.T) {
 	})
 }
 
-func TestApplyStatusUpdate_TitleOnlyAdoptedWhenPresentAndDifferent(t *testing.T) {
+// TestApplyStatusUpdate_FieldAdoptedOnlyWhenPresentAndDifferent: a status post's title,
+// model and context are each adopted only when present and different, and only then
+// report a change. An absent field leaves the session's own untouched; the first value
+// on a session with none is a change. A model differing only in display name, or a
+// context differing only in a token count at the same percentage, is still a change —
+// the model pair and the context triple are each one unit (R3: a missed diff would
+// silently drop upserts).
+func TestApplyStatusUpdate_FieldAdoptedOnlyWhenPresentAndDifferent(t *testing.T) {
 	t.Parallel()
 
-	t.Run("nil title leaves the existing title untouched and reports no change", func(t *testing.T) {
-		t.Parallel()
+	str := func(s string) *string { return &s }
+	type fields struct {
+		title   *string
+		model   *Model
+		context *Context
+	}
+	tests := []struct {
+		name        string
+		start       fields
+		update      claudecode.StatusUpdate
+		wantChanged bool
+		want        fields
+	}{
+		{
+			name: "absent title leaves it", start: fields{title: str("Existing")},
+			want: fields{title: str("Existing")},
+		},
+		{
+			name: "different title", start: fields{title: str("Existing")}, update: claudecode.StatusUpdate{Title: str("New")},
+			wantChanged: true, want: fields{title: str("New")},
+		},
+		{
+			name: "identical title", start: fields{title: str("Same")}, update: claudecode.StatusUpdate{Title: str("Same")},
+			want: fields{title: str("Same")},
+		},
+		{
+			name: "first title", update: claudecode.StatusUpdate{Title: str("First Title")},
+			wantChanged: true, want: fields{title: str("First Title")},
+		},
+		{
+			name: "absent model leaves it", start: fields{model: &Model{ID: "sonnet", DisplayName: "Sonnet"}},
+			want: fields{model: &Model{ID: "sonnet", DisplayName: "Sonnet"}},
+		},
+		{
+			name:        "different model id",
+			start:       fields{model: &Model{ID: "sonnet", DisplayName: "Sonnet"}},
+			update:      claudecode.StatusUpdate{Model: &claudecode.StatusModel{ID: "claude-opus-5", DisplayName: "Opus 5"}},
+			wantChanged: true, want: fields{model: &Model{ID: "claude-opus-5", DisplayName: "Opus 5"}},
+		},
+		{
+			name:        "same model id, different display name",
+			start:       fields{model: &Model{ID: "sonnet", DisplayName: "sonnet"}},
+			update:      claudecode.StatusUpdate{Model: &claudecode.StatusModel{ID: "sonnet", DisplayName: "Sonnet"}},
+			wantChanged: true, want: fields{model: &Model{ID: "sonnet", DisplayName: "Sonnet"}},
+		},
+		{
+			name:   "identical model",
+			start:  fields{model: &Model{ID: "sonnet", DisplayName: "Sonnet"}},
+			update: claudecode.StatusUpdate{Model: &claudecode.StatusModel{ID: "sonnet", DisplayName: "Sonnet"}},
+			want:   fields{model: &Model{ID: "sonnet", DisplayName: "Sonnet"}},
+		},
+		{
+			name:        "first model",
+			update:      claudecode.StatusUpdate{Model: &claudecode.StatusModel{ID: "sonnet", DisplayName: "Sonnet"}},
+			wantChanged: true, want: fields{model: &Model{ID: "sonnet", DisplayName: "Sonnet"}},
+		},
+		{
+			name: "absent context leaves it", start: fields{context: &Context{UsedPct: 10, TotalInputTokens: 1000, WindowSize: 200000}},
+			want: fields{context: &Context{UsedPct: 10, TotalInputTokens: 1000, WindowSize: 200000}},
+		},
+		{
+			name:        "different context",
+			start:       fields{context: &Context{UsedPct: 10, TotalInputTokens: 1000, WindowSize: 200000}},
+			update:      claudecode.StatusUpdate{Context: &claudecode.StatusContext{UsedPct: 42, TotalInputTokens: 84000, WindowSize: 200000}},
+			wantChanged: true, want: fields{context: &Context{UsedPct: 42, TotalInputTokens: 84000, WindowSize: 200000}},
+		},
+		{
+			name:   "identical context",
+			start:  fields{context: &Context{UsedPct: 42, TotalInputTokens: 84000, WindowSize: 200000}},
+			update: claudecode.StatusUpdate{Context: &claudecode.StatusContext{UsedPct: 42, TotalInputTokens: 84000, WindowSize: 200000}},
+			want:   fields{context: &Context{UsedPct: 42, TotalInputTokens: 84000, WindowSize: 200000}},
+		},
+		{
+			name:        "first context",
+			update:      claudecode.StatusUpdate{Context: &claudecode.StatusContext{UsedPct: 5, TotalInputTokens: 500, WindowSize: 200000}},
+			wantChanged: true, want: fields{context: &Context{UsedPct: 5, TotalInputTokens: 500, WindowSize: 200000}},
+		},
+		{
+			name:        "token count differs at the same percentage",
+			start:       fields{context: &Context{UsedPct: 42, TotalInputTokens: 84000, WindowSize: 200000}},
+			update:      claudecode.StatusUpdate{Context: &claudecode.StatusContext{UsedPct: 42, TotalInputTokens: 85000, WindowSize: 200000}},
+			wantChanged: true, want: fields{context: &Context{UsedPct: 42, TotalInputTokens: 85000, WindowSize: 200000}},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 
-		sess := newTestSession()
-		existing := "Existing"
-		sess.Title = &existing
+			sess := newTestSession()
+			sess.Title, sess.Model, sess.Context = tt.start.title, tt.start.model, tt.start.context
 
-		changed := applyStatusUpdate(sess, claudecode.StatusUpdate{})
+			changed := applyStatusUpdate(sess, tt.update)
 
-		assert.False(t, changed)
-		require.NotNil(t, sess.Title)
-		assert.Equal(t, "Existing", *sess.Title)
-	})
-
-	t.Run("a present, different title updates and reports changed", func(t *testing.T) {
-		t.Parallel()
-
-		sess := newTestSession()
-		existing := "Existing"
-		sess.Title = &existing
-		newTitle := "New"
-
-		changed := applyStatusUpdate(sess, claudecode.StatusUpdate{Title: &newTitle})
-
-		assert.True(t, changed)
-		require.NotNil(t, sess.Title)
-		assert.Equal(t, "New", *sess.Title)
-	})
-
-	t.Run("a present, identical title reports no change", func(t *testing.T) {
-		t.Parallel()
-
-		sess := newTestSession()
-		existing := "Same"
-		sess.Title = &existing
-		same := "Same"
-
-		changed := applyStatusUpdate(sess, claudecode.StatusUpdate{Title: &same})
-
-		assert.False(t, changed)
-	})
-
-	t.Run("the first title on a session with none yet is a change", func(t *testing.T) {
-		t.Parallel()
-
-		sess := newTestSession()
-		newTitle := "First Title"
-
-		changed := applyStatusUpdate(sess, claudecode.StatusUpdate{Title: &newTitle})
-
-		assert.True(t, changed)
-		require.NotNil(t, sess.Title)
-		assert.Equal(t, "First Title", *sess.Title)
-	})
-}
-
-func TestApplyStatusUpdate_ModelOnlyAdoptedWhenPresentAndDifferent(t *testing.T) {
-	t.Parallel()
-
-	t.Run("nil model leaves the existing model untouched and reports no change", func(t *testing.T) {
-		t.Parallel()
-
-		sess := newTestSession()
-		sess.Model = &Model{ID: "sonnet", DisplayName: "Sonnet"}
-
-		changed := applyStatusUpdate(sess, claudecode.StatusUpdate{})
-
-		assert.False(t, changed)
-		assert.Equal(t, "sonnet", sess.Model.ID)
-	})
-
-	t.Run("a present, different model id updates and reports changed", func(t *testing.T) {
-		t.Parallel()
-
-		sess := newTestSession()
-		sess.Model = &Model{ID: "sonnet", DisplayName: "Sonnet"}
-
-		changed := applyStatusUpdate(sess, claudecode.StatusUpdate{
-			Model: &claudecode.StatusModel{ID: "claude-opus-5", DisplayName: "Opus 5"},
+			assert.Equal(t, tt.wantChanged, changed)
+			assert.Equal(t, tt.want.title, sess.Title)
+			assert.Equal(t, tt.want.model, sess.Model)
+			assert.Equal(t, tt.want.context, sess.Context)
 		})
-
-		assert.True(t, changed)
-		assert.Equal(t, "claude-opus-5", sess.Model.ID)
-		assert.Equal(t, "Opus 5", sess.Model.DisplayName)
-	})
-
-	t.Run("same id but a different display name alone still counts as changed", func(t *testing.T) {
-		t.Parallel()
-
-		sess := newTestSession()
-		sess.Model = &Model{ID: "sonnet", DisplayName: "sonnet"}
-
-		changed := applyStatusUpdate(sess, claudecode.StatusUpdate{
-			Model: &claudecode.StatusModel{ID: "sonnet", DisplayName: "Sonnet"},
-		})
-
-		assert.True(t, changed, "R3: a missed display-name-only diff would silently spam upserts on every status post")
-		assert.Equal(t, "Sonnet", sess.Model.DisplayName)
-	})
-
-	t.Run("a present, identical model reports no change", func(t *testing.T) {
-		t.Parallel()
-
-		sess := newTestSession()
-		sess.Model = &Model{ID: "sonnet", DisplayName: "Sonnet"}
-
-		changed := applyStatusUpdate(sess, claudecode.StatusUpdate{
-			Model: &claudecode.StatusModel{ID: "sonnet", DisplayName: "Sonnet"},
-		})
-
-		assert.False(t, changed)
-	})
-
-	t.Run("the first model on a session with none yet is a change", func(t *testing.T) {
-		t.Parallel()
-
-		sess := newTestSession()
-
-		changed := applyStatusUpdate(sess, claudecode.StatusUpdate{
-			Model: &claudecode.StatusModel{ID: "sonnet", DisplayName: "Sonnet"},
-		})
-
-		assert.True(t, changed)
-		require.NotNil(t, sess.Model)
-	})
-}
-
-func TestApplyStatusUpdate_ContextOnlyAdoptedWhenPresentAndDifferent(t *testing.T) {
-	t.Parallel()
-
-	t.Run("nil context leaves the existing context untouched and reports no change", func(t *testing.T) {
-		t.Parallel()
-
-		sess := newTestSession()
-		sess.Context = &Context{UsedPct: 10, TotalInputTokens: 1000, WindowSize: 200000}
-
-		changed := applyStatusUpdate(sess, claudecode.StatusUpdate{})
-
-		assert.False(t, changed)
-		assert.Equal(t, 10.0, sess.Context.UsedPct)
-	})
-
-	t.Run("a present, different context replaces the pointer and reports changed", func(t *testing.T) {
-		t.Parallel()
-
-		sess := newTestSession()
-		sess.Context = &Context{UsedPct: 10, TotalInputTokens: 1000, WindowSize: 200000}
-
-		changed := applyStatusUpdate(sess, claudecode.StatusUpdate{
-			Context: &claudecode.StatusContext{UsedPct: 42, TotalInputTokens: 84000, WindowSize: 200000},
-		})
-
-		assert.True(t, changed)
-		assert.Equal(t, 42.0, sess.Context.UsedPct)
-		assert.Equal(t, int64(84000), sess.Context.TotalInputTokens)
-		assert.Equal(t, int64(200000), sess.Context.WindowSize)
-	})
-
-	t.Run("a present, identical context reports no change", func(t *testing.T) {
-		t.Parallel()
-
-		sess := newTestSession()
-		sess.Context = &Context{UsedPct: 42, TotalInputTokens: 84000, WindowSize: 200000}
-
-		changed := applyStatusUpdate(sess, claudecode.StatusUpdate{
-			Context: &claudecode.StatusContext{UsedPct: 42, TotalInputTokens: 84000, WindowSize: 200000},
-		})
-
-		assert.False(t, changed)
-	})
-
-	t.Run("the first context on a session with none yet is a change", func(t *testing.T) {
-		t.Parallel()
-
-		sess := newTestSession()
-
-		changed := applyStatusUpdate(sess, claudecode.StatusUpdate{
-			Context: &claudecode.StatusContext{UsedPct: 5, TotalInputTokens: 500, WindowSize: 200000},
-		})
-
-		assert.True(t, changed)
-		require.NotNil(t, sess.Context)
-	})
-
-	t.Run("a token-count-only difference at an unchanged percentage still counts as changed", func(t *testing.T) {
-		t.Parallel()
-
-		// The invariant treats the triple as one unit; a diff hiding in totalInputTokens or
-		// windowSize alone must not be missed just because usedPct happens to match.
-		sess := newTestSession()
-		sess.Context = &Context{UsedPct: 42, TotalInputTokens: 84000, WindowSize: 200000}
-
-		changed := applyStatusUpdate(sess, claudecode.StatusUpdate{
-			Context: &claudecode.StatusContext{UsedPct: 42, TotalInputTokens: 85000, WindowSize: 200000},
-		})
-
-		assert.True(t, changed)
-		assert.Equal(t, int64(85000), sess.Context.TotalInputTokens)
-	})
+	}
 }
 
 func TestApplyStatusUpdate_EmptyUpdateReportsNoChangeAndTouchesNothing(t *testing.T) {

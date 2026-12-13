@@ -19,6 +19,9 @@
 // Chromium has no find UI to observe, so "the browser's own find does not open" is the
 // event's `defaultPrevented`. Whether a real Chrome lets a page prevent the chord is a
 // reviewer-verified measurement the suite cannot prove (plan Carried-over measurements).
+import { sessionTitled } from "./helpers/fixture-lookup";
+import { type Box, boxOf } from "./helpers/geometry";
+import { forEachHost, type HostView } from "./helpers/hosts";
 import { railCardByTitle } from "./helpers/card-location";
 import {
   type Dashboard,
@@ -32,12 +35,10 @@ import {
 } from "./helpers/harness";
 import {
   activeElementTag,
-  type Box,
   barMetrics,
   bodyPlaceholder,
   bodyScrollTop,
   bottom,
-  boxOf,
   closeSearch,
   distanceFromEnd,
   docBar,
@@ -88,13 +89,6 @@ const THEMED = {
 };
 const FIND_SCENARIOS = [FOCUS, TILES_2X2, TILES_3X2, PAIR_2X2, ...Object.values(THEMED)];
 const FIND_TITLE = "find";
-
-/** The fixture session with `title`, by id. */
-function sessionIdTitled(fixture: RenderFixture, title: string): number {
-  const session = fixture.snapshot.sessions.find((s) => s.title === title);
-  if (!session) throw new Error(`fixture ${fixture.scenario} has no session titled ${title}`);
-  return session.id;
-}
 
 /** Opens `scenario`, clicks the `find` session's rail card, switches Focus to the docs
  * surface and opens `file`. */
@@ -151,7 +145,7 @@ async function openTileReaders(
   await expect(page.getByRole("tablist", { name: "Tile tabs", exact: true })).toBeVisible();
   const regions: Locator[] = [];
   for (const entry of entries) {
-    const id = sessionIdTitled(fixture, entry.title);
+    const id = sessionTitled(fixture, entry.title).id;
     await tileSurfaceButton(page, id, "docs").click();
     const region = readerRegionInTile(page, id);
     await expect(region).toBeVisible();
@@ -180,6 +174,20 @@ async function openTileReader(
   );
   if (region === undefined) throw new Error("no tile reader");
   return region;
+}
+
+/** The `find` session's reader on `file` in `host`: Focus, or a one-session tile at its
+ * density. */
+async function openFindDoc(
+  page: Page,
+  dashboard: Dashboard,
+  file: FindFixture,
+  host: HostView,
+): Promise<Locator> {
+  if (host === "Focus") return (await openFocusDoc(page, dashboard, file)).region;
+  if (host === "2×2 tile") return await openTileReader(page, dashboard, file, "2×2");
+  if (host === "3×2 tile") return await openTileReader(page, dashboard, file, "3×2");
+  throw new Error(`no find-docs fixture opens the reader in ${host}`);
 }
 
 // ── The fixtures carry the E2E suite's documents ───────────────────────────────────────
@@ -623,134 +631,88 @@ async function stepInView(
   }
 }
 
-test("with the bar open the first line of the body sits below it, returns when the bar closes, and every match of a heading that wraps is readable in Focus (E10, REQ-7, REQ-8)", async ({
-  page,
-  dashboard,
-}) => {
-  const { region } = await openFocusDoc(page, dashboard, FIND_FILES.crowd);
-  const heading = renderedBody(region).locator("h1");
-  const restingTop = (await boxOf(heading)).y;
+forEachHost(["Focus", "2×2 tile", "3×2 tile"], (host, where) =>
+  test(`with the bar open the first line of the body sits below it and returns when the bar closes, and every match of a heading of forty that wraps is readable at every step ${where} (E10, E15, REQ-7, REQ-8)`, async ({
+    page,
+    dashboard,
+  }) => {
+    const region = await openFindDoc(page, dashboard, FIND_FILES.crowd, host);
+    const heading = renderedBody(region).locator("h1");
+    const restingTop = (await boxOf(heading)).y;
 
-  await openBar(region);
-  const open = await barMetrics(region);
-  await expect
-    .poll(async () => (await boxOf(heading)).y, "the first line clears the open bar")
-    .toBeGreaterThanOrEqual(bottom(open.box) - 0.5);
+    await openBar(region);
+    const open = await barMetrics(region);
+    await expect
+      .poll(async () => (await boxOf(heading)).y, "the first line clears the open bar")
+      .toBeGreaterThanOrEqual(bottom(open.box) - 0.5);
 
-  await page.keyboard.press("Escape");
-  await expect(searchBox(region)).toBeHidden();
-  await expect
-    .poll(async () => (await boxOf(heading)).y, "the first line returns once the bar closes")
-    .toBeCloseTo(restingTop, 0);
+    await page.keyboard.press("Escape");
+    await expect(searchBox(region)).toBeHidden();
+    await expect
+      .poll(async () => (await boxOf(heading)).y, "the first line returns once the bar closes")
+      .toBeCloseTo(restingTop, 0);
 
-  await openBar(region);
-  await typeQuery(page, "heron");
-  await stepInView(page, region, 40, 12);
-});
+    await openBar(region);
+    await typeQuery(page, "heron");
+    await stepInView(page, region, 40, 14);
+  }),
+);
 
-test("a heading of forty matches is readable at every step in a 3×2 tile, where the first lines run under the bar without the clearance (E15, REQ-7, REQ-8)", async ({
-  page,
-  dashboard,
-}) => {
-  const region = await openTileReader(page, dashboard, FIND_FILES.crowd, "3×2");
-  await openBar(region);
-  await typeQuery(page, "heron");
-  await stepInView(page, region, 40, 14);
-});
+forEachHost(["Focus", "3×2 tile"], (host, where) =>
+  test(`a match in the frontmatter table at the very top of the body is readable, not under the bar, and stepping wraps back to it ${where} (REQ-7)`, async ({
+    page,
+    dashboard,
+  }) => {
+    const region = await openFindDoc(page, dashboard, FIND_FILES.frontline, host);
+    await openBar(region);
+    await typeQuery(page, "heron");
+    await expectFindState(region, { index: 1, total: 2 });
+    await expect(
+      renderedBody(region).locator("table"),
+      "the frontmatter renders as the first table",
+    ).toContainText("heron");
+    expect(await bodyScrollTop(region)).toBe(0);
+    await expectCurrentMatchInView(region);
+    await page.keyboard.press("Enter");
+    await expectFindState(region, { index: 2, total: 2 });
+    await expectCurrentMatchInView(region);
+    await page.keyboard.press("Enter");
+    await expectFindState(region, { index: 1, total: 2 });
+    await expectCurrentMatchInView(region);
+  }),
+);
 
-test("a heading of forty matches is readable at every step in a 2×2 tile (E15, REQ-7, REQ-8)", async ({
-  page,
-  dashboard,
-}) => {
-  const region = await openTileReader(page, dashboard, FIND_FILES.crowd, "2×2");
-  await openBar(region);
-  await typeQuery(page, "heron");
-  await stepInView(page, region, 40, 14);
-});
+forEachHost(["Focus", "3×2 tile"], (host, where) =>
+  test(`stepping scrolls sideways to a match at the end of a long code line and of a wide table, and back ${where} (REQ-8, E15)`, async ({
+    page,
+    dashboard,
+  }) => {
+    const region = await openFindDoc(page, dashboard, FIND_FILES.wide, host);
+    const code = renderedBody(region).locator("pre");
+    const table = renderedBody(region).locator("table");
+    expect(await sidewaysScroll(code), "the code line starts unscrolled").toBe(0);
+    expect(await sidewaysScroll(table), "the table starts unscrolled").toBe(0);
 
-test("a match in the frontmatter table at the very top of the body is readable in Focus and in a 3×2 tile, not under the bar (REQ-7)", async ({
-  page,
-  dashboard,
-}) => {
-  const { region } = await openFocusDoc(page, dashboard, FIND_FILES.frontline);
-  await openBar(region);
-  await typeQuery(page, "heron");
-  await expectFindState(region, { index: 1, total: 2 });
-  await expect(
-    renderedBody(region).locator("table"),
-    "the frontmatter renders as the first table",
-  ).toContainText("heron");
-  expect(await bodyScrollTop(region)).toBe(0);
-  await expectCurrentMatchInView(region);
-  await page.keyboard.press("Enter");
-  await expectFindState(region, { index: 2, total: 2 });
-  await expectCurrentMatchInView(region);
-  await page.keyboard.press("Enter");
-  await expectFindState(region, { index: 1, total: 2 });
-  await expectCurrentMatchInView(region);
-});
+    await openBar(region);
+    await typeQuery(page, "far");
+    await expectFindState(region, { index: 1, total: 2 });
+    expect((await readHighlights(region)).current[0]?.text.toLowerCase()).toBe("far");
+    await expectCurrentMatchInView(region);
+    expect(await sidewaysScroll(code), "match 1 is at the end of the code line").toBeGreaterThan(0);
 
-test("a match in the frontmatter table at the top of a 3×2 tile's body is readable, not under the bar (REQ-7)", async ({
-  page,
-  dashboard,
-}) => {
-  const region = await openTileReader(page, dashboard, FIND_FILES.frontline, "3×2");
-  await openBar(region);
-  await typeQuery(page, "heron");
-  await expectFindState(region, { index: 1, total: 2 });
-  await expect(renderedBody(region).locator("table")).toContainText("heron");
-  await expectCurrentMatchInView(region);
-  await page.keyboard.press("Enter");
-  await expectFindState(region, { index: 2, total: 2 });
-  await expectCurrentMatchInView(region);
-});
+    await page.keyboard.press("Enter");
+    await expectFindState(region, { index: 2, total: 2 });
+    await expectCurrentMatchInView(region);
+    expect(await sidewaysScroll(table), "match 2 is in the last column").toBeGreaterThan(0);
 
-test("stepping scrolls sideways to a match at the end of a long code line and of a wide table, and back, in Focus (REQ-8)", async ({
-  page,
-  dashboard,
-}) => {
-  const { region } = await openFocusDoc(page, dashboard, FIND_FILES.wide);
-  const code = renderedBody(region).locator("pre");
-  const table = renderedBody(region).locator("table");
-  expect(await sidewaysScroll(code), "the code line starts unscrolled").toBe(0);
-  expect(await sidewaysScroll(table), "the table starts unscrolled").toBe(0);
-
-  await openBar(region);
-  await typeQuery(page, "far");
-  await expectFindState(region, { index: 1, total: 2 });
-  expect((await readHighlights(region)).current[0]?.text.toLowerCase()).toBe("far");
-  await expectCurrentMatchInView(region);
-  expect(await sidewaysScroll(code), "match 1 is at the end of the code line").toBeGreaterThan(0);
-
-  await page.keyboard.press("Enter");
-  await expectFindState(region, { index: 2, total: 2 });
-  await expectCurrentMatchInView(region);
-  expect(await sidewaysScroll(table), "match 2 is in the last column").toBeGreaterThan(0);
-
-  await page.keyboard.press("Shift+Enter");
-  await expectFindState(region, { index: 1, total: 2 });
-  await expectCurrentMatchInView(region);
-  await page.keyboard.press("Shift+Enter");
-  await expectFindState(region, { index: 2, total: 2 });
-  await expectCurrentMatchInView(region);
-});
-
-test("stepping scrolls sideways to a match at the end of a long code line and of a wide table in a 3×2 tile (REQ-8, E15)", async ({
-  page,
-  dashboard,
-}) => {
-  const region = await openTileReader(page, dashboard, FIND_FILES.wide, "3×2");
-  await openBar(region);
-  await typeQuery(page, "far");
-  await expectFindState(region, { index: 1, total: 2 });
-  await expectCurrentMatchInView(region);
-  expect(await sidewaysScroll(renderedBody(region).locator("pre"))).toBeGreaterThan(0);
-
-  await page.keyboard.press("Enter");
-  await expectFindState(region, { index: 2, total: 2 });
-  await expectCurrentMatchInView(region);
-  expect(await sidewaysScroll(renderedBody(region).locator("table"))).toBeGreaterThan(0);
-});
+    await page.keyboard.press("Shift+Enter");
+    await expectFindState(region, { index: 1, total: 2 });
+    await expectCurrentMatchInView(region);
+    await page.keyboard.press("Shift+Enter");
+    await expectFindState(region, { index: 2, total: 2 });
+    await expectCurrentMatchInView(region);
+  }),
+);
 
 test("opening a file with a diagram under an open bar reveals the first match inside the diagram once it has rendered (E12, REQ-12)", async ({
   page,
@@ -996,23 +958,16 @@ function expectOneWidth(boxes: Box[], what: string): void {
   }
 }
 
-test("in Focus the opened bar's count reads No results, and the bar keeps one width across an empty query, a count and a miss (search-bar-text-length REQ-1, REQ-3)", async ({
-  page,
-  dashboard,
-}) => {
-  const { region } = await openFocusDoc(page, dashboard, FIND_FILES.tall);
-  await openBar(region);
-  expectOneWidth(await barBoxPerCountState(page, region), "Focus");
-});
-
-test("in a 3×2 tile the bar keeps one width across an empty query, a count and a miss (search-bar-text-length REQ-1, REQ-3)", async ({
-  page,
-  dashboard,
-}) => {
-  const region = await openTileReader(page, dashboard, FIND_FILES.tall, "3×2");
-  await openBar(region);
-  expectOneWidth(await barBoxPerCountState(page, region), "compact tile");
-});
+forEachHost(["Focus", "3×2 tile"], (host, where) =>
+  test(`the opened bar's count reads No results, and the bar keeps one width across an empty query, a count and a miss ${where} (search-bar-text-length REQ-1, REQ-3)`, async ({
+    page,
+    dashboard,
+  }) => {
+    const region = await openFindDoc(page, dashboard, FIND_FILES.tall, host);
+    await openBar(region);
+    expectOneWidth(await barBoxPerCountState(page, region), host);
+  }),
+);
 
 // ── tiles ─────────────────────────────────────────────────────────────────────────
 
@@ -1270,7 +1225,7 @@ test("the open bar's ground, border and type follow the design tokens in the ins
   }
 });
 
-// ── Review cycle 2, Browser Minor 1: opening or closing the bar never moves scrolled text ──
+// ── Opening or closing the bar never moves scrolled text ──
 
 type ScrollSpot = "mid" | "end" | "near-end";
 
@@ -1344,50 +1299,15 @@ async function expectScrolledTextStillAcrossBar(
   await stillAt("bar closed by the close button");
 }
 
-test("opening and closing the bar with the body scrolled keeps a paragraph at the same viewport y in Focus (Browser Minor 1, INV-3)", async ({
-  page,
-  dashboard,
-}) => {
-  const { region } = await openFocusDoc(page, dashboard, FIND_FILES.tall);
-  await expectScrolledTextStillAcrossBar(page, region);
-});
-
-test("opening and closing the bar with the body scrolled keeps a paragraph at the same viewport y in a 2×2 tile (Browser Minor 1, INV-3)", async ({
-  page,
-  dashboard,
-}) => {
-  const region = await openTileReader(page, dashboard, FIND_FILES.tall, "2×2");
-  await expectScrolledTextStillAcrossBar(page, region);
-});
-
-test("opening and closing the bar with the body scrolled keeps a paragraph at the same viewport y in a 3×2 tile (Browser Minor 1, INV-3)", async ({
-  page,
-  dashboard,
-}) => {
-  const region = await openTileReader(page, dashboard, FIND_FILES.tall, "3×2");
-  await expectScrolledTextStillAcrossBar(page, region);
-});
-
-// ── Review cycle 3, Correctness Minor 2 / Browser Minor 1: the end of the body ────────────
-
-for (const spot of ["end", "near-end"] as const) {
-  const label = spot === "end" ? "at the end of its body" : "10 px short of the end of its body";
-
-  test(`closing the bar with the body ${label} keeps the last paragraph at the same viewport y in Focus (Browser Minor 1, INV-3)`, async ({
-    page,
-    dashboard,
-  }) => {
-    const { region } = await openFocusDoc(page, dashboard, FIND_FILES.tall);
-    await expectScrolledTextStillAcrossBar(page, region, spot);
-  });
-
-  for (const density of ["2×2", "3×2"] as const) {
-    test(`closing the bar with the body ${label} keeps the last paragraph at the same viewport y in a ${density} tile (Browser Minor 1, INV-3)`, async ({
-      page,
-      dashboard,
-    }) => {
-      const region = await openTileReader(page, dashboard, FIND_FILES.tall, density);
+for (const spot of ["mid", "end", "near-end"] as const) {
+  const claim =
+    spot === "mid"
+      ? "opening and closing the bar with the body scrolled keeps a paragraph"
+      : `closing the bar with the body ${spot === "end" ? "at the end of its body" : "10 px short of the end of its body"} keeps the last paragraph`;
+  forEachHost(["Focus", "2×2 tile", "3×2 tile"], (host, where) =>
+    test(`${claim} at the same viewport y ${where} (INV-3)`, async ({ page, dashboard }) => {
+      const region = await openFindDoc(page, dashboard, FIND_FILES.tall, host);
       await expectScrolledTextStillAcrossBar(page, region, spot);
-    });
-  }
+    }),
+  );
 }

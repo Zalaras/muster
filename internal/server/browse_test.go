@@ -23,18 +23,6 @@ func getBrowseRequest(t *testing.T, srv *testServer, query string) *httptest.Res
 	return rec
 }
 
-func TestHandleBrowse_RequiresCookie(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-
-	req := httptest.NewRequest(http.MethodGet, "/api/browse", nil)
-	rec := httptest.NewRecorder()
-	srv.Handler().ServeHTTP(rec, req)
-
-	assert.Equal(t, http.StatusUnauthorized, rec.Code)
-}
-
 // TestHandleBrowse_ListsSubdirectoriesSortedByNameExcludingDotfilesAndFiles covers
 // the response contract.
 func TestHandleBrowse_ListsSubdirectoriesSortedByNameExcludingDotfilesAndFiles(t *testing.T) {

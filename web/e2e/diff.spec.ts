@@ -12,6 +12,11 @@
 // with the measured enveloped `SessionStart`, and every change under review is real `git` or a
 // file write in a scratch checkout the session was launched in. Authored before any of it is
 // built: every test here asserts new behaviour and is collection-only at authoring.
+//
+// Clock: every test installs the page clock before the dashboard loads (`gotoWithClock`). The
+// dashboard asks about a checkout on its own 5 s poll; after a change on disk a test runs that
+// poll forward (`runDiffPoll`, `pollUntil`) instead of waiting it out, and runs the 1 s render
+// tick the same way. Everything the daemon does stays in real time.
 import { cardMoved, hookMover, railCardByTitle } from "./helpers/card-location";
 import {
   allFileFolds,
@@ -44,6 +49,9 @@ import {
   getDiffBody,
   getDiffSummary,
   GONE_PATH,
+  gotoWithClock,
+  pollUntil,
+  runDiffPoll,
   headBase,
   hoverRowPlus,
   launchBoundDiff,
@@ -81,7 +89,7 @@ import {
 } from "./helpers/diff";
 import { focusedNode, tagNode } from "./helpers/focus-header";
 import { git, scratchPlainDir, type ScratchRepo } from "./helpers/card-location";
-import { expect, settleFor, test } from "./helpers/fixtures";
+import { expect, test } from "./helpers/fixtures";
 import type { Page, ScratchDaemon } from "./helpers/fixtures";
 import { readerRegion } from "./helpers/reader";
 import { sessionCard } from "./helpers/session";
@@ -158,7 +166,7 @@ test("changing a file in the launch checkout shows the diff button with its coun
 }) => {
   const repo = track(await cleanRepo());
   const polls = new SummaryPolls(page);
-  await page.goto(daemon.dashboardUrl);
+  await gotoWithClock(page, daemon);
   await page.evaluate(() => Reflect.set(window, "__noReload", true));
   const session = await launchBoundDiff(page, request, daemon, repo, "diff-e1");
 
@@ -167,11 +175,13 @@ test("changing a file in the launch checkout shows the diff button with its coun
   await expect(anyDiffButton(page)).toHaveCount(0);
 
   await writeIn(repo, APP_PATH, appText({ 3: "app line 03 EDITED" }));
+  await runDiffPoll(page);
   await expect(
     diffButton(page, buttonText({ counts: { files: 1, additions: 1, deletions: 1 } })),
   ).toBeVisible();
 
   await git(repo.path, "checkout", "--", APP_PATH);
+  await runDiffPoll(page);
   await expect(anyDiffButton(page)).toHaveCount(0);
   expect(await page.evaluate(() => Reflect.get(window, "__noReload"))).toBe(true);
 });
@@ -183,13 +193,13 @@ test("a session launched outside any git repository never shows the button after
 }) => {
   const plain = track(await scratchPlainDir());
   const polls = new SummaryPolls(page);
-  await page.goto(daemon.dashboardUrl);
+  await gotoWithClock(page, daemon);
   const session = await launchBoundDiff(page, request, daemon, plain, "diff-e2");
 
   await writeIn(plain, "notes.txt", "one\ntwo\n");
   // Hold for two more answers: the dashboard has asked since the file existed, and still no button.
   const seen = polls.answered(session.id);
-  await expect.poll(() => polls.answered(session.id)).toBeGreaterThanOrEqual(seen + 2);
+  await pollUntil(page, () => polls.answered(session.id), seen + 2);
   await expect(anyDiffButton(page)).toHaveCount(0);
   expect((await getDiffSummary(page, daemon, session.id)).repo).toBe(false);
 });
@@ -206,7 +216,7 @@ test("while Claude reports another checkout with its own changes, the button and
   await writeIn(other, "README.md", "# changed elsewhere\n");
   await writeIn(other, "other-only.txt", "only in the other checkout\n");
 
-  await page.goto(daemon.dashboardUrl);
+  await gotoWithClock(page, daemon);
   await launchBoundDiff(page, request, daemon, repo, "diff-e3");
   await expect(
     diffButton(page, buttonText({ counts: { files: 1, additions: 1, deletions: 1 } })),
@@ -217,6 +227,7 @@ test("while Claude reports another checkout with its own changes, the button and
 
   // A later change in the launch checkout still moves the counts: it is the one being read.
   await writeIn(repo, "late.txt", "late\n");
+  await runDiffPoll(page);
   const both = buttonText({ counts: { files: 2, additions: 2, deletions: 1 } });
   await expect(diffButton(page, both)).toBeVisible();
 
@@ -228,140 +239,108 @@ test("while Claude reports another checkout with its own changes, the button and
   await expect(allFileFolds(page)).toHaveCount(2);
 });
 
-test("clicking the button shows the viewer in place of the pane listing the changed files, and the button ends Close diff × with no surface selected (E4, REQ-2, REQ-10)", async ({
+test("in one Focus session, the button opens the viewer, both scopes list what the daemon reads, and every way of closing it returns to the surface it was opened from (E4–E8, REQ-2, REQ-3, REQ-10, REQ-11, INV-2)", async ({
   page,
   request,
   daemon,
 }) => {
   const repo = track(await standardRepo());
-  await page.goto(daemon.dashboardUrl);
-  await launchBoundDiff(page, request, daemon, repo, "diff-e4");
-  await expect(terminalRegion(page, "diff-e4")).toBeVisible();
+  await gotoWithClock(page, daemon);
+  const session = await launchBoundDiff(page, request, daemon, repo, "diff-e4");
 
-  const closed = diffButton(page, buttonText({ counts: STANDARD.uncommitted }));
-  await expect(closed).toBeVisible();
-  // The hover title states both scopes' counts.
-  await expect(closed).toHaveAttribute("title", /\+4 −5/);
-  await expect(closed).toHaveAttribute("title", /\+6 −5/);
-  await expect(closed).toHaveAttribute("aria-pressed", "false");
+  await test.step("clicking the button shows the viewer in place of the pane listing the changed files, and the button ends Close diff × with no surface selected (E4, REQ-2, REQ-10)", async () => {
+    await expect(terminalRegion(page, "diff-e4")).toBeVisible();
 
-  await closed.click();
-  await expect(viewer(page)).toBeVisible();
-  await expect(terminalRegion(page, "diff-e4")).toBeHidden();
+    const closed = diffButton(page, buttonText({ counts: STANDARD.uncommitted }));
+    await expect(closed).toBeVisible();
+    // The hover title states both scopes' counts.
+    await expect(closed).toHaveAttribute("title", /\+4 −5/);
+    await expect(closed).toHaveAttribute("title", /\+6 −5/);
+    await expect(closed).toHaveAttribute("aria-pressed", "false");
 
-  const open = diffButton(page, buttonText({ counts: STANDARD.uncommitted, open: true }));
-  await expect(open).toBeVisible();
-  await expect(open).toHaveAttribute("aria-pressed", "true");
-  await expect(scopeButton(page, "Uncommitted")).toHaveAttribute("aria-pressed", "true");
-  await expectNoSegmentSelected(page);
+    await closed.click();
+    await expect(viewer(page)).toBeVisible();
+    await expect(terminalRegion(page, "diff-e4")).toBeHidden();
 
-  await expect(allFileFolds(page)).toHaveCount(STANDARD.uncommitted.files);
-  for (const path of [APP_PATH, FRESH_PATH, GONE_PATH, BLOB_PATH]) {
-    await expect(fileFold(page, path)).toBeVisible();
-  }
-  await expect(fileFold(page, new RegExp(`${OLD_NAME}\\s*→\\s*${NEW_NAME}`))).toBeVisible();
-});
-
-for (const surface of SURFACES) {
-  test(`the button, Close diff viewer and Escape each close the viewer and return to the ${surface} surface it was opened from (E5, REQ-2, INV-2)`, async ({
-    page,
-    request,
-    daemon,
-  }) => {
-    const repo = track(await standardRepo());
-    const title = `diff-e5-${surface}`;
-    await page.goto(daemon.dashboardUrl);
-    await launchBoundDiff(page, request, daemon, repo, title);
-    await expect(diffButton(page, buttonText({ counts: STANDARD.uncommitted }))).toBeVisible();
-    await selectSurface(page, title, surface);
-
-    await openDiff(page);
+    const open = diffButton(page, buttonText({ counts: STANDARD.uncommitted, open: true }));
+    await expect(open).toBeVisible();
+    await expect(open).toHaveAttribute("aria-pressed", "true");
+    await expect(scopeButton(page, "Uncommitted")).toHaveAttribute("aria-pressed", "true");
     await expectNoSegmentSelected(page);
-    await closeDiffButton(page).click();
-    await expectSurface(page, title, surface);
 
-    await openDiff(page);
-    await expectNoSegmentSelected(page);
-    await closeViewerButton(page).click();
-    await expectSurface(page, title, surface);
-
-    await openDiff(page);
-    await expectNoSegmentSelected(page);
-    await page.keyboard.press("Escape");
-    await expectSurface(page, title, surface);
+    await expect(allFileFolds(page)).toHaveCount(STANDARD.uncommitted.files);
+    for (const path of [APP_PATH, FRESH_PATH, GONE_PATH, BLOB_PATH]) {
+      await expect(fileFold(page, path)).toBeVisible();
+    }
+    await expect(fileFold(page, new RegExp(`${OLD_NAME}\\s*→\\s*${NEW_NAME}`))).toBeVisible();
   });
-}
 
-test("choosing a surface segment while the viewer is open closes it and shows that surface, each in turn (E6, REQ-2, INV-2)", async ({
-  page,
-  request,
-  daemon,
-}) => {
-  const repo = track(await standardRepo());
-  await page.goto(daemon.dashboardUrl);
-  await launchBoundDiff(page, request, daemon, repo, "diff-e6");
-  await expect(diffButton(page, buttonText({ counts: STANDARD.uncommitted }))).toBeVisible();
+  await test.step("Uncommitted lists a modified, an untracked added, a deleted, a git mv renamed and a binary file as the daemon reads them (E7, REQ-3, REQ-11)", async () => {
+    // The daemon's own read of the same scope is the oracle for what each file is.
+    const body = await getDiffBody(page, daemon, session.id, "uncommitted");
+    const byPath = Object.fromEntries(body.files.map((f) => [f.path, f]));
+    expect(byPath[APP_PATH]?.status).toBe("modified");
+    expect(byPath[FRESH_PATH]?.status).toBe("added");
+    expect(byPath[GONE_PATH]?.status).toBe("deleted");
+    expect(byPath[NEW_NAME]).toMatchObject({ status: "renamed", oldPath: OLD_NAME });
+    expect(byPath[BLOB_PATH]).toMatchObject({ status: "added", binary: true });
 
-  for (const surface of ["shell", "docs", "claude"] as const) {
-    await openDiff(page);
-    await expectNoSegmentSelected(page);
-    await mainheadSurfaceButton(page, surface).click();
-    await expectSurface(page, "diff-e6", surface);
+    await expect(toolbarSummary(page)).toHaveText(
+      summaryText(STANDARD.uncommitted, await headBase(repo)),
+    );
+    await expect(allFileFolds(page)).toHaveCount(body.files.length);
+
+    // Each header carries its path and counts; the rename reads old → new; the binary reads so.
+    await expect(fileHeader(page, APP_PATH)).toContainText(/\+1\s*−1/);
+    await expect(fileHeader(page, FRESH_PATH)).toContainText(/\+3\s*−0/);
+    await expect(fileHeader(page, GONE_PATH)).toContainText(/\+0\s*−4/);
+    await expect(fileFold(page, new RegExp(`${OLD_NAME}\\s*→\\s*${NEW_NAME}`))).toBeVisible();
+    await expect(viewer(page).getByText("Binary file not shown")).toHaveCount(1);
+    await expect(fileFold(page, COMMITTED_PATH)).toHaveCount(0);
+  });
+
+  await test.step("Branch additionally lists a file changed only in a commit since main, against the merge base (E8, REQ-3)", async () => {
+    await scopeButton(page, "Branch").click();
+    await expect(scopeButton(page, "Branch")).toHaveAttribute("aria-pressed", "true");
+    await expect(scopeButton(page, "Uncommitted")).toHaveAttribute("aria-pressed", "false");
+    await expect(fileFold(page, COMMITTED_PATH)).toBeVisible();
+    await expect(toolbarSummary(page)).toHaveText(
+      summaryText(STANDARD.branch, await mainBase(repo)),
+    );
+    await expect(allFileFolds(page)).toHaveCount(STANDARD.branch.files);
+    await closeViewerButton(page).click();
+    await expect(viewer(page)).toHaveCount(0);
+  });
+
+  for (const surface of SURFACES) {
+    await test.step(`the button, Close diff viewer and Escape each close the viewer and return to the ${surface} surface it was opened from (E5, REQ-2, INV-2)`, async () => {
+      await selectSurface(page, "diff-e4", surface);
+
+      await openDiff(page);
+      await expectNoSegmentSelected(page);
+      await closeDiffButton(page).click();
+      await expectSurface(page, "diff-e4", surface);
+
+      await openDiff(page);
+      await expectNoSegmentSelected(page);
+      await closeViewerButton(page).click();
+      await expectSurface(page, "diff-e4", surface);
+
+      await openDiff(page);
+      await expectNoSegmentSelected(page);
+      await page.keyboard.press("Escape");
+      await expectSurface(page, "diff-e4", surface);
+    });
   }
-});
 
-test("Uncommitted lists a modified, an untracked added, a deleted, a git mv renamed and a binary file as the daemon reads them (E7, REQ-3, REQ-11)", async ({
-  page,
-  request,
-  daemon,
-}) => {
-  const repo = track(await standardRepo());
-  await page.goto(daemon.dashboardUrl);
-  const session = await launchBoundDiff(page, request, daemon, repo, "diff-e7");
-  await expect(diffButton(page, buttonText({ counts: STANDARD.uncommitted }))).toBeVisible();
-  await openDiff(page);
-
-  // The daemon's own read of the same scope is the oracle for what each file is.
-  const body = await getDiffBody(page, daemon, session.id, "uncommitted");
-  const byPath = Object.fromEntries(body.files.map((f) => [f.path, f]));
-  expect(byPath[APP_PATH]?.status).toBe("modified");
-  expect(byPath[FRESH_PATH]?.status).toBe("added");
-  expect(byPath[GONE_PATH]?.status).toBe("deleted");
-  expect(byPath[NEW_NAME]).toMatchObject({ status: "renamed", oldPath: OLD_NAME });
-  expect(byPath[BLOB_PATH]).toMatchObject({ status: "added", binary: true });
-
-  await expect(toolbarSummary(page)).toHaveText(
-    summaryText(STANDARD.uncommitted, await headBase(repo)),
-  );
-  await expect(allFileFolds(page)).toHaveCount(body.files.length);
-
-  // Each header carries its path and counts; the rename reads old → new; the binary reads so.
-  await expect(fileHeader(page, APP_PATH)).toContainText(/\+1\s*−1/);
-  await expect(fileHeader(page, FRESH_PATH)).toContainText(/\+3\s*−0/);
-  await expect(fileHeader(page, GONE_PATH)).toContainText(/\+0\s*−4/);
-  await expect(fileFold(page, new RegExp(`${OLD_NAME}\\s*→\\s*${NEW_NAME}`))).toBeVisible();
-  await expect(viewer(page).getByText("Binary file not shown")).toHaveCount(1);
-  await expect(fileFold(page, COMMITTED_PATH)).toHaveCount(0);
-});
-
-test("Branch additionally lists a file changed only in a commit since main, against the merge base (E8, REQ-3)", async ({
-  page,
-  request,
-  daemon,
-}) => {
-  const repo = track(await standardRepo());
-  await page.goto(daemon.dashboardUrl);
-  await launchBoundDiff(page, request, daemon, repo, "diff-e8");
-  await expect(diffButton(page, buttonText({ counts: STANDARD.uncommitted }))).toBeVisible();
-  await openDiff(page);
-  await expect(fileFold(page, COMMITTED_PATH)).toHaveCount(0);
-
-  await scopeButton(page, "Branch").click();
-  await expect(scopeButton(page, "Branch")).toHaveAttribute("aria-pressed", "true");
-  await expect(scopeButton(page, "Uncommitted")).toHaveAttribute("aria-pressed", "false");
-  await expect(fileFold(page, COMMITTED_PATH)).toBeVisible();
-  await expect(toolbarSummary(page)).toHaveText(summaryText(STANDARD.branch, await mainBase(repo)));
-  await expect(allFileFolds(page)).toHaveCount(STANDARD.branch.files);
+  await test.step("choosing a surface segment while the viewer is open closes it and shows that surface, each in turn (E6, REQ-2, INV-2)", async () => {
+    for (const surface of ["shell", "docs", "claude"] as const) {
+      await openDiff(page);
+      await expectNoSegmentSelected(page);
+      await mainheadSurfaceButton(page, surface).click();
+      await expectSurface(page, "diff-e4", surface);
+    }
+  });
 });
 
 test("a checkout whose only difference is a commit since main reads branch · counts and the viewer opens on Branch, with Uncommitted reading No changes (REQ-3, REQ-9, REQ-11)", async ({
@@ -370,7 +349,7 @@ test("a checkout whose only difference is a commit since main reads branch · co
   daemon,
 }) => {
   const repo = track(await branchOnlyRepo());
-  await page.goto(daemon.dashboardUrl);
+  await gotoWithClock(page, daemon);
   await launchBoundDiff(page, request, daemon, repo, "diff-branch-only");
   const counts = { files: 1, additions: 2, deletions: 0 };
   await expect(diffButton(page, buttonText({ branch: true, counts }))).toBeVisible();
@@ -386,39 +365,53 @@ test("a checkout whose only difference is a commit since main reads branch · co
   await expect(toolbarSummary(page)).toContainText("0 files");
 });
 
-for (const view of ["Unified", "Split", "Review"] as const) {
-  test(`with the ${view} view open, a changed checkout shows the bar naming what changed and the lines on screen stay put apart from the bar's height (E9, REQ-4, INV-1)`, async ({
-    page,
-    request,
-    daemon,
-  }) => {
-    const repo = track(await standardRepo());
-    await page.goto(daemon.dashboardUrl);
-    await launchBoundDiff(page, request, daemon, repo, `diff-e9-${view}`);
-    await expect(diffButton(page, buttonText({ counts: STANDARD.uncommitted }))).toBeVisible();
-    await openDiff(page);
-    await viewButton(page, view).click();
-    await expect(viewButton(page, view)).toHaveAttribute("aria-pressed", "true");
-    await expect(changedBar(page)).toHaveCount(0);
+test("in each view a changed checkout shows the bar naming what changed and the lines on screen stay put apart from the bar's height (E9, REQ-4, INV-1)", async ({
+  page,
+  request,
+  daemon,
+}) => {
+  const repo = track(await standardRepo());
+  await gotoWithClock(page, daemon);
+  await launchBoundDiff(page, request, daemon, repo, "diff-e9-views");
+  await expect(diffButton(page, buttonText({ counts: STANDARD.uncommitted }))).toBeVisible();
+  await openDiff(page);
 
-    const before = await shownLines(page);
-    const anchor = fileFold(page, FRESH_PATH);
-    const yBefore = (await anchor.boundingBox())?.y ?? Number.NaN;
-    const summaryBefore = await toolbarSummary(page).textContent();
+  for (const [i, view] of (["Unified", "Split", "Review"] as const).entries()) {
+    await test.step(`with the ${view} view open, a changed checkout shows the bar naming what changed and the lines on screen stay put apart from the bar's height (E9, REQ-4, INV-1)`, async () => {
+      await viewButton(page, view).click();
+      await expect(viewButton(page, view)).toHaveAttribute("aria-pressed", "true");
+      await expect(changedBar(page)).toHaveCount(0);
 
-    // A new file, and a change to a file that is already shown.
-    await writeIn(repo, "src/late.txt", "late arrival\n");
-    await writeIn(repo, APP_PATH, appText({ 3: "app line 03 EDITED", 10: "app line 10 EDITED" }));
-    await expect(changedBar(page)).toHaveText(barText("1 new file, 1 file changed"));
+      const before = await shownLines(page);
+      const anchor = fileFold(page, FRESH_PATH);
+      const yBefore = (await anchor.boundingBox())?.y ?? Number.NaN;
+      const summaryBefore = await toolbarSummary(page).textContent();
 
-    expect(await shownLines(page)).toBe(before);
-    await expect(fileFold(page, "src/late.txt")).toHaveCount(0);
-    await expect(toolbarSummary(page)).toHaveText(summaryBefore ?? "");
-    const barHeight = (await changedBar(page).boundingBox())?.height ?? Number.NaN;
-    const yAfter = (await anchor.boundingBox())?.y ?? Number.NaN;
-    expect(Math.abs(yAfter - yBefore - barHeight)).toBeLessThanOrEqual(2);
-  });
-}
+      // A new file, and a change to a file that is already shown (new for this view's step).
+      const late = `src/late-${view.toLowerCase()}.txt`;
+      await writeIn(repo, late, "late arrival\n");
+      await writeIn(
+        repo,
+        APP_PATH,
+        appText({ 3: `app line 03 EDITED ${i}`, 10: `app line 10 EDITED ${i}` }),
+      );
+      await runDiffPoll(page);
+      await expect(changedBar(page)).toHaveText(barText("1 new file, 1 file changed"));
+
+      expect(await shownLines(page)).toBe(before);
+      await expect(fileFold(page, late)).toHaveCount(0);
+      await expect(toolbarSummary(page)).toHaveText(summaryBefore ?? "");
+      const barHeight = (await changedBar(page).boundingBox())?.height ?? Number.NaN;
+      const yAfter = (await anchor.boundingBox())?.y ?? Number.NaN;
+      expect(Math.abs(yAfter - yBefore - barHeight)).toBeLessThanOrEqual(2);
+
+      // Take the change in, so the next view starts with no bar.
+      await barRefresh(page).click();
+      await expect(changedBar(page)).toHaveCount(0);
+      await expect(fileFold(page, late)).toBeVisible();
+    });
+  }
+});
 
 test("the bar leaves the shown diff alone while a comment box holds text, a change is flipped to before and a file is folded (E9, REQ-4, INV-1)", async ({
   page,
@@ -426,7 +419,7 @@ test("the bar leaves the shown diff alone while a comment box holds text, a chan
   daemon,
 }) => {
   const repo = track(await standardRepo());
-  await page.goto(daemon.dashboardUrl);
+  await gotoWithClock(page, daemon);
   await launchBoundDiff(page, request, daemon, repo, "diff-e9-busy");
   await expect(diffButton(page, buttonText({ counts: STANDARD.uncommitted }))).toBeVisible();
   await openDiff(page);
@@ -443,6 +436,7 @@ test("the bar leaves the shown diff alone while a comment box holds text, a chan
 
   const before = await shownLines(page);
   await writeIn(repo, "src/late.txt", "late arrival\n");
+  await runDiffPoll(page);
   await expect(changedBar(page)).toHaveText(barText("1 new file"));
 
   expect(await shownLines(page)).toBe(before);
@@ -462,13 +456,14 @@ test("a commit made while the viewer is open names the files that are no longer 
   daemon,
 }) => {
   const repo = track(await standardRepo());
-  await page.goto(daemon.dashboardUrl);
+  await gotoWithClock(page, daemon);
   await launchBoundDiff(page, request, daemon, repo, "diff-e9-commit");
   await expect(diffButton(page, buttonText({ counts: STANDARD.uncommitted }))).toBeVisible();
   await openDiff(page);
 
   await git(repo.path, "add", "-A");
   await git(repo.path, "commit", "-m", "land it");
+  await runDiffPoll(page);
   await expect(changedBar(page)).toHaveText(barText("5 files no longer changed"));
   await expect(allFileFolds(page)).toHaveCount(STANDARD.uncommitted.files);
   await expect(fileFold(page, APP_PATH)).toBeVisible();
@@ -480,7 +475,7 @@ test("the bar stays in view while the diff scrolls, and Refresh shows the new di
   daemon,
 }) => {
   const repo = track(await bigRepo());
-  await page.goto(daemon.dashboardUrl);
+  await gotoWithClock(page, daemon);
   await launchBoundDiff(page, request, daemon, repo, "diff-e10");
   await expect(diffButton(page, buttonText({ counts: BIG_COUNTS }))).toBeVisible();
   await openDiff(page);
@@ -493,6 +488,7 @@ test("the bar stays in view while the diff scrolls, and Refresh shows the new di
   await expect(cardHeading(page, "Line 125")).toBeVisible();
 
   await writeIn(repo, "zz-late.txt", "late\n");
+  await runDiffPoll(page);
   await expect(changedBar(page)).toHaveText(barText("1 new file"));
   const barBefore = await changedBar(page).boundingBox();
 
@@ -527,7 +523,7 @@ test("with the viewer open across a daemon restart and no change to the checkout
 }) => {
   const repo = track(await standardRepo());
   const polls = new SummaryPolls(page);
-  await page.goto(daemon.dashboardUrl);
+  await gotoWithClock(page, daemon);
   const session = await launchBoundDiff(page, request, daemon, repo, "diff-e11");
   await expect(diffButton(page, buttonText({ counts: STANDARD.uncommitted }))).toBeVisible();
   await openDiff(page);
@@ -536,7 +532,7 @@ test("with the viewer open across a daemon restart and no change to the checkout
 
   await daemon.restart();
   const answered = polls.answered(session.id);
-  await expect.poll(() => polls.answered(session.id)).toBeGreaterThanOrEqual(answered + 2);
+  await pollUntil(page, () => polls.answered(session.id), answered + 2);
 
   expect((await getDiffSummary(page, daemon, session.id)).uncommitted.fingerprint).toBe(
     fingerprint,
@@ -554,7 +550,7 @@ test("an ended session still shows the button and opens its diff with its commen
   daemon,
 }) => {
   const repo = track(await commentRepo());
-  await page.goto(daemon.dashboardUrl);
+  await gotoWithClock(page, daemon);
   const session = await launchBoundDiff(page, request, daemon, repo, "diff-e14");
   await seedComment(page, daemon, session.id, {
     id: "c-e14",
@@ -590,7 +586,7 @@ for (const surface of ["claude", "shell"] as const) {
   }) => {
     const repo = track(await cleanRepo());
     const title = `diff-e16-${surface}`;
-    await page.goto(daemon.dashboardUrl);
+    await gotoWithClock(page, daemon);
     const session = await launchBoundDiff(page, request, daemon, repo, title);
     const label = surface === "claude" ? `Terminal: ${title}` : `Shell: ${title}`;
     const target = surface === "claude" ? session.tmuxTarget : shellTmuxTarget(session.id);
@@ -603,6 +599,7 @@ for (const surface of ["claude", "shell"] as const) {
     await settled();
 
     await writeIn(repo, APP_PATH, appText({ 3: "app line 03 EDITED" }));
+    await runDiffPoll(page);
     await expect(anyDiffButton(page)).toBeVisible();
     await settled();
 
@@ -612,6 +609,7 @@ for (const surface of ["claude", "shell"] as const) {
     await settled();
 
     await git(repo.path, "checkout", "--", APP_PATH);
+    await runDiffPoll(page);
     await expect(anyDiffButton(page)).toHaveCount(0);
     await settled();
   });
@@ -623,7 +621,7 @@ test("a session left on the viewer shows its diff chip with the same counts in i
   daemon,
 }) => {
   const repo = track(await standardRepo());
-  await page.goto(daemon.dashboardUrl);
+  await gotoWithClock(page, daemon);
   await launchBoundDiff(page, request, daemon, repo, "diff-e17");
   await expect(diffButton(page, buttonText({ counts: STANDARD.uncommitted }))).toBeVisible();
   await openDiff(page);
@@ -660,7 +658,7 @@ test("in Focus the dashboard asks for counts only for the focused session and in
   const repoA = track(await standardRepo());
   const repoB = track(await tickRepo());
   const polls = new SummaryPolls(page);
-  await page.goto(daemon.dashboardUrl);
+  await gotoWithClock(page, daemon);
   const a = await launchBoundDiff(page, request, daemon, repoA, "diff-poll-a");
   const b = await launchBoundDiff(page, request, daemon, repoB, "diff-poll-b");
 
@@ -668,7 +666,7 @@ test("in Focus the dashboard asks for counts only for the focused session and in
   await sessionCard(page, "diff-poll-b").click();
   await expect(diffButton(page, buttonText({ counts: TICK_COUNTS }))).toBeVisible();
   const aWhileB = polls.requested(a.id);
-  await expect.poll(() => polls.requested(b.id)).toBeGreaterThanOrEqual(2);
+  await pollUntil(page, () => polls.requested(b.id), 2);
   expect(polls.requested(a.id)).toBe(aWhileB);
 
   await sessionCard(page, "diff-poll-a").click();
@@ -678,7 +676,7 @@ test("in Focus the dashboard asks for counts only for the focused session and in
 
   const bAsked = polls.requested(b.id);
   const aAsked = polls.requested(a.id);
-  await expect.poll(() => polls.requested(a.id)).toBeGreaterThanOrEqual(aAsked + 2);
+  await pollUntil(page, () => polls.requested(a.id), aAsked + 2);
   expect(polls.requested(b.id)).toBe(bAsked);
 
   // Focus B: a viewer of its own, none of A's files.
@@ -699,8 +697,8 @@ test("in Focus the dashboard asks for counts only for the focused session and in
   await expect(liveTile(page, "diff-poll-b")).toBeVisible();
   const askedA = polls.requested(a.id);
   const askedB = polls.requested(b.id);
-  await expect.poll(() => polls.requested(a.id)).toBeGreaterThanOrEqual(askedA + 2);
-  await expect.poll(() => polls.requested(b.id)).toBeGreaterThanOrEqual(askedB + 2);
+  await pollUntil(page, () => polls.requested(a.id), askedA + 2);
+  await pollUntil(page, () => polls.requested(b.id), askedB + 2);
 
   // Back in Focus, the focused session's viewer is still the one it was left on.
   await page.getByRole("button", { name: "Focus" }).click();
@@ -717,7 +715,7 @@ test("with musterd stopped the button keeps its counts and Refresh reads Couldn'
   daemon,
 }) => {
   const repo = track(await standardRepo());
-  await page.goto(daemon.dashboardUrl);
+  await gotoWithClock(page, daemon);
   await launchBoundDiff(page, request, daemon, repo, "diff-down");
   await expect(diffButton(page, buttonText({ counts: STANDARD.uncommitted }))).toBeVisible();
   await openDiff(page);
@@ -738,100 +736,117 @@ test("with musterd stopped the button keeps its counts and Refresh reads Couldn'
   );
 });
 
-test("the viewer's toolbar and side-panel controls keep focus and node identity across a real key press and a render tick (REQ-2, kb:lesson/select-rebuilt-every-tick-passed-selectoption)", async ({
+test("in Focus the viewer's toolbar, side-panel and Review controls keep focus and node identity across a real key press and a render tick (REQ-2, REQ-15, kb:lesson/select-rebuilt-every-tick-passed-selectoption)", async ({
   page,
   request,
   daemon,
 }) => {
   const repo = track(await standardRepo());
-  await page.goto(daemon.dashboardUrl);
+  const reviewRepo = track(await tickRepo());
+  await gotoWithClock(page, daemon);
   await launchBoundDiff(page, request, daemon, repo, "diff-focus");
   await expect(diffButton(page, buttonText({ counts: STANDARD.uncommitted }))).toBeVisible();
   await openDiff(page);
 
-  // Scope and Refresh redraw the body once their reads answer; the next control is not tagged
-  // until that redraw has landed, so a late one cannot replace the node under test.
-  const controls: Array<{
-    name: string;
-    locator: () => ReturnType<typeof viewButton>;
-    key: string;
-    before?: () => Promise<void>;
-    redrawn?: () => Promise<void>;
-  }> = [
-    { name: "view-split", locator: () => viewButton(page, "Split"), key: "Enter" },
-    {
-      name: "scope-branch",
-      locator: () => scopeButton(page, "Branch"),
-      key: "Space",
-      redrawn: async () => {
-        await expect(fileFold(page, APP_PATH)).toBeVisible();
+  await test.step("the viewer's toolbar and side-panel controls keep focus and node identity across a real key press and a render tick (REQ-2)", async () => {
+    // Scope and Refresh redraw the body once their reads answer; the next control is not tagged
+    // until that redraw has landed, so a late one cannot replace the node under test.
+    const controls: Array<{
+      name: string;
+      locator: () => ReturnType<typeof viewButton>;
+      key: string;
+      before?: () => Promise<void>;
+      redrawn?: () => Promise<void>;
+    }> = [
+      { name: "view-split", locator: () => viewButton(page, "Split"), key: "Enter" },
+      {
+        name: "scope-branch",
+        locator: () => scopeButton(page, "Branch"),
+        key: "Space",
+        redrawn: async () => {
+          await expect(fileFold(page, APP_PATH)).toBeVisible();
+        },
       },
-    },
-    { name: "tab-comments", locator: () => commentsTab(page), key: "Enter" },
-    { name: "tab-files", locator: () => filesTab(page), key: "Space" },
-    {
-      name: "refresh",
-      locator: () => toolbarRefresh(page),
-      key: "Enter",
-      before: async () => {
-        await tagNode(fileFold(page, APP_PATH), "pre-refresh");
+      { name: "tab-comments", locator: () => commentsTab(page), key: "Enter" },
+      { name: "tab-files", locator: () => filesTab(page), key: "Space" },
+      {
+        name: "refresh",
+        locator: () => toolbarRefresh(page),
+        key: "Enter",
+        before: async () => {
+          await tagNode(fileFold(page, APP_PATH), "pre-refresh");
+        },
+        redrawn: async () => {
+          await expect(fileFold(page, APP_PATH)).not.toHaveAttribute(
+            "data-e2e-node",
+            "pre-refresh",
+          );
+          await expect(fileFold(page, APP_PATH)).toBeVisible();
+        },
       },
-      redrawn: async () => {
-        await expect(fileFold(page, APP_PATH)).not.toHaveAttribute("data-e2e-node", "pre-refresh");
-        await expect(fileFold(page, APP_PATH)).toBeVisible();
-      },
-    },
-    { name: "fold-app", locator: () => fileFold(page, APP_PATH), key: "Enter" },
-  ];
-  for (const { name, locator, key, before, redrawn } of controls) {
-    await before?.();
-    await tagNode(locator(), name);
-    await locator().focus();
-    expect(await focusedNode(page), `${name} focused`).toEqual({ tag: "BUTTON", node: name });
+      { name: "fold-app", locator: () => fileFold(page, APP_PATH), key: "Enter" },
+    ];
+    for (const { name, locator, key, before, redrawn } of controls) {
+      await before?.();
+      await tagNode(locator(), name);
+      await locator().focus();
+      expect(await focusedNode(page), `${name} focused`).toEqual({ tag: "BUTTON", node: name });
 
-    await page.keyboard.press(key);
-    expect(await focusedNode(page), `${name} after ${key}`).toEqual({ tag: "BUTTON", node: name });
-    await redrawn?.();
+      await page.keyboard.press(key);
+      expect(await focusedNode(page), `${name} after ${key}`).toEqual({
+        tag: "BUTTON",
+        node: name,
+      });
+      await redrawn?.();
 
-    // The render tick itself is under test: a stays-unchanged hold.
-    await settleFor(page, 1_400);
-    expect(await focusedNode(page), `${name} after a tick`).toEqual({
-      tag: "BUTTON",
-      node: name,
-    });
-  }
+      // The render tick itself is under test: run the page clock through it.
+      await page.clock.runFor(1_400);
+      expect(await focusedNode(page), `${name} after a tick`).toEqual({
+        tag: "BUTTON",
+        node: name,
+      });
+    }
+  });
+
+  await test.step("the Review controls keep focus and node identity across a real key press and a render tick (REQ-15)", async () => {
+    // A second session with three changes of one file, focused from its rail card.
+    await launchBoundDiff(page, request, daemon, reviewRepo, "diff-focus-review");
+    await sessionCard(page, "diff-focus-review").click();
+    await expect(diffButton(page, buttonText({ counts: TICK_COUNTS }))).toBeVisible();
+    await openDiff(page);
+    await viewButton(page, "Review").click();
+    await expect(progress(page)).toHaveText("0 / 3 changes reviewed");
+
+    const tick = viewer(page)
+      .getByRole("checkbox", { name: `Mark ${APP_PATH} reviewed` })
+      .first();
+    await tagNode(tick, "file-tick");
+    await tick.focus();
+    expect(await focusedNode(page)).toEqual({ tag: "INPUT", node: "file-tick" });
+    // The tick's write answering is the last thing that could redraw the panel before the tick.
+    let saved = tickSaved(page);
+    await page.keyboard.press("Space");
+    await saved;
+    await expect(progress(page)).toHaveText("3 / 3 changes reviewed");
+    expect(await focusedNode(page)).toEqual({ tag: "INPUT", node: "file-tick" });
+    await page.clock.runFor(1_400);
+    expect(await focusedNode(page)).toEqual({ tag: "INPUT", node: "file-tick" });
+
+    await tagNode(resetButton(page), "reset");
+    await resetButton(page).focus();
+    saved = tickSaved(page);
+    await page.keyboard.press("Enter");
+    await saved;
+    await expect(progress(page)).toHaveText("0 / 3 changes reviewed");
+    expect(await focusedNode(page)).toEqual({ tag: "BUTTON", node: "reset" });
+    await page.clock.runFor(1_400);
+    expect(await focusedNode(page)).toEqual({ tag: "BUTTON", node: "reset" });
+  });
 });
 
-test("the Review controls keep focus and node identity across a real key press and a render tick (REQ-15, kb:lesson/select-rebuilt-every-tick-passed-selectoption)", async ({
-  page,
-  request,
-  daemon,
-}) => {
-  const repo = track(await tickRepo());
-  await page.goto(daemon.dashboardUrl);
-  await launchBoundDiff(page, request, daemon, repo, "diff-focus-review");
-  await expect(diffButton(page, buttonText({ counts: TICK_COUNTS }))).toBeVisible();
-  await openDiff(page);
-  await viewButton(page, "Review").click();
-  await expect(progress(page)).toHaveText("0 / 3 changes reviewed");
-
-  const tick = viewer(page)
-    .getByRole("checkbox", { name: `Mark ${APP_PATH} reviewed` })
-    .first();
-  await tagNode(tick, "file-tick");
-  await tick.focus();
-  expect(await focusedNode(page)).toEqual({ tag: "INPUT", node: "file-tick" });
-  await page.keyboard.press("Space");
-  await expect(progress(page)).toHaveText("3 / 3 changes reviewed");
-  expect(await focusedNode(page)).toEqual({ tag: "INPUT", node: "file-tick" });
-  await settleFor(page, 1_400);
-  expect(await focusedNode(page)).toEqual({ tag: "INPUT", node: "file-tick" });
-
-  await tagNode(resetButton(page), "reset");
-  await resetButton(page).focus();
-  await page.keyboard.press("Enter");
-  await expect(progress(page)).toHaveText("0 / 3 changes reviewed");
-  expect(await focusedNode(page)).toEqual({ tag: "BUTTON", node: "reset" });
-  await settleFor(page, 1_400);
-  expect(await focusedNode(page)).toEqual({ tag: "BUTTON", node: "reset" });
-});
+/** Resolves when the viewer's next tick write to the daemon has answered. */
+function tickSaved(page: Page): Promise<unknown> {
+  return page.waitForResponse(
+    (res) => res.url().endsWith("/diff/ticks") && res.request().method() === "POST",
+  );
+}

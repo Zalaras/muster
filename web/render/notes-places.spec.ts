@@ -2,11 +2,10 @@
 // popped panel moves across the whole window, what Close and Escape do, and the three-control
 // header at 260px. State comes from the `notes` fixture (notes-plain / -short / -long / -ended).
 // The journeys — a save reaching the daemon, a second window, a restart — stay in web/e2e.
+import { type Box, boxOf } from "./helpers/geometry";
 import { focusSession, sessionCard } from "./helpers/focus";
 import { expect, type Page, settleFor, test } from "./helpers/harness";
 import {
-  type Box,
-  boxOf,
   closeNote,
   escapes,
   noteGlyph,

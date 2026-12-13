@@ -243,7 +243,8 @@ func TestUpdateManager_DisabledCheckingMakesNoRequests(t *testing.T) {
 	m.tick(context.Background())
 	m.tick(context.Background())
 	m.Refresh()
-	time.Sleep(50 * time.Millisecond) // let any buggy async path have its chance to fire
+	// Let any buggy async path have its chance to fire.
+	assert.Never(t, func() bool { return origin.totalRequests() != 0 }, 50*time.Millisecond, 5*time.Millisecond)
 	m.Stop(context.Background())
 
 	assert.Equal(t, 0, origin.totalRequests(), "checking disabled must make zero requests to the update base URL")
@@ -317,7 +318,7 @@ func TestUpdateManager_LateResponseAfterDisableIsDiscarded(t *testing.T) {
 		_ = m.checkAvailability(context.Background(), false)
 		close(done)
 	}()
-	time.Sleep(50 * time.Millisecond) // let the goroutine reach the held HTTP call
+	require.Eventually(t, func() bool { return origin.totalRequests() >= 1 }, 2*time.Second, 5*time.Millisecond, "the check must reach the held HTTP call")
 
 	m.SetCheckEnabled(false)
 	disableBroadcast := <-changes
@@ -893,17 +894,6 @@ func TestHandleRestartImpact_ListsEachShellWithItsSessionTitle(t *testing.T) {
 	assert.Equal(t, title, *byID[id])
 	require.Contains(t, byID, unknownID)
 	assert.Nil(t, byID[unknownID], "a shell whose session id is unknown must render a null title")
-}
-
-// TestHandleRestartImpact_RequiresCookie covers the auth wiring for the new endpoint.
-func TestHandleRestartImpact_RequiresCookie(t *testing.T) {
-	t.Parallel()
-
-	srv := newRestartImpactTestServer(t)
-	req := httptest.NewRequest(http.MethodGet, "/api/update/restart-impact", nil)
-	rec := httptest.NewRecorder()
-	srv.Handler().ServeHTTP(rec, req)
-	assert.Equal(t, http.StatusUnauthorized, rec.Code)
 }
 
 // TestHandleRestartImpact_WorksEvenWhenUpdatesAreDisabled covers the daemon-implementation

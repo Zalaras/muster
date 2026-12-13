@@ -324,20 +324,6 @@ func TestHandleRenameTerminal_Table(t *testing.T) {
 	}
 }
 
-func TestHandleRenameTerminal_UnknownSessionAndAuth(t *testing.T) {
-	t.Parallel()
-
-	srv, _ := newFakeTmuxTestServer(t)
-
-	rec := terminalsRequest(t, srv, http.MethodPut, shellsPath(999999, "/1/name"), `{"name":"x"}`)
-	assertErrorResponse(t, rec, http.StatusNotFound, "unknown_session", "unknown session id")
-
-	req := httptest.NewRequest(http.MethodPut, shellsPath(1, "/1/name"), strings.NewReader(`{"name":"x"}`))
-	unauth := httptest.NewRecorder()
-	srv.Handler().ServeHTTP(unauth, req)
-	assert.Equal(t, http.StatusUnauthorized, unauth.Code)
-}
-
 func TestHandleCloseTerminal_EndsOnlyThatTerminalOfOnlyThatSession(t *testing.T) {
 	t.Parallel()
 

@@ -516,7 +516,7 @@ func TestBroadcastAndPersist_TwoSuccessfulWritesBroadcastInTicketOrder(t *testin
 	// mutates — there's no chain-head signal to poll for a write that hasn't drawn a
 	// ticket yet, since it draws its own ticket internally rather than through the
 	// test's drawWriteTicket seam.
-	time.Sleep(50 * time.Millisecond)
+	time.Sleep(50 * time.Millisecond) //nolint:forbidigo // no chain-head signal exists for a write that draws its ticket internally
 	wg.Add(1)
 	go func() { defer wg.Done(); v := "second"; _, _ = mgr.SetTitle(ctx, sess.ID, &v) }()
 	wg.Wait()
@@ -571,7 +571,7 @@ func TestSetOrder_QueuedBehindRemovalSkipsOnlyTheRemovedSession(t *testing.T) {
 	// chain-head signal a test can poll for a batch call the way drawWriteTicket gives
 	// one for a single id — best-effort wait for it to have drawn a's ticket (behind the
 	// removal) before the gate opens.
-	time.Sleep(50 * time.Millisecond)
+	time.Sleep(50 * time.Millisecond) //nolint:forbidigo // no chain-head signal exists for SetOrder's internally drawn tickets
 
 	gateDone()
 	wg.Wait()

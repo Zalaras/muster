@@ -140,7 +140,7 @@ func TestStoppableServer_UnusedConnectionSurvivesServingPastGrace(t *testing.T) 
 
 	f := newStopFixture(t)
 	c := f.dial(t)
-	time.Sleep(2 * unusedConnGrace)
+	time.Sleep(2 * unusedConnGrace) //nolint:forbidigo // the grace is net/http's real conn-state timer over a real socket; synctest cannot bubble network I/O
 
 	_, err := c.Write([]byte(requestLine("/ok")))
 	require.NoError(t, err)
@@ -170,7 +170,7 @@ func TestStoppableServer_StopLeavesHijackedConnectionOpen(t *testing.T) {
 
 	done := f.beginStop(t) // the held request keeps Shutdown running past the grace
 	awaitClosed(t, bare)
-	time.Sleep(50 * time.Millisecond)
+	time.Sleep(50 * time.Millisecond) //nolint:forbidigo // gives the hijacked conn a real-socket window to be (wrongly) closed after Stop; there is no event to wait on for a close that must not happen
 
 	_, err = serverSide.Write([]byte("ping\n"))
 	require.NoError(t, err)

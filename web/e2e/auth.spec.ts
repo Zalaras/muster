@@ -16,21 +16,34 @@ test("serves /healthz without authentication", async ({ request }) => {
   expect(body.version.length).toBeGreaterThan(0);
 });
 
-test("shows the relaunch page for an unauthenticated visit to /", async ({ page }) => {
-  const res = await page.goto(`${daemon().baseURL}/`);
-  expect(res?.status()).toBe(401);
-  await expect(page.getByText(/relaunch/i)).toBeVisible();
-});
-
-test("shows the relaunch page for a stale cookie", async ({ page }) => {
-  await page
-    .context()
-    .addCookies([
-      { name: daemon().authCookieName, value: "not-a-real-token", url: daemon().baseURL },
-    ]);
-  const res = await page.goto(`${daemon().baseURL}/`);
-  expect(res?.status()).toBe(401);
-  await expect(page.getByText(/relaunch/i)).toBeVisible();
+// One page, three ways in without a valid credential. The bad /auth token mints no cookie, so
+// the stale cookie is added last.
+test("shows the 401 relaunch page with no cookie, for a bad token at /auth and for a stale cookie", async ({
+  page,
+}) => {
+  // journey: the daemon itself serves the 401 relaunch page; there is no render fixture for it.
+  const visits = [
+    { step: "shows the relaunch page for an unauthenticated visit to /", path: "/" },
+    {
+      step: "gets a 401 relaunch page for a bad token at /auth",
+      path: "/auth?token=not-the-real-token",
+    },
+    { step: "shows the relaunch page for a stale cookie", path: "/", staleCookie: true },
+  ];
+  for (const { step, path, staleCookie } of visits) {
+    await test.step(step, async () => {
+      if (staleCookie) {
+        await page
+          .context()
+          .addCookies([
+            { name: daemon().authCookieName, value: "not-a-real-token", url: daemon().baseURL },
+          ]);
+      }
+      const res = await page.goto(`${daemon().baseURL}${path}`);
+      expect(res?.status()).toBe(401);
+      await expect(page.getByText(/relaunch/i)).toBeVisible();
+    });
+  }
 });
 
 test("rejects GET /api/state without the auth cookie with a JSON 401", async ({ request }) => {
@@ -57,12 +70,6 @@ test("exchanges the UI token for a session cookie and lands on the rendered shel
   expect(authCookie?.httpOnly).toBe(true);
   expect(authCookie?.sameSite).toBe("Strict");
   expect(authCookie?.path).toBe("/");
-});
-
-test("gets a 401 relaunch page for a bad token at /auth", async ({ page }) => {
-  const res = await page.goto(`${daemon().baseURL}/auth?token=not-the-real-token`);
-  expect(res?.status()).toBe(401);
-  await expect(page.getByText(/relaunch/i)).toBeVisible();
 });
 
 test("rejects a WS upgrade whose Origin host does not match the daemon's own", async ({ page }) => {

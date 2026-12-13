@@ -7,7 +7,7 @@ summary: A Settings dialog offers Follow Claude Code, Instrument, Dark and Light
 features: [theme, settings]
 tags: [ux, user-decision]
 files: [web/src/features/settings.ts, web/src/features/theme.ts, internal/server/prefs.go]
-tests: [TestLoadPrefs_DefaultThemeIsFollow, TestHandlePutPrefs_ThemeFollowRoundTripsAfterAnOverride, web/e2e/theme.spec.ts]
+tests: [TestLoadPrefs_DefaultsBeforeAnyPUT, TestHandlePutPrefs_AcceptedRequests, web/e2e/theme.spec.ts]
 refs: [docs/history/spec-changelog.md, plan:new-ui-design-colors, kb:anchor/prefs.put, kb:anchor/ws.prefs, docs/design/ux-flows.md, kb:adr/theme-claude-theme-read-only-poll, kb:adr/theme-pref-enum-follow-not-nullable]
 supersedes: []
 ---

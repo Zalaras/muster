@@ -74,23 +74,6 @@ describe("api/diff — fetchDiffSummary (kb:anchor/diff.summary)", () => {
     const result = await fetchDiffSummary(7);
     expect(result.ok).toBe(false);
   });
-
-  it("decodes the 500 diff_failed envelope", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, { error: { code: "diff_failed", message: "could not read the diff" } }),
-    );
-    expect(await fetchDiffSummary(7)).toEqual({
-      ok: false,
-      error: { code: "diff_failed", message: "could not read the diff" },
-    });
-  });
-
-  it("returns network_error rather than throwing when fetch rejects", async () => {
-    fetchMock.mockRejectedValue(new TypeError("down"));
-    const result = await fetchDiffSummary(7);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.code).toBe("network_error");
-  });
 });
 
 describe("api/diff — fetchDiff (kb:anchor/diff.read)", () => {
@@ -158,14 +141,6 @@ describe("api/diff — fetchDiffReview (kb:anchor/diff.review)", () => {
     fetchMock.mockResolvedValue(fakeResponse(true, body));
     expect((await fetchDiffReview(7)).ok).toBe(false);
   });
-
-  it("decodes 404 unknown_session", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, { error: { code: "unknown_session", message: "unknown session id" } }),
-    );
-    const result = await fetchDiffReview(9);
-    expect(!result.ok && result.error.code).toBe("unknown_session");
-  });
 });
 
 describe("api/diff — writes (kb:anchor/diff.comment, diff.comment-delete, diff.ticks)", () => {
@@ -205,17 +180,5 @@ describe("api/diff — writes (kb:anchor/diff.comment, diff.comment-delete, diff
         body: JSON.stringify({ add: ["k1:a"], remove: [] }),
       }),
     );
-  });
-
-  it.each([
-    ["put", () => putDiffComment(7, "c-1", write)],
-    ["delete", () => deleteDiffComment(7, "c-1")],
-    ["ticks", () => postDiffTicks(7, ["a"], [])],
-  ])("%s decodes a 413 request_too_large envelope", async (_name, call) => {
-    fetchMock.mockResolvedValue(
-      fakeStatusResponse(413, { error: { code: "request_too_large", message: "too large" } }),
-    );
-    const result = await call();
-    expect(!result.ok && result.error.code).toBe("request_too_large");
   });
 });

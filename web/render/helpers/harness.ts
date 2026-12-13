@@ -261,13 +261,55 @@ async function assertBundleBuilt(): Promise<void> {
   }
 }
 
+/** The answer `allowWrite` gives its route: `status` defaults to 204, `body` (JSON) to none. */
+export interface WriteAnswer {
+  status?: number;
+  body?: unknown;
+}
+
+/** One write the page sent to `/api/**`: method, path and its body (parsed when JSON). */
+export interface SentWrite {
+  method: string;
+  path: string;
+  body: unknown;
+}
+
 export interface Dashboard {
   /** Loads the page with `<fixtureName>.json` behind `/ws` and `/api/repos`; resolves
    * once `#sessions` is attached. Returns the fixture so a test can assert against it. */
   open(fixtureName: string): Promise<RenderFixture>;
   /** Pushes one more frame down the faked `/ws`, after `open`. */
   send(frame: Message | object): void;
+  /**
+   * Answers one named write instead of the default 404
+   * (kb:adr/process-render-harness-answers-named-writes). `path` is an `/api/…` path where `*`
+   * stands for one segment, or a RegExp over the pathname; only `method` on it is answered, so
+   * any other write still meets the 404. Callable before or after `open`. The answer is the
+   * write's acknowledgement only: what the page shows next comes from a fixture frame via `send`.
+   */
+  allowWrite(method: string, path: string | RegExp, answer?: WriteAnswer): Promise<void>;
+  /** Every non-GET `/api/**` request the page sent since `open`, answered or not, in order —
+   * the harness's own presence report excepted. */
+  writes(): SentWrite[];
   url: string;
+}
+
+/** An `allowWrite` path → a pathname RegExp where each `*` is one path segment. */
+function pathPattern(path: string | RegExp): RegExp {
+  if (path instanceof RegExp) return path;
+  const escaped = path.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[^/]+");
+  return new RegExp(`^${escaped}$`);
+}
+
+const PRESENCE = "/api/notify/presence";
+
+function bodyOf(raw: string | null): unknown {
+  if (raw === null) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return raw;
+  }
 }
 
 type RenderFixtures = {
@@ -278,6 +320,14 @@ export const test = base.extend<RenderFixtures>({
   dashboard: async ({ page }, use) => {
     let socket: () => WebSocketRoute | null = () => null;
     const url = `${RENDER_ORIGIN}/`;
+    let opened = false;
+    const sent: SentWrite[] = [];
+    const allowed: (() => Promise<void>)[] = [];
+    page.on("request", (req) => {
+      const path = new URL(req.url()).pathname;
+      if (req.method() === "GET" || !path.startsWith("/api/") || path === PRESENCE) return;
+      sent.push({ method: req.method(), path, body: bodyOf(req.postData()) });
+    });
     await use({
       url,
       async open(fixtureName) {
@@ -285,6 +335,9 @@ export const test = base.extend<RenderFixtures>({
         const fixture = await readFixtureFile(fixtureName);
         await page.clock.install({ time: FIXTURE_EPOCH });
         socket = await installRoutes(page, fixture);
+        // Registered after the harness's own routes, so they win over the catch-all 404.
+        for (const register of allowed) await register();
+        opened = true;
         await page.goto(url);
         await page.locator("#sessions").waitFor({ state: "attached" });
         const { scenario, hello, snapshot, repos, reader, diff } = fixture;
@@ -296,6 +349,24 @@ export const test = base.extend<RenderFixtures>({
           throw new Error("dashboard.send(): the page has not opened /ws yet — call open() first");
         ws.send(JSON.stringify(frame));
       },
+      async allowWrite(method, path, answer = {}) {
+        const verb = method.toUpperCase();
+        const pattern = pathPattern(path);
+        const fulfilled =
+          answer.body === undefined
+            ? { status: answer.status ?? 204 }
+            : jsonResponse(answer.status ?? 200, answer.body);
+        const register = async () => {
+          await page.route(
+            (u) => pattern.test(u.pathname),
+            (route) =>
+              route.request().method() === verb ? route.fulfill(fulfilled) : route.fallback(),
+          );
+        };
+        if (opened) await register();
+        else allowed.push(register);
+      },
+      writes: () => [...sent],
     });
   },
 });

@@ -11,45 +11,18 @@
 // advanced after it so what is asserted is the settled state, not a transient. The one
 // journey — ⌥⌘0 in Tiles promoting a session that became the neediest only after the grid
 // was filled — stays in web/e2e/shortcuts.spec.ts.
-import { railCardByTitle } from "./helpers/card-location";
-import {
-  expect,
-  type Locator,
-  type Page,
-  type RenderFixture,
-  type Session,
-  settleFor,
-  test,
-} from "./helpers/harness";
+import { sessionTitled, titlesOf } from "./helpers/fixture-lookup";
+import { railCardByTitle, railCards } from "./helpers/card-location";
+import { expect, type Locator, type Page, settleFor, test } from "./helpers/harness";
+import { forEachHost } from "./helpers/hosts";
 import { launchDialog, mainheadName, openLaunchDialog } from "./helpers/shortcuts";
 import { activeElementInsideTerminal, terminalRegion } from "./helpers/surfaces";
 import { liveTile, tileStateDot, tilesGridOrder } from "./helpers/tiles";
 import { chip } from "./helpers/tiles-groups";
 
-/** The rail's cards (`#sessions`) in DOM order — the order ⌥⌘1 indexes into. */
-function railCards(page: Page): Locator {
-  return page.locator("#sessions").getByTestId("session-card");
-}
-
 /** The off-screen row's chips — every session without a live tile. */
 function stripCards(page: Page): Locator {
   return page.locator("#tiles-row .chips button");
-}
-
-/** The fixture session with this title. */
-function titled(fixture: RenderFixture, title: string): Session {
-  const session = fixture.snapshot.sessions.find((s) => s.title === title);
-  if (!session) throw new Error(`fixture ${fixture.scenario} has no session titled ${title}`);
-  return session;
-}
-
-/** Every fixture session's title — the scenarios here title each one. */
-function titlesOf(fixture: RenderFixture): string[] {
-  return fixture.snapshot.sessions.map((s) => {
-    if (s.title === null)
-      throw new Error(`fixture ${fixture.scenario}: session ${s.id} is untitled`);
-    return s.title;
-  });
 }
 
 /** The one title with no live tile in the grid. */
@@ -68,29 +41,23 @@ async function strippedTitle(page: Page, titles: readonly string[]): Promise<str
  * clock: advancing past one proves a chord's effect is the settled state. */
 const ONE_TICK_MS = 1_100;
 
-test("pressing Opt+Cmd+N in Focus opens the launch dialog (E1)", async ({ page, dashboard }) => {
-  await dashboard.open("empty");
-  await expect(page.getByRole("button", { name: "Focus" })).toHaveAttribute("aria-pressed", "true");
+forEachHost(["Focus", "Tiles"], (host, where) =>
+  test(`pressing Opt+Cmd+N opens the launch dialog, still open a render tick later ${where} (E1, E2, INV-5)`, async ({
+    page,
+    dashboard,
+  }) => {
+    await dashboard.open(host === "Focus" ? "empty" : "empty-tiles");
+    await expect(page.getByRole("button", { name: host, exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
 
-  await page.keyboard.press("Alt+Meta+KeyN");
-  await expect(launchDialog(page)).toBeVisible();
-  await settleFor(page, ONE_TICK_MS);
-  await expect(launchDialog(page)).toBeVisible();
-});
-
-test("pressing Opt+Cmd+N in Tiles opens the launch dialog (E2, INV-5)", async ({
-  page,
-  dashboard,
-}) => {
-  await dashboard.open("empty-tiles");
-  await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-
-  await page.keyboard.press("Alt+Meta+KeyN");
-  await expect(launchDialog(page)).toBeVisible();
-});
+    await page.keyboard.press("Alt+Meta+KeyN");
+    await expect(launchDialog(page)).toBeVisible();
+    await settleFor(page, ONE_TICK_MS);
+    await expect(launchDialog(page)).toBeVisible();
+  }),
+);
 
 test("pressing Opt+Cmd+N with the dialog already open leaves it open and keeps the Title field (E3, edge case 2)", async ({
   page,
@@ -113,7 +80,7 @@ test("pressing Opt+Cmd+1 in Focus focuses the rail's first displayed card, in ma
   // Manual mode: rail order is launch order [a, b, c] — Opt+Cmd+1 must land on a.
   const manual = await dashboard.open("shortcuts-rail");
   expect(manual.snapshot.prefs.railSort).toBe("manual");
-  const a = titled(manual, "rail-a");
+  const a = sessionTitled(manual, "rail-a");
   await expect(railCards(page)).toHaveCount(3);
   await expect(railCards(page).first()).toHaveAttribute("data-session-id", String(a.id));
 
@@ -130,7 +97,7 @@ test("pressing Opt+Cmd+1 in Focus focuses the rail's first displayed card, in ma
   // mode is a pref the page adopts only from the broadcast, so it is the fixture's.
   const attention = await dashboard.open("shortcuts-rail-attention");
   expect(attention.snapshot.prefs.railSort).toBe("attention");
-  const c = titled(attention, "rail-c");
+  const c = sessionTitled(attention, "rail-c");
   expect(c.state).toBe("needs_input");
   await expect(railCards(page)).toHaveCount(3);
   await expect(railCards(page).first()).toHaveAttribute("data-session-id", String(c.id));
@@ -157,7 +124,7 @@ test("pressing Opt+Cmd+1 in Tiles brings the rail's first displayed session on s
   // The off-screen session is the pinned one, so it is the rail's displayed first card
   // (orderRail: pinned block first) while it waits in the row — the case Opt+Cmd+1 must
   // actually bring on screen, not merely re-select an already-live tile.
-  expect(titled(fixture, offScreen).pinned).toBe(true);
+  expect(sessionTitled(fixture, offScreen).pinned).toBe(true);
   await expect(chip(page, offScreen)).toBeVisible();
   const orderBefore = await tilesGridOrder(page);
 
@@ -181,8 +148,8 @@ test("pressing Opt+Cmd+0 focuses the longest-blocked needs-input session, ignori
 }) => {
   const fixture = await dashboard.open("shortcuts-rail-pinned");
   expect(fixture.snapshot.prefs.railSort).toBe("manual");
-  const a = titled(fixture, "rail-a");
-  const c = titled(fixture, "rail-c");
+  const a = sessionTitled(fixture, "rail-a");
+  const c = sessionTitled(fixture, "rail-c");
   // a — a DIFFERENT session than the one that needs input — is pinned, so the rail's
   // actual first displayed card (what Opt+Cmd+1 would pick) is deliberately not c.
   expect(a.pinned).toBe(true);
@@ -250,8 +217,8 @@ test("pressing Opt+Cmd+0 with sessions present but none alive stays on the expli
   dashboard,
 }) => {
   const fixture = await dashboard.open("ended-pair");
-  const older = titled(fixture, "ended-old");
-  const newer = titled(fixture, "ended-new");
+  const older = sessionTitled(fixture, "ended-old");
+  const newer = sessionTitled(fixture, "ended-new");
   expect(fixture.snapshot.sessions.every((s) => !s.alive)).toBe(true);
   if (!older.endedAt || !newer.endedAt)
     throw new Error("ended-pair: an ended session has no endedAt");

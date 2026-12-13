@@ -7,7 +7,7 @@ summary: The rail has two sort modes: manual, the default, keeps a user-owned pi
 features: [rail, settings]
 tags: [ux, user-decision]
 files: [web/src/sessions/railorder.ts, web/src/sessions/sort.ts, web/src/features/rail.ts, internal/server/prefs.go]
-tests: [TestLoadPrefs_DefaultRailSortIsManual, web/e2e/rail-order.spec.ts]
+tests: [TestLoadPrefs_DefaultsBeforeAnyPUT, web/e2e/rail-order.spec.ts]
 refs: [docs/history/spec-changelog.md, docs/history/protocol-changelog.md, plan:order-sidebar, kb:anchor/prefs.put, kb:anchor/ws.snapshot, docs/design/ux-flows.md, kb:adr/rail-attention-sort-order]
 supersedes: [rail-attention-sort-order]
 ---

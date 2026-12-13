@@ -20,6 +20,7 @@
 // scenarios carry the same bytes transcribed into Go
 // (internal/server/renderfix_scenarios_reader_find.go) — the render spec asserts that
 // identity against each fixture's `reader[].files`.
+import { type Box, boxOf } from "./geometry";
 import { expect, type Locator, type Page } from "./harness";
 import { docBar, readerNav, renderedBody } from "./reader";
 import { liveTileById } from "./tiles";
@@ -301,12 +302,8 @@ export async function expectHighlightedText(region: Locator, texts: string[]): P
 
 // ── Geometry ────────────────────────────────────────────────────────────────────────────
 
-export interface Box {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
+// web/e2e/helpers/reader-search.ts imports these two from here.
+export { type Box, boxOf };
 
 export function right(box: Box): number {
   return box.x + box.width;
@@ -314,12 +311,6 @@ export function right(box: Box): number {
 
 export function bottom(box: Box): number {
   return box.y + box.height;
-}
-
-export async function boxOf(locator: Locator): Promise<Box> {
-  const box = await locator.boundingBox();
-  if (box === null) throw new Error("element has no bounding box");
-  return box;
 }
 
 export interface BarMetrics {

@@ -86,7 +86,7 @@ async function postStatusBuckets(
   }
 }
 
-test("pressing Refresh usage makes the 5h and 7d readouts show the endpoint's percentages, not the last status post's (E1)", async ({
+test("Refresh usage, by click and from the keyboard, makes the 5h and 7d readouts show the endpoint's percentages, keeping focus on the same button node across a tick (E1)", async ({
   page,
   startDaemon,
 }) => {
@@ -98,6 +98,9 @@ test("pressing Refresh usage makes the 5h and 7d readouts show the endpoint's pe
       usageApiURL: api.baseURL,
       usageTokenContent: credentialsFileContent(FAKE_TOKEN),
     });
+    // The render tick the focus step outlasts is the page's own interval, so the page clock
+    // is installed before goto and run past it instead of waiting it out.
+    await page.clock.install();
     await page.goto(daemon.dashboardUrl);
     // The start-up call is done once its model window shows: the status post below must be
     // the newer arrival, or the order this journey relies on is a race.
@@ -114,86 +117,62 @@ test("pressing Refresh usage makes the 5h and 7d readouts show the endpoint's pe
     await expect(mastheadBucket(page, "5h")).toContainText("61%");
     await expect(mastheadBucket(page, "7d")).toContainText("23%");
 
-    // The endpoint now reports different values for all three bars.
-    api.setResponse(
-      200,
-      weeklyScopedUsageResponse([{ ...FABLE_FAR, percent: 70 }], {
-        fiveHour: { utilization: 38, resetsAt: FAR_FUTURE_RESETS_AT },
-        sevenDay: { utilization: 52, resetsAt: FAR_FUTURE_RESETS_AT },
-      }),
-    );
-    await mastheadUsageRefreshButton(page).click();
-
-    await expect(mastheadBucket(page, "5h")).toContainText("38%");
-    await expect(mastheadBucket(page, "7d")).toContainText("52%");
-    await expect(mastheadModelWeekPercent(page)).toHaveText("70%");
-    await expect(mastheadBucketResets(page, "5h")).toHaveCount(1);
-  } finally {
-    await cleanup();
-    await api.stop();
-  }
-});
-
-test("Refresh usage activated from the keyboard keeps focus on the same button node while the 5h and 7d readouts update and across a tick (E1, focus)", async ({
-  page,
-  startDaemon,
-}) => {
-  const api = await FakeUsageAPI.start();
-  const { path: dir, cleanup } = await scratchDirectory();
-  try {
-    api.setResponse(200, fiveHourBody(30, 40));
-    const daemon = await startDaemon({
-      usageApiURL: api.baseURL,
-      usageTokenContent: credentialsFileContent(FAKE_TOKEN),
-    });
-    await page.goto(daemon.dashboardUrl);
-    await expect(mastheadModelWeekPercent(page)).toHaveText("61%");
-
-    await postStatusBuckets(page, daemon, {
-      claudeId: "claude-usage-e1-focus",
-      title: "usage-e1-focus",
-      directory: dir,
-      fiveHourPct: 61,
-      fiveHourResetsAt: 4070908800,
-      sevenDayPct: 23,
-    });
-    await expect(mastheadBucket(page, "5h")).toContainText("61%");
-
-    api.setResponse(200, fiveHourBody(38, 52));
-    const button = mastheadUsageRefreshButton(page);
-    await button.focus();
-    await button.evaluate((node) => {
-      (node as unknown as { __tag: string }).__tag = "refresh-e1";
-    });
-    const activeIsTagged = (): Promise<boolean> =>
-      page.evaluate(
-        () =>
-          (document.activeElement as unknown as { __tag?: string } | null)?.__tag === "refresh-e1",
+    await test.step("pressing Refresh usage makes the 5h and 7d readouts show the endpoint's percentages, not the last status post's (E1)", async () => {
+      // The endpoint now reports different values for all three bars.
+      api.setResponse(
+        200,
+        weeklyScopedUsageResponse([{ ...FABLE_FAR, percent: 70 }], {
+          fiveHour: { utilization: 38, resetsAt: FAR_FUTURE_RESETS_AT },
+          sevenDay: { utilization: 52, resetsAt: FAR_FUTURE_RESETS_AT },
+        }),
       );
-    expect(await activeIsTagged()).toBe(true);
+      await mastheadUsageRefreshButton(page).click();
 
-    // A real key press on the focused button — not a programmatic click.
-    await page.keyboard.press("Enter");
+      await expect(mastheadBucket(page, "5h")).toContainText("38%");
+      await expect(mastheadBucket(page, "7d")).toContainText("52%");
+      await expect(mastheadModelWeekPercent(page)).toHaveText("70%");
+      await expect(mastheadBucketResets(page, "5h")).toHaveCount(1);
+    });
 
-    await expect(mastheadBucket(page, "5h")).toContainText("38%");
-    await expect(mastheadBucket(page, "7d")).toContainText("52%");
+    await test.step("Refresh usage activated from the keyboard keeps focus on the same button node while the 5h and 7d readouts update and across a tick (E1, focus)", async () => {
+      api.setResponse(200, fiveHourBody(44, 57));
+      const button = mastheadUsageRefreshButton(page);
+      await button.focus();
+      await button.evaluate((node) => {
+        (node as unknown as { __tag: string }).__tag = "refresh-e1";
+      });
+      const activeIsTagged = (): Promise<boolean> =>
+        page.evaluate(
+          () =>
+            (document.activeElement as unknown as { __tag?: string } | null)?.__tag ===
+            "refresh-e1",
+        );
+      expect(await activeIsTagged()).toBe(true);
 
-    // A tick (> 1 s) later the focused node is still the one focused and tagged.
-    await settleFor(page, 1_500);
-    expect(await activeIsTagged()).toBe(true);
-    await expect(button).toBeFocused();
+      // A real key press on the focused button — not a programmatic click.
+      await page.keyboard.press("Enter");
+
+      await expect(mastheadBucket(page, "5h")).toContainText("44%");
+      await expect(mastheadBucket(page, "7d")).toContainText("57%");
+
+      // A tick (> 1 s) later the focused node is still the one focused and tagged.
+      await page.clock.runFor(1_500);
+      expect(await activeIsTagged()).toBe(true);
+      await expect(button).toBeFocused();
+    });
   } finally {
     await cleanup();
     await api.stop();
   }
 });
 
-test("a 100% 5h bar reads unknown the moment its reset passes, then shows the endpoint's value from the reset-time call with no click (E2)", async ({
+test("a 100% 5h bar reads unknown once its reset passes until the reset-time call answers — its value when it succeeds, still unknown when it fails — and a restarted daemon reads unknown until its start-up call answers (E2, E3, E4)", async ({
   page,
   startDaemon,
 }) => {
   const api = await FakeUsageAPI.start();
   const { path: dir, cleanup } = await scratchDirectory();
+  const dir3 = await scratchDirectory();
   try {
     api.setResponse(200, fiveHourBody(30, 40));
     // An hour's poll interval: nothing but the reset can cause the second call.
@@ -206,145 +185,111 @@ test("a 100% 5h bar reads unknown the moment its reset passes, then shows the en
     // The start-up call fills the bars with no status post.
     await expect(mastheadBucket(page, "5h")).toContainText("30%");
     await expect(mastheadBucket(page, "7d")).toContainText("40%");
+    await test.step("a 100% 5h bar reads unknown the moment its reset passes, then shows the endpoint's value from the reset-time call with no click (E2)", async () => {
+      // From here the endpoint holds its answer, so the interval between the reset passing and
+      // the call returning is observable instead of raced; the value it will return is lower.
+      api.hold();
+      api.setResponse(200, fiveHourBody(12, 41));
 
-    // From here the endpoint holds its answer, so the interval between the reset passing and
-    // the call returning is observable instead of raced; the value it will return is lower.
-    api.hold();
-    api.setResponse(200, fiveHourBody(12, 41));
+      const resetEpoch = Math.ceil(Date.now() / 1000) + RESET_AHEAD_SECONDS;
+      await postStatusBuckets(page, daemon, {
+        claudeId: "claude-usage-e2",
+        title: "usage-e2",
+        directory: dir,
+        fiveHourPct: 100,
+        fiveHourResetsAt: resetEpoch,
+        sevenDayPct: 55,
+      });
+      await expect(mastheadBucket(page, "5h")).toContainText("100%");
+      await expect(mastheadBucket(page, "7d")).toContainText("55%");
+      const callsBeforeReset = api.requestCount;
 
-    const resetEpoch = Math.ceil(Date.now() / 1000) + RESET_AHEAD_SECONDS;
-    await postStatusBuckets(page, daemon, {
-      claudeId: "claude-usage-e2",
-      title: "usage-e2",
-      directory: dir,
-      fiveHourPct: 100,
-      fiveHourResetsAt: resetEpoch,
-      sevenDayPct: 55,
+      // With no daemon message, the bar turns unknown once the dashboard's clock passes
+      // the reset — no track, no reset suffix — while the 7d bar (reset 2099) is untouched.
+      await expect(mastheadBucket(page, "5h")).toContainText(/unknown/i);
+      await expect(mastheadBucket(page, "5h")).not.toContainText("100%");
+      await expect(mastheadBucketTrack(page, "5h")).toHaveCount(0);
+      await expect(mastheadBucketResets(page, "5h")).toHaveCount(0);
+      await expect(mastheadBucket(page, "7d")).toContainText("55%");
+
+      // The daemon itself made a call, at or after the reset instant.
+      await expect
+        .poll(() => api.requestCount, {
+          message: "expected the daemon to call the usage endpoint when the 5h reset passed",
+        })
+        .toBeGreaterThan(callsBeforeReset);
+      expect(api.requestTimes[callsBeforeReset]).toBeGreaterThanOrEqual(resetEpoch * 1000);
+
+      api.release();
+
+      await expect(mastheadBucket(page, "5h")).toContainText("12%");
+      await expect(mastheadBucket(page, "5h")).not.toContainText("100%");
+      await expect(mastheadBucket(page, "7d")).toContainText("41%");
+      await expect(mastheadBucketTrack(page, "5h")).toHaveCount(1);
+      await expect(mastheadBucketResets(page, "5h")).toHaveCount(1);
     });
-    await expect(mastheadBucket(page, "5h")).toContainText("100%");
-    await expect(mastheadBucket(page, "7d")).toContainText("55%");
-    const callsBeforeReset = api.requestCount;
 
-    // With no daemon message, the bar turns unknown once the dashboard's clock passes
-    // the reset — no track, no reset suffix — while the 7d bar (reset 2099) is untouched.
-    await expect(mastheadBucket(page, "5h")).toContainText(/unknown/i);
-    await expect(mastheadBucket(page, "5h")).not.toContainText("100%");
-    await expect(mastheadBucketTrack(page, "5h")).toHaveCount(0);
-    await expect(mastheadBucketResets(page, "5h")).toHaveCount(0);
-    await expect(mastheadBucket(page, "7d")).toContainText("55%");
+    await test.step("when the reset-time call fails the 5h bar stays unknown and never goes back to 100%, and the 7d bar keeps its value (E3)", async () => {
+      // A server error — a fulfilled non-200, which the daemon reports as `unreachable`.
+      api.setResponse(500, { error: "internal" });
 
-    // The daemon itself made a call, at or after the reset instant.
-    await expect
-      .poll(() => api.requestCount, {
-        message: "expected the daemon to call the usage endpoint when the 5h reset passed",
-      })
-      .toBeGreaterThan(callsBeforeReset);
-    expect(api.requestTimes[callsBeforeReset]).toBeGreaterThanOrEqual(resetEpoch * 1000);
+      const resetEpoch3 = Math.ceil(Date.now() / 1000) + RESET_AHEAD_SECONDS;
+      await postStatusBuckets(page, daemon, {
+        claudeId: "claude-usage-e3",
+        title: "usage-e3",
+        directory: dir3.path,
+        fiveHourPct: 100,
+        fiveHourResetsAt: resetEpoch3,
+        sevenDayPct: 55,
+      });
+      await expect(mastheadBucket(page, "5h")).toContainText("100%");
+      const callsBeforeReset = api.requestCount;
 
-    api.release();
+      await expect(mastheadBucket(page, "5h")).toContainText(/unknown/i);
+      await expect
+        .poll(() => api.requestCount, {
+          message: "expected the daemon to call the usage endpoint when the 5h reset passed",
+        })
+        .toBeGreaterThan(callsBeforeReset);
+      expect(api.requestTimes[callsBeforeReset]).toBeGreaterThanOrEqual(resetEpoch3 * 1000);
 
-    await expect(mastheadBucket(page, "5h")).toContainText("12%");
-    await expect(mastheadBucket(page, "5h")).not.toContainText("100%");
-    await expect(mastheadBucket(page, "7d")).toContainText("41%");
-    await expect(mastheadBucketTrack(page, "5h")).toHaveCount(1);
-    await expect(mastheadBucketResets(page, "5h")).toHaveCount(1);
+      // The failure has landed (the model readout is the call's failure display)…
+      await expect(mastheadModelWeek(page)).toHaveAttribute("title", "unreachable");
+      // …and the bar it could not refresh is still unknown, never the pre-reset percentage.
+      await settleFor(page, 1_500);
+      await expect(mastheadBucket(page, "5h")).toContainText(/unknown/i);
+      await expect(mastheadBucket(page, "5h")).not.toContainText("100%");
+      await expect(mastheadBucketTrack(page, "5h")).toHaveCount(0);
+      await expect(mastheadBucketResets(page, "5h")).toHaveCount(0);
+      await expect(mastheadBucket(page, "7d")).toContainText("55%");
+    });
+
+    await test.step("a restarted daemon reads unknown until its start-up usage call answers, then shows the endpoint's 5h and 7d with no status post sent (E4)", async () => {
+      // The restarted daemon's start-up call is held, so the interval before it answers can be
+      // seen: nothing is read back from the history row the first run wrote (no hydration).
+      const callsBeforeRestart = api.requestCount;
+      api.hold();
+      api.setResponse(200, fiveHourBody(44, 55));
+      await daemon.restart();
+      await page.reload();
+
+      await expect
+        .poll(() => api.requestCount, {
+          message: "expected the restarted daemon to make its start-up usage call",
+        })
+        .toBeGreaterThan(callsBeforeRestart);
+      await expect(mastheadBucket(page, "5h")).toContainText(/unknown/i);
+      await expect(mastheadBucket(page, "7d")).toContainText(/unknown/i);
+      await expect(mastheadBucketTrack(page, "5h")).toHaveCount(0);
+
+      api.release();
+
+      await expect(mastheadBucket(page, "5h")).toContainText("44%");
+      await expect(mastheadBucket(page, "7d")).toContainText("55%");
+    });
   } finally {
     await cleanup();
-    await api.stop();
-  }
-});
-
-test("when the reset-time call fails the 5h bar stays unknown and never goes back to 100%, and the 7d bar keeps its value (E3)", async ({
-  page,
-  startDaemon,
-}) => {
-  const api = await FakeUsageAPI.start();
-  const { path: dir, cleanup } = await scratchDirectory();
-  try {
-    api.setResponse(200, fiveHourBody(30, 40));
-    const daemon = await startDaemon({
-      usagePoll: "1h",
-      usageApiURL: api.baseURL,
-      usageTokenContent: credentialsFileContent(FAKE_TOKEN),
-    });
-    await page.goto(daemon.dashboardUrl);
-    await expect(mastheadBucket(page, "5h")).toContainText("30%");
-
-    // A server error — a fulfilled non-200, which the daemon reports as `unreachable`.
-    api.setResponse(500, { error: "internal" });
-
-    const resetEpoch = Math.ceil(Date.now() / 1000) + RESET_AHEAD_SECONDS;
-    await postStatusBuckets(page, daemon, {
-      claudeId: "claude-usage-e3",
-      title: "usage-e3",
-      directory: dir,
-      fiveHourPct: 100,
-      fiveHourResetsAt: resetEpoch,
-      sevenDayPct: 55,
-    });
-    await expect(mastheadBucket(page, "5h")).toContainText("100%");
-    const callsBeforeReset = api.requestCount;
-
-    await expect(mastheadBucket(page, "5h")).toContainText(/unknown/i);
-    await expect
-      .poll(() => api.requestCount, {
-        message: "expected the daemon to call the usage endpoint when the 5h reset passed",
-      })
-      .toBeGreaterThan(callsBeforeReset);
-    expect(api.requestTimes[callsBeforeReset]).toBeGreaterThanOrEqual(resetEpoch * 1000);
-
-    // The failure has landed (the model readout is the call's failure display)…
-    await expect(mastheadModelWeek(page)).toHaveAttribute("title", "unreachable");
-    // …and the bar it could not refresh is still unknown, never the pre-reset percentage.
-    await settleFor(page, 1_500);
-    await expect(mastheadBucket(page, "5h")).toContainText(/unknown/i);
-    await expect(mastheadBucket(page, "5h")).not.toContainText("100%");
-    await expect(mastheadBucketTrack(page, "5h")).toHaveCount(0);
-    await expect(mastheadBucketResets(page, "5h")).toHaveCount(0);
-    await expect(mastheadBucket(page, "7d")).toContainText("55%");
-  } finally {
-    await cleanup();
-    await api.stop();
-  }
-});
-
-test("a restarted daemon reads unknown until its start-up usage call answers, then shows the endpoint's 5h and 7d with no status post sent (E4)", async ({
-  page,
-  startDaemon,
-}) => {
-  const api = await FakeUsageAPI.start();
-  try {
-    api.setResponse(200, fiveHourBody(20, 30));
-    const daemon = await startDaemon({
-      usageApiURL: api.baseURL,
-      usageTokenContent: credentialsFileContent(FAKE_TOKEN),
-    });
-    await page.goto(daemon.dashboardUrl);
-    await expect(mastheadBucket(page, "5h")).toContainText("20%");
-    await expect(mastheadBucket(page, "7d")).toContainText("30%");
-
-    // The restarted daemon's start-up call is held, so the interval before it answers can be
-    // seen: nothing is read back from the history row the first run wrote (no hydration).
-    const callsBeforeRestart = api.requestCount;
-    api.hold();
-    api.setResponse(200, fiveHourBody(44, 55));
-    await daemon.restart();
-    await page.reload();
-
-    await expect
-      .poll(() => api.requestCount, {
-        message: "expected the restarted daemon to make its start-up usage call",
-      })
-      .toBeGreaterThan(callsBeforeRestart);
-    await expect(mastheadBucket(page, "5h")).toContainText(/unknown/i);
-    await expect(mastheadBucket(page, "7d")).toContainText(/unknown/i);
-    await expect(mastheadBucketTrack(page, "5h")).toHaveCount(0);
-
-    api.release();
-
-    await expect(mastheadBucket(page, "5h")).toContainText("44%");
-    await expect(mastheadBucket(page, "7d")).toContainText("55%");
-  } finally {
+    await dir3.cleanup();
     await api.stop();
   }
 });

@@ -179,6 +179,18 @@ func putSessionPinRequest(t *testing.T, srv *testServer, id int64, body string) 
 	return rec
 }
 
+// dialUISocket opens a UI socket on httpSrv and reads past its hello and snapshot, so
+// the next frame is the first broadcast. The socket closes at cleanup.
+func dialUISocket(t *testing.T, httpSrv *httptest.Server) *websocket.Conn {
+	t.Helper()
+	c, err := dialWS(t, "ws"+httpSrv.URL[len("http"):]+"/ws", nil)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = c.CloseNow() })
+	_ = readJSON[helloWire](t, c)
+	_ = readJSON[snapshotWire](t, c)
+	return c
+}
+
 // assertNoSessionUpsertArrives mirrors prefs_test.go's assertNoPrefsMessageArrives for
 // the sessionUpsert message type (the no-broadcast half): a short read either
 // times out (nothing arrived) or, if something did arrive, it must never be a

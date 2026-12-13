@@ -53,7 +53,13 @@ carries a verdict and your files are committed.
 - Import `test`, `expect` and types from `./helpers/harness` only; open a state with
   `dashboard.open("<scenario>")`; push a later frame with `dashboard.send(frame)` only when the
   frame itself comes from a fixture. The clock is pinned to `FIXTURE_EPOCH`, so elapsed text is
-  stable; an unmocked `/api/**` call answers 404 by design — a test that needs one is a journey.
+  stable; an unmocked `/api/**` call answers 404 by design.
+- **One write, answered by name** (kb:adr/process-render-harness-answers-named-writes): UI
+  behaviour that sends a PUT/POST/DELETE and reads nothing back but a fixture frame is yours.
+  `await dashboard.allowWrite("PUT", "/api/sessions/*/note")` (`*` is one segment; default 204,
+  `{ status, body }` for a reply, the body built from a fixture's recorded object) answers it;
+  assert what was sent with `expect.poll(() => dashboard.writes())`, and push any later state with
+  `dashboard.send` from a fixture. A test that needs the daemon to apply the write is e2e-specs'.
 - Locators: when the **Testable UI Elements** table pins a role and name, use exactly those;
   otherwise flexible locators (`getByText` with regex, `getByTestId`). A pre-existing control has a
   locator somewhere under `web/e2e/` or `web/render/` — copy its shape.

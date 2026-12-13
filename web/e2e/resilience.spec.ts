@@ -9,116 +9,21 @@ import { tileGroupControl } from "./helpers/tiles-tabs";
 // behaviour (token/migration persistence). Every test kills or restarts its daemon, so
 // each takes the test-scoped `daemon` fixture (a fresh scratch daemon per test); the
 // three are independent scenarios, so nothing here needs to run in sequence.
-test.describe("daemon resilience", () => {
-  test("shows the daemon-down banner when the scratch daemon is killed, and clears it on restart", async ({
-    page,
-    daemon,
-  }) => {
-    await page.goto(daemon.dashboardUrl);
-    await expect(page.getByRole("status")).toHaveText(/connected/i);
-
-    await daemon.kill();
-
-    // Testable UI Elements: mandated role="alert" full-width banner.
-    const banner = page.getByRole("alert");
-    await expect(banner).toBeVisible({ timeout: 15_000 });
-    await expect(banner).toHaveText(/musterd unreachable/i);
-
-    await daemon.restart();
-
-    // The banner clears when `hello` arrives again — no page reload needed.
-    await expect(banner).toBeHidden({ timeout: 15_000 });
-    await expect(page.getByRole("status")).toHaveText(/connected/i);
-  });
-
-  test("a steady daemon-down produces no #banner mutations for its role=alert to re-announce", async ({
-    page,
-    daemon,
-  }) => {
-    await page.goto(daemon.dashboardUrl);
-    await expect(page.getByRole("status")).toHaveText(/connected/i);
-
-    const banner = page.getByRole("alert");
-
-    await daemon.kill();
-    await expect(banner).toBeVisible({ timeout: 15_000 });
-    await expect(banner).toHaveText(/musterd unreachable/i);
-
-    // connection.ts's render phase re-evaluates the banner on every 1 s tick
-    // (main.ts's `setInterval(app.render)`) even while nothing has changed, so a
-    // regression back to an unconditional write shows up here as repeated mutations to
-    // an `#banner` whose text, class and `hidden` are already settled. The observer is
-    // attached only once the down-transition itself has settled (above), so its own
-    // mutations aren't counted.
-    await page.evaluate(() => {
-      const el = document.getElementById("banner");
-      if (!el) throw new Error("no #banner element");
-      let count = 0;
-      const observer = new MutationObserver((records) => {
-        count += records.length;
-      });
-      observer.observe(el, {
-        attributes: true,
-        childList: true,
-        subtree: true,
-        characterData: true,
-      });
-      (window as unknown as { __bannerMutationCount: () => number }).__bannerMutationCount = () =>
-        count;
-    });
-
-    await settleFor(page, 5_000);
-
-    expect(
-      await page.evaluate(() =>
-        (window as unknown as { __bannerMutationCount: () => number }).__bannerMutationCount(),
-      ),
-    ).toBe(0);
-
-    await daemon.restart();
-    await expect(banner).toBeHidden({ timeout: 15_000 });
-  });
-
-  test("keeps the same UI and ingest tokens across a restart on the same data dir", async ({
-    request,
-    daemon,
-  }) => {
-    const uiTokenBefore = daemon.uiToken;
-    const ingestTokenBefore = daemon.ingestToken;
-
-    await daemon.restart();
-
-    expect(daemon.uiToken).toBe(uiTokenBefore);
-    expect(daemon.ingestToken).toBe(ingestTokenBefore);
-
-    const res = await request.get(`${daemon.baseURL}/healthz`);
-    expect(res.status()).toBe(200);
-  });
-
-  test("does not re-apply migrations on a second startup against the same data dir", async ({
-    daemon,
-  }) => {
-    const before = await countMigrations(daemon.dbPath);
-    expect(before).toBeGreaterThan(0);
-
-    await daemon.restart();
-
-    const after = await countMigrations(daemon.dbPath);
-    expect(after).toBe(before);
-  });
-});
-
-// Focus restore across a drop and reconnect, and a
-// pop-out never shows unreachable before its first hello). Each test kills or routes its own
-// daemon's socket, so each takes the test-scoped `daemon` fixture.
-
-test("focus stays on the header's Session actions ⋯ by node identity through a daemon drop and reconnect (E1, REQ-7, INV-FOCUS)", async ({
+// Daemon-down banner + reconnect, and focus restore across a drop and reconnect, as one
+// journey on one daemon; restart behaviour (token/migration persistence) as another. Every
+// test kills or restarts its daemon, so each takes the test-scoped `daemon` fixture.
+test("a daemon drop shows the unreachable banner, which a steady outage never rewrites, while focus stays on the header's Session actions ⋯ node; a restart clears it (E1, REQ-7, INV-FOCUS)", async ({
   page,
   daemon,
 }) => {
   const { path: dir, cleanup } = await scratchDirectory();
   try {
+    // The steady-outage hold spans the dashboard's own 1 s render ticks (main.ts's
+    // `setInterval(app.render)`), so the page clock is installed before goto and run
+    // through them rather than waited out.
+    await page.clock.install();
     await page.goto(daemon.dashboardUrl);
+    await expect(page.getByRole("status")).toHaveText(/connected/i);
     await launchSession(page, daemon, { directory: dir, title: "focus-restore-e1" });
     await sessionCard(page, "focus-restore-e1").click();
 
@@ -133,20 +38,95 @@ test("focus stays on the header's Session actions ⋯ by node identity through a
     // opens with every item disabled (edge case 5).
     const moreHandle = await more.elementHandle();
     if (!moreHandle) throw new Error("header Session actions button not found");
-
-    await daemon.kill();
     const banner = page.getByRole("alert");
-    await expect(banner).toBeVisible({ timeout: 15_000 });
-    expect(await page.evaluate((n) => document.activeElement === n, moreHandle)).toBe(true);
 
-    await daemon.restart();
-    await expect(banner).toBeHidden({ timeout: 15_000 });
-    await expect(more).toBeEnabled();
-    expect(await page.evaluate((n) => document.activeElement === n, moreHandle)).toBe(true);
+    await test.step("shows the daemon-down banner when the scratch daemon is killed", async () => {
+      await daemon.kill();
+
+      // Testable UI Elements: mandated role="alert" full-width banner.
+      await expect(banner).toBeVisible({ timeout: 15_000 });
+      await expect(banner).toHaveText(/musterd unreachable/i);
+    });
+
+    await test.step("focus stays on the header's Session actions ⋯ by node identity through a daemon drop (E1, REQ-7, INV-FOCUS)", async () => {
+      expect(await page.evaluate((n) => document.activeElement === n, moreHandle)).toBe(true);
+    });
+
+    await test.step("a steady daemon-down produces no #banner mutations for its role=alert to re-announce", async () => {
+      // connection.ts's render phase re-evaluates the banner on every 1 s tick even while
+      // nothing has changed, so a regression back to an unconditional write shows up here
+      // as repeated mutations to an `#banner` whose text, class and `hidden` are already
+      // settled. The observer is attached only once the down-transition itself has settled
+      // (above), so its own mutations aren't counted.
+      await page.evaluate(() => {
+        const el = document.getElementById("banner");
+        if (!el) throw new Error("no #banner element");
+        let count = 0;
+        const observer = new MutationObserver((records) => {
+          count += records.length;
+        });
+        observer.observe(el, {
+          attributes: true,
+          childList: true,
+          subtree: true,
+          characterData: true,
+        });
+        (window as unknown as { __bannerMutationCount: () => number }).__bannerMutationCount = () =>
+          count;
+      });
+
+      // Five render ticks on the page clock; the short real hold after lets any mutation
+      // record (and reconnect attempt) the ticks queued be delivered before counting.
+      await page.clock.runFor(5_000);
+      await settleFor(page, 250);
+
+      expect(
+        await page.evaluate(() =>
+          (window as unknown as { __bannerMutationCount: () => number }).__bannerMutationCount(),
+        ),
+      ).toBe(0);
+    });
+
+    await test.step("clears the banner on restart, and focus is still on the same ⋯ node after the reconnect (E1, REQ-7, INV-FOCUS)", async () => {
+      await daemon.restart();
+
+      // The banner clears when `hello` arrives again — no page reload needed.
+      await expect(banner).toBeHidden({ timeout: 15_000 });
+      await expect(page.getByRole("status")).toHaveText(/connected/i);
+      await expect(more).toBeEnabled();
+      expect(await page.evaluate((n) => document.activeElement === n, moreHandle)).toBe(true);
+    });
   } finally {
     await cleanup();
   }
 });
+
+test("a restart on the same data dir keeps the UI and ingest tokens and re-applies no migration", async ({
+  request,
+  daemon,
+}) => {
+  const uiTokenBefore = daemon.uiToken;
+  const ingestTokenBefore = daemon.ingestToken;
+  const migrationsBefore = await countMigrations(daemon.dbPath);
+  expect(migrationsBefore).toBeGreaterThan(0);
+
+  await daemon.restart();
+
+  await test.step("keeps the same UI and ingest tokens across a restart on the same data dir", async () => {
+    expect(daemon.uiToken).toBe(uiTokenBefore);
+    expect(daemon.ingestToken).toBe(ingestTokenBefore);
+
+    const res = await request.get(`${daemon.baseURL}/healthz`);
+    expect(res.status()).toBe(200);
+  });
+
+  await test.step("does not re-apply migrations on a second startup against the same data dir", async () => {
+    expect(await countMigrations(daemon.dbPath)).toBe(migrationsBefore);
+  });
+});
+
+// A pop-out never shows unreachable before its first hello. Each test below kills or routes
+// its own daemon's socket, so each takes the test-scoped `daemon` fixture.
 
 test("focus returns to a tile's group control by node identity after a daemon drop and reconnect (E2, REQ-7, INV-FOCUS)", async ({
   page,

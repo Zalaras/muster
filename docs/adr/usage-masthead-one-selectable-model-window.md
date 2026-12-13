@@ -7,7 +7,7 @@ summary: The wire carries every model-scoped weekly window; the masthead shows o
 features: [usage, settings]
 tags: [ux, user-decision]
 files: [web/src/features/usage.ts, web/src/render/masthead.ts, internal/server/prefs.go]
-tests: [TestLoadPrefs_DefaultUsageModelIsFable, web/e2e/usage-model.spec.ts]
+tests: [TestLoadPrefs_DefaultsBeforeAnyPUT, web/e2e/usage-model.spec.ts]
 refs: [docs/history/spec-changelog.md, docs/history/protocol-changelog.md, plan:usage-model-bar, kb:anchor/ws.usage, kb:anchor/prefs.put, docs/design/design-system.md]
 supersedes: []
 ---

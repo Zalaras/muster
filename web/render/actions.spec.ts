@@ -9,6 +9,7 @@
 // makes "no request lands" true — the request log below proves none was even sent. The
 // journeys — End and Remove round-trips, Resume relaunching with the same claude id, the
 // real pane snapshot, the connection going down — stay in web/e2e/actions.spec.ts.
+import { sessionTitled } from "./helpers/fixture-lookup";
 import {
   deadCap,
   deadSurface,
@@ -19,16 +20,7 @@ import {
 import { railCardByTitle } from "./helpers/card-location";
 import { focusSession } from "./helpers/focus";
 import { cardMenuItem, openCardMenu } from "./helpers/rail";
-import { expect, type RenderFixture, type Session, test } from "./helpers/harness";
-
-/** The one fixture session titled `title`. */
-function sessionTitled(fixture: RenderFixture, title: string): Session {
-  const matches = fixture.snapshot.sessions.filter((s) => s.title === title);
-  expect(matches, `one fixture session titled ${title}`).toHaveLength(1);
-  const [session] = matches;
-  if (!session) throw new Error("unreachable: toHaveLength(1) just passed");
-  return session;
-}
+import { expect, test } from "./helpers/harness";
 
 test("Cancel and Escape close both End and Remove dialogs without sending any request (E10)", async ({
   page,

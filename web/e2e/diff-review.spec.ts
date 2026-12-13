@@ -14,6 +14,10 @@
 // step, and the daemon's own `GET …/diff/review` and the session table are the oracles for what
 // was stored. Authored before any of it is built: every test here asserts new behaviour and is
 // collection-only at authoring.
+//
+// Clock: every test installs the page clock before the dashboard loads (`gotoWithClock`), and a
+// test that changes the checkout runs the dashboard's 5 s diff poll forward (`runDiffPoll`)
+// instead of waiting it out. The daemon's own work stays in real time.
 import {
   appText,
   APP_PATH,
@@ -37,6 +41,7 @@ import {
   endSession,
   expectKeptEverywhere,
   getReview,
+  gotoWithClock,
   headerFileTick,
   hoverRowPlus,
   launchBoundDiff,
@@ -52,6 +57,7 @@ import {
   resetButton,
   resolveButton,
   resolvedRow,
+  runDiffPoll,
   SAVE_FAILURE,
   saveButton,
   seedComment,
@@ -91,7 +97,7 @@ async function startCommentSession(
   title: string,
 ): Promise<{ repo: ScratchRepo; session: SessionObject }> {
   const repo = track(await commentRepo());
-  await page.goto(daemon.dashboardUrl);
+  await gotoWithClock(page, daemon);
   const session = await launchBoundDiff(page, request, daemon, repo, title);
   await expect(diffButton(page, buttonText({ counts: REVIEW_COUNTS }))).toBeVisible();
   return { repo, session };
@@ -106,7 +112,7 @@ async function startSeeded(
   seed: { id: string; body: string; resolved?: boolean },
 ): Promise<SessionObject> {
   const repo = track(await commentRepo());
-  await page.goto(daemon.dashboardUrl);
+  await gotoWithClock(page, daemon);
   const session = await launchBoundDiff(page, request, daemon, repo, title);
   await seedComment(page, daemon, session.id, { ...LINE_4, ...seed });
   const comments = seed.resolved ? 0 : 1;
@@ -114,35 +120,36 @@ async function startSeeded(
   return session;
 }
 
-test("a comment saved on one line is kept across a reload, a daemon restart and a second window (E12, REQ-5, REQ-17, REQ-18)", async ({
+test("a comment saved on a line, then edited, then resolved is kept at each stage across a reload, a daemon restart and a second window (E12, REQ-5, REQ-17, REQ-18, REQ-19, INV-3)", async ({
   page,
   browser,
   request,
   daemon,
 }) => {
-  const { session } = await startCommentSession(page, request, daemon, "diff-e12-line");
+  const { session } = await startCommentSession(page, request, daemon, "diff-e12");
   await openDiff(page);
+  const stored = async () => (await getReview(page, daemon, session.id)).comments;
+  let id = "";
 
-  const plus = await hoverRowPlus(page, "delta four");
-  await expect(plus).toHaveAccessibleName("Comment on line 4");
-  await plus.click();
-  await expect(commentBoxHeading(page, "line 4")).toBeVisible();
-  await commentField(page).click();
-  await page.keyboard.type("Should this say fourth?");
-  await saveButton(page).click();
+  await test.step("a comment saved on one line is kept across a reload, a daemon restart and a second window (E12, REQ-5, REQ-17, REQ-18)", async () => {
+    const plus = await hoverRowPlus(page, "delta four");
+    await expect(plus).toHaveAccessibleName("Comment on line 4");
+    await plus.click();
+    await expect(commentBoxHeading(page, "line 4")).toBeVisible();
+    await commentField(page).click();
+    await page.keyboard.type("Should this say fourth?");
+    await saveButton(page).click();
 
-  await expect(commentBoxHeading(page, "line 4")).toHaveCount(0);
-  await expect(cardHeading(page, "Line 4")).toBeVisible();
-  await expect(viewer(page).getByText("Should this say fourth?")).toBeVisible();
-  await expect(editButton(page)).toBeVisible();
-  await expect(resolveButton(page)).toBeVisible();
-  await expect(
-    diffButton(page, buttonText({ counts: REVIEW_COUNTS, comments: 1, open: true })),
-  ).toBeVisible();
+    await expect(commentBoxHeading(page, "line 4")).toHaveCount(0);
+    await expect(cardHeading(page, "Line 4")).toBeVisible();
+    await expect(viewer(page).getByText("Should this say fourth?")).toBeVisible();
+    await expect(editButton(page)).toBeVisible();
+    await expect(resolveButton(page)).toBeVisible();
+    await expect(
+      diffButton(page, buttonText({ counts: REVIEW_COUNTS, comments: 1, open: true })),
+    ).toBeVisible();
 
-  await expect
-    .poll(async () => (await getReview(page, daemon, session.id)).comments)
-    .toMatchObject([
+    await expect.poll(stored).toMatchObject([
       {
         path: REVIEW_PATH,
         start: { side: "new", line: 4 },
@@ -152,36 +159,111 @@ test("a comment saved on one line is kept across a reload, a daemon restart and 
         resolved: false,
       },
     ]);
+    id = (await stored())[0]?.id ?? "";
+    expect(id).not.toBe("");
 
-  await expectKeptEverywhere(page, browser, daemon, async (p) => {
-    await expect(cardHeading(p, "Line 4")).toBeVisible();
-    await expect(viewer(p).getByText("Should this say fourth?")).toBeVisible();
-    await expect(commentsTab(p, 1)).toBeVisible();
-    await expect(
-      diffButton(p, buttonText({ counts: REVIEW_COUNTS, comments: 1, open: true })),
-    ).toBeVisible();
+    await expectKeptEverywhere(page, browser, daemon, async (p) => {
+      await expect(cardHeading(p, "Line 4")).toBeVisible();
+      await expect(viewer(p).getByText("Should this say fourth?")).toBeVisible();
+      await expect(commentsTab(p, 1)).toBeVisible();
+      await expect(
+        diffButton(p, buttonText({ counts: REVIEW_COUNTS, comments: 1, open: true })),
+      ).toBeVisible();
+    });
+  });
+
+  await test.step("editing a comment keeps its new text across a reload, a daemon restart and a second window (E12, REQ-5, REQ-18)", async () => {
+    await editButton(page).click();
+    await expect(commentField(page)).toHaveValue("Should this say fourth?");
+    await commentField(page).click();
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.type("second wording");
+    await saveButton(page).click();
+
+    await expect(viewer(page).getByText("second wording")).toBeVisible();
+    await expect(viewer(page).getByText("Should this say fourth?")).toHaveCount(0);
+    await expect.poll(stored).toMatchObject([{ id, body: "second wording", resolved: false }]);
+
+    await expectKeptEverywhere(page, browser, daemon, async (p) => {
+      await expect(viewer(p).getByText("second wording")).toBeVisible();
+      await expect(viewer(p).getByText("Should this say fourth?")).toHaveCount(0);
+    });
+  });
+
+  await test.step("resolving a comment folds it to a Resolved row that is kept across a reload, a daemon restart and a second window, and drops the open counts (E12, REQ-5, REQ-18, REQ-19, INV-3)", async () => {
+    await resolveButton(page).click();
+    await expect(resolvedRow(page)).toBeVisible();
+    await expect(commentsTab(page, 0)).toBeVisible();
+    await expect(diffButton(page, buttonText({ counts: REVIEW_COUNTS, open: true }))).toBeVisible();
+    await expect.poll(stored).toMatchObject([{ id, resolved: true }]);
+
+    await expectKeptEverywhere(page, browser, daemon, async (p) => {
+      await expect(resolvedRow(p)).toBeVisible();
+      await expect(commentsTab(p, 0)).toBeVisible();
+      await expect(diffButton(p, buttonText({ counts: REVIEW_COUNTS, open: true }))).toBeVisible();
+    });
   });
 });
 
-test("a range comment made by dragging from a line's plus saves as Lines 2–4 and is kept across a reload, a daemon restart and a second window (E12, REQ-5, REQ-17, REQ-18)", async ({
+test("a resolved comment reopened, then resolved and deleted, then a range comment made in its place are kept at each stage across a reload, a daemon restart and a second window (E12, REQ-5, REQ-17, REQ-18)", async ({
   page,
   browser,
   request,
   daemon,
 }) => {
-  const { session } = await startCommentSession(page, request, daemon, "diff-e12-range");
+  const id = "c-reopen";
+  const session = await startSeeded(page, request, daemon, "diff-e12-reopen", {
+    id,
+    body: "second wording",
+    resolved: true,
+  });
   await openDiff(page);
+  const stored = async () => (await getReview(page, daemon, session.id)).comments;
 
-  await dragFromPlus(page, "bravo two", "delta four");
-  await expect(commentBoxHeading(page, "lines 2–4")).toBeVisible();
-  await commentField(page).click();
-  await page.keyboard.type("These three belong together");
-  await saveButton(page).click();
+  await test.step("reopening a resolved comment brings its card back and is kept across a reload, a daemon restart and a second window (E12, REQ-5, REQ-18)", async () => {
+    await expect(resolvedRow(page)).toBeVisible();
+    await reopenButton(page).click();
+    await expect(cardHeading(page, "Line 4")).toBeVisible();
+    await expect(viewer(page).getByText("second wording")).toBeVisible();
+    await expect(commentsTab(page, 1)).toBeVisible();
+    await expect.poll(stored).toMatchObject([{ id, resolved: false }]);
 
-  await expect(cardHeading(page, "Lines 2–4")).toBeVisible();
-  await expect
-    .poll(async () => (await getReview(page, daemon, session.id)).comments)
-    .toMatchObject([
+    await expectKeptEverywhere(page, browser, daemon, async (p) => {
+      await expect(cardHeading(p, "Line 4")).toBeVisible();
+      await expect(resolvedRow(p)).toHaveCount(0);
+      await expect(commentsTab(p, 1)).toBeVisible();
+    });
+  });
+
+  await test.step("deleting a resolved comment removes it for good, across a reload, a daemon restart and a second window (E12, REQ-5, REQ-18)", async () => {
+    await resolveButton(page).click();
+    await expect(resolvedRow(page)).toBeVisible();
+    await expect.poll(stored).toMatchObject([{ id, resolved: true }]);
+
+    await resolvedRow(page).click();
+    await expect(resolvedRow(page)).toHaveAttribute("aria-expanded", "true");
+    await deleteButton(page).click();
+    await expect(resolvedRow(page)).toHaveCount(0);
+    await expect(viewer(page).getByText("second wording")).toHaveCount(0);
+    await expect.poll(stored).toEqual([]);
+
+    await expectKeptEverywhere(page, browser, daemon, async (p) => {
+      await expect(resolvedRow(p)).toHaveCount(0);
+      await expect(cardHeading(p, "Line 4")).toHaveCount(0);
+      await expect(viewer(p).getByText("second wording")).toHaveCount(0);
+      await expect(commentsTab(p, 0)).toBeVisible();
+    });
+  });
+
+  await test.step("a range comment made by dragging from a line's plus saves as Lines 2–4 and is kept across a reload, a daemon restart and a second window (E12, REQ-5, REQ-17, REQ-18)", async () => {
+    await dragFromPlus(page, "bravo two", "delta four");
+    await expect(commentBoxHeading(page, "lines 2–4")).toBeVisible();
+    await commentField(page).click();
+    await page.keyboard.type("These three belong together");
+    await saveButton(page).click();
+
+    await expect(cardHeading(page, "Lines 2–4")).toBeVisible();
+    await expect.poll(stored).toMatchObject([
       {
         path: REVIEW_PATH,
         start: { side: "new", line: 2 },
@@ -191,10 +273,11 @@ test("a range comment made by dragging from a line's plus saves as Lines 2–4 a
       },
     ]);
 
-  await expectKeptEverywhere(page, browser, daemon, async (p) => {
-    await expect(cardHeading(p, "Lines 2–4")).toBeVisible();
-    await expect(viewer(p).getByText("These three belong together")).toBeVisible();
-    await expect(commentsTab(p, 1)).toBeVisible();
+    await expectKeptEverywhere(page, browser, daemon, async (p) => {
+      await expect(cardHeading(p, "Lines 2–4")).toBeVisible();
+      await expect(viewer(p).getByText("These three belong together")).toBeVisible();
+      await expect(commentsTab(p, 1)).toBeVisible();
+    });
   });
 });
 
@@ -233,190 +316,67 @@ test("clicking a line number then shift-clicking another selects a range whose c
     ]);
 });
 
-test("editing a comment keeps its new text across a reload, a daemon restart and a second window (E12, REQ-5, REQ-18)", async ({
-  page,
-  browser,
-  request,
-  daemon,
-}) => {
-  const session = await startSeeded(page, request, daemon, "diff-e12-edit", {
-    id: "c-edit",
-    body: "first wording",
-  });
-  await openDiff(page);
-
-  await editButton(page).click();
-  await expect(commentField(page)).toHaveValue("first wording");
-  await commentField(page).click();
-  await page.keyboard.press("ControlOrMeta+A");
-  await page.keyboard.type("second wording");
-  await saveButton(page).click();
-
-  await expect(viewer(page).getByText("second wording")).toBeVisible();
-  await expect(viewer(page).getByText("first wording")).toHaveCount(0);
-  await expect
-    .poll(async () => (await getReview(page, daemon, session.id)).comments)
-    .toMatchObject([{ id: "c-edit", body: "second wording", resolved: false }]);
-
-  await expectKeptEverywhere(page, browser, daemon, async (p) => {
-    await expect(viewer(p).getByText("second wording")).toBeVisible();
-    await expect(viewer(p).getByText("first wording")).toHaveCount(0);
-  });
-});
-
-test("resolving a comment folds it to a Resolved row that is kept across a reload, a daemon restart and a second window, and drops the open counts (E12, REQ-5, REQ-18, REQ-19, INV-3)", async ({
-  page,
-  browser,
-  request,
-  daemon,
-}) => {
-  const session = await startSeeded(page, request, daemon, "diff-e12-resolve", {
-    id: "c-resolve",
-    body: "settled by the author",
-  });
-  await openDiff(page);
-
-  await resolveButton(page).click();
-  await expect(resolvedRow(page)).toBeVisible();
-  await expect(commentsTab(page, 0)).toBeVisible();
-  await expect(diffButton(page, buttonText({ counts: REVIEW_COUNTS, open: true }))).toBeVisible();
-  await expect
-    .poll(async () => (await getReview(page, daemon, session.id)).comments)
-    .toMatchObject([{ id: "c-resolve", resolved: true }]);
-
-  await expectKeptEverywhere(page, browser, daemon, async (p) => {
-    await expect(resolvedRow(p)).toBeVisible();
-    await expect(commentsTab(p, 0)).toBeVisible();
-    await expect(diffButton(p, buttonText({ counts: REVIEW_COUNTS, open: true }))).toBeVisible();
-  });
-});
-
-test("reopening a resolved comment brings its card back and is kept across a reload, a daemon restart and a second window (E12, REQ-5, REQ-18)", async ({
-  page,
-  browser,
-  request,
-  daemon,
-}) => {
-  const session = await startSeeded(page, request, daemon, "diff-e12-reopen", {
-    id: "c-reopen",
-    body: "needs another look",
-    resolved: true,
-  });
-  await openDiff(page);
-  await expect(resolvedRow(page)).toBeVisible();
-
-  await reopenButton(page).click();
-  await expect(cardHeading(page, "Line 4")).toBeVisible();
-  await expect(viewer(page).getByText("needs another look")).toBeVisible();
-  await expect(commentsTab(page, 1)).toBeVisible();
-  await expect
-    .poll(async () => (await getReview(page, daemon, session.id)).comments)
-    .toMatchObject([{ id: "c-reopen", resolved: false }]);
-
-  await expectKeptEverywhere(page, browser, daemon, async (p) => {
-    await expect(cardHeading(p, "Line 4")).toBeVisible();
-    await expect(resolvedRow(p)).toHaveCount(0);
-    await expect(commentsTab(p, 1)).toBeVisible();
-  });
-});
-
-test("deleting a resolved comment removes it for good, across a reload, a daemon restart and a second window (E12, REQ-5, REQ-18)", async ({
-  page,
-  browser,
-  request,
-  daemon,
-}) => {
-  const session = await startSeeded(page, request, daemon, "diff-e12-delete", {
-    id: "c-delete",
-    body: "no longer wanted",
-    resolved: true,
-  });
-  await openDiff(page);
-
-  await resolvedRow(page).click();
-  await expect(resolvedRow(page)).toHaveAttribute("aria-expanded", "true");
-  await deleteButton(page).click();
-  await expect(resolvedRow(page)).toHaveCount(0);
-  await expect(viewer(page).getByText("no longer wanted")).toHaveCount(0);
-  await expect.poll(async () => (await getReview(page, daemon, session.id)).comments).toEqual([]);
-
-  await expectKeptEverywhere(page, browser, daemon, async (p) => {
-    await expect(resolvedRow(p)).toHaveCount(0);
-    await expect(cardHeading(p, "Line 4")).toHaveCount(0);
-    await expect(viewer(p).getByText("no longer wanted")).toHaveCount(0);
-    await expect(commentsTab(p, 0)).toBeVisible();
-  });
-});
-
-test("changes ticked one by one are kept across a reload, a daemon restart and a second window, and a change whose lines then change reads unticked (E13, REQ-6, REQ-15)", async ({
+test("ticks are kept across a reload, a daemon restart and a second window — a whole file, then Reset, then changes one by one — and a change whose lines then change reads unticked (E13, REQ-6, REQ-15)", async ({
   page,
   browser,
   request,
   daemon,
 }) => {
   const repo = track(await tickRepo());
-  await page.goto(daemon.dashboardUrl);
-  const session = await launchBoundDiff(page, request, daemon, repo, "diff-e13-changes");
+  await gotoWithClock(page, daemon);
+  const session = await launchBoundDiff(page, request, daemon, repo, "diff-e13");
   await expect(diffButton(page, buttonText({ counts: TICK_COUNTS }))).toBeVisible();
   await openDiff(page);
   await viewButton(page, "Review").click();
   await expect(progress(page)).toHaveText("0 / 3 changes reviewed");
+  const ticks = async () => (await getReview(page, daemon, session.id)).ticks;
 
-  // The first change, then the last: each folds to its muted row as it is ticked.
-  await changeTicks(page).first().click();
-  await expect(progress(page)).toHaveText("1 / 3 changes reviewed");
-  await changeTicks(page).last().click();
-  await expect(progress(page)).toHaveText("2 / 3 changes reviewed");
-  await expect.poll(async () => (await getReview(page, daemon, session.id)).ticks).toHaveLength(2);
+  await test.step("a file ticked as a whole is kept across a reload, a daemon restart and a second window, and Reset unticks every change for good (E13, REQ-6, REQ-15)", async () => {
+    await headerFileTick(page, APP_PATH).click();
+    await expect(progress(page)).toHaveText("3 / 3 changes reviewed");
+    await expect(headerFileTick(page, APP_PATH)).toBeChecked();
+    await expect.poll(ticks).toHaveLength(3);
 
-  await expectKeptEverywhere(page, browser, daemon, async (p) => {
-    await viewButton(p, "Review").click();
-    await expect(progress(p)).toHaveText("2 / 3 changes reviewed");
-    await expect(headerFileTick(p, APP_PATH)).toHaveJSProperty("indeterminate", true);
-    await expect(headerFileTick(p, APP_PATH)).not.toBeChecked();
-    await expect(viewer(p).getByText("2/3", { exact: true }).first()).toBeVisible();
+    await expectKeptEverywhere(page, browser, daemon, async (p) => {
+      await viewButton(p, "Review").click();
+      await expect(progress(p)).toHaveText("3 / 3 changes reviewed");
+      await expect(headerFileTick(p, APP_PATH)).toBeChecked();
+    });
+
+    await resetButton(page).click();
+    await expect(progress(page)).toHaveText("0 / 3 changes reviewed");
+    await expect.poll(ticks).toEqual([]);
+    await page.reload();
+    await openDiff(page);
+    await viewButton(page, "Review").click();
+    await expect(progress(page)).toHaveText("0 / 3 changes reviewed");
+    await expect(headerFileTick(page, APP_PATH)).not.toBeChecked();
   });
 
-  // The first change's lines change; refreshed, it comes back unticked while the other stays ticked.
-  await writeIn(repo, APP_PATH, appText({ ...TICK_EDITS, 3: "app line 03 EDITED AGAIN" }));
-  await expect(changedBar(page)).toHaveText(barText("1 file changed"));
-  await barRefresh(page).click();
-  await expect(progress(page)).toHaveText("1 / 3 changes reviewed");
-  await expect(changeTicks(page)).toHaveCount(2);
-});
+  await test.step("changes ticked one by one are kept across a reload, a daemon restart and a second window, and a change whose lines then change reads unticked (E13, REQ-6, REQ-15)", async () => {
+    // The first change, then the last: each folds to its muted row as it is ticked.
+    await changeTicks(page).first().click();
+    await expect(progress(page)).toHaveText("1 / 3 changes reviewed");
+    await changeTicks(page).last().click();
+    await expect(progress(page)).toHaveText("2 / 3 changes reviewed");
+    await expect.poll(ticks).toHaveLength(2);
 
-test("a file ticked as a whole is kept across a reload, a daemon restart and a second window, and Reset unticks every change for good (E13, REQ-6, REQ-15)", async ({
-  page,
-  browser,
-  request,
-  daemon,
-}) => {
-  const repo = track(await tickRepo());
-  await page.goto(daemon.dashboardUrl);
-  const session = await launchBoundDiff(page, request, daemon, repo, "diff-e13-file");
-  await expect(diffButton(page, buttonText({ counts: TICK_COUNTS }))).toBeVisible();
-  await openDiff(page);
-  await viewButton(page, "Review").click();
+    await expectKeptEverywhere(page, browser, daemon, async (p) => {
+      await viewButton(p, "Review").click();
+      await expect(progress(p)).toHaveText("2 / 3 changes reviewed");
+      await expect(headerFileTick(p, APP_PATH)).toHaveJSProperty("indeterminate", true);
+      await expect(headerFileTick(p, APP_PATH)).not.toBeChecked();
+      await expect(viewer(p).getByText("2/3", { exact: true }).first()).toBeVisible();
+    });
 
-  await headerFileTick(page, APP_PATH).click();
-  await expect(progress(page)).toHaveText("3 / 3 changes reviewed");
-  await expect(headerFileTick(page, APP_PATH)).toBeChecked();
-  await expect.poll(async () => (await getReview(page, daemon, session.id)).ticks).toHaveLength(3);
-
-  await expectKeptEverywhere(page, browser, daemon, async (p) => {
-    await viewButton(p, "Review").click();
-    await expect(progress(p)).toHaveText("3 / 3 changes reviewed");
-    await expect(headerFileTick(p, APP_PATH)).toBeChecked();
+    // The first change's lines change; refreshed, it comes back unticked while the other stays ticked.
+    await writeIn(repo, APP_PATH, appText({ ...TICK_EDITS, 3: "app line 03 EDITED AGAIN" }));
+    await runDiffPoll(page);
+    await expect(changedBar(page)).toHaveText(barText("1 file changed"));
+    await barRefresh(page).click();
+    await expect(progress(page)).toHaveText("1 / 3 changes reviewed");
+    await expect(changeTicks(page)).toHaveCount(2);
   });
-
-  await resetButton(page).click();
-  await expect(progress(page)).toHaveText("0 / 3 changes reviewed");
-  await expect.poll(async () => (await getReview(page, daemon, session.id)).ticks).toEqual([]);
-  await page.reload();
-  await openDiff(page);
-  await viewButton(page, "Review").click();
-  await expect(progress(page)).toHaveText("0 / 3 changes reviewed");
-  await expect(headerFileTick(page, APP_PATH)).not.toBeChecked();
 });
 
 test("after the commented line moves and the diff is refreshed the comment sits on its new line, and once the line is gone it is listed outdated with its line quoted (E15, REQ-7)", async ({
@@ -431,6 +391,7 @@ test("after the commented line moves and the diff is refreshed the comment sits 
 
   // A line is added above it: the commented line is now line 5.
   await writeIn(repo, REVIEW_PATH, `${["zero zero", ...REVIEW_LINES].join("\n")}\n`);
+  await runDiffPoll(page);
   await expect(changedBar(page)).toBeVisible();
   await barRefresh(page).click();
 
@@ -451,6 +412,7 @@ test("after the commented line moves and the diff is refreshed the comment sits 
     REVIEW_PATH,
     `${REVIEW_LINES.filter((line) => line !== "delta four").join("\n")}\n`,
   );
+  await runDiffPoll(page);
   await expect(changedBar(page)).toBeVisible();
   await barRefresh(page).click();
 
@@ -470,7 +432,7 @@ test("comments and ticks stay with an ended session, survive resume and a daemon
   daemon,
 }) => {
   const repo = track(await tickRepo());
-  await page.goto(daemon.dashboardUrl);
+  await gotoWithClock(page, daemon);
   const session = await launchBoundDiff(page, request, daemon, repo, "diff-life");
   await seedComment(page, daemon, session.id, {
     id: "c-life",
@@ -549,7 +511,7 @@ test("with two sessions, opening, ticking, commenting and closing on one never c
 }) => {
   const repoA = track(await commentRepo());
   const repoB = track(await commentRepo());
-  await page.goto(daemon.dashboardUrl);
+  await gotoWithClock(page, daemon);
   const a = await launchBoundDiff(page, request, daemon, repoA, "diff-two-a");
   const b = await launchBoundDiff(page, request, daemon, repoB, "diff-two-b");
   await seedComment(page, daemon, a.id, { id: "c-a", ...LINE_4, body: "comment for A" });

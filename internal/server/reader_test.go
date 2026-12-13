@@ -113,52 +113,6 @@ func getReaderFileRequest(t *testing.T, srv *testServer, id int64, path string) 
 	return rec
 }
 
-func TestHandleReaderList_RequiresCookie(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-
-	req := httptest.NewRequest(http.MethodGet, "/api/sessions/1/reader", nil)
-	rec := httptest.NewRecorder()
-	srv.Handler().ServeHTTP(rec, req)
-
-	assert.Equal(t, http.StatusUnauthorized, rec.Code)
-}
-
-func TestHandleReaderFile_RequiresCookie(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-
-	req := httptest.NewRequest(http.MethodGet, "/api/sessions/1/reader/file?path=/tmp/x.md", nil)
-	rec := httptest.NewRecorder()
-	srv.Handler().ServeHTTP(rec, req)
-
-	assert.Equal(t, http.StatusUnauthorized, rec.Code)
-}
-
-func TestHandleReaderList_UnknownSessionIs404(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-
-	rec := getReaderListRequest(t, srv, 999999)
-
-	assert.Equal(t, http.StatusNotFound, rec.Code)
-	assert.Equal(t, "unknown_session", decodeErrorCode(t, rec))
-}
-
-func TestHandleReaderFile_UnknownSessionIs404(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-
-	rec := getReaderFileRequest(t, srv, 999999, "/tmp/x.md")
-
-	assert.Equal(t, http.StatusNotFound, rec.Code)
-	assert.Equal(t, "unknown_session", decodeErrorCode(t, rec))
-}
-
 // TestHandleReaderList_DirectoryMissingIs409: the session's directory no
 // longer existing (removed underneath it) is a 409 directory_missing, not a 500 or an
 // empty listing.

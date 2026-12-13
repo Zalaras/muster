@@ -37,7 +37,7 @@ func ensureGlobalCreated(t *testing.T, srv *testServer) bool {
 	return body.Created
 }
 
-func dialGlobal(httpSrv *httptest.Server, t *testing.T) (*websocket.Conn, *http.Response, error) {
+func dialGlobal(t *testing.T, httpSrv *httptest.Server) (*websocket.Conn, *http.Response, error) {
 	t.Helper()
 	wsURL := "ws" + httpSrv.URL[len("http"):] + "/ws/global-shell"
 	header := http.Header{"Cookie": {authCookieHeader(t, httpSrv.URL)}}
@@ -140,7 +140,7 @@ func TestHandleGlobalShellAttach_NeverSpawns(t *testing.T) {
 	httpSrv := httptest.NewServer(srv.Handler())
 	t.Cleanup(httpSrv.Close)
 
-	_, resp, err := dialGlobal(httpSrv, t)
+	_, resp, err := dialGlobal(t, httpSrv)
 	require.Error(t, err)
 	require.NotNil(t, resp)
 	defer func() { _ = resp.Body.Close() }()
@@ -158,7 +158,7 @@ func TestHandleGlobalShellAttach_FramesReachTheGlobalTarget(t *testing.T) {
 	require.True(t, ensureGlobalCreated(t, srv))
 	httpSrv := httptest.NewServer(srv.Handler())
 	t.Cleanup(httpSrv.Close)
-	c, _, err := dialGlobal(httpSrv, t) //nolint:bodyclose // success path
+	c, _, err := dialGlobal(t, httpSrv) //nolint:bodyclose // success path
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = c.CloseNow() })
 	ctx := context.Background()
@@ -192,10 +192,10 @@ func TestHandleGlobalShellAttach_TakeoverSupersedesOnlyItself(t *testing.T) {
 
 	sessionSock := dialShellOK(t, httpSrv, sess.ID)
 	t.Cleanup(func() { _ = sessionSock.CloseNow() })
-	first, _, err := dialGlobal(httpSrv, t) //nolint:bodyclose // success path
+	first, _, err := dialGlobal(t, httpSrv) //nolint:bodyclose // success path
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = first.CloseNow() })
-	second, _, err := dialGlobal(httpSrv, t) //nolint:bodyclose // success path
+	second, _, err := dialGlobal(t, httpSrv) //nolint:bodyclose // success path
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = second.CloseNow() })
 

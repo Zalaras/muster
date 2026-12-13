@@ -223,8 +223,9 @@ test("Move to a group, New group… and No group change the session's group as t
   }
 });
 
-test("Pin and Unpin in the menu act as the card's pin control does and touch no other session (REQ-5, INV-4)", async ({
+test("a card menu closes on an outside click with nothing sent, its Pin and Unpin act as the card's pin control, and it closes when another page removes its session (REQ-5, REQ-8, REQ-11, INV-4, E8)", async ({
   page,
+  context,
   daemon,
 }) => {
   await page.goto(daemon.dashboardUrl);
@@ -234,20 +235,53 @@ test("Pin and Unpin in the menu act as the card's pin control does and touch no 
     if (!a || !b) throw new Error("expected 2 sessions");
     const net = trackMutations(page);
 
-    await openCardMenu(page, railCard(page, "menu-e10-a"));
-    await cardMenuItem(page, "Pin").click();
-    await expect(pinButton(railCard(page, "menu-e10-a"))).toHaveAttribute("aria-pressed", "true");
-    await expect(pinButton(railCard(page, "menu-e10-a"))).toHaveAccessibleName("Unpin");
-    expect((await stateSession(page, daemon, a.id)).pinned).toBe(true);
-    expect((await stateSession(page, daemon, b.id)).pinned).toBe(false);
-    expect(net.requests()).toEqual([`PUT /api/sessions/${a.id}/pin`]);
+    await test.step("a click outside closes the card menu without choosing anything, and choosing an item closes it (REQ-8)", async () => {
+      await openCardMenu(page, railCard(page, "menu-e10-a"));
+      await page.locator("#mainhead").click({ position: { x: 4, y: 4 } });
+      await expect(cardMenu(page)).toHaveCount(0);
+      await settleFor(page, 300);
+      expect(net.requests()).toEqual([]);
 
-    await openCardMenu(page, railCard(page, "menu-e10-a"));
-    await expect(cardMenuItem(page, "Pin")).toHaveCount(0);
-    await cardMenuItem(page, "Unpin").click();
-    await expect(pinButton(railCard(page, "menu-e10-a"))).toHaveAttribute("aria-pressed", "false");
-    expect((await stateSession(page, daemon, a.id)).pinned).toBe(false);
-    expect((await stateSession(page, daemon, b.id)).pinned).toBe(false);
+      await openCardMenu(page, railCard(page, "menu-e10-a"));
+      await cardMenuItem(page, "Pin").click();
+      await expect(cardMenu(page)).toHaveCount(0);
+      expect((await stateSession(page, daemon, a.id)).pinned).toBe(true);
+    });
+
+    await test.step("Pin and Unpin in the menu act as the card's pin control does and touch no other session (REQ-5, INV-4)", async () => {
+      // The menu's Pin was chosen in the step above, from the unpinned state.
+      await expect(pinButton(railCard(page, "menu-e10-a"))).toHaveAttribute("aria-pressed", "true");
+      await expect(pinButton(railCard(page, "menu-e10-a"))).toHaveAccessibleName("Unpin");
+      expect((await stateSession(page, daemon, a.id)).pinned).toBe(true);
+      expect((await stateSession(page, daemon, b.id)).pinned).toBe(false);
+      expect(net.requests()).toEqual([`PUT /api/sessions/${a.id}/pin`]);
+
+      await openCardMenu(page, railCard(page, "menu-e10-a"));
+      await expect(cardMenuItem(page, "Pin")).toHaveCount(0);
+      await cardMenuItem(page, "Unpin").click();
+      await expect(pinButton(railCard(page, "menu-e10-a"))).toHaveAttribute(
+        "aria-pressed",
+        "false",
+      );
+      expect((await stateSession(page, daemon, a.id)).pinned).toBe(false);
+      expect((await stateSession(page, daemon, b.id)).pinned).toBe(false);
+    });
+
+    await test.step("a session removed from another page while its menu is open closes the menu (REQ-11, E8)", async () => {
+      const other = await context.newPage();
+      await other.goto(daemon.dashboardUrl);
+      await expect(railCard(other, "menu-e10-a")).toHaveCount(1);
+
+      await openCardMenu(page, railCard(page, "menu-e10-a"));
+      await removeSessionViaApi(other, daemon, a.id);
+
+      await expect(railCard(page, "menu-e10-a")).toHaveCount(0);
+      await expect(cardMenu(page)).toHaveCount(0);
+      // The neighbour is still there and its own menu still opens.
+      await openCardMenu(page, railCard(page, "menu-e10-b"));
+      await expect(cardMenuItem(page, "Stop…")).toBeVisible();
+      await other.close();
+    });
   } finally {
     await cleanup();
   }
@@ -305,60 +339,6 @@ test("with the daemon down the card menu still opens, every item disabled and cl
     }
   } finally {
     await dirEnded.cleanup();
-  }
-});
-
-test("a click outside closes the card menu without choosing anything, and choosing an item closes it (REQ-8)", async ({
-  page,
-  daemon,
-}) => {
-  await page.goto(daemon.dashboardUrl);
-  const { sessions, cleanup } = await launchTitled(page, daemon, ["menu-e13-a", "menu-e13-b"]);
-  try {
-    const [a] = sessions;
-    if (!a) throw new Error("expected 2 sessions");
-    const net = trackMutations(page);
-
-    await openCardMenu(page, railCard(page, "menu-e13-a"));
-    await page.locator("#mainhead").click({ position: { x: 4, y: 4 } });
-    await expect(cardMenu(page)).toHaveCount(0);
-    await settleFor(page, 300);
-    expect(net.requests()).toEqual([]);
-
-    await openCardMenu(page, railCard(page, "menu-e13-a"));
-    await cardMenuItem(page, "Pin").click();
-    await expect(cardMenu(page)).toHaveCount(0);
-    expect((await stateSession(page, daemon, a.id)).pinned).toBe(true);
-  } finally {
-    await cleanup();
-  }
-});
-
-test("a session removed from another page while its menu is open closes the menu (REQ-11, E8)", async ({
-  page,
-  context,
-  daemon,
-}) => {
-  await page.goto(daemon.dashboardUrl);
-  const { sessions, cleanup } = await launchTitled(page, daemon, ["menu-e15-a", "menu-e15-b"]);
-  try {
-    const [a, b] = sessions;
-    if (!a || !b) throw new Error("expected 2 sessions");
-    const other = await context.newPage();
-    await other.goto(daemon.dashboardUrl);
-    await expect(railCard(other, "menu-e15-a")).toHaveCount(1);
-
-    await openCardMenu(page, railCard(page, "menu-e15-a"));
-    await removeSessionViaApi(other, daemon, a.id);
-
-    await expect(railCard(page, "menu-e15-a")).toHaveCount(0);
-    await expect(cardMenu(page)).toHaveCount(0);
-    // The neighbour is still there and its own menu still opens.
-    await openCardMenu(page, railCard(page, "menu-e15-b"));
-    await expect(cardMenuItem(page, "Stop…")).toBeVisible();
-    await other.close();
-  } finally {
-    await cleanup();
   }
 });
 
@@ -578,6 +558,9 @@ test("Mark as unread on an idle read card marks it unread, and Mark as read clea
   request,
   daemon,
 }) => {
+  // The render tick the hand-set flag must outlive is the page's own interval, so the page
+  // clock is installed before goto and run past it rather than waited out.
+  await page.clock.install();
   await page.goto(daemon.dashboardUrl);
   const { sessions, cleanup } = await launchTitled(page, daemon, ["mark-e1-a", "mark-e1-b"]);
   try {
@@ -612,7 +595,7 @@ test("Mark as unread on an idle read card marks it unread, and Mark as read clea
       { method: "PUT", path: `/api/sessions/${a.id}/unread`, body: { unread: true } },
     ]);
     // A hand-set unread outlives a render tick: only an attach or leaving idle clears it.
-    await settleFor(page, 1_400);
+    await page.clock.runFor(1_400);
     await expect(cardA).toHaveAttribute("data-unread", "true");
 
     await openCardMenu(page, cardA);
@@ -637,7 +620,7 @@ test("Mark as unread on an idle read card marks it unread, and Mark as read clea
   }
 });
 
-test("Mark as read and Mark as unread from a selected card's menu send one request per selected session and change only those sessions (REQ-2, #103)", async ({
+test("Mark as read and Mark as unread from a selected card's menu send one request per selected session, for an all-unread, an all-read and a mixed selection (REQ-2, REQ-5, #103)", async ({
   page,
   request,
   daemon,
@@ -669,109 +652,90 @@ test("Mark as read and Mark as unread from a selected card's menu send one reque
     await expect.poll(async () => unreadOf(b.id)).toBe(true);
     await expect.poll(async () => unreadOf(d.id)).toBe(true);
 
-    await selectToggle(page).click();
-    await cardCheckbox(page, "mark-sel-b").check();
-    await cardCheckbox(page, "mark-sel-c").check();
-    await expect(selectBarCount(page)).toHaveText("2 selected");
-    const net = trackMutationBodies(page);
-    const unreadPuts = () =>
-      net
-        .requests()
-        .filter((r) => r.path.endsWith("/unread"))
-        .sort((x, y) => x.path.localeCompare(y.path));
+    await test.step("Mark as read and Mark as unread from a selected card's menu send one request per selected session and change only those sessions (REQ-2, #103)", async () => {
+      await selectToggle(page).click();
+      await cardCheckbox(page, "mark-sel-b").check();
+      await cardCheckbox(page, "mark-sel-c").check();
+      await expect(selectBarCount(page)).toHaveText("2 selected");
+      const net = trackMutationBodies(page);
+      const unreadPuts = () =>
+        net
+          .requests()
+          .filter((r) => r.path.endsWith("/unread"))
+          .sort((x, y) => x.path.localeCompare(y.path));
 
-    await openCardMenu(page, railCard(page, "mark-sel-b"));
-    await expect(cardMenu(page)).toHaveAccessibleName("Actions for 2 sessions");
-    // Both selected sessions are unread: the one toggle leads and reads Mark as read.
-    expect((await menuItemLabels(page))[0]).toBe("Mark as read");
-    await expect(cardMenuItem(page, "Mark as unread")).toHaveCount(0);
-    await cardMenuItem(page, "Mark as read").click();
-    await expect.poll(async () => unreadOf(b.id)).toBe(false);
-    await expect.poll(async () => unreadOf(c.id)).toBe(false);
-    await expect(railCard(page, "mark-sel-b")).not.toHaveAttribute("data-unread", "true");
-    await expect(railCard(page, "mark-sel-c")).not.toHaveAttribute("data-unread", "true");
-    expect(unreadPuts()).toEqual(
-      [b, c].map((s) => ({
-        method: "PUT",
-        path: `/api/sessions/${s.id}/unread`,
-        body: { unread: false },
-      })),
-    );
-    // The unselected unread session and the watched read one are untouched.
-    expect(await unreadOf(d.id)).toBe(true);
-    expect(await unreadOf(a.id)).toBe(false);
-    await expect(railCard(page, "mark-sel-d")).toHaveAttribute("data-unread", "true");
+      await openCardMenu(page, railCard(page, "mark-sel-b"));
+      await expect(cardMenu(page)).toHaveAccessibleName("Actions for 2 sessions");
+      // Both selected sessions are unread: the one toggle leads and reads Mark as read.
+      expect((await menuItemLabels(page))[0]).toBe("Mark as read");
+      await expect(cardMenuItem(page, "Mark as unread")).toHaveCount(0);
+      await cardMenuItem(page, "Mark as read").click();
+      await expect.poll(async () => unreadOf(b.id)).toBe(false);
+      await expect.poll(async () => unreadOf(c.id)).toBe(false);
+      await expect(railCard(page, "mark-sel-b")).not.toHaveAttribute("data-unread", "true");
+      await expect(railCard(page, "mark-sel-c")).not.toHaveAttribute("data-unread", "true");
+      expect(unreadPuts()).toEqual(
+        [b, c].map((s) => ({
+          method: "PUT",
+          path: `/api/sessions/${s.id}/unread`,
+          body: { unread: false },
+        })),
+      );
+      // The unselected unread session and the watched read one are untouched.
+      expect(await unreadOf(d.id)).toBe(true);
+      expect(await unreadOf(a.id)).toBe(false);
+      await expect(railCard(page, "mark-sel-d")).toHaveAttribute("data-unread", "true");
 
-    await openCardMenu(page, railCard(page, "mark-sel-c"));
-    // Both are now read: the same toggle reads Mark as unread.
-    expect((await menuItemLabels(page))[0]).toBe("Mark as unread");
-    await expect(cardMenuItem(page, "Mark as read")).toHaveCount(0);
-    await cardMenuItem(page, "Mark as unread").click();
-    await expect.poll(async () => unreadOf(b.id)).toBe(true);
-    await expect.poll(async () => unreadOf(c.id)).toBe(true);
-    await expect(railCard(page, "mark-sel-b")).toHaveAttribute("data-unread", "true");
-    await expect(railCard(page, "mark-sel-c")).toHaveAttribute("data-unread", "true");
-    expect(unreadPuts().filter((r) => JSON.stringify(r.body) === '{"unread":true}')).toEqual(
-      [b, c].map((s) => ({
-        method: "PUT",
-        path: `/api/sessions/${s.id}/unread`,
-        body: { unread: true },
-      })),
-    );
-    expect(unreadPuts()).toHaveLength(4);
-    expect(await unreadOf(a.id)).toBe(false);
-    // Select mode and both selections stay on after the batch of per-session calls.
-    await expect(selectBarCount(page)).toHaveText("2 selected");
-  } finally {
-    await cleanup();
-  }
-});
-
-test("a selection mixing an unread and a read session offers Mark as read, and choosing it sends one request per selected session (REQ-5, #103)", async ({
-  page,
-  request,
-  daemon,
-}) => {
-  await page.goto(daemon.dashboardUrl);
-  const { sessions, cleanup } = await launchTitled(page, daemon, ["mark-mix-a", "mark-mix-b"]);
-  try {
-    const [a, b] = sessions;
-    if (!a || !b) throw new Error("expected 2 sessions");
-    await expect(terminalRegion(page, "mark-mix-a")).toContainText("MUSTER-STUB-READY", {
-      timeout: 15_000,
+      await openCardMenu(page, railCard(page, "mark-sel-c"));
+      // Both are now read: the same toggle reads Mark as unread.
+      expect((await menuItemLabels(page))[0]).toBe("Mark as unread");
+      await expect(cardMenuItem(page, "Mark as read")).toHaveCount(0);
+      await cardMenuItem(page, "Mark as unread").click();
+      await expect.poll(async () => unreadOf(b.id)).toBe(true);
+      await expect.poll(async () => unreadOf(c.id)).toBe(true);
+      await expect(railCard(page, "mark-sel-b")).toHaveAttribute("data-unread", "true");
+      await expect(railCard(page, "mark-sel-c")).toHaveAttribute("data-unread", "true");
+      expect(unreadPuts().filter((r) => JSON.stringify(r.body) === '{"unread":true}')).toEqual(
+        [b, c].map((s) => ({
+          method: "PUT",
+          path: `/api/sessions/${s.id}/unread`,
+          body: { unread: true },
+        })),
+      );
+      expect(unreadPuts()).toHaveLength(4);
+      expect(await unreadOf(a.id)).toBe(false);
+      // Select mode and both selections stay on after the batch of per-session calls.
+      await expect(selectBarCount(page)).toHaveText("2 selected");
     });
-    await driveToState(request, daemon, a, "claude-mark-mix-a", "idle");
-    await driveToState(request, daemon, b, "claude-mark-mix-b", "idle");
-    const unreadOf = async (id: number) => findSession(await getState(page, daemon), id).unread;
-    // A is watched (read); B closed its turn unwatched (unread).
-    await expect.poll(async () => unreadOf(b.id)).toBe(true);
-    expect(await unreadOf(a.id)).toBe(false);
 
-    await selectToggle(page).click();
-    await cardCheckbox(page, "mark-mix-a").check();
-    await cardCheckbox(page, "mark-mix-b").check();
-    await expect(selectBarCount(page)).toHaveText("2 selected");
-    const net = trackMutationBodies(page);
+    await test.step("a selection mixing an unread and a read session offers Mark as read, and choosing it sends one request per selected session (REQ-5, #103)", async () => {
+      // Still in Select mode with B and C selected and both unread from the step above; the
+      // selection becomes read A plus unread B.
+      await cardCheckbox(page, "mark-sel-c").uncheck();
+      await cardCheckbox(page, "mark-sel-a").check();
+      await expect(selectBarCount(page)).toHaveText("2 selected");
+      const mixNet = trackMutationBodies(page);
 
-    await openCardMenu(page, railCard(page, "mark-mix-a"));
-    await expect(cardMenu(page)).toHaveAccessibleName("Actions for 2 sessions");
-    expect((await menuItemLabels(page))[0]).toBe("Mark as read");
-    await expect(cardMenuItem(page, "Mark as unread")).toHaveCount(0);
-    await cardMenuItem(page, "Mark as read").click();
-    await expect.poll(async () => unreadOf(b.id)).toBe(false);
-    expect(await unreadOf(a.id)).toBe(false);
-    expect(
-      net
-        .requests()
-        .filter((r) => r.path.endsWith("/unread"))
-        .sort((x, y) => x.path.localeCompare(y.path)),
-    ).toEqual(
-      [a, b].map((s) => ({
-        method: "PUT",
-        path: `/api/sessions/${s.id}/unread`,
-        body: { unread: false },
-      })),
-    );
+      await openCardMenu(page, railCard(page, "mark-sel-a"));
+      await expect(cardMenu(page)).toHaveAccessibleName("Actions for 2 sessions");
+      expect((await menuItemLabels(page))[0]).toBe("Mark as read");
+      await expect(cardMenuItem(page, "Mark as unread")).toHaveCount(0);
+      await cardMenuItem(page, "Mark as read").click();
+      await expect.poll(async () => unreadOf(b.id)).toBe(false);
+      expect(await unreadOf(a.id)).toBe(false);
+      expect(
+        mixNet
+          .requests()
+          .filter((r) => r.path.endsWith("/unread"))
+          .sort((x, y) => x.path.localeCompare(y.path)),
+      ).toEqual(
+        [a, b].map((s) => ({
+          method: "PUT",
+          path: `/api/sessions/${s.id}/unread`,
+          body: { unread: false },
+        })),
+      );
+    });
   } finally {
     await cleanup();
   }

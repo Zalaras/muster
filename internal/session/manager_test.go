@@ -488,98 +488,74 @@ func TestLoadAll_ReconstructsInMemoryStateAndClaudeBinding(t *testing.T) {
 	assert.Equal(t, StateStarted, list[0].State)
 }
 
-// TestCheckLiveness_FlipsAliveFalseOnMissingPaneAndBroadcasts: the
-// poll flips alive on the first miss and broadcasts, without touching state.
-func TestCheckLiveness_FlipsAliveFalseOnMissingPaneAndBroadcasts(t *testing.T) {
+// TestLiveness_PaneAnswer: the periodic poll and Nudge both re-check a session's pane.
+// A missing pane flips alive false on the first miss (EndedAt set, the state left as it
+// was), persists it and broadcasts once; a second check of the now-dead session does
+// nothing. A live pane changes nothing and broadcasts nothing. For the periodic poll a
+// pane-check error is a transient hiccup, not a death signal, unlike End, which just
+// killed the pane itself (TestEnd_MarksEndedWhenPostKillPaneCheckErrors). The manager's
+// own poll interval is an hour, so a Nudge flip can only have come from Nudge itself.
+func TestLiveness_PaneAnswer(t *testing.T) {
 	t.Parallel()
 
-	st := openTestStore(t)
-	pc := newFakePaneChecker()
-	rec := &upsertsRecorder{}
-	mgr := newTestManager(t, st, pc, rec.record)
-	dir := t.TempDir()
-	params := createParams(dir)
-	params.RepoID = seedRepo(t, st, dir)
+	tests := []struct {
+		name          string
+		nudge         bool   // Nudge, else the periodic poll's checkLiveness
+		pane          string // "missing", "exists" or "error"
+		checks        int
+		wantAlive     bool
+		wantBroadcast int
+	}{
+		{name: "poll, missing pane", pane: "missing", checks: 1, wantAlive: false, wantBroadcast: 1},
+		{name: "poll, live pane", pane: "exists", checks: 1, wantAlive: true},
+		{name: "poll, pane check errors", pane: "error", checks: 1, wantAlive: true},
+		{name: "nudge, missing pane", nudge: true, pane: "missing", checks: 1, wantAlive: false, wantBroadcast: 1},
+		{name: "nudge, live pane", nudge: true, pane: "exists", checks: 1, wantAlive: true},
+		{name: "nudge twice, missing pane", nudge: true, pane: "missing", checks: 2, wantAlive: false, wantBroadcast: 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 
-	sess, err := mgr.CreateSession(context.Background(), params)
-	require.NoError(t, err)
-	_, err = mgr.RecordLaunch(context.Background(), sess.ID, "muster:@5", "%5")
-	require.NoError(t, err)
-	pc.setExists("muster:@5", false) // pane already gone by the first tick
+			ctx := context.Background()
+			st := openTestStore(t)
+			pc := newFakePaneChecker()
+			rec := &upsertsRecorder{}
+			mgr := newTestManager(t, st, pc, rec.record, withPollInterval(time.Hour))
+			sess := launchedSession(t, mgr, "muster:@5")
+			switch tt.pane {
+			case "missing":
+				pc.setExists("muster:@5", false)
+			case "exists":
+				pc.setExists("muster:@5", true)
+			case "error":
+				pc.setErr("muster:@5", errors.New("tmux: connection refused"))
+			}
+			before := len(rec.all())
 
-	mgr.checkLiveness(context.Background())
+			for range tt.checks {
+				if tt.nudge {
+					mgr.Nudge(ctx, sess.ID)
+				} else {
+					mgr.checkLiveness(ctx)
+				}
+			}
 
-	list := mgr.List()
-	require.Len(t, list, 1)
-	assert.False(t, list[0].Alive)
-	require.NotNil(t, list[0].EndedAt)
-	assert.Equal(t, StateStarted, list[0].State, "liveness must never change the displayed state")
-
-	persisted, err := st.GetSession(context.Background(), sess.ID)
-	require.NoError(t, err)
-	assert.False(t, persisted.Alive)
-}
-
-func TestCheckLiveness_LeavesAliveSessionsUntouchedWhenPaneExists(t *testing.T) {
-	t.Parallel()
-
-	st := openTestStore(t)
-	pc := newFakePaneChecker()
-	rec := &upsertsRecorder{}
-	mgr := newTestManager(t, st, pc, rec.record)
-	dir := t.TempDir()
-	params := createParams(dir)
-	params.RepoID = seedRepo(t, st, dir)
-
-	sess, err := mgr.CreateSession(context.Background(), params)
-	require.NoError(t, err)
-	_, err = mgr.RecordLaunch(context.Background(), sess.ID, "muster:@6", "%6")
-	require.NoError(t, err)
-	pc.setExists("muster:@6", true)
-
-	before := rec.all()
-	mgr.checkLiveness(context.Background())
-
-	assert.Len(t, rec.all(), len(before), "a live pane must not trigger a spurious broadcast")
-	list := mgr.List()
-	require.Len(t, list, 1)
-	assert.True(t, list[0].Alive)
-}
-
-// TestCheckLiveness_LeavesAliveUntouchedWhenPaneCheckErrors covers checkOneLiveness's
-// endOnCheckError=false path (review cycle 1 Minor 1/Fix Attempt 1): the ordinary
-// periodic poll treats a PaneExists error as a transient hiccup, not a death signal, and
-// leaves the session alive for the next tick — unlike End, which passes true because it
-// just killed the pane itself (see TestEnd_MarksEndedWhenPostKillPaneCheckErrors).
-func TestCheckLiveness_LeavesAliveUntouchedWhenPaneCheckErrors(t *testing.T) {
-	t.Parallel()
-
-	st := openTestStore(t)
-	pc := newFakePaneChecker()
-	rec := &upsertsRecorder{}
-	mgr := newTestManager(t, st, pc, rec.record)
-	dir := t.TempDir()
-	params := createParams(dir)
-	params.RepoID = seedRepo(t, st, dir)
-
-	sess, err := mgr.CreateSession(context.Background(), params)
-	require.NoError(t, err)
-	_, err = mgr.RecordLaunch(context.Background(), sess.ID, "muster:@7", "%7")
-	require.NoError(t, err)
-	pc.setErr("muster:@7", errors.New("tmux: connection refused"))
-
-	before := rec.all()
-	mgr.checkLiveness(context.Background())
-
-	assert.Len(t, rec.all(), len(before), "a check error must not trigger a broadcast — the session is left as-is, not flipped")
-	list := mgr.List()
-	require.Len(t, list, 1)
-	assert.True(t, list[0].Alive, "a transient check error is not a death signal for the periodic poll")
-	assert.Nil(t, list[0].EndedAt)
-
-	persisted, err := st.GetSession(context.Background(), sess.ID)
-	require.NoError(t, err)
-	assert.True(t, persisted.Alive, "the store row must be untouched too")
+			got, ok := mgr.Get(sess.ID)
+			require.True(t, ok)
+			assert.Equal(t, tt.wantAlive, got.Alive)
+			assert.Equal(t, tt.wantAlive, got.EndedAt == nil, "EndedAt is set exactly when the session ends")
+			assert.Equal(t, StateStarted, got.State, "liveness never changes the displayed state")
+			seen := rec.all()
+			require.Len(t, seen, before+tt.wantBroadcast)
+			if tt.wantBroadcast > 0 {
+				assert.False(t, seen[len(seen)-1].Alive)
+			}
+			persisted, err := st.GetSession(ctx, sess.ID)
+			require.NoError(t, err)
+			assert.Equal(t, tt.wantAlive, persisted.Alive)
+		})
+	}
 }
 
 func TestCheckLiveness_SkipsSessionsWithNoTmuxTargetYet(t *testing.T) {
@@ -675,66 +651,6 @@ func TestGet_ReturnsCloneForAKnownSessionFalseForUnknown(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestNudge_FlipsAliveFalseImmediatelyWithoutWaitingForThePollTicker:
-// Nudge re-checks liveness right away rather than lagging the ~5s poll interval — proven
-// here by giving the manager a poll interval far longer than the test's timeout, so any
-// observed alive:false flip can only have come from Nudge itself, never the ticker.
-func TestNudge_FlipsAliveFalseImmediatelyWithoutWaitingForThePollTicker(t *testing.T) {
-	t.Parallel()
-
-	st := openTestStore(t)
-	pc := newFakePaneChecker()
-	rec := &upsertsRecorder{}
-	mgr := newTestManager(t, st, pc, rec.record, withPollInterval(time.Hour))
-	dir := t.TempDir()
-	params := createParams(dir)
-	params.RepoID = seedRepo(t, st, dir)
-	sess, err := mgr.CreateSession(context.Background(), params)
-	require.NoError(t, err)
-	_, err = mgr.RecordLaunch(context.Background(), sess.ID, "muster-1:@1", "%1")
-	require.NoError(t, err)
-	pc.setExists("muster-1:@1", false) // PTY already reported EOF for this pane
-
-	mgr.Nudge(context.Background(), sess.ID)
-
-	got, ok := mgr.Get(sess.ID)
-	require.True(t, ok)
-	assert.False(t, got.Alive)
-	require.NotNil(t, got.EndedAt)
-
-	seen := rec.all()
-	require.Len(t, seen, 2, "RecordLaunch's broadcast plus Nudge's liveness-flip broadcast")
-	assert.False(t, seen[1].Alive)
-
-	persisted, err := st.GetSession(context.Background(), sess.ID)
-	require.NoError(t, err)
-	assert.False(t, persisted.Alive)
-}
-
-func TestNudge_PaneStillAliveDoesNotBroadcast(t *testing.T) {
-	t.Parallel()
-
-	st := openTestStore(t)
-	pc := newFakePaneChecker()
-	rec := &upsertsRecorder{}
-	mgr := newTestManager(t, st, pc, rec.record)
-	dir := t.TempDir()
-	params := createParams(dir)
-	params.RepoID = seedRepo(t, st, dir)
-	sess, err := mgr.CreateSession(context.Background(), params)
-	require.NoError(t, err)
-	_, err = mgr.RecordLaunch(context.Background(), sess.ID, "muster-2:@1", "%1")
-	require.NoError(t, err)
-	pc.setExists("muster-2:@1", true)
-
-	before := len(rec.all())
-	mgr.Nudge(context.Background(), sess.ID)
-
-	assert.Len(t, rec.all(), before)
-	got, _ := mgr.Get(sess.ID)
-	assert.True(t, got.Alive)
-}
-
 func TestNudge_UnknownSessionIsANoOp(t *testing.T) {
 	t.Parallel()
 
@@ -780,32 +696,6 @@ func TestNudge_NilPaneCheckerIsANoOp(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.NotPanics(t, func() { mgr.Nudge(context.Background(), sess.ID) })
-}
-
-// TestNudge_AnAlreadyDeadSessionIsANoOp covers checkOneLiveness's shared guard from the
-// Nudge entry point specifically: a second Nudge (e.g. a racing takeover and EOF) after
-// the session is already alive:false must not re-broadcast.
-func TestNudge_AnAlreadyDeadSessionIsANoOp(t *testing.T) {
-	t.Parallel()
-
-	st := openTestStore(t)
-	pc := newFakePaneChecker()
-	rec := &upsertsRecorder{}
-	mgr := newTestManager(t, st, pc, rec.record)
-	dir := t.TempDir()
-	params := createParams(dir)
-	params.RepoID = seedRepo(t, st, dir)
-	sess, err := mgr.CreateSession(context.Background(), params)
-	require.NoError(t, err)
-	_, err = mgr.RecordLaunch(context.Background(), sess.ID, "muster-4:@1", "%1")
-	require.NoError(t, err)
-	pc.setExists("muster-4:@1", false)
-	mgr.Nudge(context.Background(), sess.ID)
-	firstCount := len(rec.all())
-
-	mgr.Nudge(context.Background(), sess.ID)
-
-	assert.Len(t, rec.all(), firstCount, "a session already flipped dead must not broadcast again")
 }
 
 // TestCheckOneLiveness_StoppedGuard_PeriodicPollAndNudgeSkipPersistAfterStop covers
@@ -1062,7 +952,7 @@ func TestApply_SessionEndRecheckEndsOnceTheSessionReadsDead(t *testing.T) {
 			return ok && !got.Alive
 		}, 1*time.Second, 20*time.Millisecond)
 
-		time.Sleep(2 * sessionEndRecheckEvery) // let any in-flight pass finish
+		time.Sleep(2 * sessionEndRecheckEvery) //nolint:forbidigo // inside synctest.Test: advances the bubble's fake clock
 		synctest.Wait()
 		settled := pc.callCount()
 		assert.Never(t, func() bool { return pc.callCount() != settled },
@@ -1088,7 +978,7 @@ func TestApply_SessionEndRecheckExpiresAtTheCapWithThePaneAlive(t *testing.T) {
 		_, err := mgr.Apply(ctx, sess.ID, "c1", nil, claudecode.StateInput{Kind: claudecode.KindDeathHint}, true)
 		require.NoError(t, err)
 
-		time.Sleep(sessionEndRecheckFor + 2*sessionEndRecheckEvery)
+		time.Sleep(sessionEndRecheckFor + 2*sessionEndRecheckEvery) //nolint:forbidigo // inside synctest.Test: advances the bubble's fake clock
 		synctest.Wait()
 		settled := pc.callCount()
 		assert.Greater(t, settled-before, 3, "the watch re-checked the live pane while armed")
@@ -4135,7 +4025,7 @@ func TestLockClaudeSession_SerializesTheCheckThenClaimRaceForOneClaudeID(t *test
 			// Widens the check-then-claim window the lock exists to close — without it,
 			// two goroutines could both pass the AliveByClaudeSessionID check above
 			// before either one's CreateSession call registers its claim.
-			time.Sleep(2 * time.Millisecond)
+			time.Sleep(2 * time.Millisecond) //nolint:forbidigo // widens the check-then-claim race window the lock under test closes
 			params := createParams(dir)
 			params.RepoID = repoID
 			params.ResumeClaudeSessionID = "claude-race"

@@ -71,20 +71,6 @@ func dialNoteSocket(t *testing.T, srv *testServer) (read func(typ string) json.R
 		func() { assertNoSessionUpsertArrives(t, c) }
 }
 
-func TestHandleSetNote_RequiresCookie(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-	id := seedSessionRow(t, srv, nil)
-
-	req := httptest.NewRequest(http.MethodPut, fmt.Sprintf("/api/sessions/%d/note", id), strings.NewReader(`{"note":"x"}`))
-	rec := httptest.NewRecorder()
-	srv.Handler().ServeHTTP(rec, req)
-
-	assert.Equal(t, http.StatusUnauthorized, rec.Code)
-	assert.Nil(t, storedNote(t, srv, id), "an unauthenticated request stores nothing")
-}
-
 // TestHandleSetNote_204StoresPerTheContract checks through the real handler: text is
 // stored byte for byte (whitespace kept), empty, whitespace-only and null store null, and a
 // 204 has no body.
@@ -162,25 +148,6 @@ func TestHandleSetNote_400LeavesTheNoteAndNeverBroadcasts(t *testing.T) {
 			none()
 		})
 	}
-}
-
-func TestHandleSetNote_404ForAnUnknownSession(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's srv.
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-	bystander := seedSessionRow(t, srv, withNote("kept"))
-
-	for _, idPath := range []string{"99999", "not-a-number"} {
-		t.Run(idPath, func(t *testing.T) {
-			rec := putSessionNoteRequest(t, srv, idPath, `{"note":"x"}`)
-
-			assert.Equal(t, http.StatusNotFound, rec.Code)
-			code, message := errorEnvelope(t, rec)
-			assert.Equal(t, "unknown_session", code)
-			assert.Equal(t, "unknown session id", message)
-		})
-	}
-	assert.Equal(t, p("kept"), storedNote(t, srv, bystander))
 }
 
 // TestHandleSetNote_413OverTheBodyBound covers the 413 clause and edge case 20: a body

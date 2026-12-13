@@ -23,19 +23,6 @@ func putSessionTitleRequest(t *testing.T, srv *testServer, id int64, body string
 	return rec
 }
 
-// TestHandleSetTitle_RequiresCookie covers the auth wiring for kb:anchor/sessions.title's new endpoint.
-func TestHandleSetTitle_RequiresCookie(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-
-	req := httptest.NewRequest(http.MethodPut, "/api/sessions/1/title", strings.NewReader(`{"title":"x"}`))
-	rec := httptest.NewRecorder()
-	srv.Handler().ServeHTTP(rec, req)
-
-	assert.Equal(t, http.StatusUnauthorized, rec.Code)
-}
-
 // TestHandleSetTitle_AbsentKeyIs400ButExplicitNullIs204 covers the core distinction
 // (kb:anchor/sessions.title: "the title key is required (absent key != null)") through the real HTTP
 // handler: a body with no "title" key at all is a 400 invalid_request, while a body that
@@ -74,7 +61,6 @@ func TestHandleSetTitle_InvalidBodyIs400(t *testing.T) {
 		name string
 		body string
 	}{
-		{"not JSON", `not valid json`},
 		{"title is a number", `{"title":42}`},
 		{"title is a boolean", `{"title":true}`},
 		{"title is an array", `{"title":["x"]}`},
@@ -132,18 +118,6 @@ func TestHandleSetTitle_TrimsLeadingAndTrailingWhitespaceBeforeStorage(t *testin
 	require.NoError(t, err)
 	require.NotNil(t, row.TitleOverride)
 	assert.Equal(t, "padded name", *row.TitleOverride)
-}
-
-// TestHandleSetTitle_UnknownSessionIs404 covers kb:anchor/sessions.title's 404 unknown_session clause.
-func TestHandleSetTitle_UnknownSessionIs404(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-
-	rec := putSessionTitleRequest(t, srv, 999999, `{"title":"x"}`)
-
-	assert.Equal(t, http.StatusNotFound, rec.Code)
-	assert.Equal(t, "unknown_session", decodeErrorCode(t, rec))
 }
 
 // TestHandleSetTitle_SuccessIs204AndPersists checks through the real HTTP handler

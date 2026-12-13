@@ -1,6 +1,6 @@
 // Locators and routes for the diff viewer's render tests. The harness serves the diff GETs from
-// the fixture's `diff` recording; here the three review writes answer 204 (`writes: "ok"`) or
-// stay at the harness's 404 (`writes: "fail"`), and `failReads` overrides the diff read with 500.
+// the fixture's `diff` recording; here the three review writes are allowed through
+// `dashboard.allowWrite` with 204 (`writes: "ok"`) or stay at the harness's 404 (`writes: "fail"`), and `failReads` overrides the diff read with 500.
 import { type Dashboard, expect, type Locator, type Page, settleFor } from "./harness";
 
 export interface DiffFile {
@@ -36,16 +36,19 @@ export async function openDiff(
     contentType: "application/json",
     body: JSON.stringify({ error: { code: "diff_failed", message: "could not read the diff" } }),
   };
-  if ((opts.writes ?? "ok") === "ok") {
-    await page.route(/\/api\/sessions\/\d+\/diff\/(comments\/[^/]+|ticks)$/, (route) =>
-      route.fulfill({ status: 204 }),
-    );
-  }
+  if ((opts.writes ?? "ok") === "ok") await allowReviewWrites(dashboard);
   if (opts.failReads) {
     await page.route(/\/api\/sessions\/\d+\/diff\?/, (route) => route.fulfill(down));
   }
   await settleFor(page, 6000);
   return fixture;
+}
+
+/** The review's three writes answered 204: a comment's PUT and DELETE, and the ticks POST. */
+export async function allowReviewWrites(dashboard: Dashboard): Promise<void> {
+  await dashboard.allowWrite("PUT", "/api/sessions/*/diff/comments/*");
+  await dashboard.allowWrite("DELETE", "/api/sessions/*/diff/comments/*");
+  await dashboard.allowWrite("POST", "/api/sessions/*/diff/ticks");
 }
 
 export function diffButton(page: Page): Locator {

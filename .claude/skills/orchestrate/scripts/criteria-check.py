@@ -55,7 +55,7 @@ def check(plan, role=None):
             fails.append(f"{log} does not exist, and the plan gives {owner} {', '.join(missing)}")
         elif missing:
             fails.append(f"{log} never names {', '.join(missing)} — put each id in the Tests table's Criterion "
-                         f"column against the test that proves it, or add a line saying why {owner} wrote none "
+                         f"column against the test, step or table row that proves it, or add a line saying why {owner} wrote none "
                          f"(the existing test that covers it, quoted; or the implementation bug that stops it)")
     return fails
 

@@ -30,137 +30,120 @@ import {
 import { dragTileOnto, liveTile, tileDragHandleById, tilesGridOrder } from "./helpers/terminal";
 import { offScreenChip } from "./helpers/tiles-tabs";
 
-test("clicking the mainhead title opens a prefilled, selected field; Enter commits the new title everywhere (E4)", async ({
+test("a mainhead rename commits everywhere, outranks Claude's session_name until cleared, and an open field survives a status-line post (E4, E5, E6, REQ-15, INV-4)", async ({
   page,
+  request,
   daemon,
 }) => {
   const { path: dir, cleanup } = await scratchDirectory();
   try {
     await page.goto(daemon.dashboardUrl);
     const session = await launchSession(page, daemon, { directory: dir, title: "rename-e4" });
+    const claudeId = "claude-rename-journey";
+    const persistedEvents = (n: number) =>
+      expect
+        .poll(async () => (await queryEvents(daemon.dbPath, claudeId)).length, {
+          message: `waiting for ${n} posted events to persist`,
+        })
+        .toBe(n);
 
-    const button = mainheadRenameButton(page);
-    await expect(button).toHaveText("rename-e4");
-    await button.click();
+    await test.step("clicking the mainhead title opens a prefilled, selected field; Enter commits the new title everywhere (E4)", async () => {
+      const button = mainheadRenameButton(page);
+      await expect(button).toHaveText("rename-e4");
+      await button.click();
 
-    const field = mainheadRenameField(page);
-    await expect(field).toBeFocused();
-    await expect(field).toHaveValue("rename-e4");
-    const selection = await field.evaluate((el) => {
-      const input = el as HTMLInputElement;
-      return { start: input.selectionStart, end: input.selectionEnd, length: input.value.length };
-    });
-    expect(selection.start).toBe(0);
-    expect(selection.end).toBe(selection.length);
-    expect(selection.length).toBeGreaterThan(0);
+      const field = mainheadRenameField(page);
+      await expect(field).toBeFocused();
+      await expect(field).toHaveValue("rename-e4");
+      const selection = await field.evaluate((el) => {
+        const input = el as HTMLInputElement;
+        return { start: input.selectionStart, end: input.selectionEnd, length: input.value.length };
+      });
+      expect(selection.start).toBe(0);
+      expect(selection.end).toBe(selection.length);
+      expect(selection.length).toBeGreaterThan(0);
 
-    await field.fill("hunting flake");
-    await field.press("Enter");
+      await field.fill("hunting flake");
+      await field.press("Enter");
 
-    await expect(mainheadRenameField(page)).toHaveCount(0);
-    await expect(mainheadRenameButton(page)).toHaveText("hunting flake");
-    await expect(railCard(page, "hunting flake")).toBeVisible();
+      await expect(mainheadRenameField(page)).toHaveCount(0);
+      await expect(mainheadRenameButton(page)).toHaveText("hunting flake");
+      await expect(railCard(page, "hunting flake")).toBeVisible();
 
-    const state = await getState(page, daemon);
-    const updated = findSession(state, session.id);
-    expect(updated.title).toBe("hunting flake");
-    expect(updated.titleOverride).toBe("hunting flake");
-  } finally {
-    await cleanup();
-  }
-});
-
-test("a status-line post's session_name never overrides an active title override (E5)", async ({
-  page,
-  request,
-  daemon,
-}) => {
-  const { path: dir, cleanup } = await scratchDirectory();
-  try {
-    await page.goto(daemon.dashboardUrl);
-    const session = await launchSession(page, daemon, { directory: dir, title: "rename-e5" });
-    const claudeId = "claude-rename-e5";
-
-    await mainheadRenameButton(page).click();
-    await mainheadRenameField(page).fill("hunting flake e5");
-    await mainheadRenameField(page).press("Enter");
-    await expect(mainheadRenameButton(page)).toHaveText("hunting flake e5");
-
-    await request.post(daemon.ingestURL("hook"), {
-      data: envelopedSessionStart(claudeId, await envelopeOpts(session, daemon)),
-    });
-    await request.post(daemon.ingestURL("status"), {
-      data: envelopedStatusLineFull(claudeId, {
-        ...(await envelopeOpts(session, daemon)),
-        sessionName: "Run echo hello",
-      }),
+      const updated = findSession(await getState(page, daemon), session.id);
+      expect(updated.title).toBe("hunting flake");
+      expect(updated.titleOverride).toBe("hunting flake");
     });
 
-    // Proof the posts were actually processed, not merely "nothing changed because
-    // nothing happened" — the sqlite oracle sessions.spec.ts already uses.
-    await expect
-      .poll(async () => (await queryEvents(daemon.dbPath, claudeId)).length, {
-        message: "waiting for the SessionStart and status-line posts to both persist",
-      })
-      .toBe(2);
+    await test.step("a status-line post's session_name never overrides an active title override (E5)", async () => {
+      await request.post(daemon.ingestURL("hook"), {
+        data: envelopedSessionStart(claudeId, await envelopeOpts(session, daemon)),
+      });
+      await request.post(daemon.ingestURL("status"), {
+        data: envelopedStatusLineFull(claudeId, {
+          ...(await envelopeOpts(session, daemon)),
+          sessionName: "Run echo hello",
+        }),
+      });
+      // Proof the posts were actually processed, not merely "nothing changed because
+      // nothing happened" — the sqlite oracle sessions.spec.ts already uses.
+      await persistedEvents(2);
 
-    await expect(mainheadRenameButton(page)).toHaveText("hunting flake e5");
-    await expect(railCard(page, "hunting flake e5")).toBeVisible();
+      await expect(mainheadRenameButton(page)).toHaveText("hunting flake");
+      await expect(railCard(page, "hunting flake")).toBeVisible();
 
-    const state = await getState(page, daemon);
-    const updated = findSession(state, session.id);
-    expect(updated.title).toBe("hunting flake e5");
-    expect(updated.titleOverride).toBe("hunting flake e5");
-  } finally {
-    await cleanup();
-  }
-});
-
-test("clearing the field reverts the title to Claude's last-known name (E6)", async ({
-  page,
-  request,
-  daemon,
-}) => {
-  const { path: dir, cleanup } = await scratchDirectory();
-  try {
-    await page.goto(daemon.dashboardUrl);
-    const session = await launchSession(page, daemon, { directory: dir, title: "rename-e6" });
-    const claudeId = "claude-rename-e6";
-
-    await mainheadRenameButton(page).click();
-    await mainheadRenameField(page).fill("hunting flake e6");
-    await mainheadRenameField(page).press("Enter");
-    await expect(mainheadRenameButton(page)).toHaveText("hunting flake e6");
-
-    await request.post(daemon.ingestURL("hook"), {
-      data: envelopedSessionStart(claudeId, await envelopeOpts(session, daemon)),
+      const updated = findSession(await getState(page, daemon), session.id);
+      expect(updated.title).toBe("hunting flake");
+      expect(updated.titleOverride).toBe("hunting flake");
     });
-    await request.post(daemon.ingestURL("status"), {
-      data: envelopedStatusLineFull(claudeId, {
-        ...(await envelopeOpts(session, daemon)),
-        sessionName: "claude's own name",
-      }),
+
+    await test.step("clearing the field reverts the title to Claude's last-known name (E6)", async () => {
+      await request.post(daemon.ingestURL("status"), {
+        data: envelopedStatusLineFull(claudeId, {
+          ...(await envelopeOpts(session, daemon)),
+          sessionName: "claude's own name",
+        }),
+      });
+      await persistedEvents(3);
+      // The override still wins on the wire while it's set — sanity before the clear.
+      await expect(mainheadRenameButton(page)).toHaveText("hunting flake");
+
+      await mainheadRenameButton(page).click();
+      await mainheadRenameField(page).fill("");
+      await mainheadRenameField(page).press("Enter");
+
+      await expect(mainheadRenameField(page)).toHaveCount(0);
+      await expect(mainheadRenameButton(page)).toHaveText("claude's own name");
+      await expect(railCard(page, "claude's own name")).toBeVisible();
+
+      const updated = findSession(await getState(page, daemon), session.id);
+      expect(updated.title).toBe("claude's own name");
+      expect(updated.titleOverride).toBeNull();
     });
-    await expect
-      .poll(async () => (await queryEvents(daemon.dbPath, claudeId)).length, {
-        message: "waiting for the SessionStart and status-line posts to both persist",
-      })
-      .toBe(2);
-    // The override still wins on the wire while it's set — sanity before the clear.
-    await expect(mainheadRenameButton(page)).toHaveText("hunting flake e6");
 
-    await mainheadRenameButton(page).click();
-    await mainheadRenameField(page).fill("");
-    await mainheadRenameField(page).press("Enter");
+    await test.step("a status-line post arriving mid-edit leaves the open mainhead field's value and focus untouched (REQ-15, INV-4)", async () => {
+      await mainheadRenameButton(page).click();
+      const field = mainheadRenameField(page);
+      // Real per-key events (not `.fill()`) — the whole point is that a render tick
+      // landing mid-typing must not disturb the field, so the field's own live state
+      // (focus, selection-driven insert) has to be genuine keyboard input.
+      await field.pressSequentially("wip", { delay: 5 });
+      await expect(field).toHaveValue("wip");
 
-    await expect(mainheadRenameField(page)).toHaveCount(0);
-    await expect(mainheadRenameButton(page)).toHaveText("claude's own name");
-    await expect(railCard(page, "claude's own name")).toBeVisible();
+      await request.post(daemon.ingestURL("status"), {
+        data: envelopedStatusLineFull(claudeId, {
+          ...(await envelopeOpts(session, daemon)),
+          sessionName: "posted while editing",
+          contextUsedPct: 77,
+        }),
+      });
+      await persistedEvents(4);
 
-    const state = await getState(page, daemon);
-    const updated = findSession(state, session.id);
-    expect(updated.title).toBe("claude's own name");
-    expect(updated.titleOverride).toBeNull();
+      // The post was processed (proven above); the open field must be untouched by it.
+      await expect(field).toBeFocused();
+      await expect(field).toHaveValue("wip");
+      await expect(mainheadRenameButton(page)).toHaveCount(0);
+    });
   } finally {
     await cleanup();
   }
@@ -321,222 +304,140 @@ test("a header drag still reorders the Tiles grid and opens no rename textbox (E
   }
 });
 
-test("a status-line post arriving mid-edit leaves the open mainhead field's value and focus untouched (REQ-15, INV-4)", async ({
-  page,
-  request,
-  daemon,
-}) => {
-  const { path: dir, cleanup } = await scratchDirectory();
-  try {
-    await page.goto(daemon.dashboardUrl);
-    const session = await launchSession(page, daemon, { directory: dir, title: "rename-inv4" });
-    const claudeId = "claude-rename-inv4";
+// A view switch must cancel an open rename with NO PUT, on both surfaces and by both
+// mechanisms: a cmd-backslash keydown (never moves DOM focus, caught by the
+// `applyPrefsFromSnapshot` cancel) and a direct mouse click on the masthead Focus/Tiles
+// buttons (blurs synchronously on `mousedown`, before `click`'s own `requestView()` — caught
+// only by the buttons' own `mousedown` listener calling `cancelOpenRenames()`). Each cancel
+// step types into an editor, switches the view, and asserts nothing was sent; the last two
+// steps are the commit-by-blur counterparts.
 
-    await request.post(daemon.ingestURL("hook"), {
-      data: envelopedSessionStart(claudeId, await envelopeOpts(session, daemon)),
-    });
-
-    await mainheadRenameButton(page).click();
-    const field = mainheadRenameField(page);
-    // Real per-key events (not `.fill()`) — the whole point is that a render tick
-    // landing mid-typing must not disturb the field, so the field's own live state
-    // (focus, selection-driven insert) has to be genuine keyboard input.
-    await field.pressSequentially("wip", { delay: 5 });
-    await expect(field).toHaveValue("wip");
-
-    await request.post(daemon.ingestURL("status"), {
-      data: envelopedStatusLineFull(claudeId, {
-        ...(await envelopeOpts(session, daemon)),
-        sessionName: "posted while editing",
-        contextUsedPct: 77,
-      }),
-    });
-    await expect
-      .poll(async () => (await queryEvents(daemon.dbPath, claudeId)).length, {
-        message: "waiting for the SessionStart and status-line posts to both persist",
-      })
-      .toBe(2);
-
-    // The post was processed (proven above); the open field must be untouched by it.
-    await expect(field).toBeFocused();
-    await expect(field).toHaveValue("wip");
-    await expect(mainheadRenameButton(page)).toHaveCount(0);
-  } finally {
-    await cleanup();
-  }
-});
-
-// review cycle 1, Critical 1 / Major 2 ("[e2e-specs] No spec covers the
-// view-switch cancel"): a view switch must cancel an open rename with NO PUT, on
-// both surfaces and by both mechanisms web-impl's fix log distinguishes — a cmd-backslash
-// keydown (never moves DOM focus, caught by the `applyPrefsFromSnapshot` cancel) and a
-// direct mouse click on the masthead Focus/Tiles buttons (blurs synchronously on
-// `mousedown`, before `click`'s own `requestView()` — caught only by the buttons' own
-// `mousedown` listener calling `cancelOpenRenames()`). Each case below is the reviewer's
-// own repro: type into an editor, switch the view, and assert nothing was sent.
-
-test("switching to Focus via cmd-backslash while a tile rename is open sends no PUT and leaves the title unchanged (REQ-15)", async ({
+test("a view switch cancels an open rename with no PUT, while a right-click on a view segment or a click on an unrelated control commits it by blur (REQ-15, REQ-7, E6, REQ-14)", async ({
   page,
   daemon,
 }) => {
   const { path: dir, cleanup } = await scratchDirectory();
   try {
     await page.goto(daemon.dashboardUrl);
-    const session = await launchSession(page, daemon, {
-      directory: dir,
-      title: "viewswitch-cmdbs",
-    });
-
-    await page.getByRole("button", { name: "Tiles", exact: true }).click();
-    await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    const session = await launchSession(page, daemon, { directory: dir, title: "viewswitch" });
 
     let titlePuts = 0;
     page.on("request", (req) => {
       if (req.method() !== "PUT") return;
       if (/^\/api\/sessions\/\d+\/title$/.test(new URL(req.url()).pathname)) titlePuts++;
     });
+    const focusButton = page.getByRole("button", { name: "Focus" });
+    const tilesButton = page.getByRole("button", { name: "Tiles", exact: true });
+    const expectTitleUnchanged = async () => {
+      const updated = findSession(await getState(page, daemon), session.id);
+      expect(updated.titleOverride).toBeNull();
+      expect(updated.title).toBe("viewswitch");
+    };
 
-    await tileRenameButton(page, "viewswitch-cmdbs").click();
-    const field = tileRenameFieldById(page, session.id);
-    await expect(field).toBeFocused();
-    await field.fill("TYPED BUT NEVER COMMITTED");
+    await test.step("switching to Focus via cmd-backslash while a tile rename is open sends no PUT and leaves the title unchanged (REQ-15)", async () => {
+      await tilesButton.click();
+      await expect(tilesButton).toHaveAttribute("aria-pressed", "true");
+      const before = titlePuts;
 
-    await page.keyboard.press("Meta+\\");
+      await tileRenameButton(page, "viewswitch").click();
+      const field = tileRenameFieldById(page, session.id);
+      await expect(field).toBeFocused();
+      await field.fill("TYPED BUT NEVER COMMITTED");
 
-    // The view actually switched (proves the cmd-backslash handler ran, not just that nothing
-    // happened) while the title was still left alone.
-    await expect(page.getByRole("button", { name: "Focus" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    expect(titlePuts).toBe(0);
+      await page.keyboard.press("Meta+\\");
 
-    const state = await getState(page, daemon);
-    const updated = findSession(state, session.id);
-    expect(updated.titleOverride).toBeNull();
-    expect(updated.title).toBe("viewswitch-cmdbs");
+      // The view actually switched (proves the cmd-backslash handler ran, not just that
+      // nothing happened) while the title was still left alone.
+      await expect(focusButton).toHaveAttribute("aria-pressed", "true");
+      expect(titlePuts).toBe(before);
+      await expectTitleUnchanged();
+    });
+
+    await test.step("clicking the masthead Focus button while a tile rename is open sends no PUT and leaves the title unchanged (REQ-15)", async () => {
+      await tilesButton.click();
+      await expect(tilesButton).toHaveAttribute("aria-pressed", "true");
+      const before = titlePuts;
+
+      await tileRenameButton(page, "viewswitch").click();
+      const field = tileRenameFieldById(page, session.id);
+      await expect(field).toBeFocused();
+      await field.fill("CLICK PATH SHOULD NOT COMMIT");
+
+      // A direct click, not cmd-backslash — the mouse path where a `mousedown`
+      // default-action blur races ahead of `requestView`.
+      await focusButton.click();
+
+      await expect(focusButton).toHaveAttribute("aria-pressed", "true");
+      expect(titlePuts).toBe(before);
+      await expectTitleUnchanged();
+    });
+
+    await test.step("switching to Tiles while the mainhead rename is open sends no PUT and leaves the title unchanged (REQ-15)", async () => {
+      const before = titlePuts;
+      await mainheadRenameButton(page).click();
+      await mainheadRenameField(page).fill("MAINHEAD TYPED BUT NEVER COMMITTED");
+
+      // Either path reaches the same `cancelOpenRenames()` call; the click path is the
+      // one the review named explicitly ("the masthead in the mirror direction").
+      await tilesButton.click();
+
+      await expect(tilesButton).toHaveAttribute("aria-pressed", "true");
+      expect(titlePuts).toBe(before);
+      await expectTitleUnchanged();
+
+      // Back on Focus, the heading must still read the pre-edit title (no stray commit
+      // reached it either).
+      await focusButton.click();
+      await expect(focusButton).toHaveAttribute("aria-pressed", "true");
+      await expect(mainheadRenameButton(page)).toHaveText("viewswitch");
+    });
+
+    await test.step("a right-click on the inactive Tiles segment while a mainhead rename is open does not cancel it — no click fires, the blur commits, and the view stays Focus (E6, REQ-7)", async () => {
+      const before = titlePuts;
+      await mainheadRenameButton(page).click();
+      await mainheadRenameField(page).fill("right click should commit");
+
+      // A right-click's mousedown still fires (any button), but the guard only cancels on
+      // e.button === 0 — and no `click` event follows a non-primary button, so
+      // `requestView` never runs either. The native mousedown-default blur still
+      // reaches the field's own `onBlur`, which commits per ordinary semantics.
+      await tilesButton.click({ button: "right" });
+
+      await expect(mainheadRenameField(page)).toHaveCount(0);
+      await expect(mainheadRenameButton(page)).toHaveText("right click should commit");
+      await expect(railCard(page, "right click should commit")).toBeVisible();
+      await expect(focusButton).toHaveAttribute("aria-pressed", "true");
+      expect(titlePuts).toBe(before + 1);
+
+      const updated = findSession(await getState(page, daemon), session.id);
+      expect(updated.title).toBe("right click should commit");
+      expect(updated.titleOverride).toBe("right click should commit");
+    });
+
+    await test.step("clicking an unrelated control (New session) still commits an open mainhead rename, per ordinary REQ-14 blur semantics", async () => {
+      const before = titlePuts;
+      await mainheadRenameButton(page).click();
+      await mainheadRenameField(page).fill("committed via blur");
+
+      // "New session" is not one of the two view-switch buttons carrying the
+      // mousedown-cancel guard, so this is the ordinary path: the field's own `onBlur`
+      // commits. The button lives in the masthead (`helpers/railcards.ts`), not under
+      // `#view-focus`.
+      await newSessionButton(page).click();
+
+      await expect(mainheadRenameField(page)).toHaveCount(0);
+      await expect(mainheadRenameButton(page)).toHaveText("committed via blur");
+      await expect(railCard(page, "committed via blur")).toBeVisible();
+      expect(titlePuts).toBe(before + 1);
+
+      const updated = findSession(await getState(page, daemon), session.id);
+      expect(updated.title).toBe("committed via blur");
+      expect(updated.titleOverride).toBe("committed via blur");
+    });
   } finally {
     await cleanup();
   }
 });
-
-test("clicking the masthead Focus button while a tile rename is open sends no PUT and leaves the title unchanged (REQ-15)", async ({
-  page,
-  daemon,
-}) => {
-  const { path: dir, cleanup } = await scratchDirectory();
-  try {
-    await page.goto(daemon.dashboardUrl);
-    const session = await launchSession(page, daemon, {
-      directory: dir,
-      title: "viewswitch-click",
-    });
-
-    await page.getByRole("button", { name: "Tiles", exact: true }).click();
-    await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-
-    let titlePuts = 0;
-    page.on("request", (req) => {
-      if (req.method() !== "PUT") return;
-      if (/^\/api\/sessions\/\d+\/title$/.test(new URL(req.url()).pathname)) titlePuts++;
-    });
-
-    await tileRenameButton(page, "viewswitch-click").click();
-    const field = tileRenameFieldById(page, session.id);
-    await expect(field).toBeFocused();
-    await field.fill("CLICK PATH SHOULD NOT COMMIT");
-
-    // A direct click, not cmd-backslash — this is the mouse path web-impl's fix log found
-    // failing first (a `mousedown` default-action blur races ahead of `requestView`).
-    await page.getByRole("button", { name: "Focus" }).click();
-
-    await expect(page.getByRole("button", { name: "Focus" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    expect(titlePuts).toBe(0);
-
-    const state = await getState(page, daemon);
-    const updated = findSession(state, session.id);
-    expect(updated.titleOverride).toBeNull();
-    expect(updated.title).toBe("viewswitch-click");
-  } finally {
-    await cleanup();
-  }
-});
-
-test("switching to Tiles while the mainhead rename is open sends no PUT and leaves the title unchanged (REQ-15)", async ({
-  page,
-  daemon,
-}) => {
-  const { path: dir, cleanup } = await scratchDirectory();
-  try {
-    await page.goto(daemon.dashboardUrl);
-    const session = await launchSession(page, daemon, {
-      directory: dir,
-      title: "viewswitch-mainhead",
-    });
-
-    let titlePuts = 0;
-    page.on("request", (req) => {
-      if (req.method() !== "PUT") return;
-      if (/^\/api\/sessions\/\d+\/title$/.test(new URL(req.url()).pathname)) titlePuts++;
-    });
-
-    await mainheadRenameButton(page).click();
-    await mainheadRenameField(page).fill("MAINHEAD TYPED BUT NEVER COMMITTED");
-
-    // Either path reaches the same `cancelOpenRenames()` call; the click path is the
-    // one the review named explicitly ("the masthead in the mirror direction").
-    await page.getByRole("button", { name: "Tiles", exact: true }).click();
-
-    await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    expect(titlePuts).toBe(0);
-
-    const state = await getState(page, daemon);
-    const updated = findSession(state, session.id);
-    expect(updated.titleOverride).toBeNull();
-    expect(updated.title).toBe("viewswitch-mainhead");
-
-    // Back on Focus, the heading must still read the pre-edit title (no stray commit
-    // reached it either).
-    await page.getByRole("button", { name: "Focus" }).click();
-    await expect(page.getByRole("button", { name: "Focus" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    await expect(mainheadRenameButton(page)).toHaveText("viewswitch-mainhead");
-  } finally {
-    await cleanup();
-  }
-});
-
-// Claude-status fixes (follow-up from ui-text-and-focus review cycle 2
-// Minor 1): the view-switcher `mousedown` listeners at web/src/main.ts:884-885
-// unconditionally cancel any open rename today. This plan guards them — cancel only on
-// a primary-button mousedown whose target view differs from the current view — so the
-// two cases below are new behaviour, not yet built; EXPECTED TO FAIL until web-impl
-// lands the guard. The three existing "switching to..." tests above (cmd-backslash, the
-// masthead Focus click, and the masthead Tiles click) all cancel via the *inactive*
-// segment and are unaffected by this change — deliberately left unedited as
-// regression pins.
-//
-// Update (validate mode): the authoring pass flagged that the plan's Affected Files
-// section named only the two `mousedown` listeners, leaving the paired `click` →
-// `requestView()` listeners unguarded — which would have left a same-view
-// `PUT /api/prefs` firing even after that work landed, contradicting the requirement's own prose
-// ("no prefs request... for the view"). web-impl's implementation log records guarding
-// the `click` listeners too, as a superset of the plan's stated scope, per the
-// orchestrator's explicit instruction. The test below now asserts that absence directly.
 
 test("clicking the pressed view segment while its own rename editor is open commits instead of cancelling, on both the mainhead and a tile header (E5)", async ({
   page,
@@ -620,90 +521,6 @@ test("clicking the pressed view segment while its own rename editor is open comm
     expect(findSession(state, sessionB.id).title).toBe("active segment commit tile");
   } finally {
     await Promise.all([dirA.cleanup(), dirB.cleanup()]);
-  }
-});
-
-test("a right-click on the inactive Tiles segment while a mainhead rename is open does not cancel it — no click fires, the blur commits, and the view stays Focus (E6, REQ-7)", async ({
-  page,
-  daemon,
-}) => {
-  const { path: dir, cleanup } = await scratchDirectory();
-  try {
-    await page.goto(daemon.dashboardUrl);
-    const session = await launchSession(page, daemon, {
-      directory: dir,
-      title: "right-click-guard",
-    });
-
-    let titlePuts = 0;
-    page.on("request", (req) => {
-      if (req.method() !== "PUT") return;
-      if (/^\/api\/sessions\/\d+\/title$/.test(new URL(req.url()).pathname)) titlePuts++;
-    });
-
-    await mainheadRenameButton(page).click();
-    await mainheadRenameField(page).fill("right click should commit");
-
-    // A right-click's mousedown still fires (any button), but the guard only cancels on
-    // e.button === 0 — and no `click` event follows a non-primary button, so
-    // `requestView` never runs either. The native mousedown-default blur still
-    // reaches the field's own `onBlur`, which commits per ordinary semantics.
-    await page.getByRole("button", { name: "Tiles", exact: true }).click({ button: "right" });
-
-    await expect(mainheadRenameField(page)).toHaveCount(0);
-    await expect(mainheadRenameButton(page)).toHaveText("right click should commit");
-    await expect(railCard(page, "right click should commit")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Focus" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    expect(titlePuts).toBe(1);
-
-    const state = await getState(page, daemon);
-    const updated = findSession(state, session.id);
-    expect(updated.title).toBe("right click should commit");
-    expect(updated.titleOverride).toBe("right click should commit");
-  } finally {
-    await cleanup();
-  }
-});
-
-test("clicking an unrelated control (New session) still commits an open mainhead rename, per ordinary REQ-14 blur semantics", async ({
-  page,
-  daemon,
-}) => {
-  const { path: dir, cleanup } = await scratchDirectory();
-  try {
-    await page.goto(daemon.dashboardUrl);
-    const session = await launchSession(page, daemon, { directory: dir, title: "blur-commit-ok" });
-
-    let titlePuts = 0;
-    page.on("request", (req) => {
-      if (req.method() !== "PUT") return;
-      if (/^\/api\/sessions\/\d+\/title$/.test(new URL(req.url()).pathname)) titlePuts++;
-    });
-
-    await mainheadRenameButton(page).click();
-    await mainheadRenameField(page).fill("committed via blur");
-
-    // "New session" is not one of the two view-switch buttons carrying the
-    // mousedown-cancel guard, so this is the ordinary path: the field's own
-    // `onBlur` commits, same as it always did. The rail-card-improvements work moved
-    // the button out of the rail head into the masthead (`helpers/railcards.ts`), so it
-    // is no longer scoped under `#view-focus`.
-    await newSessionButton(page).click();
-
-    await expect(mainheadRenameField(page)).toHaveCount(0);
-    await expect(mainheadRenameButton(page)).toHaveText("committed via blur");
-    await expect(railCard(page, "committed via blur")).toBeVisible();
-    expect(titlePuts).toBe(1);
-
-    const state = await getState(page, daemon);
-    const updated = findSession(state, session.id);
-    expect(updated.title).toBe("committed via blur");
-    expect(updated.titleOverride).toBe("committed via blur");
-  } finally {
-    await cleanup();
   }
 });
 

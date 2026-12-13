@@ -14,8 +14,9 @@ question is "given this snapshot, what does the page show?", never "what happens
   with web-first expects from there; `dashboard.send(frame)` pushes a later frame.
 - State comes only from `loadFixture` / `dashboard.open`. No `type: "snapshot"`, `type: "hello"`
   or `sessions: [` literal in a spec.
-- Every unmocked `/api/**` is a 404 (`code: "render-harness"`) on purpose: a test that needs a
-  PUT or POST to succeed is a journey and belongs in `web/e2e/`. Terminal and shell sockets are
+- Every unmocked `/api/**` is a 404 (`code: "render-harness"`) on purpose. A test opts into one
+  write with `dashboard.allowWrite(method, path)` and asserts `dashboard.writes()`
+  (kb:adr/process-render-harness-answers-named-writes). Terminal and shell sockets are
   accepted and stay silent. The reader's two GETs are answered from the fixture's `reader`
   recording (kb:adr/process-render-fixtures-record-reader-documents).
 - The page clock starts at `FIXTURE_EPOCH` (`2026-01-01T00:00:00Z`); fixture timestamps are
@@ -31,7 +32,7 @@ malformed session is rejected whole, so a parse error here is a generator bug. A
 **What goes where**: a card's badge, the ↳ block, the masthead readout, a density's layout,
 an empty state, the reader's display — render. Launch, hooks moving a session between states,
 restart, kill, rename round-trips, anything that reads the daemon's answer — `web/e2e/`.
-`web/scripts/e2e-lint.sh` rule 6 fails a newly added E2E test that touches no daemon.
+`web/scripts/e2e-lint.sh` rules 6–7 police the line (`docs/conventions.md` § Testing).
 
 **Running**: `npm run render-test` from `web/` (render-lint, then Playwright under
 `playwright.render.config.ts`, gate lock exclusive, like every Playwright run). Build

@@ -1,6 +1,6 @@
 # test — canary suite and probe rig
 
-**Owns**: `test/canary/`, the build-tagged suite driving the installed real `claude` through the production settings, shell, wrapper and enveloped-POST chain; `test/rig/`, the interface-probe rig (`capture` server, `failproxy` and its `failapi` response, `newprobe.sh`, captures). Unit and E2E tests live elsewhere. **Features**: canary.
+**Owns**: `test/canary/`, the build-tagged suite driving the installed real `claude` through the production settings, shell, wrapper and enveloped-POST chain; `test/rig/`, the interface-probe rig (`capture` server, `failproxy` and its `failapi` response, `newprobe.sh`, captures). Other tests: conventions § Writing tests. **Features**: canary.
 
 **Invariants** (violations are review-Critical):
 - Test model only, trivial prompts, session killed on exit; `harness_test.go` and `harness_turns_test.go` perform runs A–J once per process and every test is a view over them (kb:adr/canary-drives-installed-claude-through-production-chain).

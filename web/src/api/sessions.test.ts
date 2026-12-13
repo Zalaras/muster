@@ -18,7 +18,7 @@ import {
   resumeSession,
   setSessionUnread,
 } from "./sessions";
-import { fakeResponse, fakeResponseThatThrows, fakeStatusResponse } from "./testfakes";
+import { fakeResponse, fakeStatusResponse } from "./testfakes";
 import { makeSession } from "../sessions/testfixtures";
 
 const validSession: Session = makeSession({
@@ -58,32 +58,6 @@ describe("sessions — endSession (POST /api/sessions/{id}/end, kb:anchor/sessio
     });
   });
 
-  it("decodes a 404 unknown_session error envelope", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, {
-        error: { code: "unknown_session", message: "no such session" },
-      }),
-    );
-    const result = await endSession(999);
-    expect(result).toEqual({
-      ok: false,
-      error: { code: "unknown_session", message: "no such session" },
-    });
-  });
-
-  it("decodes a 409 not_alive error envelope (already ended)", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, {
-        error: { code: "not_alive", message: "session already ended" },
-      }),
-    );
-    const result = await endSession(1);
-    expect(result).toEqual({
-      ok: false,
-      error: { code: "not_alive", message: "session already ended" },
-    });
-  });
-
   it("falls back to a generic error when the success body is not a valid Session", async () => {
     fetchMock.mockResolvedValue(fakeResponse(true, { not: "a session" }));
     const result = await endSession(1);
@@ -119,51 +93,6 @@ describe("sessions — resumeSession (POST /api/sessions/{id}/resume, kb:anchor/
       credentials: "same-origin",
     });
   });
-
-  it("decodes a 409 not_resumable error envelope (alive, or claudeSessionId is null)", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, {
-        error: { code: "not_resumable", message: "session is still alive" },
-      }),
-    );
-    const result = await resumeSession(1);
-    expect(result).toEqual({
-      ok: false,
-      error: { code: "not_resumable", message: "session is still alive" },
-    });
-  });
-
-  it("decodes a 409 directory_missing error envelope", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, {
-        error: {
-          code: "directory_missing",
-          message: "directory no longer exists",
-        },
-      }),
-    );
-    const result = await resumeSession(1);
-    expect(result).toEqual({
-      ok: false,
-      error: {
-        code: "directory_missing",
-        message: "directory no longer exists",
-      },
-    });
-  });
-
-  it("decodes a 500 launch_failed error envelope", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, {
-        error: { code: "launch_failed", message: "spawn failed" },
-      }),
-    );
-    const result = await resumeSession(1);
-    expect(result).toEqual({
-      ok: false,
-      error: { code: "launch_failed", message: "spawn failed" },
-    });
-  });
 });
 
 describe("sessions — removeSession (DELETE /api/sessions/{id}, kb:anchor/sessions.remove)", () => {
@@ -187,39 +116,6 @@ describe("sessions — removeSession (DELETE /api/sessions/{id}, kb:anchor/sessi
       credentials: "same-origin",
     });
   });
-
-  it("decodes a 404 unknown_session error envelope", async () => {
-    fetchMock.mockResolvedValue(
-      fakeStatusResponse(404, {
-        error: { code: "unknown_session", message: "no such session" },
-      }),
-    );
-    const result = await removeSession(999);
-    expect(result).toEqual({
-      ok: false,
-      error: { code: "unknown_session", message: "no such session" },
-    });
-  });
-
-  it("decodes a 500 end_failed error envelope (alive, kill failed — row not deleted)", async () => {
-    fetchMock.mockResolvedValue(
-      fakeStatusResponse(500, {
-        error: { code: "end_failed", message: "kill-session failed" },
-      }),
-    );
-    const result = await removeSession(1);
-    expect(result).toEqual({
-      ok: false,
-      error: { code: "end_failed", message: "kill-session failed" },
-    });
-  });
-
-  it("never throws when a non-204 response body isn't valid JSON at all", async () => {
-    fetchMock.mockResolvedValue(fakeStatusResponse(500));
-    const result = await removeSession(1);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.code).toBe("unknown_error");
-  });
 });
 
 describe("sessions — dismissEffortWarning (DELETE /api/sessions/{id}/effort-warning, plan effort REQ-9)", () => {
@@ -240,18 +136,6 @@ describe("sessions — dismissEffortWarning (DELETE /api/sessions/{id}/effort-wa
     expect(fetchMock).toHaveBeenCalledWith("/api/sessions/7/effort-warning", {
       method: "DELETE",
       credentials: "same-origin",
-    });
-  });
-
-  it("decodes a 404 unknown_session envelope", async () => {
-    fetchMock.mockResolvedValue(
-      fakeStatusResponse(404, {
-        error: { code: "unknown_session", message: "no such session" },
-      }),
-    );
-    expect(await dismissEffortWarning(999)).toEqual({
-      ok: false,
-      error: { code: "unknown_session", message: "no such session" },
     });
   });
 });
@@ -291,54 +175,6 @@ describe("sessions — createShell (POST /api/sessions/{id}/shell, kb:anchor/ses
     expect(result).toEqual({
       ok: true,
       value: { target: "muster-1-shell-2", n: 2, created: false, rev: 3 },
-    });
-  });
-
-  it("decodes a 404 unknown_session error envelope", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, {
-        error: { code: "unknown_session", message: "no such session" },
-      }),
-    );
-    const result = await createShell(999);
-    expect(result).toEqual({
-      ok: false,
-      error: { code: "unknown_session", message: "no such session" },
-    });
-  });
-
-  it("decodes a 409 directory_missing error envelope (REQ-12/E9 — the session's directory no longer exists)", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, {
-        error: {
-          code: "directory_missing",
-          message: "/Users/d/gone no longer exists",
-        },
-      }),
-    );
-    const result = await createShell(1);
-    expect(result).toEqual({
-      ok: false,
-      error: {
-        code: "directory_missing",
-        message: "/Users/d/gone no longer exists",
-      },
-    });
-  });
-
-  it("decodes a 500 shell_spawn_failed error envelope, message carrying the tmux error verbatim (REQ-12)", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, {
-        error: {
-          code: "shell_spawn_failed",
-          message: "tmux: duplicate session",
-        },
-      }),
-    );
-    const result = await createShell(1);
-    expect(result).toEqual({
-      ok: false,
-      error: { code: "shell_spawn_failed", message: "tmux: duplicate session" },
     });
   });
 
@@ -382,13 +218,6 @@ describe("sessions — createShell (POST /api/sessions/{id}/shell, kb:anchor/ses
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.code).toBe("unknown_error");
   });
-
-  it("never throws when a non-200 response body isn't valid JSON at all", async () => {
-    fetchMock.mockResolvedValue(fakeResponseThatThrows());
-    const result = await createShell(1);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.code).toBe("unknown_error");
-  });
 });
 
 describe("sessions — fetchPane (GET /api/sessions/{id}/pane, kb:anchor/sessions.pane)", () => {
@@ -414,32 +243,6 @@ describe("sessions — fetchPane (GET /api/sessions/{id}/pane, kb:anchor/session
     expect(fetchMock).toHaveBeenCalledWith("/api/sessions/1/pane", {
       method: "GET",
       credentials: "same-origin",
-    });
-  });
-
-  it("decodes a 404 unknown_session error envelope", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, {
-        error: { code: "unknown_session", message: "no such session" },
-      }),
-    );
-    const result = await fetchPane(999);
-    expect(result).toEqual({
-      ok: false,
-      error: { code: "unknown_session", message: "no such session" },
-    });
-  });
-
-  it("decodes a 404 no_snapshot error envelope — the 'no capture has succeeded yet' honesty case, distinct from unknown_session", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, {
-        error: { code: "no_snapshot", message: "no capture yet" },
-      }),
-    );
-    const result = await fetchPane(1);
-    expect(result).toEqual({
-      ok: false,
-      error: { code: "no_snapshot", message: "no capture yet" },
     });
   });
 
@@ -507,12 +310,6 @@ describe("sessions — putSessionOrder (PUT /api/sessions/order, kb:anchor/sessi
       jsonCall("PUT", { ids: [4, 9], pinnedCount: 0, groupId: null }),
     );
   });
-
-  it("decodes a 404 unknown_group", async () => {
-    const error = { code: "unknown_group", message: "unknown group" };
-    fetchMock.mockResolvedValue(fakeStatusResponse(404, { error }));
-    expect(await putSessionOrder([1], 0, 99)).toEqual({ ok: false, error });
-  });
 });
 
 describe("sessions — putSessionsGroup (PUT /api/sessions/group, kb:anchor/sessions.group)", () => {
@@ -547,24 +344,6 @@ describe("sessions — putSessionsGroup (PUT /api/sessions/group, kb:anchor/sess
       jsonCall("PUT", { ids: [4], groupId: null }),
     );
   });
-
-  it("decodes a 404 unknown_group and a 400 invalid_request", async () => {
-    const missing = { code: "unknown_group", message: "unknown group" };
-    fetchMock.mockResolvedValueOnce(fakeStatusResponse(404, { error: missing }));
-    expect(await putSessionsGroup([4], 99)).toEqual({
-      ok: false,
-      error: missing,
-    });
-    const bad = {
-      code: "invalid_request",
-      message: "ids must be known session ids without duplicates",
-    };
-    fetchMock.mockResolvedValueOnce(fakeStatusResponse(400, { error: bad }));
-    expect(await putSessionsGroup([4, 4], 3)).toEqual({
-      ok: false,
-      error: bad,
-    });
-  });
 });
 
 describe.each([true, false])(
@@ -588,15 +367,6 @@ describe.each([true, false])(
         value: null,
       });
       expect(fetchMock).toHaveBeenCalledWith("/api/sessions/7/unread", jsonCall("PUT", { unread }));
-    });
-
-    it("decodes a 404 unknown_session", async () => {
-      const missing = { code: "unknown_session", message: "unknown session" };
-      fetchMock.mockResolvedValue(fakeStatusResponse(404, { error: missing }));
-      expect(await setSessionUnread(99, unread)).toEqual({
-        ok: false,
-        error: missing,
-      });
     });
   },
 );
@@ -631,29 +401,11 @@ describe.each([
     expect(await call([4, 9])).toEqual({ ok: true, value: report });
   });
 
-  it("decodes a 400 invalid_request (an empty or duplicated id list)", async () => {
-    const error = {
-      code: "invalid_request",
-      message: "ids must be a non-empty list of session ids without duplicates",
-    };
-    fetchMock.mockResolvedValue(fakeResponse(false, { error }));
-    expect(await call([])).toEqual({ ok: false, error });
-  });
-
   it("falls back to a generic error when the 200 body is not a report", async () => {
     fetchMock.mockResolvedValue(fakeResponse(true, { done: [1] }));
     const result = await call([1]);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.code).toBe("unknown_error");
-  });
-
-  it("resolves to network_error rather than throwing when fetch rejects", async () => {
-    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
-    const result = await call([1]);
-    expect(result).toEqual({
-      ok: false,
-      error: { code: "network_error", message: "Could not reach musterd." },
-    });
   });
 });
 
@@ -700,27 +452,6 @@ describe("sessions — putNote (PUT /api/sessions/{id}/note, kb:anchor/sessions.
     expect("keepalive" in init).toBe(expected);
     if (expected) expect(init.keepalive).toBe(true);
   });
-
-  it.each([
-    [404, "unknown_session", "unknown session id"],
-    [400, "invalid_request", "note must be a string or null"],
-    [413, "request_too_large", "note is too large to save"],
-  ])("decodes a %s %s envelope", async (status, code, message) => {
-    fetchMock.mockResolvedValue(fakeStatusResponse(status, { error: { code, message } }));
-    expect(await putNote(1, "x")).toEqual({
-      ok: false,
-      error: { code, message },
-    });
-  });
-
-  it("returns network_error instead of throwing when the daemon is unreachable", async () => {
-    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
-    const result = await putNote(1, "x");
-    expect(result).toEqual({
-      ok: false,
-      error: { code: "network_error", message: "Could not reach musterd." },
-    });
-  });
 });
 
 describe("sessions — restartSessions (POST /api/sessions/restart)", () => {
@@ -747,15 +478,6 @@ describe("sessions — restartSessions (POST /api/sessions/restart)", () => {
       "/api/sessions/restart",
       jsonCall("POST", { ids: [4, 9, 12] }),
     );
-  });
-
-  it("decodes a 400 invalid_request (an empty or duplicated id list)", async () => {
-    const error = {
-      code: "invalid_request",
-      message: "ids must be a non-empty list of session ids without duplicates",
-    };
-    fetchMock.mockResolvedValue(fakeResponse(false, { error }));
-    expect(await restartSessions([])).toEqual({ ok: false, error });
   });
 
   it("falls back to a generic error when the 200 body has no queued list", async () => {
@@ -808,18 +530,6 @@ describe("sessions — terminals (kb:anchor/sessions.shell): createTerminal, ren
     if (!result.ok) expect(result.error.code).toBe("unknown_error");
   });
 
-  it("createTerminal decodes the error envelope verbatim", async () => {
-    fetchMock.mockResolvedValue(
-      fakeResponse(false, {
-        error: { code: "shell_spawn_failed", message: "tmux: boom" },
-      }),
-    );
-    expect(await createTerminal(1)).toEqual({
-      ok: false,
-      error: { code: "shell_spawn_failed", message: "tmux: boom" },
-    });
-  });
-
   it("renameTerminal puts the name as JSON to the terminal's name endpoint and decodes 200", async () => {
     fetchMock.mockResolvedValue(fakeResponse(true, { n: 2, name: "build", rev: 8 }));
     expect(await renameTerminal(7, 2, "build")).toEqual({
@@ -839,21 +549,6 @@ describe("sessions — terminals (kb:anchor/sessions.shell): createTerminal, ren
     await renameTerminal(1, 1, "");
     expect(JSON.parse(fetchMock.mock.calls[0]?.[1]?.body as string)).toEqual({
       name: "",
-    });
-  });
-
-  it.each([
-    ["name_too_long", 400],
-    ["no_shell", 404],
-  ])("renameTerminal decodes a %s error envelope", async (code, status) => {
-    fetchMock.mockResolvedValue({
-      status,
-      ok: false,
-      json: () => Promise.resolve({ error: { code, message: "m" } }),
-    } as unknown as Response);
-    expect(await renameTerminal(1, 2, "x")).toEqual({
-      ok: false,
-      error: { code, message: "m" },
     });
   });
 
@@ -880,16 +575,4 @@ describe("sessions — terminals (kb:anchor/sessions.shell): createTerminal, ren
       }
     },
   );
-
-  it("closeTerminal decodes a 404 no_shell error (a stale row; nothing thrown)", async () => {
-    fetchMock.mockResolvedValue({
-      status: 404,
-      ok: false,
-      json: () => Promise.resolve({ error: { code: "no_shell", message: "gone" } }),
-    } as unknown as Response);
-    expect(await closeTerminal(7, 3)).toEqual({
-      ok: false,
-      error: { code: "no_shell", message: "gone" },
-    });
-  });
 });

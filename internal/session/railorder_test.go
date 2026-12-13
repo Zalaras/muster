@@ -270,9 +270,11 @@ func TestApplyPin_UnpinMovesToTopOfUnpinnedBlock(t *testing.T) {
 	assert.Less(t, got[1].RailPos, got[4].RailPos)
 }
 
-// TestApplyPin_NoOpWhenFlagAlreadyMatchesBroadcastsNothing checks from a clean
-// (gap-free) starting rail: pinning/unpinning a session already in the requested state
-// changes nothing at all, for any bystander configuration.
+// TestApplyPin_NoOpWhenFlagAlreadyMatchesBroadcastsNothing: pinning or unpinning a
+// session already in the requested state changes nothing at all (D8), for any bystander
+// configuration and in both directions — including a rail whose railPos has a gap a
+// Remove left behind, which rebuild's "railPos = index" renumbering would otherwise
+// close and report every shifted bystander as changed.
 func TestApplyPin_NoOpWhenFlagAlreadyMatchesBroadcastsNothing(t *testing.T) {
 	t.Parallel()
 
@@ -310,44 +312,9 @@ func TestApplyPin_NoOpWhenFlagAlreadyMatchesBroadcastsNothing(t *testing.T) {
 			},
 			id: 3, pinned: false,
 		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			changed, err := applyPin(tt.before, tt.id, tt.pinned)
-			require.NoError(t, err)
-			assert.Empty(t, changed, "D8: a pin call matching the current flag must broadcast nothing")
-		})
-	}
-}
-
-// TestApplyPin_NoOpWithPreExistingGapsStillBroadcastsNothing asserts the no-op rule from a
-// *dirty* starting state instead of the clean contiguous rail every other no-op case
-// above uses: railPos gaps are permitted to survive a Remove (removing session 2
-// below leaves ids 1 and 3 at railPos 0 and 2, a gap at 1). A pin call whose flag
-// already matches must still broadcast nothing — the no-op rule makes no exception for a rail that
-// happens to have gaps in it — even though rebuild's own "railPos = index" renumbering
-// would silently close that gap and report every bystander whose numeric railPos
-// shifted as "changed" if this path did not special-case the true no-op. Both no-op
-// directions (already-unpinned/unpin, already-pinned/pin) are covered from the same
-// gappy shape: the fix's short-circuit (`current.Pinned == pinned`) is symmetric in the
-// flag, and a per-transition test that only exercised one direction would have missed a
-// fix that special-cased just that branch.
-func TestApplyPin_NoOpWithPreExistingGapsStillBroadcastsNothing(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name   string
-		before []railEntry
-		id     int64
-		pinned bool
-	}{
 		{
+			// Ids 1..3 created at railPos 0,1,2, then id 2 removed: a permitted gap at 1.
 			name: "already-unpinned session unpinned again, gap among unpinned bystanders",
-			// Simulates: 3 sessions created (railPos 0,1,2), then the middle one
-			// (id 2) is removed — ids 1 and 3 remain at railPos 0 and 2, a
-			// permitted gap.
 			before: []railEntry{
 				{ID: 1, Pinned: false, RailPos: 0},
 				{ID: 3, Pinned: false, RailPos: 2},
@@ -356,9 +323,6 @@ func TestApplyPin_NoOpWithPreExistingGapsStillBroadcastsNothing(t *testing.T) {
 		},
 		{
 			name: "already-pinned session pinned again, gap among pinned bystanders",
-			// Same shape, mirrored into the pinned block: 3 pinned sessions
-			// created (railPos 0,1,2), the middle one removed, leaving ids 1
-			// and 3 pinned at railPos 0 and 2.
 			before: []railEntry{
 				{ID: 1, Pinned: true, RailPos: 0},
 				{ID: 3, Pinned: true, RailPos: 2},
@@ -371,9 +335,8 @@ func TestApplyPin_NoOpWithPreExistingGapsStillBroadcastsNothing(t *testing.T) {
 			t.Parallel()
 
 			changed, err := applyPin(tt.before, tt.id, tt.pinned)
-
 			require.NoError(t, err)
-			assert.Empty(t, changed, "D8: a pin call matching the current flag must broadcast nothing, even when a bystander's railPos has a pre-existing gap from an earlier Remove")
+			assert.Empty(t, changed, "D8: a pin call matching the current flag must broadcast nothing")
 		})
 	}
 }

@@ -179,119 +179,6 @@ func dataDirSnapshot(t *testing.T, srv *testServer) map[string]struct{} {
 	return snap
 }
 
-func TestHandleLocateFile_RequiresCookie(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-	req := buildLocateRequest(t, 1, "x.txt", []byte("hello"), false)
-
-	rec := httptest.NewRecorder()
-	srv.Handler().ServeHTTP(rec, req)
-
-	assert.Equal(t, http.StatusUnauthorized, rec.Code)
-}
-
-func TestHandleLocateFile_UnknownSession(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-	req := buildLocateRequest(t, 999999, "x.txt", []byte("hello"), true)
-
-	rec := httptest.NewRecorder()
-	srv.Handler().ServeHTTP(rec, req)
-
-	require.Equal(t, http.StatusNotFound, rec.Code)
-	var resp errorResponse
-	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
-	assert.Equal(t, "unknown_session", resp.Error.Code)
-}
-
-func TestHandleLocateFile_MissingFilePart(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-	id := newLocateTestSession(t, srv, t.TempDir())
-	req := buildLocateRequestNoFilePart(t, id)
-
-	rec := httptest.NewRecorder()
-	srv.Handler().ServeHTTP(rec, req)
-
-	require.Equal(t, http.StatusBadRequest, rec.Code)
-	var resp errorResponse
-	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
-	assert.Equal(t, "invalid_request", resp.Error.Code)
-}
-
-func TestHandleLocateFile_NotMultipartBody(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-	id := newLocateTestSession(t, srv, t.TempDir())
-
-	req := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/api/sessions/%d/locate", id), bytes.NewBufferString(`{"not":"multipart"}`))
-	req.Header.Set("Content-Type", "application/json")
-	req.AddCookie(&http.Cookie{Name: cookieBaseName, Value: testUIToken})
-
-	rec := httptest.NewRecorder()
-	srv.Handler().ServeHTTP(rec, req)
-
-	require.Equal(t, http.StatusBadRequest, rec.Code)
-	var resp errorResponse
-	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
-	assert.Equal(t, "invalid_request", resp.Error.Code)
-}
-
-// TestHandleLocateFile_BadFilename covers Edge Case 13's empty-filename half: the
-// handler must reject an empty part filename as 400 rather than trust it.
-//
-// The path-separator half of Edge Case 13/the Protocol Contract ("filename... contains
-// a path separator" -> 400) is not exercisable as a black-box HTTP test: Go's
-// mime/multipart.Part.FileName() unconditionally runs filepath.Base() over the
-// Content-Disposition filename parameter before readFilePart ever sees it (RFC 7578
-// §4.2's "directory path information must not be used" — see `go doc -src
-// mime/multipart.Part.FileName`), for every request that reaches this handler via
-// net/http's own multipart.Reader, including one built with a raw Content-Disposition
-// header rather than multipart.Writer.CreateFormFile. So the string can never contain
-// "/" by the time readFilePart's own strings.Contains(filename, "/") check runs — that
-// check is a harmless defensive backstop, not a reachable branch, and not a functional
-// gap: no path ever reaches the Locator either way. Confirmed empirically: an attempted
-// httptest.NewRequest with filename "sub/dir.txt" reads back as "dir.txt" and reaches
-// the Locator, not the 400 branch (which then nil-derefs on this test server's unset
-// locator — expected, since this test never sets one). Not treated as an
-// implementation-bug: the observable contract ("no path component is ever trusted") is
-// still met, just via net/http's normalization rather than the handler's own check.
-func TestHandleLocateFile_BadFilename(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-	id := newLocateTestSession(t, srv, t.TempDir())
-	req := buildLocateRequest(t, id, "", []byte("hello"), true)
-
-	rec := httptest.NewRecorder()
-	srv.Handler().ServeHTTP(rec, req)
-
-	require.Equal(t, http.StatusBadRequest, rec.Code)
-	var resp errorResponse
-	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
-	assert.Equal(t, "invalid_request", resp.Error.Code)
-}
-
-func TestHandleLocateFile_TooLarge(t *testing.T) {
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-	id := newLocateTestSession(t, srv, t.TempDir())
-	req := buildOversizeLocateRequest(t, id)
-
-	rec := httptest.NewRecorder()
-	srv.Handler().ServeHTTP(rec, req)
-
-	require.Equal(t, http.StatusRequestEntityTooLarge, rec.Code)
-	var resp errorResponse
-	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
-	assert.Equal(t, "too_large", resp.Error.Code)
-}
-
 // walkOnlyLocator is the real Locator minus its Spotlight Finder: E2E's own
 // Implementation Notes record that scratch temp dirs are not Spotlight-indexed, so
 // against t.TempDir() the daemon's locate.New() would only ever fall through to the walk
@@ -299,6 +186,56 @@ func TestHandleLocateFile_TooLarge(t *testing.T) {
 // (docs/conventions.md §Testing: no unit test runs a real subprocess it doesn't assert on).
 func walkOnlyLocator() *locate.Locator {
 	return locate.NewWithFinders(locate.NewWalkFinder(locate.DefaultWalkCap))
+}
+
+// TestHandleLocateFile_BadBody: a body that is not multipart, has no file part, names
+// an empty filename (Edge Case 13) or is over the size limit is refused with that
+// body-validation status and code. The server here has no Locator configured, so the
+// rows also prove body validation runs before the nil-Locator guard's 500.
+//
+// The path-separator half of Edge Case 13 is not reachable over HTTP: Go's
+// mime/multipart.Part.FileName() runs filepath.Base() over the filename before the
+// handler sees it (RFC 7578 §4.2), so "sub/dir.txt" arrives as "dir.txt". No path
+// component is ever trusted either way.
+func TestHandleLocateFile_BadBody(t *testing.T) {
+	t.Parallel()
+
+	srv := newTestServer(t, ClaudeCodeInfo{})
+	require.Nil(t, srv.locate.locator, "this test's premise: no Locator configured")
+	id := newLocateTestSession(t, srv, t.TempDir())
+	notMultipart := func(_ *testing.T, id int64) *http.Request {
+		req := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/api/sessions/%d/locate", id), bytes.NewBufferString(`{"not":"multipart"}`))
+		req.Header.Set("Content-Type", "application/json")
+		req.AddCookie(&http.Cookie{Name: cookieBaseName, Value: testUIToken})
+		return req
+	}
+
+	tests := []struct {
+		name       string
+		req        func(t *testing.T, id int64) *http.Request
+		wantStatus int
+		wantCode   string
+	}{
+		{"not a multipart body", notMultipart, http.StatusBadRequest, "invalid_request"},
+		{"missing file part", buildLocateRequestNoFilePart, http.StatusBadRequest, "invalid_request"},
+		{"empty filename", func(t *testing.T, id int64) *http.Request {
+			return buildLocateRequest(t, id, "", []byte("hello"), true)
+		}, http.StatusBadRequest, "invalid_request"},
+		{"too large", buildOversizeLocateRequest, http.StatusRequestEntityTooLarge, "too_large"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			rec := httptest.NewRecorder()
+			srv.Handler().ServeHTTP(rec, tt.req(t, id))
+
+			require.Equal(t, tt.wantStatus, rec.Code, "body validation wins over the nil-Locator guard")
+			var resp errorResponse
+			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+			assert.Equal(t, tt.wantCode, resp.Error.Code)
+		})
+	}
 }
 
 // TestHandleLocateFile_OutcomesMatchLocatorResult drives the handler with the
@@ -514,41 +451,4 @@ func TestHandleLocateFile_NilLocatorIs500NotAPanic(t *testing.T) {
 	rec2 := httptest.NewRecorder()
 	srv.Handler().ServeHTTP(rec2, buildLocateRequest(t, id, "x.txt", []byte("hello"), true))
 	assert.Equal(t, http.StatusInternalServerError, rec2.Code, "the server must still be serving requests after the nil-Locator 500")
-}
-
-// TestHandleLocateFile_NilLocatorStillValidatesBodyFirst pins Fix Attempt 1's regression
-// directly: with Config.Locator nil (newTestServer's default), a request whose *body* is
-// invalid must still answer with the body-validation branch's own status/code — 400
-// invalid_request for a missing file part, 413 too_large for an oversize upload — never
-// the nil-Locator guard's 500. Before the fix, the guard ran ahead of readFilePart and
-// every one of these cases answered 500 instead (see daemon-implementation.md's "Fix
-// Attempt 1" and this file's TestHandleLocateFile_MissingFilePart/_TooLarge, which this
-// test complements by asserting the same outcomes hold with no Locator configured at
-// all, rather than relying on newTestServer's default happening to be nil elsewhere).
-func TestHandleLocateFile_NilLocatorStillValidatesBodyFirst(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's id, srv.
-	t.Parallel()
-
-	srv := newTestServer(t, ClaudeCodeInfo{})
-	require.Nil(t, srv.locate.locator, "this test's premise: no Locator configured")
-	id := newLocateTestSession(t, srv, t.TempDir())
-
-	t.Run("missing_file_part", func(t *testing.T) {
-		rec := httptest.NewRecorder()
-		srv.Handler().ServeHTTP(rec, buildLocateRequestNoFilePart(t, id))
-
-		require.Equal(t, http.StatusBadRequest, rec.Code, "body validation must win over the nil-Locator guard")
-		var resp errorResponse
-		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
-		assert.Equal(t, "invalid_request", resp.Error.Code)
-	})
-
-	t.Run("too_large", func(t *testing.T) {
-		rec := httptest.NewRecorder()
-		srv.Handler().ServeHTTP(rec, buildOversizeLocateRequest(t, id))
-
-		require.Equal(t, http.StatusRequestEntityTooLarge, rec.Code, "body validation must win over the nil-Locator guard")
-		var resp errorResponse
-		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
-		assert.Equal(t, "too_large", resp.Error.Code)
-	})
 }

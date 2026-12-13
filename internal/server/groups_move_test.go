@@ -131,34 +131,6 @@ func TestSetSessionsGroup_Refuses(t *testing.T) {
 
 // --- auth and wiring through the real server ---
 
-// TestGroupEndpoints_RequireTheCookie runs every new route against the real server and its
-// real guard: no cookie, no service.
-func TestGroupEndpoints_RequireTheCookie(t *testing.T) { //nolint:tparallel // Subtests serial: the subtests share the test's srv.
-	t.Parallel()
-
-	routes := []struct{ method, path, body string }{
-		{http.MethodPost, pathGroups, `{"name":"x"}`},
-		{http.MethodPut, groupPath(1), `{"collapsed":true}`},
-		{http.MethodPut, pathGroupsOrder, `{"order":[0]}`},
-		{http.MethodPut, pathGroupsCollapsed, `{"collapsed":true}`},
-		{http.MethodDelete, groupPath(1), ``},
-		{http.MethodPut, pathSessionsGroup, `{"ids":[],"groupId":null}`},
-		{http.MethodPost, pathSessionsEnd, `{"ids":[1]}`},
-		{http.MethodPost, pathSessionsRemove, `{"ids":[1]}`},
-	}
-	srv := newTestServer(t, ClaudeCodeInfo{})
-	for _, rt := range routes {
-		t.Run(rt.method+" "+rt.path, func(t *testing.T) {
-			req := httptest.NewRequest(rt.method, rt.path, strings.NewReader(rt.body))
-			rec := httptest.NewRecorder()
-
-			srv.Handler().ServeHTTP(rec, req)
-
-			assert.Equal(t, http.StatusUnauthorized, rec.Code)
-		})
-	}
-}
-
 // TestGroups_RealServerSnapshotAndBroadcast proves New wires the feature: a snapshot carries
 // the two keys, a POST reaches a connected socket as a groups message, and GET /api/state then
 // reports the group.

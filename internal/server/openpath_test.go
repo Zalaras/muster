@@ -186,15 +186,3 @@ func TestHandleOpenPath_ErrorTable(t *testing.T) {
 		})
 	}
 }
-
-// TestHandleOpenPath_RequiresCookie covers the real mount: the route sits behind the UI
-// cookie guard and Config.OpenCmd is accepted.
-func TestHandleOpenPath_RequiresCookie(t *testing.T) {
-	t.Parallel()
-
-	srv, _ := newFakeTmuxTestServer(t)
-	req := httptest.NewRequest(http.MethodPost, "/api/open-path", strings.NewReader(`{"path":"/"}`))
-	w := httptest.NewRecorder()
-	srv.Handler().ServeHTTP(w, req)
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
-}

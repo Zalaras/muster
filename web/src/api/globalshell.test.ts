@@ -32,18 +32,6 @@ describe("ensureGlobalShell (POST /api/global-shell, kb:anchor/global-shell.ensu
     const r = await ensureGlobalShell();
     expect(r.ok).toBe(false);
   });
-
-  it.each([
-    ["409", "directory_missing", "/Users/d/gone no longer exists"],
-    [
-      "500",
-      "shell_spawn_failed",
-      "couldn't open a shell — tmux reported an error; see the daemon log",
-    ],
-  ])("decodes the %s %s envelope", async (_s, code, message) => {
-    fetchMock.mockResolvedValue(fakeResponse(false, { error: { code, message } }));
-    expect(await ensureGlobalShell()).toEqual({ ok: false, error: { code, message } });
-  });
 });
 
 describe("openPath (POST /api/open-path, kb:anchor/terminal.open-path)", () => {
@@ -61,14 +49,5 @@ describe("openPath (POST /api/open-path, kb:anchor/terminal.open-path)", () => {
   ])("rejects %s", async (_n, body) => {
     fetchMock.mockResolvedValue(fakeResponse(true, body));
     expect((await openPath("/x")).ok).toBe(false);
-  });
-
-  it.each([
-    ["bad_request", "invalid body"],
-    ["not_found", "no such file or directory"],
-    ["open_failed", "couldn't open the path; see the daemon log"],
-  ])("decodes %s", async (code, message) => {
-    fetchMock.mockResolvedValue(fakeResponse(false, { error: { code, message } }));
-    expect(await openPath("/x")).toEqual({ ok: false, error: { code, message } });
   });
 });

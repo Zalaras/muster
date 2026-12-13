@@ -139,71 +139,92 @@ test("launching with the switch on sends plugin true, starts claude with both pl
   }
 });
 
-test("launching with the switch left off sends plugin false, passes neither flag and records false (REQ-3, REQ-4, REQ-8, REQ-11, E1)", async ({
+test("the switch left off launches plain, and a folder's last plugin choice comes back on the next open and follows the latest launch (REQ-3, REQ-4, REQ-8, REQ-10, REQ-11, E1, E3)", async ({
   page,
   daemon,
 }) => {
-  await page.goto(daemon.dashboardUrl);
-  const dialog = await openLaunchDialog(page);
-  await expect(pluginSwitch(dialog)).not.toBeChecked();
-  await dialog.getByLabel("Title").fill("plugin-e1-off");
-  const request = page.waitForRequest(isSessionsPost);
-  await launchPrimaryButton(dialog).click();
-  await expect(dialog).toBeHidden();
+  await test.step("launching with the switch left off sends plugin false, passes neither flag and records false (REQ-3, REQ-4, REQ-8, REQ-11, E1)", async () => {
+    await page.goto(daemon.dashboardUrl);
+    const dialog = await openLaunchDialog(page);
+    await expect(pluginSwitch(dialog)).not.toBeChecked();
+    await dialog.getByLabel("Title").fill("plugin-e1-off");
+    const request = page.waitForRequest(isSessionsPost);
+    await launchPrimaryButton(dialog).click();
+    await expect(dialog).toBeHidden();
 
-  expect(((await request).postDataJSON() as Record<string, unknown>).plugin).toBe(false);
-  const launched = await startCommandOfTitle(page, daemon, "plugin-e1-off");
-  expectNoPluginFlags(launched.cmd, "the plain session");
-  expect((await wireSession(page, daemon, launched.id)).plugin).toBe(false);
-  expect(await repoLastPlugin(page, daemon, daemon.browseRoot)).toBe(false);
+    expect(((await request).postDataJSON() as Record<string, unknown>).plugin).toBe(false);
+    const launched = await startCommandOfTitle(page, daemon, "plugin-e1-off");
+    expectNoPluginFlags(launched.cmd, "the plain session");
+    expect((await wireSession(page, daemon, launched.id)).plugin).toBe(false);
+    expect(await repoLastPlugin(page, daemon, daemon.browseRoot)).toBe(false);
+  });
+
+  await test.step("a folder's last plugin choice comes back on the next open and follows the latest launch (REQ-8, REQ-10, E3)", async () => {
+    await page.goto(daemon.dashboardUrl);
+
+    const first = await openLaunchDialog(page);
+    await pluginSwitch(first).click();
+    await expect(pluginSwitch(first)).toBeChecked();
+    await first.getByLabel("Title").fill("plugin-e3-on");
+    await launchPrimaryButton(first).click();
+    await expect(first).toBeHidden();
+
+    const second = await openLaunchDialog(page);
+    await expect(currentCrumb(second)).toHaveText(basename(daemon.browseRoot));
+    await expect(pluginSwitch(second)).toBeChecked();
+    await pluginSwitch(second).click();
+    await expect(pluginSwitch(second)).not.toBeChecked();
+    await second.getByLabel("Title").fill("plugin-e3-off");
+    await launchPrimaryButton(second).click();
+    await expect(second).toBeHidden();
+
+    const third = await openLaunchDialog(page);
+    await expect(currentCrumb(third)).toHaveText(basename(daemon.browseRoot));
+    await expect(pluginSwitch(third)).not.toBeChecked();
+
+    // What each launch spawned is what its switch said at the time, not what the dialog held later.
+    expectBothPluginFlags(
+      daemon,
+      (await startCommandOfTitle(page, daemon, "plugin-e3-on")).cmd,
+      "plugin-e3-on",
+    );
+    expectNoPluginFlags(
+      (await startCommandOfTitle(page, daemon, "plugin-e3-off")).cmd,
+      "plugin-e3-off",
+    );
+  });
 });
 
 // --- what the dialog remembers ---
 
-test("a folder's last plugin choice comes back on the next open and follows the latest launch (REQ-8, REQ-10, E3)", async ({
-  page,
-  daemon,
-}) => {
-  await page.goto(daemon.dashboardUrl);
-
-  const first = await openLaunchDialog(page);
-  await pluginSwitch(first).click();
-  await expect(pluginSwitch(first)).toBeChecked();
-  await first.getByLabel("Title").fill("plugin-e3-on");
-  await launchPrimaryButton(first).click();
-  await expect(first).toBeHidden();
-
-  const second = await openLaunchDialog(page);
-  await expect(currentCrumb(second)).toHaveText(basename(daemon.browseRoot));
-  await expect(pluginSwitch(second)).toBeChecked();
-  await pluginSwitch(second).click();
-  await expect(pluginSwitch(second)).not.toBeChecked();
-  await second.getByLabel("Title").fill("plugin-e3-off");
-  await launchPrimaryButton(second).click();
-  await expect(second).toBeHidden();
-
-  const third = await openLaunchDialog(page);
-  await expect(currentCrumb(third)).toHaveText(basename(daemon.browseRoot));
-  await expect(pluginSwitch(third)).not.toBeChecked();
-
-  // What each launch spawned is what its switch said at the time, not what the dialog held later.
-  expectBothPluginFlags(
-    daemon,
-    (await startCommandOfTitle(page, daemon, "plugin-e3-on")).cmd,
-    "plugin-e3-on",
-  );
-  expectNoPluginFlags(
-    (await startCommandOfTitle(page, daemon, "plugin-e3-off")).cmd,
-    "plugin-e3-off",
-  );
-});
-
-test("choosing a Recent sets the switch to that folder's own last plugin choice (REQ-8, REQ-10, E3)", async ({
+// The Recent step seeds two folders, one launched with the plugin and the newest without; the
+// no-data steps then hold the repos list across a reload, first with the newest folder's choice
+// off, then after a newer launch with it on.
+test("choosing a Recent and the repos arriving late both set the switch to the folder's own last plugin choice, unless the user already touched it (REQ-8, REQ-10, E3, standing case no-data)", async ({
   page,
   daemon,
 }) => {
   const withPlugin = await browseScratchDirectory(daemon, "muster-e2e-plugin-recent-on-");
   const without = await browseScratchDirectory(daemon, "muster-e2e-plugin-recent-off-");
+  let releaseRepos: () => void = () => {};
+  // Holds every GET /api/repos until the returned release runs, then reloads the page so the
+  // dashboard asks for them again; resolves once the first held request is in.
+  const reloadHoldingRepos = async (): Promise<void> => {
+    await page.unrouteAll();
+    let heldRepos = 0;
+    const held = new Promise<void>((resolveHeld) => {
+      releaseRepos = resolveHeld;
+    });
+    await page.route("**/api/repos*", async (route) => {
+      if (route.request().method() === "GET") {
+        heldRepos += 1;
+        await held;
+      }
+      await route.continue();
+    });
+    await page.reload();
+    await expect.poll(() => heldRepos).toBeGreaterThan(0);
+  };
   try {
     await page.goto(daemon.dashboardUrl);
     await launchViaApi(page, daemon, {
@@ -218,104 +239,53 @@ test("choosing a Recent sets the switch to that folder's own last plugin choice 
       plugin: false,
     });
 
-    const dialog = await openLaunchDialog(page);
-    // The open lands on the most recent folder, the one launched without the plugin.
-    await expect(currentCrumb(dialog)).toHaveText(basename(without.path));
-    await expect(pluginSwitch(dialog)).not.toBeChecked();
+    await test.step("choosing a Recent sets the switch to that folder's own last plugin choice (REQ-8, REQ-10, E3)", async () => {
+      const dialog = await openLaunchDialog(page);
+      // The open lands on the most recent folder, the one launched without the plugin.
+      await expect(currentCrumb(dialog)).toHaveText(basename(without.path));
+      await expect(pluginSwitch(dialog)).not.toBeChecked();
 
-    await recentButton(dialog, basename(withPlugin.path)).click();
-    await expect(currentCrumb(dialog)).toHaveText(basename(withPlugin.path));
-    await expect(pluginSwitch(dialog)).toBeChecked();
+      await recentButton(dialog, basename(withPlugin.path)).click();
+      await expect(currentCrumb(dialog)).toHaveText(basename(withPlugin.path));
+      await expect(pluginSwitch(dialog)).toBeChecked();
 
-    await recentButton(dialog, basename(without.path)).click();
-    await expect(currentCrumb(dialog)).toHaveText(basename(without.path));
-    await expect(pluginSwitch(dialog)).not.toBeChecked();
+      await recentButton(dialog, basename(without.path)).click();
+      await expect(currentCrumb(dialog)).toHaveText(basename(without.path));
+      await expect(pluginSwitch(dialog)).not.toBeChecked();
+    });
+
+    await test.step("a switch the user turned on before the repos answered stays on when they arrive (REQ-10, E3, standing case no-data)", async () => {
+      await reloadHoldingRepos();
+      const dialog = await openLaunchDialog(page);
+      await pluginSwitch(dialog).click();
+      await expect(pluginSwitch(dialog)).toBeChecked();
+
+      releaseRepos();
+      await expect(currentCrumb(dialog)).toHaveText(basename(without.path));
+      // The folder's own last choice is off; the touched switch is not overwritten by it.
+      await expect(pluginSwitch(dialog)).toBeChecked();
+    });
+
+    await test.step("until the repos answer the switch is off, and then it follows the folder's last choice (REQ-10, E3, standing case no-data)", async () => {
+      await waitForNextClockSecond();
+      await launchViaApi(page, daemon, {
+        directory: withPlugin.path,
+        title: "plugin-nodata-follow-seed",
+        plugin: true,
+      });
+      await reloadHoldingRepos();
+      const dialog = await openLaunchDialog(page);
+      await expect(pluginSwitch(dialog)).toBeVisible();
+      await expect(pluginSwitch(dialog)).not.toBeChecked();
+
+      releaseRepos();
+      await expect(pluginSwitch(dialog)).toBeChecked();
+      await expect(currentCrumb(dialog)).toHaveText(basename(withPlugin.path));
+    });
   } finally {
+    releaseRepos();
     await withPlugin.cleanup();
     await without.cleanup();
-  }
-});
-
-test("until the repos answer the switch is off, and then it follows the folder's last choice (REQ-10, E3, standing case no-data)", async ({
-  page,
-  daemon,
-}) => {
-  const dir = await browseScratchDirectory(daemon, "muster-e2e-plugin-nodata-follow-");
-  let releaseRepos: () => void = () => {};
-  try {
-    await page.goto(daemon.dashboardUrl);
-    await launchViaApi(page, daemon, {
-      directory: dir.path,
-      title: "plugin-nodata-follow-seed",
-      plugin: true,
-    });
-
-    let heldRepos = 0;
-    const held = new Promise<void>((resolveHeld) => {
-      releaseRepos = resolveHeld;
-    });
-    await page.route("**/api/repos*", async (route) => {
-      if (route.request().method() === "GET") {
-        heldRepos += 1;
-        await held;
-      }
-      await route.continue();
-    });
-    await page.reload();
-    await expect.poll(() => heldRepos).toBeGreaterThan(0);
-
-    const dialog = await openLaunchDialog(page);
-    await expect(pluginSwitch(dialog)).toBeVisible();
-    await expect(pluginSwitch(dialog)).not.toBeChecked();
-
-    releaseRepos();
-    await expect(pluginSwitch(dialog)).toBeChecked();
-    await expect(currentCrumb(dialog)).toHaveText(basename(dir.path));
-  } finally {
-    releaseRepos();
-    await dir.cleanup();
-  }
-});
-
-test("a switch the user turned on before the repos answered stays on when they arrive (REQ-10, E3, standing case no-data)", async ({
-  page,
-  daemon,
-}) => {
-  const dir = await browseScratchDirectory(daemon, "muster-e2e-plugin-nodata-touched-");
-  let releaseRepos: () => void = () => {};
-  try {
-    await page.goto(daemon.dashboardUrl);
-    await launchViaApi(page, daemon, {
-      directory: dir.path,
-      title: "plugin-nodata-touched-seed",
-      plugin: false,
-    });
-
-    let heldRepos = 0;
-    const held = new Promise<void>((resolveHeld) => {
-      releaseRepos = resolveHeld;
-    });
-    await page.route("**/api/repos*", async (route) => {
-      if (route.request().method() === "GET") {
-        heldRepos += 1;
-        await held;
-      }
-      await route.continue();
-    });
-    await page.reload();
-    await expect.poll(() => heldRepos).toBeGreaterThan(0);
-
-    const dialog = await openLaunchDialog(page);
-    await pluginSwitch(dialog).click();
-    await expect(pluginSwitch(dialog)).toBeChecked();
-
-    releaseRepos();
-    await expect(currentCrumb(dialog)).toHaveText(basename(dir.path));
-    // The folder's own last choice is off; the touched switch is not overwritten by it.
-    await expect(pluginSwitch(dialog)).toBeChecked();
-  } finally {
-    releaseRepos();
-    await dir.cleanup();
   }
 });
 
@@ -460,7 +430,7 @@ test.describe("restart", () => {
   });
 });
 
-test("an ended plugin session resumes with both flags again, also after a daemon restart, and an ended plain one with neither (REQ-5, INV-1, INV-2, standing case restart)", async ({
+test("an ended plugin session resumes with both flags again after a daemon restart that rewrites a stale plugin folder, and an ended plain one with neither (REQ-1, REQ-5, INV-1, INV-2, D1, D2, standing case restart)", async ({
   page,
   daemon,
 }) => {
@@ -481,8 +451,30 @@ test("an ended plugin session resumes with both flags again, also after a daemon
     await endAndWait(page, daemon, withPlugin.id);
     await endAndWait(page, daemon, plain.id);
 
-    await daemon.restart();
-    await page.goto(daemon.dashboardUrl);
+    await test.step("the daemon writes the embedded plugin into its data dir on start and replaces a stale copy on the next start (REQ-1, D1, D2)", async () => {
+      const target = (file: string) => join(daemon.dataDir, "plugin", file);
+      for (const file of PLUGIN_FILES) {
+        expect(await readFile(target(file), "utf-8"), `${file} as the binary embeds it`).toBe(
+          await readFile(join(PLUGIN_SOURCE, file), "utf-8"),
+        );
+      }
+
+      await daemon.kill();
+      await writeFile(target(".claude-plugin/plugin.json"), '{ "stale": true }\n', "utf-8");
+      await writeFile(target("stale-extra.txt"), "left by an older binary\n", "utf-8");
+      await daemon.restart();
+
+      await page.goto(daemon.dashboardUrl);
+      await expect
+        .poll(async () => await readFile(target(".claude-plugin/plugin.json"), "utf-8"))
+        .toBe(await readFile(join(PLUGIN_SOURCE, ".claude-plugin/plugin.json"), "utf-8"));
+      await expect(access(target("stale-extra.txt"))).rejects.toThrow();
+      for (const file of PLUGIN_FILES) {
+        expect(await readFile(target(file), "utf-8"), `${file} after the restart`).toBe(
+          await readFile(join(PLUGIN_SOURCE, file), "utf-8"),
+        );
+      }
+    });
 
     // The plugin folder is written again on the restart: a launch can still use it.
     for (const file of PLUGIN_FILES) {
@@ -517,84 +509,55 @@ test("an ended plugin session resumes with both flags again, also after a daemon
 
 // --- the plugin folder and the launch refusals ---
 
-test("the daemon writes the embedded plugin into its data dir on start and replaces a stale copy on the next start (REQ-1, D1, D2)", async ({
+test("a launch whose plugin is not a boolean, or with the plugin on while its folder is missing, is refused and creates no row (REQ-11, edge case 1, D27, protocol)", async ({
   page,
   daemon,
 }) => {
-  const target = (file: string) => join(daemon.dataDir, "plugin", file);
-  for (const file of PLUGIN_FILES) {
-    expect(await readFile(target(file), "utf-8"), `${file} as the binary embeds it`).toBe(
-      await readFile(join(PLUGIN_SOURCE, file), "utf-8"),
-    );
-  }
+  await test.step("a launch whose plugin is not a boolean is refused 400 invalid_request and creates no row (REQ-11, protocol)", async () => {
+    const dir = await scratchDirectory();
+    try {
+      await page.goto(daemon.dashboardUrl);
+      const refused = await postLaunch(page, daemon, {
+        directory: dir.path,
+        title: "plugin-not-boolean",
+        plugin: "yes",
+      });
+      expect(refused.status).toBe(400);
+      expect(refused.body).toEqual({
+        error: { code: "invalid_request", message: "plugin must be a boolean" },
+      });
+      expect((await getState(page, daemon)).sessions).toHaveLength(0);
+    } finally {
+      await dir.cleanup();
+    }
+  });
 
-  await daemon.kill();
-  await writeFile(target(".claude-plugin/plugin.json"), '{ "stale": true }\n', "utf-8");
-  await writeFile(target("stale-extra.txt"), "left by an older binary\n", "utf-8");
-  await daemon.restart();
+  await test.step("a launch with the plugin on while the data dir's plugin folder is missing is refused with launch_failed naming the plugin and creates no row (edge case 1, D27)", async () => {
+    const dir = await scratchDirectory();
+    try {
+      await page.goto(daemon.dashboardUrl);
+      await rm(join(daemon.dataDir, "plugin"), { recursive: true, force: true });
 
-  await page.goto(daemon.dashboardUrl);
-  await expect
-    .poll(async () => await readFile(target(".claude-plugin/plugin.json"), "utf-8"))
-    .toBe(await readFile(join(PLUGIN_SOURCE, ".claude-plugin/plugin.json"), "utf-8"));
-  await expect(access(target("stale-extra.txt"))).rejects.toThrow();
-  for (const file of PLUGIN_FILES) {
-    expect(await readFile(target(file), "utf-8"), `${file} after the restart`).toBe(
-      await readFile(join(PLUGIN_SOURCE, file), "utf-8"),
-    );
-  }
-});
+      const refused = await postLaunch(page, daemon, {
+        directory: dir.path,
+        title: "plugin-missing",
+        plugin: true,
+      });
+      expect(refused.status).toBe(500);
+      expect(refused.body).toMatchObject({ error: { code: "launch_failed" } });
+      expect(JSON.stringify(refused.body)).toMatch(/plugin/i);
+      expect((await getState(page, daemon)).sessions).toHaveLength(0);
 
-test("a launch with the plugin on while the data dir's plugin folder is missing is refused with launch_failed naming the plugin and creates no row (edge case 1, D27)", async ({
-  page,
-  daemon,
-}) => {
-  const dir = await scratchDirectory();
-  try {
-    await page.goto(daemon.dashboardUrl);
-    await rm(join(daemon.dataDir, "plugin"), { recursive: true, force: true });
-
-    const refused = await postLaunch(page, daemon, {
-      directory: dir.path,
-      title: "plugin-missing",
-      plugin: true,
-    });
-    expect(refused.status).toBe(500);
-    expect(refused.body).toMatchObject({ error: { code: "launch_failed" } });
-    expect(JSON.stringify(refused.body)).toMatch(/plugin/i);
-    expect((await getState(page, daemon)).sessions).toHaveLength(0);
-
-    // Only the plugin launch is refused: the same directory launches without it.
-    const plain = await postLaunch(page, daemon, {
-      directory: dir.path,
-      title: "plugin-missing-plain",
-    });
-    expect(plain.status).toBe(201);
-  } finally {
-    await dir.cleanup();
-  }
-});
-
-test("a launch whose plugin is not a boolean is refused 400 invalid_request and creates no row (REQ-11, protocol)", async ({
-  page,
-  daemon,
-}) => {
-  const dir = await scratchDirectory();
-  try {
-    await page.goto(daemon.dashboardUrl);
-    const refused = await postLaunch(page, daemon, {
-      directory: dir.path,
-      title: "plugin-not-boolean",
-      plugin: "yes",
-    });
-    expect(refused.status).toBe(400);
-    expect(refused.body).toEqual({
-      error: { code: "invalid_request", message: "plugin must be a boolean" },
-    });
-    expect((await getState(page, daemon)).sessions).toHaveLength(0);
-  } finally {
-    await dir.cleanup();
-  }
+      // Only the plugin launch is refused: the same directory launches without it.
+      const plain = await postLaunch(page, daemon, {
+        directory: dir.path,
+        title: "plugin-missing-plain",
+      });
+      expect(plain.status).toBe(201);
+    } finally {
+      await dir.cleanup();
+    }
+  });
 });
 
 // --- the pane environment ---
@@ -742,141 +705,110 @@ async function openResume(page: Parameters<typeof openLaunchDialog>[0], folder: 
   return dialog;
 }
 
-test("picking a past session that ran in Muster sets the switch to what it ran with and shows the kept hint, for a known on and a known off (REQ-13, REQ-15, E4)", async ({
+// One folder whose remembered choice is off: picking rows, then a New launch after a Resume visit
+// with the switch untouched (it stays off), then one with the switch turned on.
+test("on the Resume tab a pick shows what the past session ran with, and the New tab's switch is the folder's choice or what the user set, whatever Resume showed (REQ-10, REQ-13, REQ-15, E3, E4)", async ({
   page,
   daemon,
 }) => {
   await page.goto(daemon.dashboardUrl);
   const folder = await seedResumeFolder(page, daemon, false);
-  try {
-    const dialog = await openResume(page, folder);
-    await expect(pluginSwitch(dialog)).toHaveCount(1);
-
-    // The list lands on its newest entry, the one that ran with the plugin, as the default pick
-    // (a default the Resume tab already had); the folder's last choice is off.
-    await expect(pluginSwitch(dialog)).toBeChecked();
-    await expect(keptHint(dialog)).toBeVisible();
-    await expect(folderHint(dialog)).toBeHidden();
-
-    await pastSessionRow(dialog, "Plugin off session").click();
-    await expect(pluginSwitch(dialog)).not.toBeChecked();
-    await expect(keptHint(dialog)).toBeVisible();
-    await expect(folderHint(dialog)).toBeHidden();
-
-    await pastSessionRow(dialog, "Plugin on session").click();
-    await expect(pluginSwitch(dialog)).toBeChecked();
-    await expect(keptHint(dialog)).toBeVisible();
-    await expect(folderHint(dialog)).toBeHidden();
-  } finally {
-    await folder.dir.cleanup();
-  }
-});
-
-test("a Resume visit leaves the New tab's switch alone: with the folder's choice off and the Resume default pick on, New then Resume then New launches with plugin false and neither flag (REQ-10, REQ-13, E3, E4)", async ({
-  page,
-  daemon,
-}) => {
-  await page.goto(daemon.dashboardUrl);
-  const folder = await seedResumeFolder(page, daemon, false);
-  try {
-    const dialog = await openLaunchDialog(page);
-    await recentButton(dialog, basename(folder.dir.path)).click();
-    await expect(currentCrumb(dialog)).toHaveText(basename(folder.dir.path));
-    await expect(newTab(dialog)).toHaveAttribute("aria-selected", "true");
-    await expect(pluginSwitch(dialog)).not.toBeChecked();
-    await expect(newHint(dialog)).toBeVisible();
-
-    // The Resume tab's default pick ran with the plugin: Resume shows it on, with the kept hint.
-    await resumeTab(dialog).click();
-    await expect(pastSessionRow(dialog, "Plugin on session")).toBeVisible();
-    await expect(pluginSwitch(dialog)).toBeChecked();
-    await expect(keptHint(dialog)).toBeVisible();
-
-    // Back on New the user never touched the switch: it is the folder's choice, off.
-    await newTab(dialog).click();
-    await expect(newTab(dialog)).toHaveAttribute("aria-selected", "true");
-    await expect(pluginSwitch(dialog)).toHaveCount(1);
-    await expect(pluginSwitch(dialog)).not.toBeChecked();
-    await expect(newHint(dialog)).toBeVisible();
-
-    await dialog.getByLabel("Title").fill("plugin-new-after-resume");
-    const request = page.waitForRequest(isSessionsPost);
-    await launchPrimaryButton(dialog).click();
+  const closeDialog = async (dialog: Awaited<ReturnType<typeof openLaunchDialog>>) => {
+    await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
-
-    const body = (await request).postDataJSON() as Record<string, unknown>;
-    expect(body.resumeSessionId, "a New launch, not a resume").toBeUndefined();
-    expect(body.plugin).toBe(false);
-    const launched = await startCommandOfTitle(page, daemon, "plugin-new-after-resume");
-    expectNoPluginFlags(launched.cmd, "the session launched from New after a Resume visit");
-    expect((await wireSession(page, daemon, launched.id)).plugin).toBe(false);
-  } finally {
-    await folder.dir.cleanup();
-  }
-});
-
-test("a switch turned on on the New tab survives a Resume visit and a pick of a past session that ran without the plugin, and is what New launches with (REQ-10, REQ-13, E3, E4)", async ({
-  page,
-  daemon,
-}) => {
-  await page.goto(daemon.dashboardUrl);
-  const folder = await seedResumeFolder(page, daemon, false);
+  };
   try {
-    const dialog = await openLaunchDialog(page);
-    await recentButton(dialog, basename(folder.dir.path)).click();
-    await expect(currentCrumb(dialog)).toHaveText(basename(folder.dir.path));
-    await expect(pluginSwitch(dialog)).not.toBeChecked();
-    await pluginSwitch(dialog).click();
-    await expect(pluginSwitch(dialog)).toBeChecked();
+    await test.step("picking a past session that ran in Muster sets the switch to what it ran with and shows the kept hint, for a known on and a known off (REQ-13, REQ-15, E4)", async () => {
+      const dialog = await openResume(page, folder);
+      await expect(pluginSwitch(dialog)).toHaveCount(1);
 
-    await resumeTab(dialog).click();
-    await expect(pastSessionRow(dialog, "Plugin off session")).toBeVisible();
-    await pastSessionRow(dialog, "Plugin off session").click();
-    await expect(pluginSwitch(dialog)).not.toBeChecked();
-    await expect(keptHint(dialog)).toBeVisible();
+      // The list lands on its newest entry, the one that ran with the plugin, as the default pick
+      // (a default the Resume tab already had); the folder's last choice is off.
+      await expect(pluginSwitch(dialog)).toBeChecked();
+      await expect(keptHint(dialog)).toBeVisible();
+      await expect(folderHint(dialog)).toBeHidden();
 
-    await newTab(dialog).click();
-    await expect(newTab(dialog)).toHaveAttribute("aria-selected", "true");
-    await expect(pluginSwitch(dialog)).toBeChecked();
-    await expect(newHint(dialog)).toBeVisible();
+      await pastSessionRow(dialog, "Plugin off session").click();
+      await expect(pluginSwitch(dialog)).not.toBeChecked();
+      await expect(keptHint(dialog)).toBeVisible();
+      await expect(folderHint(dialog)).toBeHidden();
 
-    await dialog.getByLabel("Title").fill("plugin-new-kept-on");
-    const request = page.waitForRequest(isSessionsPost);
-    await launchPrimaryButton(dialog).click();
-    await expect(dialog).toBeHidden();
+      await pastSessionRow(dialog, "Plugin on session").click();
+      await expect(pluginSwitch(dialog)).toBeChecked();
+      await expect(keptHint(dialog)).toBeVisible();
+      await expect(folderHint(dialog)).toBeHidden();
+      await closeDialog(dialog);
+    });
 
-    const body = (await request).postDataJSON() as Record<string, unknown>;
-    expect(body.resumeSessionId, "a New launch, not a resume").toBeUndefined();
-    expect(body.plugin).toBe(true);
-    const launched = await startCommandOfTitle(page, daemon, "plugin-new-kept-on");
-    expectBothPluginFlags(
-      daemon,
-      launched.cmd,
-      "the session launched from New after a Resume visit",
-    );
-    expect((await wireSession(page, daemon, launched.id)).plugin).toBe(true);
-  } finally {
-    await folder.dir.cleanup();
-  }
-});
+    await test.step("a Resume visit leaves the New tab's switch alone: with the folder's choice off and the Resume default pick on, New then Resume then New launches with plugin false and neither flag (REQ-10, REQ-13, E3, E4)", async () => {
+      const dialog = await openLaunchDialog(page);
+      await recentButton(dialog, basename(folder.dir.path)).click();
+      await expect(currentCrumb(dialog)).toHaveText(basename(folder.dir.path));
+      await expect(newTab(dialog)).toHaveAttribute("aria-selected", "true");
+      await expect(pluginSwitch(dialog)).not.toBeChecked();
+      await expect(newHint(dialog)).toBeVisible();
 
-test("picking a past session that never ran in Muster takes the folder's last choice and shows the folder hint (REQ-14, E5)", async ({
-  page,
-  daemon,
-}) => {
-  await page.goto(daemon.dashboardUrl);
-  const folder = await seedResumeFolder(page, daemon, true);
-  try {
-    const dialog = await openResume(page, folder);
+      // The Resume tab's default pick ran with the plugin: Resume shows it on, with the kept hint.
+      await resumeTab(dialog).click();
+      await expect(pastSessionRow(dialog, "Plugin on session")).toBeVisible();
+      await expect(pluginSwitch(dialog)).toBeChecked();
+      await expect(keptHint(dialog)).toBeVisible();
 
-    await pastSessionRow(dialog, "Plugin off session").click();
-    await expect(pluginSwitch(dialog)).not.toBeChecked();
-    await expect(keptHint(dialog)).toBeVisible();
+      // Back on New the user never touched the switch: it is the folder's choice, off.
+      await newTab(dialog).click();
+      await expect(newTab(dialog)).toHaveAttribute("aria-selected", "true");
+      await expect(pluginSwitch(dialog)).toHaveCount(1);
+      await expect(pluginSwitch(dialog)).not.toBeChecked();
+      await expect(newHint(dialog)).toBeVisible();
 
-    await pastSessionRow(dialog, "Never in Muster").click();
-    await expect(pluginSwitch(dialog)).toBeChecked();
-    await expect(folderHint(dialog)).toBeVisible();
-    await expect(keptHint(dialog)).toBeHidden();
+      await dialog.getByLabel("Title").fill("plugin-new-after-resume");
+      const request = page.waitForRequest(isSessionsPost);
+      await launchPrimaryButton(dialog).click();
+      await expect(dialog).toBeHidden();
+
+      const body = (await request).postDataJSON() as Record<string, unknown>;
+      expect(body.resumeSessionId, "a New launch, not a resume").toBeUndefined();
+      expect(body.plugin).toBe(false);
+      const launched = await startCommandOfTitle(page, daemon, "plugin-new-after-resume");
+      expectNoPluginFlags(launched.cmd, "the session launched from New after a Resume visit");
+      expect((await wireSession(page, daemon, launched.id)).plugin).toBe(false);
+    });
+
+    await test.step("a switch turned on on the New tab survives a Resume visit and a pick of a past session that ran without the plugin, and is what New launches with (REQ-10, REQ-13, E3, E4)", async () => {
+      const dialog = await openLaunchDialog(page);
+      await recentButton(dialog, basename(folder.dir.path)).click();
+      await expect(currentCrumb(dialog)).toHaveText(basename(folder.dir.path));
+      await expect(pluginSwitch(dialog)).not.toBeChecked();
+      await pluginSwitch(dialog).click();
+      await expect(pluginSwitch(dialog)).toBeChecked();
+
+      await resumeTab(dialog).click();
+      await expect(pastSessionRow(dialog, "Plugin off session")).toBeVisible();
+      await pastSessionRow(dialog, "Plugin off session").click();
+      await expect(pluginSwitch(dialog)).not.toBeChecked();
+      await expect(keptHint(dialog)).toBeVisible();
+
+      await newTab(dialog).click();
+      await expect(newTab(dialog)).toHaveAttribute("aria-selected", "true");
+      await expect(pluginSwitch(dialog)).toBeChecked();
+      await expect(newHint(dialog)).toBeVisible();
+
+      await dialog.getByLabel("Title").fill("plugin-new-kept-on");
+      const request = page.waitForRequest(isSessionsPost);
+      await launchPrimaryButton(dialog).click();
+      await expect(dialog).toBeHidden();
+
+      const body = (await request).postDataJSON() as Record<string, unknown>;
+      expect(body.resumeSessionId, "a New launch, not a resume").toBeUndefined();
+      expect(body.plugin).toBe(true);
+      const launched = await startCommandOfTitle(page, daemon, "plugin-new-kept-on");
+      expectBothPluginFlags(
+        daemon,
+        launched.cmd,
+        "the session launched from New after a Resume visit",
+      );
+      expect((await wireSession(page, daemon, launched.id)).plugin).toBe(true);
+    });
   } finally {
     await folder.dir.cleanup();
   }
@@ -955,57 +887,78 @@ test("a past session resumed from the list more than once takes the most recent 
 
 // --- one height across the tabs (#130) ---
 
-test("with a past-sessions list longer than fits, switching New and Resume and filtering to no rows leave the launch dialog's height unchanged, and a pick the filter hides drops back to the folder hint (INV-4, REQ-16, REQ-17, E8)", async ({
+// One folder whose remembered choice is on: picking rows, then the dialog's height across tabs
+// and a filter, with thirty more transcripts written into it.
+test("a pick of a session that never ran in Muster shows the folder's choice, and a long or filtered list leaves the dialog's height unchanged (INV-4, REQ-14, REQ-16, REQ-17, E5, E8)", async ({
   page,
   daemon,
 }) => {
   await page.goto(daemon.dashboardUrl);
   const folder = await seedResumeFolder(page, daemon, true);
   try {
-    for (let i = 0; i < 30; i += 1) {
-      await daemon.writeTranscript(folder.dir.path, `claude-plugin-filler-${i}`, {
-        title: `Filler session ${String(i).padStart(2, "0")}`,
-        lastPrompt: `filler prompt ${i}`,
-        mtime: new Date(Date.UTC(2025, 11, 1, 0, i)),
-      });
-    }
+    await test.step("picking a past session that never ran in Muster takes the folder's last choice and shows the folder hint (REQ-14, E5)", async () => {
+      const dialog = await openResume(page, folder);
 
-    const dialog = await openLaunchDialog(page);
-    await recentButton(dialog, basename(folder.dir.path)).click();
-    await expect(currentCrumb(dialog)).toHaveText(basename(folder.dir.path));
-    const heightOnNew = await dialogHeight(dialog);
-    const sameHeight = async (label: string) =>
-      await expect
-        .poll(() => dialogHeight(dialog), { message: `${label}: the dialog keeps its New height` })
-        .toBe(heightOnNew);
+      await pastSessionRow(dialog, "Plugin off session").click();
+      await expect(pluginSwitch(dialog)).not.toBeChecked();
+      await expect(keptHint(dialog)).toBeVisible();
 
-    await resumeTab(dialog).click();
-    await expect(pastList(dialog).getByRole("button")).toHaveCount(33);
-    await sameHeight("Resume with a long list");
-    expect(
-      await pastList(dialog).evaluate((el) => el.scrollHeight > el.clientHeight),
-      "the list is longer than its box and scrolls inside itself",
-    ).toBe(true);
+      await pastSessionRow(dialog, "Never in Muster").click();
+      await expect(pluginSwitch(dialog)).toBeChecked();
+      await expect(folderHint(dialog)).toBeVisible();
+      await expect(keptHint(dialog)).toBeHidden();
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+    });
 
-    await pastSessionRow(dialog, "Plugin on session").click();
-    await expect(keptHint(dialog)).toBeVisible();
+    await test.step("with a past-sessions list longer than fits, switching New and Resume and filtering to no rows leave the launch dialog's height unchanged, and a pick the filter hides drops back to the folder hint (INV-4, REQ-16, REQ-17, E8)", async () => {
+      for (let i = 0; i < 30; i += 1) {
+        await daemon.writeTranscript(folder.dir.path, `claude-plugin-filler-${i}`, {
+          title: `Filler session ${String(i).padStart(2, "0")}`,
+          lastPrompt: `filler prompt ${i}`,
+          mtime: new Date(Date.UTC(2025, 11, 1, 0, i)),
+        });
+      }
 
-    await pastFilterInput(dialog).fill("zzz-matches-nothing");
-    await expect(pastList(dialog)).toHaveText("No sessions match");
-    await sameHeight("Resume filtered to no rows");
-    await expect(folderHint(dialog)).toBeVisible();
-    await expect(keptHint(dialog)).toBeHidden();
+      const dialog = await openLaunchDialog(page);
+      await recentButton(dialog, basename(folder.dir.path)).click();
+      await expect(currentCrumb(dialog)).toHaveText(basename(folder.dir.path));
+      const heightOnNew = await dialogHeight(dialog);
+      const sameHeight = async (label: string) =>
+        await expect
+          .poll(() => dialogHeight(dialog), {
+            message: `${label}: the dialog keeps its New height`,
+          })
+          .toBe(heightOnNew);
 
-    await pastFilterInput(dialog).fill("");
-    await expect(pastList(dialog).getByRole("button")).toHaveCount(33);
-    await sameHeight("Resume with the filter cleared");
+      await resumeTab(dialog).click();
+      await expect(pastList(dialog).getByRole("button")).toHaveCount(33);
+      await sameHeight("Resume with a long list");
+      expect(
+        await pastList(dialog).evaluate((el) => el.scrollHeight > el.clientHeight),
+        "the list is longer than its box and scrolls inside itself",
+      ).toBe(true);
 
-    await newTab(dialog).click();
-    await expect(pluginSwitch(dialog)).toHaveCount(1);
-    await sameHeight("back on New");
-    await resumeTab(dialog).click();
-    await expect(pastList(dialog).getByRole("button")).toHaveCount(33);
-    await sameHeight("Resume again");
+      await pastSessionRow(dialog, "Plugin on session").click();
+      await expect(keptHint(dialog)).toBeVisible();
+
+      await pastFilterInput(dialog).fill("zzz-matches-nothing");
+      await expect(pastList(dialog)).toHaveText("No sessions match");
+      await sameHeight("Resume filtered to no rows");
+      await expect(folderHint(dialog)).toBeVisible();
+      await expect(keptHint(dialog)).toBeHidden();
+
+      await pastFilterInput(dialog).fill("");
+      await expect(pastList(dialog).getByRole("button")).toHaveCount(33);
+      await sameHeight("Resume with the filter cleared");
+
+      await newTab(dialog).click();
+      await expect(pluginSwitch(dialog)).toHaveCount(1);
+      await sameHeight("back on New");
+      await resumeTab(dialog).click();
+      await expect(pastList(dialog).getByRole("button")).toHaveCount(33);
+      await sameHeight("Resume again");
+    });
   } finally {
     await folder.dir.cleanup();
   }

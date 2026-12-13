@@ -148,61 +148,60 @@ test("every level reaches the pane as --effort <level> and becomes the directory
   }
 });
 
-for (const value of ["auto", "ultracode", "HIGH"]) {
-  test(`POST /api/sessions with effort ${JSON.stringify(value)} is refused 400 invalid_request and writes no repo row, settings file, tmux session or session (REQ-3, D3)`, async ({
-    page,
-    daemon,
-  }) => {
-    const dir = await scratchDirectory("muster-e2e-effort-invalid-");
-    try {
-      await page.goto(daemon.dashboardUrl);
-      const res = await page.request.post(`${daemon.baseURL}/api/sessions`, {
-        data: { directory: dir.path, model: "haiku", permissionMode: "default", effort: value },
-      });
-      expect(res.status()).toBe(400);
-      expect(await res.json()).toEqual({
-        error: { code: "invalid_request", message: EFFORT_MESSAGE },
-      });
-
-      expect(await getRepos(page, daemon)).toEqual([]);
-      expect((await getState(page, daemon)).sessions).toEqual([]);
-      expect(await daemon.tmuxSessions()).toEqual([]);
-      await expect(access(join(dir.path, ".claude", "settings.local.json"))).rejects.toThrow();
-    } finally {
-      await dir.cleanup();
-    }
-  });
-}
-
-test("an invalid effort is checked after permissionMode and before the model pre-check (REQ-3)", async ({
+// Every refusal writes nothing, so the refusals share one daemon: each step starts from the same
+// empty state the one before it left.
+test("POST /api/sessions refuses an invalid effort 400 invalid_request, writing nothing, and checks it after permissionMode and before the model pre-check (REQ-3, D3)", async ({
   page,
   daemon,
 }) => {
-  const dir = await scratchDirectory("muster-e2e-effort-order-");
+  const dir = await scratchDirectory("muster-e2e-effort-invalid-");
   try {
     await page.goto(daemon.dashboardUrl);
+    for (const value of ["auto", "ultracode", "HIGH"]) {
+      await test.step(`POST /api/sessions with effort ${JSON.stringify(value)} is refused 400 invalid_request and writes no repo row, settings file, tmux session or session (REQ-3, D3)`, async () => {
+        const res = await page.request.post(`${daemon.baseURL}/api/sessions`, {
+          data: { directory: dir.path, model: "haiku", permissionMode: "default", effort: value },
+        });
+        expect(res.status()).toBe(400);
+        expect(await res.json()).toEqual({
+          error: { code: "invalid_request", message: EFFORT_MESSAGE },
+        });
 
-    const both = await page.request.post(`${daemon.baseURL}/api/sessions`, {
-      data: { directory: dir.path, model: "haiku", permissionMode: "bogus-mode", effort: "bogus" },
-    });
-    expect(both.status()).toBe(400);
-    const bothBody = (await both.json()) as { error: { code: string; message: string } };
-    expect(bothBody.error.code).toBe("invalid_request");
-    expect(bothBody.error.message).toMatch(/^permissionMode must be one of /);
+        expect(await getRepos(page, daemon)).toEqual([]);
+        expect((await getState(page, daemon)).sessions).toEqual([]);
+        expect(await daemon.tmuxSessions()).toEqual([]);
+        await expect(access(join(dir.path, ".claude", "settings.local.json"))).rejects.toThrow();
+      });
+    }
 
-    const withModel = await page.request.post(`${daemon.baseURL}/api/sessions`, {
-      data: {
-        directory: dir.path,
-        model: UNRECOGNIZED_MODEL,
-        permissionMode: "default",
-        effort: "bogus",
-      },
+    await test.step("an invalid effort is checked after permissionMode and before the model pre-check (REQ-3)", async () => {
+      const both = await page.request.post(`${daemon.baseURL}/api/sessions`, {
+        data: {
+          directory: dir.path,
+          model: "haiku",
+          permissionMode: "bogus-mode",
+          effort: "bogus",
+        },
+      });
+      expect(both.status()).toBe(400);
+      const bothBody = (await both.json()) as { error: { code: string; message: string } };
+      expect(bothBody.error.code).toBe("invalid_request");
+      expect(bothBody.error.message).toMatch(/^permissionMode must be one of /);
+
+      const withModel = await page.request.post(`${daemon.baseURL}/api/sessions`, {
+        data: {
+          directory: dir.path,
+          model: UNRECOGNIZED_MODEL,
+          permissionMode: "default",
+          effort: "bogus",
+        },
+      });
+      expect(withModel.status()).toBe(400);
+      expect(await withModel.json()).toEqual({
+        error: { code: "invalid_request", message: EFFORT_MESSAGE },
+      });
+      expect(await getRepos(page, daemon)).toEqual([]);
     });
-    expect(withModel.status()).toBe(400);
-    expect(await withModel.json()).toEqual({
-      error: { code: "invalid_request", message: EFFORT_MESSAGE },
-    });
-    expect(await getRepos(page, daemon)).toEqual([]);
   } finally {
     await dir.cleanup();
   }

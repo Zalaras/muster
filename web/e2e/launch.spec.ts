@@ -46,9 +46,8 @@ const execFileAsync = promisify(execFile);
 // neighbour test's launch on a shared daemon would break. Order/count/pressed-state
 // assertions on the sidebar need the same isolation.
 
-// The crumb half of the former "opens on the browse root with an empty sidebar when there
-// are no recents, exposing every Testable UI Element…" test; its static half is the render
-// test of the same scope.
+// One daemon with no launches: every step opens the dialog afresh, on the browse root, and
+// closes it again, so each starts from the same no-recents state its own test had.
 test("opens on the browse root with an empty sidebar when there are no recents (REQ-16, E2, INV-1)", async ({
   page,
   daemon,
@@ -72,6 +71,191 @@ test("opens on the browse root with an empty sidebar when there are no recents (
 
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(dialog).toBeHidden();
+
+  const openAtRoot = async () => {
+    const opened = await openLaunchDialog(page);
+    await expect(currentCrumb(opened)).toHaveText(rootName);
+    return opened;
+  };
+  const closeDialog = async () => {
+    await launchDialog(page).getByRole("button", { name: "Cancel" }).click();
+    await expect(launchDialog(page)).toBeHidden();
+  };
+
+  await test.step("clicking a child entry descends into it, updating the crumb bar and Launch in, and marks a git checkout (REQ-4, REQ-5, E3)", async () => {
+    const parent = await browseScratchDirectory(daemon);
+    try {
+      const childName = "child-repo";
+      const plainSiblingName = "plain-sibling";
+      await mkdir(join(parent.path, childName));
+      await mkdir(join(parent.path, plainSiblingName));
+      await execFileAsync("git", ["init"], { cwd: join(parent.path, childName) });
+
+      const dialog = await openAtRoot();
+
+      const parentName = basename(parent.path);
+      await childEntry(dialog, parentName).click();
+      await expect(currentCrumb(dialog)).toHaveText(parentName);
+      await expect(launchTargetPath(dialog)).toHaveText(parent.path);
+      // Review cycle 1 Major 5: composed ancestor chain after a child click.
+      expect(await composedCrumbPath(dialog)).toBe(parent.path);
+
+      // The entry's `.chev` glyph (›) is `aria-hidden` (Testable UI Elements) — it stays
+      // in `textContent` regardless, so pin the git suffix via the computed accessible
+      // name (which correctly excludes it) rather than `toHaveText`.
+      const childButton = childEntry(dialog, childName);
+      await expect(childButton).toHaveAccessibleName(`${childName} (git)`);
+      // Negative half (review cycle 1 Major 3, restoring 3e76d66's regression coverage):
+      // a plain subdirectory sitting right beside the git checkout must NOT be marked —
+      // an implementation that appended "(git)" to every entry would otherwise pass.
+      const plainSiblingButton = childEntry(dialog, plainSiblingName);
+      await expect(plainSiblingButton).toHaveAccessibleName(plainSiblingName);
+      await childButton.click();
+
+      await expect(currentCrumb(dialog)).toHaveText(childName);
+      await expect(crumbButton(dialog, parentName)).toBeVisible();
+      await expect(launchTargetPath(dialog)).toHaveText(join(parent.path, childName));
+      // Review cycle 1 Major 5: composed ancestor chain after a second descend.
+      expect(await composedCrumbPath(dialog)).toBe(join(parent.path, childName));
+      await closeDialog();
+    } finally {
+      await parent.cleanup();
+    }
+  });
+
+  await test.step("clicking an ancestor crumb navigates up, and the previously-current directory reappears as an entry (REQ-5, E4)", async () => {
+    const dir = await browseScratchDirectory(daemon);
+    try {
+      const dialog = await openAtRoot();
+      const dirName = basename(dir.path);
+      await childEntry(dialog, dirName).click();
+      await expect(currentCrumb(dialog)).toHaveText(dirName);
+
+      const rootName = basename(daemon.browseRoot);
+      await crumbButton(dialog, rootName).click();
+
+      await expect(currentCrumb(dialog)).toHaveText(rootName);
+      await expect(childEntry(dialog, dirName)).toBeVisible();
+      await expect(launchTargetPath(dialog)).toHaveText(daemon.browseRoot);
+      // Review cycle 1 Major 5: composed ancestor chain after a crumb click.
+      expect(await composedCrumbPath(dialog)).toBe(daemon.browseRoot);
+      await closeDialog();
+    } finally {
+      await dir.cleanup();
+    }
+  });
+
+  await test.step("Cmd+ArrowUp navigates to the parent, and is a no-op at the filesystem root (REQ-6, E5)", async () => {
+    const dir = await browseScratchDirectory(daemon);
+    try {
+      const dialog = await openAtRoot();
+      const dirName = basename(dir.path);
+      await childEntry(dialog, dirName).click();
+      await expect(currentCrumb(dialog)).toHaveText(dirName);
+
+      await page.keyboard.press("Meta+ArrowUp");
+      const rootName = basename(daemon.browseRoot);
+      await expect(currentCrumb(dialog)).toHaveText(rootName);
+      // Review cycle 1 Major 5: composed ancestor chain after ⌘↑.
+      expect(await composedCrumbPath(dialog)).toBe(daemon.browseRoot);
+
+      // Jump straight to the filesystem root via its own crumb (always the first
+      // ancestor) rather than pressing Cmd+Up once per remaining ancestor.
+      await crumbButton(dialog, "/").click();
+      await expect(currentCrumb(dialog)).toHaveText("/");
+      await expect(crumbsNav(dialog).getByRole("button")).toHaveCount(0);
+      expect(await composedCrumbPath(dialog)).toBe("/");
+
+      await page.keyboard.press("Meta+ArrowUp");
+      await expect(currentCrumb(dialog)).toHaveText("/");
+      await expect(crumbsNav(dialog).getByRole("button")).toHaveCount(0);
+      // ⌘↑'s no-op at root: composed path is still bare "/", not "//".
+      expect(await composedCrumbPath(dialog)).toBe("/");
+      await closeDialog();
+    } finally {
+      await dir.cleanup();
+    }
+  });
+
+  await test.step("the child listing shows No subdirectories for an empty directory (REQ-16)", async () => {
+    const dir = await browseScratchDirectory(daemon);
+    try {
+      const dialog = await openAtRoot();
+      await childEntry(dialog, basename(dir.path)).click();
+      await expect(dialog.locator("#browse-dirs").getByText("No subdirectories")).toBeVisible();
+      await closeDialog();
+    } finally {
+      await dir.cleanup();
+    }
+  });
+
+  await test.step("keyboard traversal: Enter descends into a focused child entry (REQ-15)", async () => {
+    const dir = await browseScratchDirectory(daemon);
+    try {
+      const childName = "kbd-child";
+      await mkdir(join(dir.path, childName));
+
+      const dialog = await openAtRoot();
+      await childEntry(dialog, basename(dir.path)).click();
+
+      const entry = childEntry(dialog, childName);
+      await entry.focus();
+      await expect(entry).toBeFocused();
+      await page.keyboard.press("Enter");
+
+      await expect(currentCrumb(dialog)).toHaveText(childName);
+      await closeDialog();
+    } finally {
+      await dir.cleanup();
+    }
+  });
+
+  await test.step("ArrowLeft at the filesystem root is a genuine no-op and does not move focus (REQ-15, review cycle 2 Minor 1)", async () => {
+    const dialog = await openAtRoot();
+
+    // Jump straight to the filesystem root via its own crumb (same technique the
+    // Cmd+ArrowUp test uses) — no ancestor crumbs remain, so there is nothing to ascend to.
+    await crumbButton(dialog, "/").click();
+    await expect(currentCrumb(dialog)).toHaveText("/");
+    await expect(crumbsNav(dialog).getByRole("button")).toHaveCount(0);
+
+    const entries = dialog.locator("#browse-dirs button.entry");
+    const entryCount = await entries.count();
+    // Need at least 2 real entries under "/" to tell "focus didn't move" apart from
+    // "focus moved to the first entry, which is also this one" — the real filesystem
+    // root always has more than one top-level directory on this platform.
+    expect(entryCount).toBeGreaterThan(1);
+
+    const target = entries.nth(1); // anything but the first entry
+    await target.focus();
+    // Node-identity check, not just "a button with this name is focused": tag the exact
+    // DOM node so a re-render (which would replace it with a freshly built button of the
+    // same name) is distinguishable from the genuine no-op the fix produces.
+    await target.evaluate((el) => el.setAttribute("data-e2e-kept-focus", "1"));
+    await expect(target).toBeFocused();
+
+    await page.keyboard.press("ArrowLeft");
+
+    await expect(page.locator('[data-e2e-kept-focus="1"]')).toBeFocused();
+    await expect(target).toBeFocused();
+    // The listing itself is untouched too — a genuine no-op never called navigate().
+    await expect(currentCrumb(dialog)).toHaveText("/");
+    await closeDialog();
+  });
+
+  await test.step("GET /api/browse returns 400 for a relative path and 404 for a directory that doesn't exist (kb:anchor/browse.get, unchanged)", async () => {
+    const badRelative = await page.request.get(`${daemon.baseURL}/api/browse?path=not/absolute`);
+    expect(badRelative.status()).toBe(400);
+    const badRelativeBody = (await badRelative.json()) as { error: { code: string } };
+    expect(badRelativeBody.error.code).toBe("invalid_request");
+
+    const missing = await page.request.get(
+      `${daemon.baseURL}/api/browse?path=${encodeURIComponent("/no/such/directory/muster-e2e")}`,
+    );
+    expect(missing.status()).toBe(404);
+    const missingBody = (await missing.json()) as { error: { code: string } };
+    expect(missingBody.error.code).toBe("not_found");
+  });
 });
 
 test("opening the dialog with two prior launches lists both recents, marks the most recent pressed, and restores its model/mode/branch (REQ-7, REQ-8, REQ-17, E1)", async ({
@@ -163,110 +347,6 @@ test("opening the dialog with two prior launches lists both recents, marks the m
   } finally {
     await older.cleanup();
     await newer.cleanup();
-  }
-});
-
-test("clicking a child entry descends into it, updating the crumb bar and Launch in, and marks a git checkout (REQ-4, REQ-5, E3)", async ({
-  page,
-  daemon,
-}) => {
-  const parent = await browseScratchDirectory(daemon);
-  try {
-    const childName = "child-repo";
-    const plainSiblingName = "plain-sibling";
-    await mkdir(join(parent.path, childName));
-    await mkdir(join(parent.path, plainSiblingName));
-    await execFileAsync("git", ["init"], { cwd: join(parent.path, childName) });
-
-    await page.goto(daemon.dashboardUrl);
-    const dialog = await openLaunchDialog(page);
-
-    const parentName = basename(parent.path);
-    await childEntry(dialog, parentName).click();
-    await expect(currentCrumb(dialog)).toHaveText(parentName);
-    await expect(launchTargetPath(dialog)).toHaveText(parent.path);
-    // Review cycle 1 Major 5: composed ancestor chain after a child click.
-    expect(await composedCrumbPath(dialog)).toBe(parent.path);
-
-    // The entry's `.chev` glyph (›) is `aria-hidden` (Testable UI Elements) — it stays
-    // in `textContent` regardless, so pin the git suffix via the computed accessible
-    // name (which correctly excludes it) rather than `toHaveText`.
-    const childButton = childEntry(dialog, childName);
-    await expect(childButton).toHaveAccessibleName(`${childName} (git)`);
-    // Negative half (review cycle 1 Major 3, restoring 3e76d66's regression coverage):
-    // a plain subdirectory sitting right beside the git checkout must NOT be marked —
-    // an implementation that appended "(git)" to every entry would otherwise pass.
-    const plainSiblingButton = childEntry(dialog, plainSiblingName);
-    await expect(plainSiblingButton).toHaveAccessibleName(plainSiblingName);
-    await childButton.click();
-
-    await expect(currentCrumb(dialog)).toHaveText(childName);
-    await expect(crumbButton(dialog, parentName)).toBeVisible();
-    await expect(launchTargetPath(dialog)).toHaveText(join(parent.path, childName));
-    // Review cycle 1 Major 5: composed ancestor chain after a second descend.
-    expect(await composedCrumbPath(dialog)).toBe(join(parent.path, childName));
-  } finally {
-    await parent.cleanup();
-  }
-});
-
-test("clicking an ancestor crumb navigates up, and the previously-current directory reappears as an entry (REQ-5, E4)", async ({
-  page,
-  daemon,
-}) => {
-  const dir = await browseScratchDirectory(daemon);
-  try {
-    await page.goto(daemon.dashboardUrl);
-    const dialog = await openLaunchDialog(page);
-    const dirName = basename(dir.path);
-    await childEntry(dialog, dirName).click();
-    await expect(currentCrumb(dialog)).toHaveText(dirName);
-
-    const rootName = basename(daemon.browseRoot);
-    await crumbButton(dialog, rootName).click();
-
-    await expect(currentCrumb(dialog)).toHaveText(rootName);
-    await expect(childEntry(dialog, dirName)).toBeVisible();
-    await expect(launchTargetPath(dialog)).toHaveText(daemon.browseRoot);
-    // Review cycle 1 Major 5: composed ancestor chain after a crumb click.
-    expect(await composedCrumbPath(dialog)).toBe(daemon.browseRoot);
-  } finally {
-    await dir.cleanup();
-  }
-});
-
-test("Cmd+ArrowUp navigates to the parent, and is a no-op at the filesystem root (REQ-6, E5)", async ({
-  page,
-  daemon,
-}) => {
-  const dir = await browseScratchDirectory(daemon);
-  try {
-    await page.goto(daemon.dashboardUrl);
-    const dialog = await openLaunchDialog(page);
-    const dirName = basename(dir.path);
-    await childEntry(dialog, dirName).click();
-    await expect(currentCrumb(dialog)).toHaveText(dirName);
-
-    await page.keyboard.press("Meta+ArrowUp");
-    const rootName = basename(daemon.browseRoot);
-    await expect(currentCrumb(dialog)).toHaveText(rootName);
-    // Review cycle 1 Major 5: composed ancestor chain after ⌘↑.
-    expect(await composedCrumbPath(dialog)).toBe(daemon.browseRoot);
-
-    // Jump straight to the filesystem root via its own crumb (always the first
-    // ancestor) rather than pressing Cmd+Up once per remaining ancestor.
-    await crumbButton(dialog, "/").click();
-    await expect(currentCrumb(dialog)).toHaveText("/");
-    await expect(crumbsNav(dialog).getByRole("button")).toHaveCount(0);
-    expect(await composedCrumbPath(dialog)).toBe("/");
-
-    await page.keyboard.press("Meta+ArrowUp");
-    await expect(currentCrumb(dialog)).toHaveText("/");
-    await expect(crumbsNav(dialog).getByRole("button")).toHaveCount(0);
-    // ⌘↑'s no-op at root: composed path is still bare "/", not "//".
-    expect(await composedCrumbPath(dialog)).toBe("/");
-  } finally {
-    await dir.cleanup();
   }
 });
 
@@ -760,45 +840,6 @@ test("a route.abort() on GET /api/browse during navigation shows the network err
   }
 });
 
-test("the child listing shows No subdirectories for an empty directory (REQ-16)", async ({
-  page,
-  daemon,
-}) => {
-  const dir = await browseScratchDirectory(daemon);
-  try {
-    await page.goto(daemon.dashboardUrl);
-    const dialog = await openLaunchDialog(page);
-    await childEntry(dialog, basename(dir.path)).click();
-    await expect(dialog.locator("#browse-dirs").getByText("No subdirectories")).toBeVisible();
-  } finally {
-    await dir.cleanup();
-  }
-});
-
-test("keyboard traversal: Enter descends into a focused child entry (REQ-15)", async ({
-  page,
-  daemon,
-}) => {
-  const dir = await browseScratchDirectory(daemon);
-  try {
-    const childName = "kbd-child";
-    await mkdir(join(dir.path, childName));
-
-    await page.goto(daemon.dashboardUrl);
-    const dialog = await openLaunchDialog(page);
-    await childEntry(dialog, basename(dir.path)).click();
-
-    const entry = childEntry(dialog, childName);
-    await entry.focus();
-    await expect(entry).toBeFocused();
-    await page.keyboard.press("Enter");
-
-    await expect(currentCrumb(dialog)).toHaveText(childName);
-  } finally {
-    await dir.cleanup();
-  }
-});
-
 // web-impl Fix Attempt 2 (review cycle 1 Minor 1): ArrowRight-descend used to fire
 // `document.activeElement?.click()` then move on — the click handler's own re-render
 // (`renderAll()`/`replaceChildren`) destroyed the node that had focus, dropping it to
@@ -871,52 +912,6 @@ test("keyboard traversal: descending and ascending re-anchors focus on the first
   }
 });
 
-// web-impl Fix Attempt 3 (review cycle 2 Minor 1): `navigateUp()` now returns `null` (not
-// a `navigate()` call) when `#browse-crumbs` has no ancestor `button[data-path]` — i.e.
-// there is truly nowhere to ascend to — and the listing's `ArrowLeft` handler only calls
-// `focusFirstEntry()` when the result isn't `null`. Before the fix, a no-op ascend at the
-// filesystem root still unconditionally re-anchored focus onto the (unchanged) first
-// entry, measured by the reviewer jumping focus from the 4th real entry to the 1st. This
-// test reaches the real root the same way the Cmd+ArrowUp test does, focuses something
-// other than the first entry, and asserts the exact same node is still focused afterward
-// — not merely that "some" entry is focused, which the pre-fix behaviour would also
-// satisfy trivially if the first entry happened to be re-selected.
-test("ArrowLeft at the filesystem root is a genuine no-op and does not move focus (REQ-15, review cycle 2 Minor 1)", async ({
-  page,
-  daemon,
-}) => {
-  await page.goto(daemon.dashboardUrl);
-  const dialog = await openLaunchDialog(page);
-
-  // Jump straight to the filesystem root via its own crumb (same technique the
-  // Cmd+ArrowUp test uses) — no ancestor crumbs remain, so there is nothing to ascend to.
-  await crumbButton(dialog, "/").click();
-  await expect(currentCrumb(dialog)).toHaveText("/");
-  await expect(crumbsNav(dialog).getByRole("button")).toHaveCount(0);
-
-  const entries = dialog.locator("#browse-dirs button.entry");
-  const entryCount = await entries.count();
-  // Need at least 2 real entries under "/" to tell "focus didn't move" apart from
-  // "focus moved to the first entry, which is also this one" — the real filesystem
-  // root always has more than one top-level directory on this platform.
-  expect(entryCount).toBeGreaterThan(1);
-
-  const target = entries.nth(1); // anything but the first entry
-  await target.focus();
-  // Node-identity check, not just "a button with this name is focused": tag the exact
-  // DOM node so a re-render (which would replace it with a freshly built button of the
-  // same name) is distinguishable from the genuine no-op the fix produces.
-  await target.evaluate((el) => el.setAttribute("data-e2e-kept-focus", "1"));
-  await expect(target).toBeFocused();
-
-  await page.keyboard.press("ArrowLeft");
-
-  await expect(page.locator('[data-e2e-kept-focus="1"]')).toBeFocused();
-  await expect(target).toBeFocused();
-  // The listing itself is untouched too — a genuine no-op never called navigate().
-  await expect(currentCrumb(dialog)).toHaveText("/");
-});
-
 // web-impl Fix Attempt 2 (review cycle 1 Minor 2): a fresh `renderCrumbs()` used to leave
 // `#browse-crumbs`'s own `scrollLeft` at 0, so on a deep path the current-directory
 // segment and the ⌘↑ hint were the two things scrolled out of view behind the leading
@@ -976,25 +971,6 @@ test("opening on a deep path scrolls the crumb bar to its right edge, keeping th
   } finally {
     await dir.cleanup();
   }
-});
-
-test("GET /api/browse returns 400 for a relative path and 404 for a directory that doesn't exist (kb:anchor/browse.get, unchanged)", async ({
-  page,
-  daemon,
-}) => {
-  await page.goto(daemon.dashboardUrl); // authenticate this request context
-
-  const badRelative = await page.request.get(`${daemon.baseURL}/api/browse?path=not/absolute`);
-  expect(badRelative.status()).toBe(400);
-  const badRelativeBody = (await badRelative.json()) as { error: { code: string } };
-  expect(badRelativeBody.error.code).toBe("invalid_request");
-
-  const missing = await page.request.get(
-    `${daemon.baseURL}/api/browse?path=${encodeURIComponent("/no/such/directory/muster-e2e")}`,
-  );
-  expect(missing.status()).toBe(404);
-  const missingBody = (await missing.json()) as { error: { code: string } };
-  expect(missingBody.error.code).toBe("not_found");
 });
 
 // Floor probe + bounded retry loop). This is the E2E-level
@@ -1095,6 +1071,8 @@ test("a refused launch (500) re-enables Launch with focus still on it, and the r
   page,
   daemon,
 }) => {
+  // The tick is the dashboard's own 1 s render interval: the page clock runs it, not a wait.
+  await page.clock.install();
   await page.goto(daemon.dashboardUrl);
   const dialog = await openLaunchDialog(page);
   await dialog.getByLabel("Title").fill("refused-then-retried");
@@ -1136,7 +1114,7 @@ test("a refused launch (500) re-enables Launch with focus still on it, and the r
     node: "launch",
   });
   // Survive a tick (> 1 s): the dialog re-renders on every store change.
-  await settleFor(page, 1_300);
+  await page.clock.runFor(1_300);
   await expect(launch).toBeEnabled();
   expect(await focusedLaunch(), "focus and node identity survive a tick").toEqual({
     id: "launch-button",

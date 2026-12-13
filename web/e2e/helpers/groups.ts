@@ -9,14 +9,15 @@
 // The DOM side — every locator, the request log, the tick-survival check and the header
 // sizing — is pure page and lives in the render tier's helper; the journeys here reach it
 // through the re-export below so a locator is written once for both tiers.
-import type { APIRequestContext, Locator, Page } from "@playwright/test";
+import type { APIRequestContext, Locator, Page, Request } from "@playwright/test";
 import { basename } from "node:path";
 import {
+  type Settle,
   expectFocusAndNodeSurviveTick as surviveTickWith,
   UNGROUPED,
 } from "../../render/helpers/groups";
 import type { ScratchDaemon } from "./daemon";
-import { settleFor } from "./fixtures";
+import { expect, settleFor } from "./fixtures";
 import { childEntry, crumbButton } from "./picker";
 import {
   envelopedSessionStart,
@@ -327,6 +328,57 @@ export async function expectFocusAndNodeSurviveTick(
   afterActivate?: () => Promise<void>,
 ): Promise<void> {
   await surviveTickWith(page, control, key, afterActivate, settleFor);
+}
+
+/**
+ * A settle for `expectFocusAndNodeSurviveTickOnClock` on a page whose clock is installed: it waits
+ * until every dashboard write (`PUT`/`POST`/`DELETE` under `/api/`) has finished and a frame on
+ * the dashboard socket has arrived since the last one started (the daemon's echo, the re-render
+ * that would replace a node; it can arrive before the write's own answer), then runs the page
+ * clock instead of waiting out the render tick. Call it before the page loads the dashboard, so
+ * the socket is seen opening.
+ */
+export function echoThenTick(page: Page): Settle {
+  const isWrite = (r: Request) =>
+    ["PUT", "POST", "DELETE"].includes(r.method()) && new URL(r.url()).pathname.startsWith("/api/");
+  let inFlight = 0;
+  let writeEpoch = 0;
+  let echoedEpoch = 0;
+  page.on("request", (r) => {
+    if (!isWrite(r)) return;
+    inFlight += 1;
+    writeEpoch += 1;
+  });
+  const finished = (r: Request) => {
+    if (isWrite(r)) inFlight -= 1;
+  };
+  page.on("requestfinished", finished);
+  page.on("requestfailed", finished);
+  page.on("websocket", (ws) => {
+    if (new URL(ws.url()).pathname !== "/ws") return;
+    ws.on("framereceived", () => {
+      echoedEpoch = writeEpoch;
+    });
+  });
+  return async (p, ms) => {
+    await expect
+      .poll(() => inFlight === 0 && echoedEpoch === writeEpoch, {
+        message: "every write finished and its echo arrived",
+      })
+      .toBe(true);
+    await p.clock.runFor(ms);
+  };
+}
+
+/** `expectFocusAndNodeSurviveTick` with a caller's settle, typically `echoThenTick(page)`. */
+export async function expectFocusAndNodeSurviveTickOnClock(
+  page: Page,
+  control: Locator,
+  key: string,
+  settle: Settle,
+  afterActivate?: () => Promise<void>,
+): Promise<void> {
+  await surviveTickWith(page, control, key, afterActivate, settle);
 }
 
 /**

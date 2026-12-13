@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createGroup, deleteGroup, putAllCollapsed, putGroupsOrder, updateGroup } from "./groups";
-import { fakeResponse, fakeResponseThatThrows, fakeStatusResponse } from "./testfakes";
+import { fakeResponse, fakeStatusResponse } from "./testfakes";
 
 const group = { id: 3, name: "PR reviews", pos: 0, collapsed: false };
 
@@ -50,21 +50,6 @@ describe("groups — createGroup (POST /api/groups, kb:anchor/groups.create)", (
     );
   });
 
-  it("decodes a 400 invalid_request carrying the daemon's own message", async () => {
-    const error = {
-      code: "invalid_request",
-      message: "name must be 1-40 characters after trimming",
-    };
-    fetchMock.mockResolvedValue(fakeResponse(false, { error }));
-    expect(await createGroup("")).toEqual({ ok: false, error });
-  });
-
-  it("decodes a 404 unknown_session (a listed session is gone; nothing was created)", async () => {
-    const error = { code: "unknown_session", message: "unknown session id" };
-    fetchMock.mockResolvedValue(fakeResponse(false, { error }));
-    expect(await createGroup("x", [99])).toEqual({ ok: false, error });
-  });
-
   it.each([
     ["a body that is not a Group", { name: "x" }],
     ["a Group with a fractional id", { ...group, id: 1.5 }],
@@ -74,12 +59,6 @@ describe("groups — createGroup (POST /api/groups, kb:anchor/groups.create)", (
     const result = await createGroup("x");
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.code).toBe("unknown_error");
-  });
-
-  it("never throws when the success body is not JSON", async () => {
-    fetchMock.mockResolvedValue(fakeResponseThatThrows());
-    const result = await createGroup("x");
-    expect(result.ok).toBe(false);
   });
 });
 
@@ -101,25 +80,6 @@ describe("groups — updateGroup (PUT /api/groups/{id}, kb:anchor/groups.update)
     await updateGroup(0, { collapsed: false });
     expect(fetchMock).toHaveBeenCalledWith("/api/groups/0", jsonCall("PUT", { collapsed: false }));
   });
-
-  it("decodes a 404 unknown_group", async () => {
-    const error = { code: "unknown_group", message: "unknown group" };
-    fetchMock.mockResolvedValue(fakeStatusResponse(404, { error }));
-    expect(await updateGroup(99, { collapsed: true })).toEqual({ ok: false, error });
-  });
-
-  it("decodes a 400 for renaming Ungrouped", async () => {
-    const error = { code: "invalid_request", message: "the Ungrouped section cannot be renamed" };
-    fetchMock.mockResolvedValue(fakeStatusResponse(400, { error }));
-    expect(await updateGroup(0, { name: "x" })).toEqual({ ok: false, error });
-  });
-
-  it("never throws when a non-204 response body is not JSON", async () => {
-    fetchMock.mockResolvedValue(fakeStatusResponse(500));
-    const result = await updateGroup(3, { collapsed: true });
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.code).toBe("unknown_error");
-  });
 });
 
 describe("groups — putGroupsOrder (PUT /api/groups/order, kb:anchor/groups.order)", () => {
@@ -131,15 +91,6 @@ describe("groups — putGroupsOrder (PUT /api/groups/order, kb:anchor/groups.ord
       jsonCall("PUT", { order: [3, 0, 5] }),
     );
   });
-
-  it("decodes a 400 invalid_request", async () => {
-    const error = {
-      code: "invalid_request",
-      message: "order must list every group id and 0 exactly once",
-    };
-    fetchMock.mockResolvedValue(fakeStatusResponse(400, { error }));
-    expect(await putGroupsOrder([3])).toEqual({ ok: false, error });
-  });
 });
 
 describe("groups — putAllCollapsed (PUT /api/groups/collapsed, kb:anchor/groups.collapsed)", () => {
@@ -147,15 +98,6 @@ describe("groups — putAllCollapsed (PUT /api/groups/collapsed, kb:anchor/group
     fetchMock.mockResolvedValue(fakeStatusResponse(204));
     expect(await putAllCollapsed(collapsed)).toEqual({ ok: true, value: null });
     expect(fetchMock).toHaveBeenCalledWith("/api/groups/collapsed", jsonCall("PUT", { collapsed }));
-  });
-
-  it("decodes a 400 invalid_request", async () => {
-    const error = {
-      code: "invalid_request",
-      message: "collapsed is required and must be a boolean",
-    };
-    fetchMock.mockResolvedValue(fakeStatusResponse(400, { error }));
-    expect(await putAllCollapsed(true)).toEqual({ ok: false, error });
   });
 });
 
@@ -203,17 +145,5 @@ describe("groups — deleteGroup (DELETE /api/groups/{id}, kb:anchor/groups.dele
     const result = await deleteGroup(3, { sessions: "ungroup" });
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.code).toBe("unknown_error");
-  });
-
-  it("decodes a 404 unknown_group whose message says the target is the one gone", async () => {
-    const error = { code: "unknown_group", message: "unknown target group" };
-    fetchMock.mockResolvedValue(fakeResponse(false, { error }));
-    expect(await deleteGroup(3, { sessions: "move", to: 99 })).toEqual({ ok: false, error });
-  });
-
-  it("decodes a 400 invalid_request", async () => {
-    const error = { code: "invalid_request", message: "the Ungrouped section cannot be deleted" };
-    fetchMock.mockResolvedValue(fakeResponse(false, { error }));
-    expect(await deleteGroup(0, { sessions: "ungroup" })).toEqual({ ok: false, error });
   });
 });

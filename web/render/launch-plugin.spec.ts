@@ -2,6 +2,7 @@
 // on both tabs, the one-height rule of the launch and Settings dialogs, and a recent's
 // remembered choice. The harness answers GET /api/browse and /api/past-sessions with 404 (the
 // daemon-down state); R4 and R9 answer the one request they need themselves.
+import { boxOf } from "./helpers/geometry";
 import { expect, test } from "./helpers/harness";
 import { recentButton } from "./helpers/launch";
 import {
@@ -9,7 +10,6 @@ import {
   answerPastSessionsMany,
   answerPastSessionsWithPlugin,
   answerPastSessionsEmpty,
-  boxOf,
   dialogHeight,
   FOLDER_HINT,
   isInside,

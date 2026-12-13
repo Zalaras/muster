@@ -148,7 +148,8 @@ seam (the shape chosen, why, and what it reused or matched).
   the maintainability reviewer reads the warning and the reason together. The complexity
   ceilings (gocyclo 15, Biome cognitive complexity 15) stay hard.
 - **Tests: duplicated bodies become table rows.** A helper or fixture is grepped for before it is
-  written; a `dupl` warning naming a test file is the tester's to collapse or explain.
+  written; a `dupl` warning naming a test file is the tester's to collapse or explain. Enforced:
+  size-warn runs `dupl` on Go and jscpd (`web/scripts/test-dupl.mjs`) on the TypeScript tests.
 
 ## Testing (both sides)
 
@@ -158,14 +159,16 @@ seam (the shape chosen, why, and what it reused or matched).
   the find bar, any host view or width — in a **render test** (`R*`: `web/render/`, Playwright in
   Chromium against a generated fixture, no daemon), and a **journey** that needs the daemon and
   the UI together — launch, hooks changing a card, resume, restart, kill — in E2E (`E*`). If the
-  daemon is not needed to falsify it, it is not E2E; `web/scripts/e2e-lint.sh` refuses a new E2E
-  test that never touches the daemon and `--census` lists the existing ones.
+  daemon is not needed to falsify it, it is not E2E; `web/scripts/e2e-lint.sh`
+  rule 6 fails any test added on the branch, in any spec, that never touches the daemon (`// journey: <why>` in the block marks a daemon-served page it cannot see), and rule 7 warns on an added test whose only daemon contact is its launch; `--census` lists the existing daemonless ones.
 - Render fixtures are **recorded from the daemon**, never written by hand
   (kb:adr/process-render-fixtures-generated-from-daemon): `make gen-render-fixtures` drives the
   real server in process through scenarios in `internal/server/renderfix_scenarios.go` and writes
   `web/render/fixtures/<scenario>.json`; `make check-render-fixtures` (in `make check` and every
   gate) fails when a daemon change alters them. A render spec takes state only through
-  `loadFixture`, an unmocked `/api/**` answers 404, the clock is pinned to the fixture epoch, and
+  `loadFixture`, an unmocked `/api/**` answers 404 unless the test opts into one named write with
+  `dashboard.allowWrite` (kb:adr/process-render-harness-answers-named-writes), the clock is pinned
+  to the fixture epoch, and
   `make render-test` holds the gate lock exclusively under `web/playwright.render.config.ts`.
 - E2E fakes Claude Code by default: synthesize hook / status-line POSTs from the shapes
   the fact records measured — fast, free, deterministic. A **real** `claude` may
@@ -229,26 +232,33 @@ How a test is written, once its level is settled above
   named in the log beside the test that now covers it. That is not weakening: a test is never
   deleted, skipped or narrowed to make the suite green.
 - **Never wait out real time.** Fake the clock; a fixed sleep is a bug in the test.
+  `make test-cost` (and the gates, after the sweeps) prints tests per tier against main and the
+  slowest tests, so growth and cost are read, never enforced.
 - **Titles say the behaviour.** No plan ids beyond the criterion id, no review-cycle history, in
   test names or comments — that history is in git.
 
 **Go** (stdlib `testing`, `testify` asserts):
 
 - Table-driven with `t.Run` subtests; the table is the spec. Shared setup is a builder or helper
-  calling `t.Helper()`, with `t.Cleanup` for teardown.
+  calling `t.Helper()`, with `t.Cleanup` for teardown. Enforced: `thelper` in `make lint` (a
+  table row's inline check closure is exempt).
 - `t.Parallel()` by default, in the test and its subtests. A test that cannot run in parallel
-  (it uses `t.Setenv`, a package global or a fixed port) says why in one line.
+  (it uses `t.Setenv`, a package global or a fixed port) says why in one line. Enforced as a
+  warning: size-warn's `paralleltest`; the line is `//nolint:paralleltest // <why>`.
 - Timers, timeouts, tickers and backoff run inside `testing/synctest` (`synctest.Test`), never
-  against the wall clock with `time.Sleep`.
+  against the wall clock with `time.Sleep`. Enforced: `forbidigo` bans `time.Sleep` in
+  `_test.go` (not `test/canary/`); a sleep that must stay is `//nolint:forbidigo // <why>`.
 - Long expected output (markdown, JSON snapshots) is a golden file under `testdata/`, refreshed
   with `-update`. Parsers of untrusted input (hook payloads, transcripts) get a `Fuzz` target.
 
 **TypeScript unit (Vitest)**:
 
 - Pure logic only: no DOM and no hand-built DOM stand-in. Logic tangled in DOM code is moved into
-  a pure module by web-impl; what the DOM shows is a render test.
+  a pure module by web-impl; what the DOM shows is a render test. Enforced as a warning:
+  `web/scripts/unit-lint.sh` names a stand-in in a changed test file (`--census` lists them all).
 - Repeated cases are `it.each` / `test.each` tables. Mock only module seams (`vi.mock`, `vi.fn`);
-  fake time with `vi.useFakeTimers()`.
+  fake time with `vi.useFakeTimers()`. Enforced: `unit-lint.sh` (in `make web-lint`) fails a
+  non-zero `setTimeout` in a test file that does not fake timers.
 
 **Playwright (render and E2E)**:
 

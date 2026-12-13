@@ -229,11 +229,10 @@ func TestHandleIngest_NeverLogsPayloadBodies(t *testing.T) {
 		return countEventsForSession(t, srv, "log-test-1") == 1
 	}, 2*time.Second, 10*time.Millisecond)
 
-	// Give the drop paths a moment to log, then assert none of the three marker variants
-	// ever made it into the log buffer.
-	time.Sleep(50 * time.Millisecond)
-	logged := srv.logs.String()
-	assert.NotContains(t, logged, secretMarker)
+	// Give the drop paths a moment to log, asserting none of the three marker variants ever
+	// makes it into the log buffer meanwhile.
+	assert.Never(t, func() bool { return strings.Contains(srv.logs.String(), secretMarker) }, 50*time.Millisecond, 5*time.Millisecond,
+		"a hook payload's prompt text reached the log")
 }
 
 const ingestBodyLimitBytes = 20 << 20

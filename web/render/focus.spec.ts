@@ -8,6 +8,7 @@
 // moved and ended sessions come from the `effort-header`, `focus-header-rows-*` and
 // `unbound-sessions` scenarios, a theme from an `effort-warned-*` fixture's prefs, and a
 // session is focused by clicking its rail card, which touches no API.
+import { sessionTitled } from "./helpers/fixture-lookup";
 import { mainheadClaudeAt, mainheadFitProblems, railCardByTitle } from "./helpers/card-location";
 import {
   amberHueBand,
@@ -52,15 +53,6 @@ import {
 import { cardMenu, menuItemLabels, openCardMenu } from "./helpers/rail";
 import { tokenColor } from "./helpers/style";
 import { LONG_MODEL_ID, NO_EFFORT_MODEL } from "../testdata/models";
-
-/** The one fixture session titled `title`. */
-function sessionTitled(fixture: RenderFixture, title: string): Session {
-  const matches = fixture.snapshot.sessions.filter((s) => s.title === title);
-  expect(matches, `one fixture session titled ${title}`).toHaveLength(1);
-  const [session] = matches;
-  if (!session) throw new Error("unreachable: toHaveLength(1) just passed");
-  return session;
-}
 
 /** A rail card by the fixture session it shows — titles repeat across the rows scenarios. */
 function cardOf(page: Page, session: Session): Locator {

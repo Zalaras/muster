@@ -4,11 +4,12 @@
 // long-with-frontmatter-and-mermaid, ended-with-note) and `notes-tiles`; typing into the editor is
 // the only way a test gives the panel text the fixtures do not hold. The journeys — a save
 // reaching the daemon, a second window, a restart — stay in web/e2e/notes.spec.ts.
+import { tokenColor } from "./helpers/style";
+import { boxOf } from "./helpers/geometry";
 import { railCardByTitle } from "./helpers/card-location";
 import { focusSession, mainheadRenameButton } from "./helpers/focus";
 import { expect, loadFixture, type Page, settleFor, test } from "./helpers/harness";
 import {
-  boxOf,
   escapes,
   noteBody,
   noteEditor,
@@ -20,7 +21,6 @@ import {
   popInNote,
   popOutNote,
   shownMarker,
-  tokenColor,
   viewportBox,
 } from "./helpers/notes";
 import {

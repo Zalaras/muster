@@ -7,7 +7,7 @@ summary: Whether a session is alive is decided by tmux pane existence alone; Ses
 features: [lifecycle]
 tags: [tmux, state-machine]
 files: [internal/session/manager.go, internal/tmux/tmux.go]
-tests: [TestCheckLiveness_FlipsAliveFalseOnMissingPaneAndBroadcasts, TestPaneExists_TrueForALiveWindowFalseAfterKill]
+tests: [TestLiveness_PaneAnswer, TestPaneExists_TrueForALiveWindowFalseAfterKill]
 refs: [docs/history/spec-changelog.md, kb:fact/sessionend-reason-ambiguous, kb:fact/hook-delivery-best-effort, kb:anchor/state.liveness]
 supersedes: []
 ---

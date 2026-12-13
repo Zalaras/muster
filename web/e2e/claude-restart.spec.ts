@@ -321,7 +321,7 @@ test("a mixed batch restarts the free session at once and queues the busy ones, 
   }
 });
 
-// The stub's `--version` holds its reply for HELD_CHECK_SECONDS in both tests below, so the window
+// The stub's `--version` holds its reply for HELD_CHECK_SECONDS in the test below, so the window
 // between a daemon restart and its first installed-version result is long enough to observe:
 // `claude unknown` on the readout is the oracle that the window is still open.
 const HELD_CHECK_SECONDS = 6;
@@ -335,12 +335,20 @@ test("a pending restart survives a daemon restart, stays off the wire until the 
     stubClaudeVersion: INSTALLED,
     stubClaudeVersionDelaySeconds: HELD_CHECK_SECONDS,
   });
-  const { path: dir, cleanup } = await scratchDirectory();
+  const dirs = await Promise.all([scratchDirectory(), scratchDirectory()]);
   try {
     await page.goto(daemon.dashboardUrl);
     await waitForHello(page);
-    const busy = await openSession(page, request, daemon, dir, "rs-persist", "2.1.317", "working");
-    const dialog = await openRestartDialog(page);
+    const busy = await openSession(
+      page,
+      request,
+      daemon,
+      dirs[0].path,
+      "rs-persist",
+      "2.1.317",
+      "working",
+    );
+    let dialog = await openRestartDialog(page);
     await confirmAndCapture(page, () => confirmButton(dialog).click());
     await expect(noticeButton(page)).toHaveText(/^claude ↻1 queued/);
     await expect
@@ -348,10 +356,28 @@ test("a pending restart survives a daemon restart, stays off the wire until the 
       .toBe(true);
     const busyPane = await paneIdentity(daemon, busy);
 
+    // A second busy session, queued the same way, becomes free inside the held window below.
+    const freed = await openSession(
+      page,
+      request,
+      daemon,
+      dirs[1].path,
+      "rs-held-free",
+      "2.1.317",
+      "working",
+    );
+    dialog = await openRestartDialog(page);
+    await confirmAndCapture(page, () => confirmButton(dialog).click());
+    await expect
+      .poll(async () => (await wire(page, daemon, freed.session.id)).restartPending)
+      .toBe(true);
+    const freedPane = await paneIdentity(daemon, freed);
+
     await daemon.restart();
     await page.reload();
     await waitForHello(page);
     await expect(sessionCard(page, busy.title)).toBeVisible();
+    await expect(sessionCard(page, freed.title)).toBeVisible();
 
     // Held: the installed version is not known yet, so the reloaded mark is off the wire. The
     // session is alive, reports its running version and is neither behind nor pending, and the
@@ -363,6 +389,26 @@ test("a pending restart survives a daemon restart, stays off the wire until the 
     expect(held.restartPending).toBe(false);
     await expect(noticeButton(page)).toHaveCount(0);
     expect(await paneIdentity(daemon, busy)).toBe(busyPane);
+
+    await test.step("a pending session that becomes free while its mark is held is not restarted until the first installed-version result, which then restarts it (REQ-6, REQ-9)", async () => {
+      // The turn ends while the check is still running: the session is free, but its mark is
+      // held, so nothing restarts it and nothing is queued on the wire.
+      await stopTurn(request, daemon, freed, 0);
+      await expect
+        .poll(async () => (await wire(page, daemon, freed.session.id)).state)
+        .toBe("idle");
+      await settleFor(page, 1_000); // the held mark must NOT fire inside the window
+      await expect(claudeVersionReadout(page)).toHaveText("claude unknown");
+      const freedHeld = await wire(page, daemon, freed.session.id);
+      expect(freedHeld.alive).toBe(true);
+      expect(freedHeld.restartPending).toBe(false);
+      expect(freedHeld.claudeVersion).toEqual({ running: "2.1.317", behind: false });
+      expect(await paneIdentity(daemon, freed)).toBe(freedPane);
+
+      // The first installed-version result releases the mark and the free session restarts in
+      // place.
+      await expectRestartedInPlace(page, daemon, freed, freedPane);
+    });
 
     // Released: the first installed-version result re-derives the mark. The session is behind and
     // pending again, still busy and untouched, with the queued notice shown.
@@ -377,64 +423,10 @@ test("a pending restart survives a daemon restart, stays off the wire until the 
     await stopTurn(request, daemon, busy, 0);
     await expectRestartedInPlace(page, daemon, busy, busyPane);
     await expect(noticeButton(page)).toHaveCount(0);
-  } finally {
-    await cleanup();
-  }
-});
-
-test("a pending session that becomes free while its mark is held is not restarted until the first installed-version result, which then restarts it (REQ-6, REQ-9)", async ({
-  page,
-  request,
-  startDaemon,
-}) => {
-  const daemon = await startDaemon({
-    stubClaudeVersion: INSTALLED,
-    stubClaudeVersionDelaySeconds: HELD_CHECK_SECONDS,
-  });
-  const { path: dir, cleanup } = await scratchDirectory();
-  try {
-    await page.goto(daemon.dashboardUrl);
-    await waitForHello(page);
-    const busy = await openSession(
-      page,
-      request,
-      daemon,
-      dir,
-      "rs-held-free",
-      "2.1.317",
-      "working",
-    );
-    const dialog = await openRestartDialog(page);
-    await confirmAndCapture(page, () => confirmButton(dialog).click());
-    await expect
-      .poll(async () => (await wire(page, daemon, busy.session.id)).restartPending)
-      .toBe(true);
-    const busyPane = await paneIdentity(daemon, busy);
-
-    await daemon.restart();
-    await page.reload();
-    await waitForHello(page);
-    await expect(sessionCard(page, busy.title)).toBeVisible();
-    await expect(claudeVersionReadout(page)).toHaveText("claude unknown");
-
-    // The turn ends while the check is still running: the session is free, but its mark is held,
-    // so nothing restarts it and nothing is queued on the wire.
-    await stopTurn(request, daemon, busy, 0);
-    await expect.poll(async () => (await wire(page, daemon, busy.session.id)).state).toBe("idle");
-    await settleFor(page, 1_000); // the held mark must NOT fire inside the window
-    await expect(claudeVersionReadout(page)).toHaveText("claude unknown");
-    const held = await wire(page, daemon, busy.session.id);
-    expect(held.alive).toBe(true);
-    expect(held.restartPending).toBe(false);
-    expect(held.claudeVersion).toEqual({ running: "2.1.317", behind: false });
-    expect(await paneIdentity(daemon, busy)).toBe(busyPane);
-
-    // The first installed-version result releases the mark and the free session restarts in place.
-    await expectRestartedInPlace(page, daemon, busy, busyPane);
-    await expect(noticeButton(page)).toHaveCount(0);
+    // With nothing left queued, the readout names the installed version the release learned.
     await expect(claudeVersionReadout(page)).toHaveText(versionReadoutPattern(INSTALLED));
   } finally {
-    await cleanup();
+    await Promise.all(dirs.map((d) => d.cleanup()));
   }
 });
 
@@ -544,6 +536,23 @@ test("the whole restart is drivable from the keyboard and focus survives a rende
 }) => {
   const dirs = await Promise.all([scratchDirectory(), scratchDirectory()]);
   try {
+    // Session upserts received, by session id: the tick below waits on one.
+    const upserts = new Map<number, number>();
+    page.on("websocket", (ws) => {
+      ws.on("framereceived", ({ payload }) => {
+        if (typeof payload !== "string") return;
+        try {
+          const m = JSON.parse(payload) as { type?: string; session?: { id?: number } };
+          const id = m.session?.id;
+          if (m.type === "sessionUpsert" && id !== undefined) {
+            upserts.set(id, (upserts.get(id) ?? 0) + 1);
+          }
+        } catch {
+          // not a JSON frame
+        }
+      });
+    });
+    await page.clock.install();
     await page.goto(daemon.dashboardUrl);
     await waitForHello(page);
     const busy = await openSession(
@@ -572,12 +581,16 @@ test("the whole restart is drivable from the keyboard and focus survives a rende
         const a = document.activeElement;
         return a !== null && a !== document.body && a !== document.documentElement;
       });
-    // A render tick: another session's status post changes its context gauge, so the dashboard re-renders.
+    // A render tick: another session's status post changes its context gauge, so the dashboard
+    // re-renders. The page waits for that session's upsert to arrive, then the page clock runs
+    // past the 1 s render interval.
     let pct = 40;
     const tick = async () => {
       pct += 1;
+      const before = upserts.get(bystander.session.id) ?? 0;
       await postRunningVersion(request, daemon, bystander, INSTALLED, { contextUsedPct: pct });
-      await settleFor(page, 1_200);
+      await expect.poll(() => upserts.get(bystander.session.id) ?? 0).toBeGreaterThan(before);
+      await page.clock.runFor(1_200);
     };
 
     // Readout: focus it, open the panel with Enter, survive a tick.

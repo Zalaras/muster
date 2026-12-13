@@ -1,4 +1,4 @@
-import { expect, type Page, settleFor, test } from "./helpers/fixtures";
+import { expect, type Page, test } from "./helpers/fixtures";
 import {
   createGroupViaApi,
   driveToState,
@@ -8,7 +8,6 @@ import {
   groupCaret,
   groupHead,
   groupBody,
-  groupNameInput,
   launchTitled,
   mainheadGroupButton,
   menuItem,
@@ -31,10 +30,11 @@ import { chipOrder, enterTiles, gridTiles, tabLabels, tileTab } from "./helpers/
 // width beside the title and repo floors, the chords indexing displayed cards under a
 // collapsed section or the filter, ⌥⌘0's filter flip, the page load's default focus
 // and the chords' inertness under a dialog — lives in `web/render/groups.spec.ts` against
-// the `groups-titled*`, `groups-needs-input` and `groups-focus-header` fixtures. What stays here
-// needs the daemon: a move or a new group committed from the header's menu, ⌥⌘0 expanding a
-// collapsed section (a PUT the daemon's `collapsed` answers for), ⌥⌘G's POST, and every view
-// switch (the dashboard adopts `view` only from the prefs broadcast).
+// the `groups-titled*`, `groups-needs-input` and `groups-focus-header` fixtures; so does ⌥⌘G
+// (inert in Tiles, a focused name field in Focus), whose one POST the render harness answers
+// (kb:adr/process-render-harness-answers-named-writes). What stays here needs the daemon: a move
+// or a new group committed from the header's menu, ⌥⌘0 expanding a collapsed section (a PUT the
+// daemon's `collapsed` answers for), and the view switches Tiles is checked under.
 //
 // Daemon shape: every test takes the per-test `daemon` fixture.
 // The chords index the whole displayed rail and Tiles membership is a function of the daemon's
@@ -158,65 +158,6 @@ test("⌥⌘0 with the neediest session in a collapsed section expands that sect
           (await getGroupsState(page, daemon)).groups.find((g) => g.id === groupB.id)?.collapsed,
       )
       .toBe(false);
-  } finally {
-    await cleanup();
-  }
-});
-
-test("⌥⌘G in Focus opens a new group in the rail with a focused name field that Enter keeps, and ⌘G or ⌥⇧⌘G alone do nothing (REQ-1, W11)", async ({
-  page,
-  daemon,
-}) => {
-  await page.goto(daemon.dashboardUrl);
-  const { cleanup } = await launchTitled(page, daemon, ["g1-one", "g1-two"]);
-  try {
-    await expect(railCard(page, "g1-one")).toBeVisible();
-    const field = groupNameInput(page.locator("#sessions"));
-
-    await page.keyboard.press("Meta+KeyG");
-    await page.keyboard.press("Alt+Shift+Meta+KeyG");
-    await settleFor(page, 500);
-    await expect(field).toHaveCount(0);
-
-    await page.keyboard.press("Alt+Meta+KeyG");
-    await expect(field).toBeFocused();
-    await page.keyboard.type("By chord");
-    await page.keyboard.press("Enter");
-    await expect
-      .poll(async () => (await getGroupsState(page, daemon)).groups.map((g) => g.name))
-      .toEqual(["By chord"]);
-    await expect(field).toHaveCount(0);
-  } finally {
-    await cleanup();
-  }
-});
-
-test("⌥⌘G is inert in Tiles: no name field appears, nothing is created, and Focus shows no pending group on return (REQ-1, W11)", async ({
-  page,
-  daemon,
-}) => {
-  await page.goto(daemon.dashboardUrl);
-  const { cleanup } = await launchTitled(page, daemon, ["g2-one", "g2-two"]);
-  try {
-    await expect(railCard(page, "g2-one")).toBeVisible();
-    await page.getByRole("button", { name: "Tiles", exact: true }).click();
-    await expect(page.getByRole("button", { name: "Tiles", exact: true })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-
-    await page.keyboard.press("Alt+Meta+KeyG");
-    await settleFor(page, 600);
-    await expect(page.getByRole("textbox", { name: "Group name" })).toHaveCount(0);
-    expect((await getGroupsState(page, daemon)).groups).toEqual([]);
-
-    await page.getByRole("button", { name: "Focus" }).click();
-    await expect(page.getByRole("button", { name: "Focus" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    await expect(page.getByRole("textbox", { name: "Group name" })).toHaveCount(0);
-    await expect(page.locator("#sessions .ghead")).toHaveCount(0);
   } finally {
     await cleanup();
   }

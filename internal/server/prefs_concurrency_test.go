@@ -105,8 +105,8 @@ func TestHandlePutPrefs_ConcurrentPUTsAllReachTheBroadcastToo(t *testing.T) {
 	// *second* was necessarily the one whose load ran after the other's persist — its
 	// frame must therefore carry both fields, not just its own. One client's outbox is
 	// FIFO, so "second received" and "second serialised" are the same frame.
-	first := readJSON[prefsWire](t, c)
-	second := readJSON[prefsWire](t, c)
+	first := readJSON[prefsMessage](t, c)
+	second := readJSON[prefsMessage](t, c)
 	assert.Equal(t, "tiles", second.Prefs.View,
 		"the second-serialised PUT's broadcast must carry the first PUT's already-persisted field too")
 	assert.Equal(t, "3x2", second.Prefs.Density,

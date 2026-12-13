@@ -79,15 +79,6 @@ export function emptyTabMessage(page: Page): Locator {
   return page.locator("#tiles-tab-empty");
 }
 
-/** `{x, y, width, height}` of an element, or throws when it is not laid out. */
-export async function boxOf(
-  loc: Locator,
-): Promise<{ x: number; y: number; width: number; height: number }> {
-  const box = await loc.boundingBox();
-  if (!box) throw new Error("expected the element to be laid out");
-  return box;
-}
-
 /** The distinct column and row counts of the tiles' top-left corners. */
 export async function gridShape(page: Page): Promise<{ cols: number; rows: number }> {
   const boxes = await tilesIn(page).evaluateAll((els) =>

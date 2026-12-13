@@ -66,51 +66,54 @@ async function persistView(page: Page, daemon: ScratchDaemon, view: "focus" | "t
 
 // ── the view and its shell ───────────────────────────────────────────────────────────────
 
-test("clicking Terminal shows one live shell in the home directory with keyboard focus already in the pane (E1, REQ-1)", async ({
+// The 1 s render tick is the dashboard's own interval: the page clock runs it instead of a wait.
+test("the Terminal segment puts keyboard focus in one live shell in the home directory, by click and by Enter (E1, REQ-1)", async ({
   page,
   daemon,
 }) => {
+  await page.clock.install();
   await page.goto(daemon.dashboardUrl);
-  const ensure = page.waitForResponse(
-    (res) =>
-      res.request().method() === "POST" && new URL(res.url()).pathname === "/api/global-shell",
-  );
-  await terminalSegment(page).click();
-  const reply = await ensure;
-  expect(reply.status()).toBe(200);
-  expect(await reply.json()).toEqual({ created: true });
-  await expect(globalTerminalRegion(page)).toBeVisible();
 
-  const target = await tmuxGlobalShellTarget(daemon);
-  await tmuxWaitAttached(daemon, target);
-  await expect.poll(() => activeElementInsideGlobalPane(page)).toBe(true);
+  await test.step("clicking Terminal shows one live shell in the home directory with keyboard focus already in the pane (E1, REQ-1)", async () => {
+    const ensure = page.waitForResponse(
+      (res) =>
+        res.request().method() === "POST" && new URL(res.url()).pathname === "/api/global-shell",
+    );
+    await terminalSegment(page).click();
+    const reply = await ensure;
+    expect(reply.status()).toBe(200);
+    expect(await reply.json()).toEqual({ created: true });
+    await expect(globalTerminalRegion(page)).toBeVisible();
 
-  // No click first: the keystrokes land only if focus was already in the pane.
-  await typeCommand(page, "echo E1-$(pwd)-end");
-  await expect(globalPane(page)).toContainText(`E1-${HOME}-end`);
-  expect(await daemon.tmuxDisplay(target, "#{pane_current_path}")).toBe(HOME);
-});
+    const target = await tmuxGlobalShellTarget(daemon);
+    await tmuxWaitAttached(daemon, target);
+    await expect.poll(() => activeElementInsideGlobalPane(page)).toBe(true);
 
-test("pressing Enter on the focused Terminal segment puts focus in the pane, and the same node still holds it a tick later (E1, REQ-1)", async ({
-  page,
-  daemon,
-}) => {
-  await page.goto(daemon.dashboardUrl);
-  await terminalSegment(page).focus();
-  await page.keyboard.press("Enter");
-  await expectPressedSegment(page, "Terminal");
-  const target = await tmuxGlobalShellTarget(daemon);
-  await tmuxWaitAttached(daemon, target);
-  await expect.poll(() => activeElementInsideGlobalPane(page)).toBe(true);
+    // No click first: the keystrokes land only if focus was already in the pane.
+    await typeCommand(page, "echo E1-$(pwd)-end");
+    await expect(globalPane(page)).toContainText(`E1-${HOME}-end`);
+    expect(await daemon.tmuxDisplay(target, "#{pane_current_path}")).toBe(HOME);
+  });
 
-  await page.evaluate(() => document.activeElement?.setAttribute("data-e2e-focus-tag", "held"));
-  // A tick: longer than the one-second poll the dashboard re-renders on.
-  await settleFor(page, 1_500);
+  await test.step("pressing Enter on the focused Terminal segment puts focus in the pane, and the same node still holds it a tick later (E1, REQ-1)", async () => {
+    await focusSegment(page).click();
+    await expectPressedSegment(page, "Focus");
+    await terminalSegment(page).focus();
+    await page.keyboard.press("Enter");
+    await expectPressedSegment(page, "Terminal");
+    const target = await tmuxGlobalShellTarget(daemon);
+    await tmuxWaitAttached(daemon, target);
+    await expect.poll(() => activeElementInsideGlobalPane(page)).toBe(true);
 
-  expect(await activeElementInsideGlobalPane(page)).toBe(true);
-  expect(
-    await page.evaluate(() => document.activeElement?.getAttribute("data-e2e-focus-tag") ?? null),
-  ).toBe("held");
+    await page.evaluate(() => document.activeElement?.setAttribute("data-e2e-focus-tag", "held"));
+    // A tick: longer than the one-second poll the dashboard re-renders on.
+    await page.clock.runFor(1_500);
+
+    expect(await activeElementInsideGlobalPane(page)).toBe(true);
+    expect(
+      await page.evaluate(() => document.activeElement?.getAttribute("data-e2e-focus-tag") ?? null),
+    ).toBe("held");
+  });
 });
 
 test("Terminal -> Focus -> Terminal shows the same shell with its output and its running command (E2, REQ-2)", async ({
@@ -147,132 +150,110 @@ test("Terminal -> Focus -> Terminal shows the same shell with its output and its
 
 // ── prefs: Terminal is never persisted (INV-1) ───────────────────────────────────────────
 
-test("choosing Terminal sends no prefs PUT, leaving to the persisted Focus sends none, and leaving to Tiles sends exactly one (E3, REQ-3, INV-1)", async ({
-  page,
-  daemon,
-}) => {
-  await page.goto(daemon.dashboardUrl);
-  await expect.poll(() => persistedView(page, daemon)).toBe("focus");
-  const puts = new PrefsPutRecorder(page);
-
-  await terminalSegment(page).click();
-  await expectPressedSegment(page, "Terminal");
-  const target = await tmuxGlobalShellTarget(daemon);
-  await tmuxWaitAttached(daemon, target);
-
-  // Clicking the already-pressed segment changes nothing and sends nothing.
-  await terminalSegment(page).click();
-  await expectPressedSegment(page, "Terminal");
-
-  await focusSegment(page).click();
-  await expectPressedSegment(page, "Focus");
-  await expect(globalTerminalSection(page)).toBeHidden();
-  await settleFor(page, 800);
-  expect(puts.bodies).toEqual([]);
-
-  await terminalSegment(page).click();
-  await expectPressedSegment(page, "Terminal");
-  await tilesSegment(page).click();
-  await expectPressedSegment(page, "Tiles");
-  await expect.poll(() => puts.bodies).toEqual([{ view: "tiles" }]);
-  await expect.poll(() => persistedView(page, daemon)).toBe("tiles");
-  await settleFor(page, 800);
-  expect(puts.bodies).toEqual([{ view: "tiles" }]);
-});
-
-test("from persisted Tiles, leaving Terminal to Tiles sends no prefs PUT and leaving to Focus sends exactly one (E3, REQ-3, INV-1)", async ({
-  page,
-  daemon,
-}) => {
-  await page.goto(daemon.dashboardUrl);
-  await persistView(page, daemon, "tiles");
-  const puts = new PrefsPutRecorder(page);
-
-  await terminalSegment(page).click();
-  await expectPressedSegment(page, "Terminal");
-  const target = await tmuxGlobalShellTarget(daemon);
-  await tmuxWaitAttached(daemon, target);
-
-  await tilesSegment(page).click();
-  await expectPressedSegment(page, "Tiles");
-  await expect(globalTerminalSection(page)).toBeHidden();
-  await settleFor(page, 800);
-  expect(puts.bodies).toEqual([]);
-
-  await terminalSegment(page).click();
-  await expectPressedSegment(page, "Terminal");
-  await focusSegment(page).click();
-  await expectPressedSegment(page, "Focus");
-  await expect.poll(() => puts.bodies).toEqual([{ view: "focus" }]);
-  await expect.poll(() => persistedView(page, daemon)).toBe("focus");
-});
-
-test("a reload or a new window opens on the persisted view, never on Terminal (E3, REQ-5)", async ({
+// One daemon walks the persisted view Focus → Tiles → Focus → Tiles, each step checking what
+// leaving Terminal does from the view persisted at that point.
+test("Terminal is never persisted: leaving it, ⌘\\ and a reload all follow the persisted view (E3, REQ-3, REQ-4, REQ-5, INV-1)", async ({
   page,
   daemon,
   browser,
 }) => {
-  await page.goto(daemon.dashboardUrl);
-  await persistView(page, daemon, "tiles");
-  await terminalSegment(page).click();
-  await expectPressedSegment(page, "Terminal");
-  const target = await tmuxGlobalShellTarget(daemon);
-  await tmuxWaitAttached(daemon, target);
-
-  await page.reload();
-  await expectPressedSegment(page, "Tiles");
-  await expect(globalTerminalSection(page)).toBeHidden();
-
-  const contextB = await browser.newContext();
-  try {
-    const pageB = await contextB.newPage();
-    await pageB.goto(daemon.dashboardUrl);
-    await expectPressedSegment(pageB, "Tiles");
-    await expect(globalTerminalSection(pageB)).toBeHidden();
-    expect(await persistedView(pageB, daemon)).toBe("tiles");
-  } finally {
-    await contextB.close();
-  }
-});
-
-// ── the toggle chord from Terminal ───────────────────────────────────────────────────────
-
-test("⌘\\ from Terminal returns to the persisted Focus view with no prefs PUT, and toggles Focus <-> Tiles as before elsewhere (E3, REQ-4, INV-1)", async ({
-  page,
-  daemon,
-}) => {
   const target = await openTerminal(page, daemon);
   expect(target).not.toBe("");
-  const puts = new PrefsPutRecorder(page);
 
-  await page.keyboard.press("Meta+Backslash");
-  await expectPressedSegment(page, "Focus");
-  await expect(globalTerminalSection(page)).toBeHidden();
-  await settleFor(page, 800);
-  expect(puts.bodies).toEqual([]);
+  await test.step("⌘\\ from Terminal returns to the persisted Focus view with no prefs PUT, and toggles Focus <-> Tiles as before elsewhere (E3, REQ-4, INV-1)", async () => {
+    const puts = new PrefsPutRecorder(page);
+    await page.keyboard.press("Meta+Backslash");
+    await expectPressedSegment(page, "Focus");
+    await expect(globalTerminalSection(page)).toBeHidden();
+    await settleFor(page, 800);
+    expect(puts.bodies).toEqual([]);
 
-  await page.keyboard.press("Meta+Backslash");
-  await expectPressedSegment(page, "Tiles");
-  await expect.poll(() => puts.bodies).toEqual([{ view: "tiles" }]);
-});
+    await page.keyboard.press("Meta+Backslash");
+    await expectPressedSegment(page, "Tiles");
+    await expect.poll(() => puts.bodies).toEqual([{ view: "tiles" }]);
+    await expect.poll(() => persistedView(page, daemon)).toBe("tiles");
+  });
 
-test("⌘\\ from Terminal returns to the persisted Tiles view with no prefs PUT (E3, REQ-4, INV-1)", async ({
-  page,
-  daemon,
-}) => {
-  await page.goto(daemon.dashboardUrl);
-  await persistView(page, daemon, "tiles");
-  await terminalSegment(page).click();
-  await expectPressedSegment(page, "Terminal");
-  const target = await tmuxGlobalShellTarget(daemon);
-  await tmuxWaitAttached(daemon, target);
-  const puts = new PrefsPutRecorder(page);
+  await test.step("⌘\\ from Terminal returns to the persisted Tiles view with no prefs PUT (E3, REQ-4, INV-1)", async () => {
+    await terminalSegment(page).click();
+    await expectPressedSegment(page, "Terminal");
+    await tmuxWaitAttached(daemon, target);
+    const puts = new PrefsPutRecorder(page);
 
-  await page.keyboard.press("Meta+Backslash");
-  await expectPressedSegment(page, "Tiles");
-  await expect(globalTerminalSection(page)).toBeHidden();
-  await settleFor(page, 800);
-  expect(puts.bodies).toEqual([]);
+    await page.keyboard.press("Meta+Backslash");
+    await expectPressedSegment(page, "Tiles");
+    await expect(globalTerminalSection(page)).toBeHidden();
+    await settleFor(page, 800);
+    expect(puts.bodies).toEqual([]);
+  });
+
+  await test.step("a reload or a new window opens on the persisted view, never on Terminal (E3, REQ-5)", async () => {
+    await terminalSegment(page).click();
+    await expectPressedSegment(page, "Terminal");
+    await tmuxWaitAttached(daemon, target);
+
+    await page.reload();
+    await expectPressedSegment(page, "Tiles");
+    await expect(globalTerminalSection(page)).toBeHidden();
+
+    const contextB = await browser.newContext();
+    try {
+      const pageB = await contextB.newPage();
+      await pageB.goto(daemon.dashboardUrl);
+      await expectPressedSegment(pageB, "Tiles");
+      await expect(globalTerminalSection(pageB)).toBeHidden();
+      expect(await persistedView(pageB, daemon)).toBe("tiles");
+    } finally {
+      await contextB.close();
+    }
+  });
+
+  await test.step("from persisted Tiles, leaving Terminal to Tiles sends no prefs PUT and leaving to Focus sends exactly one (E3, REQ-3, INV-1)", async () => {
+    const puts = new PrefsPutRecorder(page);
+    await terminalSegment(page).click();
+    await expectPressedSegment(page, "Terminal");
+    await tmuxWaitAttached(daemon, target);
+
+    await tilesSegment(page).click();
+    await expectPressedSegment(page, "Tiles");
+    await expect(globalTerminalSection(page)).toBeHidden();
+    await settleFor(page, 800);
+    expect(puts.bodies).toEqual([]);
+
+    await terminalSegment(page).click();
+    await expectPressedSegment(page, "Terminal");
+    await focusSegment(page).click();
+    await expectPressedSegment(page, "Focus");
+    await expect.poll(() => puts.bodies).toEqual([{ view: "focus" }]);
+    await expect.poll(() => persistedView(page, daemon)).toBe("focus");
+  });
+
+  await test.step("choosing Terminal sends no prefs PUT, leaving to the persisted Focus sends none, and leaving to Tiles sends exactly one (E3, REQ-3, INV-1)", async () => {
+    const puts = new PrefsPutRecorder(page);
+
+    await terminalSegment(page).click();
+    await expectPressedSegment(page, "Terminal");
+    await tmuxWaitAttached(daemon, target);
+
+    // Clicking the already-pressed segment changes nothing and sends nothing.
+    await terminalSegment(page).click();
+    await expectPressedSegment(page, "Terminal");
+
+    await focusSegment(page).click();
+    await expectPressedSegment(page, "Focus");
+    await expect(globalTerminalSection(page)).toBeHidden();
+    await settleFor(page, 800);
+    expect(puts.bodies).toEqual([]);
+
+    await terminalSegment(page).click();
+    await expectPressedSegment(page, "Terminal");
+    await tilesSegment(page).click();
+    await expectPressedSegment(page, "Tiles");
+    await expect.poll(() => puts.bodies).toEqual([{ view: "tiles" }]);
+    await expect.poll(() => persistedView(page, daemon)).toBe("tiles");
+    await settleFor(page, 800);
+    expect(puts.bodies).toEqual([{ view: "tiles" }]);
+  });
 });
 
 test("a prefs echo from another window leaves Terminal shown, and ⌘\\ then returns to the new persisted view (E3, edge 5, INV-1, INV-2)", async ({
@@ -345,183 +326,143 @@ test("switching to Terminal cancels an open rename in Focus, as any view switch 
 
 // ── the shell ends, and starts again ─────────────────────────────────────────────────────
 
-test("exit shows the ended overlay, and clicking it starts a fresh shell in the home directory (E4, REQ-7)", async ({
+// The shell ends four ways in one journey; each step starts from the fresh shell the last one
+// left. The 1 s render tick is run on the page clock, not waited for.
+test("a global shell that ends — by exit or killed, shown or not — is replaced by a fresh one in the home directory (E4, REQ-7)", async ({
   page,
   daemon,
 }) => {
-  const target = await openTerminal(page, daemon);
-  const pidBefore = await tmuxPanePid(daemon, target);
+  await page.clock.install();
+  let target = await openTerminal(page, daemon);
 
-  await typeCommand(page, "exit");
-  await expect(endedOverlay(page)).toBeVisible();
-  await expect.poll(() => tmuxGlobalShellSessions(daemon)).toEqual([]);
+  await test.step("clicking the ended overlay leaves keyboard focus in the pane, so typing reaches the fresh shell with no pane click, and the same node holds it a tick later (E4, REQ-7)", async () => {
+    const pidBefore = await tmuxPanePid(daemon, target);
 
-  await endedOverlay(page).click();
-  const fresh = await tmuxGlobalShellTarget(daemon);
-  await tmuxWaitAttached(daemon, fresh);
-  await expect(endedOverlay(page)).toBeHidden();
-  expect(await tmuxPanePid(daemon, fresh)).not.toBe(pidBefore);
-
-  await globalPane(page).click();
-  await typeCommand(page, "echo E4-$(pwd)-end");
-  await expect(globalPane(page)).toContainText(`E4-${HOME}-end`);
-});
-
-test("clicking the ended overlay leaves keyboard focus in the pane, so typing reaches the fresh shell with no pane click, and the same node holds it a tick later (E4, REQ-7)", async ({
-  page,
-  daemon,
-}) => {
-  const target = await openTerminal(page, daemon);
-  const pidBefore = await tmuxPanePid(daemon, target);
-
-  await typeCommand(page, "exit");
-  await expect(endedOverlay(page)).toBeVisible();
-  await expect.poll(() => tmuxGlobalShellSessions(daemon)).toEqual([]);
-
-  await endedOverlay(page).click();
-  const fresh = await tmuxGlobalShellTarget(daemon);
-  await tmuxWaitAttached(daemon, fresh);
-  await expect(endedOverlay(page)).toBeHidden();
-  expect(await tmuxPanePid(daemon, fresh)).not.toBe(pidBefore);
-
-  await expect.poll(() => activeElementInsideGlobalPane(page)).toBe(true);
-  await page.evaluate(() => document.activeElement?.setAttribute("data-e2e-focus-tag", "held"));
-  // No pane click: the keystrokes land only if the overlay click left focus in the pane.
-  await typeCommand(page, "echo E4-overlay-focus-$(pwd)-end");
-  await expect(globalPane(page)).toContainText(`E4-overlay-focus-${HOME}-end`);
-
-  // A tick: longer than the one-second poll the dashboard re-renders on.
-  await settleFor(page, 1_500);
-  expect(await activeElementInsideGlobalPane(page)).toBe(true);
-  expect(
-    await page.evaluate(() => document.activeElement?.getAttribute("data-e2e-focus-tag") ?? null),
-  ).toBe("held");
-});
-
-test("choosing Terminal again from another view after exit starts a fresh shell (E4, REQ-7)", async ({
-  page,
-  daemon,
-}) => {
-  const target = await openTerminal(page, daemon);
-  const pidBefore = await tmuxPanePid(daemon, target);
-  await typeCommand(page, "exit");
-  await expect(endedOverlay(page)).toBeVisible();
-  await expect.poll(() => tmuxGlobalShellSessions(daemon)).toEqual([]);
-
-  await focusSegment(page).click();
-  await expectPressedSegment(page, "Focus");
-  await terminalSegment(page).click();
-  await expectPressedSegment(page, "Terminal");
-
-  const fresh = await tmuxGlobalShellTarget(daemon);
-  await tmuxWaitAttached(daemon, fresh);
-  await expect(endedOverlay(page)).toBeHidden();
-  expect(await tmuxPanePid(daemon, fresh)).not.toBe(pidBefore);
-  await expect.poll(() => activeElementInsideGlobalPane(page)).toBe(true);
-  await typeCommand(page, "echo E4-again-$(pwd)-end");
-  await expect(globalPane(page)).toContainText(`E4-again-${HOME}-end`);
-});
-
-test("a shell killed externally while Terminal is shown shows the ended overlay (E4, edge 2)", async ({
-  page,
-  daemon,
-}) => {
-  const target = await openTerminal(page, daemon);
-  await tmuxKillSession(daemon, target);
-  await expect(endedOverlay(page)).toBeVisible();
-  await expect.poll(() => tmuxGlobalShellSessions(daemon)).toEqual([]);
-});
-
-test("a shell that ends while Terminal is not shown is replaced by a fresh one on re-entry, never a stale ended overlay (E4, edge 3)", async ({
-  page,
-  daemon,
-}) => {
-  const target = await openTerminal(page, daemon);
-  const pidBefore = await tmuxPanePid(daemon, target);
-  await focusSegment(page).click();
-  await expectPressedSegment(page, "Focus");
-  await tmuxKillSession(daemon, target);
-  await expect.poll(() => tmuxGlobalShellSessions(daemon)).toEqual([]);
-
-  await terminalSegment(page).click();
-  await expectPressedSegment(page, "Terminal");
-  const fresh = await tmuxGlobalShellTarget(daemon);
-  await tmuxWaitAttached(daemon, fresh);
-  await expect(endedOverlay(page)).toBeHidden();
-  expect(await tmuxPanePid(daemon, fresh)).not.toBe(pidBefore);
-  await expect.poll(() => activeElementInsideGlobalPane(page)).toBe(true);
-  await typeCommand(page, "echo E4-reentry-$(pwd)-end");
-  await expect(globalPane(page)).toContainText(`E4-reentry-${HOME}-end`);
-});
-
-// ── two windows ──────────────────────────────────────────────────────────────────────────
-
-test("a second window opening Terminal supersedes the first, and clicking the overlay takes the shell back (E5, REQ-6)", async ({
-  page,
-  daemon,
-  browser,
-}) => {
-  const target = await openTerminal(page, daemon);
-
-  const contextB = await browser.newContext();
-  try {
-    const pageB = await contextB.newPage();
-    await pageB.goto(daemon.dashboardUrl);
-    await terminalSegment(pageB).click();
-    await expectPressedSegment(pageB, "Terminal");
-
-    await expect(supersededOverlay(page)).toBeVisible();
-    await expect(supersededOverlay(pageB)).toBeHidden();
-    expect(await tmuxGlobalShellSessions(daemon)).toEqual([target]);
-
-    await supersededOverlay(page).click();
-    await expect(supersededOverlay(page)).toBeHidden();
-    await expect(supersededOverlay(pageB)).toBeVisible();
-
-    await globalPane(page).click();
-    await typeCommand(page, "echo E5-taken-back");
-    await expect(globalPane(page)).toContainText("E5-taken-back");
-  } finally {
-    await contextB.close();
-  }
-});
-
-test("taking the shell back from the superseded overlay after it exited in the other window ends at a fresh shell, never disconnected (E5, REQ-6, REQ-7)", async ({
-  page,
-  daemon,
-  browser,
-}) => {
-  const target = await openTerminal(page, daemon);
-  const pidBefore = await tmuxPanePid(daemon, target);
-
-  const contextB = await browser.newContext();
-  try {
-    const pageB = await contextB.newPage();
-    await pageB.goto(daemon.dashboardUrl);
-    await terminalSegment(pageB).click();
-    await expectPressedSegment(pageB, "Terminal");
-    await expect(supersededOverlay(page)).toBeVisible();
-    await tmuxWaitAttached(daemon, target);
-    await expect.poll(() => activeElementInsideGlobalPane(pageB)).toBe(true);
-
-    await typeCommand(pageB, "exit");
-    await expect(endedOverlay(pageB)).toBeVisible();
+    await typeCommand(page, "exit");
+    await expect(endedOverlay(page)).toBeVisible();
     await expect.poll(() => tmuxGlobalShellSessions(daemon)).toEqual([]);
-    await expect(supersededOverlay(page)).toBeVisible();
 
-    await supersededOverlay(page).click();
-    const fresh = await tmuxGlobalShellTarget(daemon);
-    await tmuxWaitAttached(daemon, fresh);
-    expect(await tmuxPanePid(daemon, fresh)).not.toBe(pidBefore);
-    await expect(supersededOverlay(page)).toBeHidden();
+    await endedOverlay(page).click();
+    target = await tmuxGlobalShellTarget(daemon);
+    await tmuxWaitAttached(daemon, target);
     await expect(endedOverlay(page)).toBeHidden();
-    await expect(disconnectedOverlay(page)).toBeHidden();
+    expect(await tmuxPanePid(daemon, target)).not.toBe(pidBefore);
 
-    // No pane click: focus came back with the take-back, as it does from the ended overlay.
     await expect.poll(() => activeElementInsideGlobalPane(page)).toBe(true);
-    await typeCommand(page, "echo E5-after-exit-$(pwd)-end");
-    await expect(globalPane(page)).toContainText(`E5-after-exit-${HOME}-end`);
-    await expect(disconnectedOverlay(page)).toBeHidden();
+    await page.evaluate(() => document.activeElement?.setAttribute("data-e2e-focus-tag", "held"));
+    // No pane click: the keystrokes land only if the overlay click left focus in the pane.
+    await typeCommand(page, "echo E4-overlay-focus-$(pwd)-end");
+    await expect(globalPane(page)).toContainText(`E4-overlay-focus-${HOME}-end`);
+
+    // A tick: longer than the one-second poll the dashboard re-renders on.
+    await page.clock.runFor(1_500);
+    expect(await activeElementInsideGlobalPane(page)).toBe(true);
+    expect(
+      await page.evaluate(() => document.activeElement?.getAttribute("data-e2e-focus-tag") ?? null),
+    ).toBe("held");
+  });
+
+  await test.step("choosing Terminal again from another view after exit starts a fresh shell (E4, REQ-7)", async () => {
+    const pidBefore = await tmuxPanePid(daemon, target);
+    await typeCommand(page, "exit");
+    await expect(endedOverlay(page)).toBeVisible();
+    await expect.poll(() => tmuxGlobalShellSessions(daemon)).toEqual([]);
+
+    await focusSegment(page).click();
+    await expectPressedSegment(page, "Focus");
+    await terminalSegment(page).click();
+    await expectPressedSegment(page, "Terminal");
+
+    target = await tmuxGlobalShellTarget(daemon);
+    await tmuxWaitAttached(daemon, target);
+    await expect(endedOverlay(page)).toBeHidden();
+    expect(await tmuxPanePid(daemon, target)).not.toBe(pidBefore);
+    await expect.poll(() => activeElementInsideGlobalPane(page)).toBe(true);
+    await typeCommand(page, "echo E4-again-$(pwd)-end");
+    await expect(globalPane(page)).toContainText(`E4-again-${HOME}-end`);
+  });
+
+  await test.step("a shell that ends while Terminal is not shown is replaced by a fresh one on re-entry, never a stale ended overlay (E4, edge 3)", async () => {
+    const pidBefore = await tmuxPanePid(daemon, target);
+    await focusSegment(page).click();
+    await expectPressedSegment(page, "Focus");
+    await tmuxKillSession(daemon, target);
+    await expect.poll(() => tmuxGlobalShellSessions(daemon)).toEqual([]);
+
+    await terminalSegment(page).click();
+    await expectPressedSegment(page, "Terminal");
+    target = await tmuxGlobalShellTarget(daemon);
+    await tmuxWaitAttached(daemon, target);
+    await expect(endedOverlay(page)).toBeHidden();
+    expect(await tmuxPanePid(daemon, target)).not.toBe(pidBefore);
+    await expect.poll(() => activeElementInsideGlobalPane(page)).toBe(true);
+    await typeCommand(page, "echo E4-reentry-$(pwd)-end");
+    await expect(globalPane(page)).toContainText(`E4-reentry-${HOME}-end`);
+  });
+
+  await test.step("a shell killed externally while Terminal is shown shows the ended overlay (E4, edge 2)", async () => {
+    await tmuxKillSession(daemon, target);
+    await expect(endedOverlay(page)).toBeVisible();
+    await expect.poll(() => tmuxGlobalShellSessions(daemon)).toEqual([]);
+  });
+});
+
+test("a second window opening Terminal supersedes the first, and the first takes the shell back, live or after it exited there (E5, REQ-6, REQ-7)", async ({
+  page,
+  daemon,
+  browser,
+}) => {
+  const target = await openTerminal(page, daemon);
+  const pidBefore = await tmuxPanePid(daemon, target);
+
+  const contextB = await browser.newContext();
+  try {
+    const pageB = await contextB.newPage();
+
+    await test.step("a second window opening Terminal supersedes the first, and clicking the overlay takes the shell back (E5, REQ-6)", async () => {
+      await pageB.goto(daemon.dashboardUrl);
+      await terminalSegment(pageB).click();
+      await expectPressedSegment(pageB, "Terminal");
+
+      await expect(supersededOverlay(page)).toBeVisible();
+      await expect(supersededOverlay(pageB)).toBeHidden();
+      expect(await tmuxGlobalShellSessions(daemon)).toEqual([target]);
+
+      await supersededOverlay(page).click();
+      await expect(supersededOverlay(page)).toBeHidden();
+      await expect(supersededOverlay(pageB)).toBeVisible();
+
+      await globalPane(page).click();
+      await typeCommand(page, "echo E5-taken-back");
+      await expect(globalPane(page)).toContainText("E5-taken-back");
+    });
+
+    await test.step("taking the shell back from the superseded overlay after it exited in the other window ends at a fresh shell, never disconnected (E5, REQ-6, REQ-7)", async () => {
+      // Window B takes the shell back in turn, then exits it.
+      await supersededOverlay(pageB).click();
+      await expect(supersededOverlay(page)).toBeVisible();
+      await tmuxWaitAttached(daemon, target);
+      await expect.poll(() => activeElementInsideGlobalPane(pageB)).toBe(true);
+
+      await typeCommand(pageB, "exit");
+      await expect(endedOverlay(pageB)).toBeVisible();
+      await expect.poll(() => tmuxGlobalShellSessions(daemon)).toEqual([]);
+      await expect(supersededOverlay(page)).toBeVisible();
+
+      await supersededOverlay(page).click();
+      const fresh = await tmuxGlobalShellTarget(daemon);
+      await tmuxWaitAttached(daemon, fresh);
+      expect(await tmuxPanePid(daemon, fresh)).not.toBe(pidBefore);
+      await expect(supersededOverlay(page)).toBeHidden();
+      await expect(endedOverlay(page)).toBeHidden();
+      await expect(disconnectedOverlay(page)).toBeHidden();
+
+      // No pane click: focus came back with the take-back, as it does from the ended overlay.
+      await expect.poll(() => activeElementInsideGlobalPane(page)).toBe(true);
+      await typeCommand(page, "echo E5-after-exit-$(pwd)-end");
+      await expect(globalPane(page)).toContainText(`E5-after-exit-${HOME}-end`);
+      await expect(disconnectedOverlay(page)).toBeHidden();
+    });
   } finally {
     await contextB.close();
   }
@@ -683,87 +624,51 @@ for (const view of ["focus", "tiles"] as const) {
   });
 }
 
-test("the global shell exiting leaves every session alive (E6, INV-3)", async ({
-  page,
-  daemon,
-}) => {
-  const { path: dir, cleanup } = await scratchDirectory();
-  try {
-    await page.goto(daemon.dashboardUrl);
-    const session = await launchSession(page, daemon, {
-      directory: dir,
-      title: "gt-exit-bystander",
-    });
-    await createShellViaApi(page, daemon.baseURL, session.id);
-
-    await terminalSegment(page).click();
-    await expectPressedSegment(page, "Terminal");
-    const target = await tmuxGlobalShellTarget(daemon);
-    await tmuxWaitAttached(daemon, target);
-    await typeCommand(page, "exit");
-    await expect(endedOverlay(page)).toBeVisible();
-    await expect.poll(() => tmuxGlobalShellSessions(daemon)).toEqual([]);
-
-    expect(await daemon.tmuxPaneExists(session.tmuxTarget)).toBe(true);
-    expect(await daemon.tmuxSessions()).toContain(shellTmuxTarget(session.id));
-    const state = (await (await page.request.get(`${daemon.baseURL}/api/state`)).json()) as {
-      sessions: { id: number; alive: boolean }[];
-    };
-    expect(state.sessions.find((s) => s.id === session.id)?.alive).toBe(true);
-  } finally {
-    await cleanup();
-  }
-});
-
-// ── the daemon goes away ─────────────────────────────────────────────────────────────────
-
-test("with Terminal shown a daemon restart shows the disconnected overlay, then a fresh attached shell (E7, REQ-8, edge 4)", async ({
-  page,
-  daemon,
-}) => {
-  const target = await openTerminal(page, daemon);
-  const pidBefore = await tmuxPanePid(daemon, target);
-  await typeCommand(page, "echo E7-before-restart");
-  await expect(globalPane(page)).toContainText("E7-before-restart");
-
-  await daemon.kill();
-  await expect(disconnectedOverlay(page)).toBeVisible();
-
-  await daemon.restart();
-  await expect(disconnectedOverlay(page)).toBeHidden();
-  // Reconcile killed the old shell on start; the pane ensured and attached a new one.
-  const fresh = await tmuxGlobalShellTarget(daemon);
-  await tmuxWaitAttached(daemon, fresh);
-  expect(await tmuxPanePid(daemon, fresh)).not.toBe(pidBefore);
-  await expect(globalPane(page)).not.toContainText("E7-before-restart");
-
-  await globalPane(page).click();
-  await typeCommand(page, "echo E7-$(pwd)-end");
-  await expect(globalPane(page)).toContainText(`E7-${HOME}-end`);
-});
-
-test("choosing Terminal while the daemon is down shows the disconnected overlay, and the pane attaches a shell when it is back (E7, REQ-8)", async ({
+test("the Terminal pane shows the disconnected overlay while the daemon is down and attaches a shell when it is back (E7, REQ-8)", async ({
   page,
   daemon,
 }) => {
   await page.goto(daemon.dashboardUrl);
-  await expectPressedSegment(page, "Focus");
-  await daemon.kill();
-  await terminalSegment(page).click();
-  await expectPressedSegment(page, "Terminal");
-  await expect(disconnectedOverlay(page)).toBeVisible();
 
-  await daemon.restart();
-  await expect(disconnectedOverlay(page)).toBeHidden();
-  const target = await tmuxGlobalShellTarget(daemon);
-  await tmuxWaitAttached(daemon, target);
-  await expect.poll(() => globalPane(page).count()).toBe(1);
-  await globalPane(page).click();
-  await typeCommand(page, "echo E7-down-$(pwd)-end");
-  await expect(globalPane(page)).toContainText(`E7-down-${HOME}-end`);
+  await test.step("choosing Terminal while the daemon is down shows the disconnected overlay, and the pane attaches a shell when it is back (E7, REQ-8)", async () => {
+    await expectPressedSegment(page, "Focus");
+    await daemon.kill();
+    await terminalSegment(page).click();
+    await expectPressedSegment(page, "Terminal");
+    await expect(disconnectedOverlay(page)).toBeVisible();
+
+    await daemon.restart();
+    await expect(disconnectedOverlay(page)).toBeHidden();
+    const target = await tmuxGlobalShellTarget(daemon);
+    await tmuxWaitAttached(daemon, target);
+    await expect.poll(() => globalPane(page).count()).toBe(1);
+    await globalPane(page).click();
+    await typeCommand(page, "echo E7-down-$(pwd)-end");
+    await expect(globalPane(page)).toContainText(`E7-down-${HOME}-end`);
+  });
+
+  await test.step("with Terminal shown a daemon restart shows the disconnected overlay, then a fresh attached shell (E7, REQ-8, edge 4)", async () => {
+    const target = await tmuxGlobalShellTarget(daemon);
+    const pidBefore = await tmuxPanePid(daemon, target);
+    await typeCommand(page, "echo E7-before-restart");
+    await expect(globalPane(page)).toContainText("E7-before-restart");
+
+    await daemon.kill();
+    await expect(disconnectedOverlay(page)).toBeVisible();
+
+    await daemon.restart();
+    await expect(disconnectedOverlay(page)).toBeHidden();
+    // Reconcile killed the old shell on start; the pane ensured and attached a new one.
+    const fresh = await tmuxGlobalShellTarget(daemon);
+    await tmuxWaitAttached(daemon, fresh);
+    expect(await tmuxPanePid(daemon, fresh)).not.toBe(pidBefore);
+    await expect(globalPane(page)).not.toContainText("E7-before-restart");
+
+    await globalPane(page).click();
+    await typeCommand(page, "echo E7-$(pwd)-end");
+    await expect(globalPane(page)).toContainText(`E7-${HOME}-end`);
+  });
 });
-
-// ── lifetime: kill and leave shutdowns, restart-impact ───────────────────────────────────
 
 test.describe("kill shutdown", () => {
   test.use({ daemonOptions: { onExit: "kill" } });
@@ -826,12 +731,20 @@ test("restart-impact reports globalShell true only while the global shell runs, 
     await typeCommand(page, "exit");
     await expect(endedOverlay(page)).toBeVisible();
     await expect.poll(async () => (await restartImpact(page, daemon)).globalShell).toBe(false);
+
+    await test.step("the global shell exiting leaves every session alive (E6, INV-3)", async () => {
+      await expect.poll(() => tmuxGlobalShellSessions(daemon)).toEqual([]);
+      expect(await daemon.tmuxPaneExists(session.tmuxTarget)).toBe(true);
+      expect(await daemon.tmuxSessions()).toContain(shellTmuxTarget(session.id));
+      const state = (await (await page.request.get(`${daemon.baseURL}/api/state`)).json()) as {
+        sessions: { id: number; alive: boolean }[];
+      };
+      expect(state.sessions.find((s) => s.id === session.id)?.alive).toBe(true);
+    });
   } finally {
     await cleanup();
   }
 });
-
-// ── environment and failure ──────────────────────────────────────────────────────────────
 
 test.describe("daemon started inside a Muster session", () => {
   test.use({ daemonOptions: { env: { MUSTER_SESSION: "999" } } });

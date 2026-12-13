@@ -64,10 +64,12 @@ func TestWrite_UnchangedContentLeavesInodeAndMtimeUntouched(t *testing.T) {
 	content := []byte("same content\n")
 	require.NoError(t, Write(path, content, 0o600))
 
+	// Backdate the file instead of waiting for the clock to move: any rewrite now shows as a
+	// newer ModTime.
+	past := time.Now().Add(-time.Hour)
+	require.NoError(t, os.Chtimes(path, past, past))
 	before, err := os.Stat(path)
 	require.NoError(t, err)
-	// A rewrite would show as a changed ModTime only if the clock moved on.
-	time.Sleep(10 * time.Millisecond)
 
 	require.NoError(t, Write(path, content, 0o600))
 
