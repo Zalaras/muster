@@ -14,7 +14,7 @@ supersedes: []
 **Context.** The isolation audit (`plans/_audit/isolation-2026-12/report.md`) found two causes of
 duplicated capabilities. One, a second user borrowing instead of extracting, is
 kb:adr/process-second-user-extracts-owner. The other: a helper was extracted later and older copies
-were left. `render/hovertip.ts` was extracted (0e547a30) while `render/cardtip.ts` kept its own
+were left. `render/hovertip.ts` was extracted (0e547a30) while the rail card's tip module (cardtip, since moved onto it) kept its own
 timer and refresh, which now differ; `render/popover.ts` was extracted (fc7599f4) while the restart
 panel kept hand-rolled dismissal, which does not close on scroll or resize.
 

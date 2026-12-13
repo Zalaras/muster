@@ -100,7 +100,7 @@
           </div>
         </aside>
         <section class="main">
-          <div id="main-empty" class="placeholder">No sessions yet — ⌥⌘N to launch</div>
+          <div id="main-empty" class="placeholder"><span>No sessions yet — <span data-chord="new-session"></span> to launch</span></div>
           <div id="mainhead" class="mainhead" hidden>
             <div class="idrow">
               <button type="button" class="ng" aria-label="Note" aria-haspopup="dialog" aria-expanded="false"><svg aria-hidden="true" focusable="false"><use href="#note-glyph"/></svg></button>
@@ -159,7 +159,7 @@
           <button type="button" id="tile-inbox" class="inbox" aria-haspopup="menu" aria-expanded="false">nothing waiting elsewhere</button>
           <button type="button" id="tile-actions" class="btn icon" aria-label="Tiles actions" aria-haspopup="menu" aria-expanded="false" title="Tiles actions">⋯</button>
         </div>
-        <div id="tiles-empty" class="placeholder">No sessions yet — New session or ⌥⌘N to launch</div>
+        <div id="tiles-empty" class="placeholder"><span>No sessions yet — New session or <span data-chord="new-session"></span> to launch</span></div>
         <div id="tiles-tab-empty" class="placeholder" hidden></div>
         <div id="tiles-grid" class="grid" hidden></div>
         <div id="tiles-row" class="offrow" hidden></div>
@@ -178,7 +178,7 @@
           <button type="button" role="tab" id="launch-tab-new" aria-selected="true">New</button>
           <button type="button" role="tab" id="launch-tab-resume" aria-selected="false">Resume</button>
         </span>
-        <span class="kbd" aria-hidden="true">⌥⌘N</span></h2>
+        <span class="kbd" aria-hidden="true" data-chord="new-session"></span></h2>
 
       <div class="picker">
         <aside class="recents" aria-label="Recent directories">

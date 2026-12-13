@@ -16,6 +16,7 @@
 // resets for the other-day suffix. Hover text uses the plan's middle dot ("·").
 import { groupNamed, sessionTitled } from "./helpers/fixture-lookup";
 import { railCardByTitle } from "./helpers/card-location";
+import { boxOf } from "./helpers/geometry";
 import { groupCaret, groupHead, popover } from "./helpers/groups";
 import {
   type Dashboard,
@@ -301,6 +302,39 @@ test("pressing on the card closes the open cache panel and it stays closed with 
   // within a second of the pointer entering (it opens POPOVER_DELAY_MS, 350 ms, after).
   await expect(tip).toBeVisible({ timeout: 1000 });
   await expect(tip).toHaveText(warmHover(remaining));
+
+  // The pointer leaves the timer for another point of the same card and comes back: the open
+  // panel stays, never closed and reopened after the delay.
+  const card = timer.locator("xpath=ancestor::*[@data-testid='session-card'][1]");
+  const cardBox = await boxOf(card);
+  const timerBox = await boxOf(timer);
+  // A reopened panel matches the same locator, so the panel's removal is recorded: a close and
+  // reopen after the delay would pass every visibility check below.
+  await page.evaluate(() => {
+    const w = window as unknown as { __tipRemoved: number };
+    w.__tipRemoved = 0;
+    new MutationObserver((records) => {
+      for (const r of records) {
+        for (const n of r.removedNodes) {
+          if (
+            n instanceof Element &&
+            (n.matches('[role="tooltip"]') || n.querySelector('[role="tooltip"]'))
+          ) {
+            w.__tipRemoved += 1;
+          }
+        }
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  await page.mouse.move(cardBox.x + 4, cardBox.y + cardBox.height - 4);
+  await expect(tip).toBeVisible();
+  await page.mouse.move(timerBox.x + timerBox.width / 2, timerBox.y + timerBox.height / 2);
+  await expect(tip).toBeVisible({ timeout: 100 });
+  await settleFor(page, 600);
+  await expect(tip).toBeVisible();
+  expect(
+    await page.evaluate(() => (window as unknown as { __tipRemoved: number }).__tipRemoved),
+  ).toBe(0);
 
   await page.mouse.down();
   try {

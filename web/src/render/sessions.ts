@@ -9,7 +9,7 @@ import {
   type SessionAction,
 } from "../sessions/card";
 import { requireElement } from "../dom";
-import type { CardTip } from "./cardtip";
+import { createHoverTip } from "./hovertip";
 import { renderContextRow } from "./context";
 import { applyNoteMarker, type NoteMarkerHover } from "./notes";
 import { renderRepoLines } from "./repolines";
@@ -45,7 +45,7 @@ export interface CardOptions {
   currentId: number | null;
   railActivity: RailActivity;
   selection?: CardSelection | undefined;
-  cardTip?: CardTip | undefined;
+  timerTip?: TimerTip | undefined;
   noteHover?: NoteMarkerHover | undefined;
 }
 
@@ -277,7 +277,8 @@ function buildSessionCardElement(
   if (!card) throw new Error("session-card-template is missing its .card root");
   updateSessionCardContent(card, session, now, options);
 
-  options.cardTip?.attach(card, requireElement<HTMLElement>(".timer", card));
+  const timer = requireElement<HTMLElement>(".timer", card);
+  options.timerTip?.attach(timer, card);
   options.noteHover?.attach(requireElement<HTMLElement>(".r2 .mk", card), session.id);
 
   // Wired once, like the click/keydown listeners below — reconcileCards never
@@ -416,4 +417,29 @@ export function renderRailDensityControl(
   for (const button of buttons) {
     button.setAttribute("aria-pressed", String(button.dataset["density"] === density));
   }
+}
+
+export interface TimerTip {
+  attach(timer: HTMLElement, card: HTMLElement): void;
+  refresh(): void;
+  close(): void;
+}
+
+export function createTimerTip(): TimerTip {
+  const tip = createHoverTip(buildTimerTipPanel);
+  return {
+    attach(timer, card) {
+      tip.attachHover(timer, () => timer.getAttribute("aria-description") ?? "", card);
+    },
+    refresh: tip.refresh,
+    close: tip.close,
+  };
+}
+
+function buildTimerTipPanel(text: string): HTMLElement {
+  const panel = document.createElement("div");
+  panel.className = "cardtip";
+  panel.setAttribute("role", "tooltip");
+  panel.textContent = text;
+  return panel;
 }

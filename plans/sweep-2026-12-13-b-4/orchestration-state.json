@@ -1,0 +1,202 @@
+{
+  "plan_name": "sweep-2026-12-13-b-4",
+  "status": "completed",
+  "current_step": "completed",
+  "retry_counts": {
+    "e2e-specs": 0,
+    "daemon-impl": 0,
+    "web-impl": 0,
+    "daemon-tests": 0,
+    "web-tests": 0,
+    "render-tests": 0,
+    "e2e-validate": 0,
+    "review": 1,
+    "doc-reconcile": 0,
+    "decide": 0
+  },
+  "completed_steps": [
+    "render-tests",
+    "web-impl",
+    "web-tests",
+    "review"
+  ],
+  "step_started_at": {
+    "render-tests": "2026-12-13T22:55:11Z",
+    "web-tests": "2026-12-13T22:29:20Z",
+    "web-impl": "2026-12-13T22:51:06Z",
+    "review": "2026-12-13T23:01:48Z",
+    "doc-reconcile": "2026-12-13T23:13:42Z"
+  },
+  "step_finished_at": {
+    "web-tests": "2026-12-13T22:31:19Z",
+    "render-tests": "2026-12-13T22:57:20Z",
+    "web-impl": "2026-12-13T22:54:46Z",
+    "review": "2026-12-13T23:13:42Z",
+    "doc-reconcile": "2026-12-13T23:15:40Z"
+  },
+  "step_attempts": {
+    "render-tests": [
+      {
+        "start": "2026-12-13T22:19:50Z",
+        "finish": "2026-12-13T22:24:01Z",
+        "usage_start": 30.0,
+        "usage_finish": 31.0
+      },
+      {
+        "start": "2026-12-13T22:55:11Z",
+        "finish": "2026-12-13T22:57:20Z",
+        "usage_start": 32.0,
+        "usage_finish": 32.0
+      }
+    ],
+    "web-tests": [
+      {
+        "start": "2026-12-13T22:19:50Z",
+        "finish": "2026-12-13T22:21:18Z",
+        "usage_start": 30.0,
+        "usage_finish": 25.0
+      },
+      {
+        "start": "2026-12-13T22:29:20Z",
+        "finish": "2026-12-13T22:31:19Z",
+        "usage_start": 31.0,
+        "usage_finish": 31.0
+      }
+    ],
+    "web-impl": [
+      {
+        "start": "2026-12-13T22:24:05Z",
+        "finish": "2026-12-13T22:29:20Z",
+        "usage_start": 31.0,
+        "usage_finish": 31.0
+      },
+      {
+        "start": "2026-12-13T22:51:06Z",
+        "finish": "2026-12-13T22:54:46Z",
+        "usage_start": 32.0,
+        "usage_finish": 32.0
+      }
+    ],
+    "review": [
+      {
+        "start": "2026-12-13T22:43:29Z",
+        "finish": "2026-12-13T22:50:55Z",
+        "usage_start": 21.0,
+        "usage_finish": 32.0
+      },
+      {
+        "start": "2026-12-13T23:01:48Z",
+        "finish": "2026-12-13T23:13:39Z",
+        "usage_start": 32.0,
+        "usage_finish": 32.0
+      }
+    ],
+    "doc-reconcile": [
+      {
+        "start": "2026-12-13T23:13:39Z",
+        "finish": null,
+        "usage_start": 32.0
+      },
+      {
+        "start": "2026-12-13T23:13:42Z",
+        "finish": "2026-12-13T23:15:40Z",
+        "usage_start": 32.0,
+        "usage_finish": 33.0
+      }
+    ]
+  },
+  "started_at": "2026-12-13T22:19:12Z",
+  "updated_at": "2026-12-13T23:22:16Z",
+  "hook_blocks": [
+    {
+      "at": "2026-12-13T22:20:42Z",
+      "role": "web-tests",
+      "checks": [
+        "handback"
+      ],
+      "detail": "handback: web/src/shortcuts.test.ts(6,10): error TS2305: Module '\"./shortcuts\"' has no exported member 'chordLabel'."
+    },
+    {
+      "at": "2026-12-13T22:23:41Z",
+      "role": "render-tests",
+      "checks": [
+        "log"
+      ],
+      "detail": "log: plans/sweep-2026-12-13-b-4/render-tests.md has no commit since your last change to the files you own (311a0053 test(sweep-2026-12-13-b-4): prove the group popov"
+    },
+    {
+      "at": "2026-12-13T22:27:27Z",
+      "role": "web-impl",
+      "checks": [
+        "comments"
+      ],
+      "detail": "comments: docs/adr/process-extraction-moves-every-copy.md:17  render/cardtip.ts  missing (moved: web/src/render/cardtip.ts -> deleted)"
+    },
+    {
+      "at": "2026-12-13T22:54:26Z",
+      "role": "web-impl",
+      "checks": [
+        "log"
+      ],
+      "detail": "log: plans/sweep-2026-12-13-b-4/web-implementation.md has no commit since your last change to the files you own (cdecc6fa fix(sweep-2026-12-13-b-4): keep chord space"
+    }
+  ],
+  "gate_runs": [
+    {
+      "at": "2026-12-13T22:31:47Z",
+      "lock_wait": 1,
+      "seconds": 696,
+      "mode": "cycle",
+      "failed": []
+    },
+    {
+      "at": "2026-12-13T22:54:47Z",
+      "lock_wait": 0,
+      "seconds": 20,
+      "mode": "wave1",
+      "failed": []
+    },
+    {
+      "at": "2026-12-13T22:57:21Z",
+      "lock_wait": 0,
+      "seconds": 261,
+      "mode": "wave2",
+      "failed": []
+    },
+    {
+      "at": "2026-12-13T23:02:03Z",
+      "lock_wait": 1,
+      "seconds": 446,
+      "mode": "cycle",
+      "failed": []
+    },
+    {
+      "at": "2026-12-13T23:15:45Z",
+      "lock_wait": 1,
+      "seconds": 375,
+      "mode": "final",
+      "failed": []
+    }
+  ],
+  "review_parts": {
+    "1": [
+      "code",
+      "browser",
+      "maintainability"
+    ],
+    "2": [
+      "code",
+      "browser"
+    ]
+  },
+  "review_verdicts": {
+    "1": "needs-changes",
+    "2": "approved"
+  },
+  "review_commits": {
+    "1": "1780ef497d5cce4d7f9c1ae247460555c467c655",
+    "2": "4f61dadac1f2b33940f1d57e8add0f38e7a651f6"
+  },
+  "review_cycle": 2,
+  "closes_issues": []
+}

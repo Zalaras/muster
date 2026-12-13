@@ -26,9 +26,6 @@ export const MENU_LABELS = {
   noGroup: NO_GROUP_CHOICE,
 } as const;
 
-/** The chord the rail menu's New group item shows. */
-export const NEW_GROUP_CHORD = "⌥⌘G";
-
 export function selectAllLabel(n: number): string {
   return `Select all (${n})`;
 }

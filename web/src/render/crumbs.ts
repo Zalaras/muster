@@ -18,6 +18,7 @@ export function renderCrumbs(
   nav: HTMLElement,
   crumbs: readonly Crumb[],
   onNavigate: (path: string) => void,
+  kbdText: string,
 ): void {
   const nodes: HTMLElement[] = [];
   crumbs.forEach((crumb, index) => {
@@ -44,7 +45,7 @@ export function renderCrumbs(
   const kbd = document.createElement("span");
   kbd.className = "kbd";
   kbd.setAttribute("aria-hidden", "true");
-  kbd.textContent = "⌘↑";
+  kbd.textContent = kbdText;
   nodes.push(kbd);
   nav.replaceChildren(...nodes);
   // On a deep path the bar overflows `.crumbs`'s own `overflow-x: auto` (the scroll

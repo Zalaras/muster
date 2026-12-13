@@ -3,7 +3,7 @@
 // boolean/string properties off the event, so a cast plain object stands in for a real
 // KeyboardEvent.
 import { describe, expect, it } from "vitest";
-import { matchShortcut, type ShortcutAction } from "./shortcuts";
+import { chordLabel, matchShortcut, type ShortcutAction } from "./shortcuts";
 
 interface FakeKeyInit {
   readonly code: string;
@@ -37,7 +37,14 @@ describe("matchShortcut — bound chords (W1/W2/W3)", () => {
 
   it.each([1, 2, 3, 4, 5, 6, 7, 8, 9])("returns focus-nth with n=%i for Opt+Cmd+%i (W2)", (n) => {
     expect(
-      matchShortcut(keyEvent({ code: `Digit${n}`, metaKey: true, altKey: true, key: String(n) })),
+      matchShortcut(
+        keyEvent({
+          code: `Digit${n}`,
+          metaKey: true,
+          altKey: true,
+          key: String(n),
+        }),
+      ),
     ).toEqual({ type: "focus-nth", n });
   });
 
@@ -222,7 +229,12 @@ const MODIFIER_COMBOS = BOOLS.flatMap((metaKey) =>
  * five nested loops, so the assertion reads at zero nesting. */
 function expectExactModifierMatch(
   bound: (typeof BOUND_CHORDS)[number],
-  mods: { metaKey: boolean; altKey: boolean; shiftKey: boolean; ctrlKey: boolean },
+  mods: {
+    metaKey: boolean;
+    altKey: boolean;
+    shiftKey: boolean;
+    ctrlKey: boolean;
+  },
   isExact: boolean,
 ): void {
   const result = matchShortcut(keyEvent({ code: bound.code, ...mods }));
@@ -288,5 +300,20 @@ describe("matchShortcut — macOS Opt dead-key proof (W16)", () => {
         type: "new-session",
       },
     );
+  });
+});
+
+describe("chordLabel", () => {
+  it.each([
+    ["new-group", "⌥⌘G"],
+    ["new-session", "⌥⌘N"],
+    ["launch-parent-dir", "⌘↑"],
+    ["toggle-view", "⌘\\"],
+    ["focus-neediest", "⌥⌘0"],
+    ["find", "⌘F"],
+    ["no-such-action", ""],
+    ["", ""],
+  ])("chordLabel derives every shown chord from the binding table: %j", (type, label) => {
+    expect(chordLabel(type)).toBe(label);
   });
 });

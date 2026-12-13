@@ -41,7 +41,8 @@ number: needs input, failed, started, planning, working, idle, then ended in a n
 timer of the last member to start waiting on the developer, tinted by cache warmth, its hover counting the
 warm ones (kb:adr/rail-timer-tinted-wherever-cache-warmth-known). Hovering the header briefly, or
 keyboard focus on the caret, opens a popover naming each state with its sessions' titles and
-warmth-tinted timers. While ended sessions are hidden (kb:spec/rail), the summary leaves them out.
+warmth-tinted timers. While open it follows its header as the rail re-renders, shows its members' current
+states and closes when its header is gone. While ended sessions are hidden (kb:spec/rail), the summary leaves them out.
 
 ## Making and changing groups
 

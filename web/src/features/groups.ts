@@ -49,7 +49,8 @@ import {
   withoutHiddenEnded,
 } from "../sessions/hiddenended";
 import { batchPlan } from "./batchplan";
-import { MENU_LABELS, NEW_GROUP_CHORD, selectAllLabel } from "./groupscopy";
+import { chordLabel } from "../shortcuts";
+import { MENU_LABELS, selectAllLabel } from "./groupscopy";
 import { type GroupsDialogsElements, initGroupsDialogs } from "./groupsdialogs";
 import { initGroupsSelect } from "./groupsselect";
 import { hideEndedEntry } from "./hideended";
@@ -375,7 +376,7 @@ export function initGroups(app: App, deps: GroupsDeps): GroupsHandle {
       {
         kind: "item",
         label: MENU_LABELS.newGroup,
-        hint: NEW_GROUP_CHORD,
+        hint: chordLabel("new-group"),
         onSelect: newGroup,
       },
       { kind: "separator" },

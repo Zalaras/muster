@@ -317,7 +317,10 @@ test("the Focus and Tiles empty placeholders name the new Opt+Cmd+N chord (E9)",
   dashboard,
 }) => {
   await dashboard.open("empty");
-  await expect(page.locator("#main-empty")).toHaveText("No sessions yet — ⌥⌘N to launch");
+  // innerText is the rendered text: a flex item per node would drop the spaces around the chord.
+  await expect
+    .poll(() => page.locator("#main-empty").evaluate((e) => (e as HTMLElement).innerText))
+    .toBe("No sessions yet — ⌥⌘N to launch");
 
   // The view is a pref the page adopts only from the broadcast: the Tiles placeholder is
   // read off the same daemon state recorded under `view: "tiles"`.
@@ -326,9 +329,9 @@ test("the Focus and Tiles empty placeholders name the new Opt+Cmd+N chord (E9)",
     "aria-pressed",
     "true",
   );
-  await expect(page.locator("#tiles-empty")).toHaveText(
-    "No sessions yet — New session or ⌥⌘N to launch",
-  );
+  await expect
+    .poll(() => page.locator("#tiles-empty").evaluate((e) => (e as HTMLElement).innerText))
+    .toBe("No sessions yet — New session or ⌥⌘N to launch");
 });
 
 test("the launch dialog heading names ⌥⌘N via its kbd chip, excluded from the accessible name (E10)", async ({

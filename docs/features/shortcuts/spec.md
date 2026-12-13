@@ -7,7 +7,7 @@ summary: Keyboard chords routed to views, focus and tiles.
 features: [shortcuts]
 tags: [ux]
 go: []
-web: [web/src/features/shortcuts.ts, web/src/shortcuts*.ts, web/render/shortcuts.spec.ts, web/render/helpers/shortcuts.ts]
+web: [web/src/features/shortcuts.ts, web/src/shortcuts*.ts, web/src/render/chords*.ts, web/render/shortcuts.spec.ts, web/render/helpers/shortcuts.ts]
 e2e: [web/e2e/shortcuts.spec.ts]
 protocol: []
 refs: [kb:adr/shortcuts-option-command-family-off-reserved-chords, kb:adr/shortcuts-cmd-n-follows-rail-order, kb:adr/shortcuts-jump-to-neediest-option-command-zero, kb:adr/shortcuts-match-event-code-in-pure-module, docs/design/design-system.md]
@@ -30,6 +30,9 @@ Option-Command family (kb:adr/shortcuts-option-command-family-off-reserved-chord
   rail's sort mode and pinned block, expanding the section it lands in and resetting a filter that
   hides it; with no live session it does nothing
   (kb:adr/shortcuts-jump-to-neediest-option-command-zero).
+
+Every chord the dashboard shows (the rail menu's New group hint, the launch dialog's heading and
+breadcrumb, the empty-view lines) is derived from the binding table, so rebinding a chord relabels it.
 
 Session-focusing chords are inert while a modal dialog other than the launch dialog is open.
 Selection by chord does not move keyboard focus into the terminal; only a pointer click does

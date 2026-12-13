@@ -99,6 +99,24 @@ const BINDINGS: readonly Binding[] = [
   ),
 ];
 
+const KEY_GLYPHS: Readonly<Record<string, string>> = { ArrowUp: "↑", Backslash: "\\" };
+
+function keyGlyph(code: string): string {
+  return KEY_GLYPHS[code] ?? code.replace(/^(Key|Digit)/, "");
+}
+
+export function chordLabel(actionType: string): string {
+  const binding = BINDINGS.find((b) => b.action.type === actionType);
+  if (binding === undefined) return "";
+  const mods = [
+    binding.ctrlKey ? "⌃" : "",
+    binding.altKey ? "⌥" : "",
+    binding.shiftKey ? "⇧" : "",
+    binding.metaKey ? "⌘" : "",
+  ];
+  return mods.join("") + keyGlyph(binding.code);
+}
+
 /** Maps a keydown to its bound action, or `null` if the event doesn't match any bound
  * chord exactly — all four modifier booleans (`metaKey`/`altKey`/`shiftKey`/`ctrlKey`)
  * must equal the binding's, so an extra held modifier never triggers a

@@ -1,0 +1,58 @@
+{
+  "plan": "sweep-2026-12-13-b-4",
+  "cycles": [
+    {
+      "cycle": 1,
+      "at": "2026-12-13T22:31:38Z",
+      "by": "judge",
+      "counts": {
+        "candidates": 3,
+        "keep": 1,
+        "drop": 2
+      },
+      "keeps": [
+        {
+          "key": "web/src/render/grouppopover.ts:0225122e05107baa",
+          "path": "web/src/render/grouppopover.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "refresh(): void;",
+            "line": 18
+          },
+          "lines": [
+            "/** Closes the open popover, if any (the header it describes is going away). */",
+            "/** Re-reads the open popover's model and re-places it; closes it when its header is gone. */"
+          ],
+          "reason": "Edited on `main`; still true: `refresh(): void;` is wired to `tip.refresh` in `return { attach, refresh: tip.refresh, close: tip.close };`, which re-reads the model and re-places the open popover."
+        }
+      ],
+      "drops": [
+        {
+          "key": "web/src/render/chords.ts:7efffb070f48ea65",
+          "path": "web/src/render/chords.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function fillChords(root: ParentNode, label: (actionType: string) =\u003e string): void {",
+            "line": 1
+          },
+          "lines": [
+            "// Fills every `[data-chord]` span with the label of the action it names."
+          ]
+        },
+        {
+          "key": "web/src/shortcuts.ts:ed2f9c824b4429e7",
+          "path": "web/src/shortcuts.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function chordLabel(actionType: string): string {",
+            "line": 108
+          },
+          "lines": [
+            "/** The text shown for an action's chord, derived from its row of the binding table: modifiers",
+            "* in macOS order (⌃ ⌥ ⇧ ⌘), then the key's glyph. Empty for an action with no binding. */"
+          ]
+        }
+      ]
+    }
+  ]
+}

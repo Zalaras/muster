@@ -5,7 +5,6 @@ import {
   deleteGroupBody,
   deleteGroupTitle,
   MENU_LABELS,
-  NEW_GROUP_CHORD,
   newGroupFromTitle,
   railCountText,
   selectAllLabel,
@@ -63,10 +62,6 @@ describe("groupscopy — menu, count and select text", () => {
   it("the Move to menu's destinations: `Ungrouped` from the bar, `No group` from the mainhead", () => {
     expect(MENU_LABELS.ungrouped).toBe("Ungrouped");
     expect(MENU_LABELS.noGroup).toBe("No group");
-  });
-
-  it("the rail menu shows the ⌥⌘G chord", () => {
-    expect(NEW_GROUP_CHORD).toBe("⌥⌘G");
   });
 
   it("Select all (n)", () => {

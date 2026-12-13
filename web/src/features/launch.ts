@@ -43,6 +43,7 @@ import {
   type ModelSelection,
 } from "../render/launch";
 import type { Group } from "../protocol/groups";
+import { chordLabel } from "../shortcuts";
 import { splitCrumbs } from "./launchcrumbs";
 import { initLaunchGroup, type LaunchGroupElements } from "./launchgroup";
 import { initLaunchPlugin, type LaunchPluginElements } from "./launchplugin";
@@ -371,7 +372,12 @@ function initLaunchModal(
       elements.crumbsNav.replaceChildren();
       return;
     }
-    renderCrumbs(elements.crumbsNav, splitCrumbs(current.path), (path) => void navigate(path));
+    renderCrumbs(
+      elements.crumbsNav,
+      splitCrumbs(current.path),
+      (path) => void navigate(path),
+      chordLabel("launch-parent-dir"),
+    );
   }
 
   function renderFooter(): void {

@@ -8,8 +8,8 @@ import { sendPrefsPatch } from "../api/prefs";
 import { requireElement, requireElements } from "../dom";
 import { installDragReorder } from "../render/dragreorder";
 import type { FocusedControl } from "../render/focuskeep";
-import { createCardTip } from "../render/cardtip";
 import { createNoteMarkerHover } from "../render/notes";
+import { createTimerTip } from "../render/sessions";
 import { createGroupPopover } from "../render/grouppopover";
 import {
   createRailSections,
@@ -61,7 +61,7 @@ export function initRail(app: App, deps: RailDeps): void {
   // `render/` module looks up its own template.
   const sessionCardTemplate = requireElement<HTMLTemplateElement>("#session-card-template");
   const popover = createGroupPopover();
-  const cardTip = createCardTip();
+  const timerTip = createTimerTip();
   const noteHover = createNoteMarkerHover((id) => app.store.get(id)?.note ?? null);
   const railSections = createRailSections(
     sessionsEl,
@@ -207,11 +207,12 @@ export function initRail(app: App, deps: RailDeps): void {
         pendingFocus: pendingRailFocus,
         currentId: app.state.focusedId,
         railActivity: app.state.railActivity,
-        cardTip,
+        timerTip,
         noteHover,
       },
     });
-    cardTip.refresh();
+    timerTip.refresh();
+    popover.refresh();
     noteHover.refresh();
     pendingRailFocus = null;
     const hiddenEnded = hiddenEndedCount(frame.sessions, app.state.hideEnded, keepIdFor(app.state));

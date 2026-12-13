@@ -4,7 +4,7 @@ export const POPOVER_DELAY_MS = 350;
 
 export interface HoverTip<M> {
   show(anchor: HTMLElement, model: () => M | null): void;
-  attachHover(anchor: HTMLElement, model: () => M | null): () => void;
+  attachHover(anchor: HTMLElement, model: () => M | null, region?: HTMLElement): () => void;
   refresh(): void;
   close(): void;
 }
@@ -26,9 +26,13 @@ export function createHoverTip<M>(build: (model: M) => HTMLElement): HoverTip<M>
   let timer: ReturnType<typeof setTimeout> | null = null;
   let open: Open<M> | null = null;
 
-  function close(): void {
+  function cancelPending(): void {
     if (timer !== null) clearTimeout(timer);
     timer = null;
+  }
+
+  function close(): void {
+    cancelPending();
     open?.panel.remove();
     open = null;
   }
@@ -52,24 +56,37 @@ export function createHoverTip<M>(build: (model: M) => HTMLElement): HoverTip<M>
     const current = model();
     if (current === null) {
       close();
+    } else if (anchor.getClientRects().length === 0) {
+      close();
     } else if (tipAction(key, current) === "rebuild") {
       panel.remove();
       mount(anchor, model, current);
+    } else {
+      placeAnchored(panel, anchor);
     }
   }
 
-  function attachHover(anchor: HTMLElement, model: () => M | null): () => void {
+  function attachHover(
+    anchor: HTMLElement,
+    model: () => M | null,
+    region?: HTMLElement,
+  ): () => void {
+    const closeOn = region ?? anchor;
     const onEnter = (): void => {
+      if (region !== undefined && open?.anchor === anchor) return;
       close();
       timer = setTimeout(() => show(anchor, model), POPOVER_DELAY_MS);
     };
+    const onAnchorLeave = region === undefined ? close : cancelPending;
     anchor.addEventListener("mouseenter", onEnter);
-    anchor.addEventListener("mouseleave", close);
-    anchor.addEventListener("pointerdown", close);
+    anchor.addEventListener("mouseleave", onAnchorLeave);
+    closeOn.addEventListener("pointerdown", close);
+    if (region !== undefined) region.addEventListener("mouseleave", close);
     return () => {
       anchor.removeEventListener("mouseenter", onEnter);
-      anchor.removeEventListener("mouseleave", close);
-      anchor.removeEventListener("pointerdown", close);
+      anchor.removeEventListener("mouseleave", onAnchorLeave);
+      closeOn.removeEventListener("pointerdown", close);
+      if (region !== undefined) region.removeEventListener("mouseleave", close);
     };
   }
 

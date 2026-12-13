@@ -5,7 +5,8 @@
 // (parent directory), both reaching `deps.launch`, and ⌥⌘G (the rail's New group). ⌘F is
 // claimed by the reader's own listener in `./readerfind.ts`.
 import type { App } from "../app";
-import { matchShortcut } from "../shortcuts";
+import { fillChords } from "../render/chords";
+import { chordLabel, matchShortcut } from "../shortcuts";
 
 // Structural deps, not `import type { ActionsHandle }`/`{ FocusHandle }`/
 // `{ ViewsHandle }`/`{ LaunchHandle }` from their owning sibling modules
@@ -20,6 +21,8 @@ export interface ShortcutsDeps {
 }
 
 export function initShortcuts(app: App, deps: ShortcutsDeps): void {
+  fillChords(document, chordLabel);
+
   /** ⌥⌘G. `preventDefault` is unconditional, as ⌥⌘N's is: the chord is Muster's whether or not it
    * does anything. The rail is not on screen in Tiles, so there it is inert; an open dialog means
    * the key is not for the rail either. */

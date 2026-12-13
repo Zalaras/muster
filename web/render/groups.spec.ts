@@ -9,6 +9,7 @@
 // `groups-summary`, `groups-needs-input`, `groups-focus-header`), since the dashboard adopts
 // `railSort` and `collapsed` only from the daemon's broadcast.
 import { groupNamed, sessionTitled } from "./helpers/fixture-lookup";
+import { boxOf } from "./helpers/geometry";
 import {
   barButton,
   bulkRemoveDialog,
@@ -376,6 +377,40 @@ test("keyboard focus reaching a header's caret shows the same popover (REQ-16, U
   await expect(popover(page)).toContainText(first.name);
   await page.keyboard.press("Tab");
   await expect(popover(page)).toHaveCount(0);
+
+  // The popover opened by focus follows its header as later frames arrive. `groups-titled`
+  // holds a smaller section above a differently named second one, so the header sits higher
+  // and its members read differently.
+  const second = [...fixture.snapshot.groups].sort((a, b) => a.pos - b.pos)[1];
+  if (!second) throw new Error("the fixture has no second group");
+  const secondHead = groupHead(page, second.id);
+  await groupCaret(secondHead).focus();
+  await expect(popover(page)).toContainText(second.name);
+  await expect(popover(page).locator('.pr[data-state="needs_input"]')).toHaveCount(1);
+
+  const later = await loadFixture("groups-titled");
+  expect(groupNamed(later, "Bravo").id).toBe(second.id);
+  const before = await boxOf(secondHead);
+  dashboard.send(later.snapshot);
+  await expect.poll(async () => (await boxOf(secondHead)).y).not.toBe(before.y);
+  await expect(groupName(secondHead)).toHaveText("Bravo");
+  await expect(groupCaret(secondHead)).toBeFocused();
+  const soft = expect.configure({ soft: true });
+  await soft(popover(page)).toContainText("Bravo");
+  await soft(popover(page).locator('.pr[data-state="needs_input"]')).toHaveCount(0);
+  await soft(popover(page).locator(".pt")).toHaveText(["bravo-one"]);
+  await soft
+    .poll(async () => {
+      const head = await boxOf(secondHead);
+      const panel = await boxOf(popover(page));
+      return panel.y - (head.y + head.height);
+    })
+    .toBeLessThanOrEqual(8);
+
+  // A frame without that group takes the popover away with the header.
+  dashboard.send((await loadFixture("empty")).snapshot);
+  await expect(secondHead).toHaveCount(0);
+  await expect(popover(page)).toHaveCount(0);
 });
 
 test("cards and headers are both draggable in attention sort (REQ-25, E10, plan rail-card-organise REQ-12, REQ-19)", async ({
@@ -465,7 +500,8 @@ test("the rail ⋯ and header ⋯ buttons open their menus from the keyboard, th
   const head = groupHead(page, group.id);
   await expect(groupName(head)).toHaveText("Alpha");
 
-  for (const opener of [railActionsButton(page), groupActionsButton(head)]) {
+  const rail = railActionsButton(page);
+  for (const opener of [rail, groupActionsButton(head)]) {
     await opener.focus();
     await opener.evaluate((el) => {
       Reflect.set(el, "__e2eOpener", true);
@@ -473,6 +509,9 @@ test("the rail ⋯ and header ⋯ buttons open their menus from the keyboard, th
     await page.keyboard.press("Enter");
     await expect(openMenu(page)).toBeVisible();
     await expect(opener).toHaveAttribute("aria-expanded", "true");
+    if (opener === rail) {
+      await expect(menuItem(page, "New group…").locator(".k")).toHaveText("⌥⌘G");
+    }
     await settleFor(page, 1_300);
     await expect(openMenu(page)).toBeVisible();
     expect(await opener.evaluate((el) => Reflect.get(el, "__e2eOpener") === true)).toBe(true);

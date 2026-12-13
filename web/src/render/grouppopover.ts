@@ -16,6 +16,8 @@ export interface GroupPopover {
    * once. Leaving, blur and a pointerdown close it. Returns the detach function. */
   attach(anchor: HTMLElement, focusTarget: HTMLElement, model: () => PopoverModel): () => void;
   /** Closes the open popover, if any (the header it describes is going away). */
+  /** Re-reads the open popover's model and re-places it; closes it when its header is gone. */
+  refresh(): void;
   close(): void;
 }
 
@@ -94,5 +96,5 @@ export function createGroupPopover(): GroupPopover {
     };
   }
 
-  return { attach, close: tip.close };
+  return { attach, refresh: tip.refresh, close: tip.close };
 }

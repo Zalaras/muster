@@ -1,6 +1,6 @@
 # web/src/render — pure DOM builders, no state
 
-**Owns**: the DOM half of every view: rail cards, tiles/tabs (`tilestabs.ts`), mainhead, masthead, dead surface, confirm dialogs, rename editor, drag wiring, drop guard, the reader (`reader.ts`, `readerstructure.ts`), its enlarge dialog (`diagramdialog.ts`) and find bar (`readerfind.ts`), and the rail's group sections, menus, hover popovers, selection bar and dialogs (`railsections.ts`, `menu.ts`, `grouppopover.ts`, `cardtip.ts`, `hovertip.ts`, `selectbar.ts`, `groupdialogs.ts`), the session note (`notes.ts`, `notespanel.ts`), Terminals panel (`terminalspanel.ts`, `popover.ts`), restart (`restartpanel.ts`, `restartdialog.ts`), with `anchored.ts` placing those overlays and `options.ts` a select's options). No cross-call state here (rule below); session/reader derivation lives in `sessions/`/`reader/`, wiring in `features/`. A DOM-free single-controller decision lives in `features/`, not here — a builder takes the computed value, never the raw data (docs/conventions.md § Composition roots). **Features**: actions, connection, drop, focus, launch, notes, rail, reader, rename, tiles, update, usage.
+**Owns**: the DOM half of every view: rail cards, tiles/tabs (`tilestabs.ts`), mainhead, masthead, dead surface, confirm dialogs, rename editor, drag wiring, drop guard, the reader (`reader.ts`, `readerstructure.ts`), its enlarge dialog (`diagramdialog.ts`) and find bar (`readerfind.ts`), and the rail's group sections, menus, hover popovers, selection bar and dialogs (`railsections.ts`, `menu.ts`, `grouppopover.ts`, `hovertip.ts`, `selectbar.ts`, `groupdialogs.ts`), the session note (`notes.ts`, `notespanel.ts`), Terminals panel (`terminalspanel.ts`, `popover.ts`), restart (`restartpanel.ts`, `restartdialog.ts`), with `anchored.ts` placing those overlays and `options.ts` a select's options). No cross-call state here (rule below); session/reader derivation lives in `sessions/`/`reader/`, wiring in `features/`. A DOM-free single-controller decision lives in `features/`, not here — a builder takes the computed value, never the raw data (docs/conventions.md § Composition roots). **Features**: actions, connection, drop, focus, launch, notes, rail, reader, rename, tiles, update, usage.
 
 **Render-state rule**: a builder holds only its own instance's state — never state keyed across calls by an external id; that belongs to the caller, which holds refs built once (`masthead.ts`'s model-week `<select>`, not a module-level `Map`).
 
@@ -23,7 +23,7 @@
 - `diagramdialog.ts`'s backdrop-close is `event.target === dialogEl` (a `::backdrop` isn't a node), so its children must fill the box.
 
 <!-- kb:trailer -->
-<!-- kb:hash 4c517b54736de42b -->
+<!-- kb:hash 362ab65862bc41d8 -->
 - **actions** — Stop, Resume, Remove and Restart a session, the pane snapshot for dead sessions, confirm dialogs. → `docs/features/actions/INDEX.md`
 - **connection** — Token and cookie auth, the /ws hello and snapshot, protocol version, connection banner, Claude version readout. → `docs/features/connection/INDEX.md`
 - **diff** — A session's code diff in the dashboard — a size-row button, Unified, Split and Review views, ticks and comments kept with the session. → `docs/features/diff/INDEX.md`
@@ -40,6 +40,7 @@
 - **reader-find** — The reader's own find bar — case-insensitive matches in the rendered document alone, highlighted without touching the sanitized body, in every reader host. → `docs/features/reader-find/INDEX.md`
 - **rename** — Muster-owned session title override, inline rename in the mainhead and tiles. → `docs/features/rename/INDEX.md`
 - **settings** — Settings dialog and the prefs it edits. → `docs/features/settings/INDEX.md`
+- **shortcuts** — Keyboard chords routed to views, focus and tiles. → `docs/features/shortcuts/INDEX.md`
 - **surfaces** — PTY bridge, xterm pane, the ephemeral shell surface, sizing, one live client per target. → `docs/features/surfaces/INDEX.md`
 - **tiles** — Tiles view: a tab per group over a capped grid of live tiles, off-screen chip row, tab bar, inbox, tile drag. → `docs/features/tiles/INDEX.md`
 - **update** — Release check, minisign-verified apply, in-place restart with sessions re-adopted. → `docs/features/update/INDEX.md`
