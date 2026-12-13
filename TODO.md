@@ -201,8 +201,6 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
 
 ## Tweaks
 
-- [ ] **Masthead and update unit tests build fake pages** — `render/{masthead,update,banner,issue,context,actionerror,dead}.test.ts` hand-build fake DOM elements. Expected: none of them builds a page stand-in and the census no longer lists them; each claim is already checked in a browser, moved to a render test, or tested as a plain function; and the Updates section's busy state is checked in a browser. Filed 2026-12-13. Triage: `plans/_audit/test-audit-2026-12-12/fake-dom-triage/`.
-
 - [ ] **Tiles, settings, launch and notify unit tests build fake pages** — `render/{tiles,dragreorder,settings,options,selectbar,surfaceseg,dropguard,anchored,effortstrip,launch,launchpast}.test.ts` and `features/notify.test.ts` hand-build fake DOM elements. Expected: none of them builds a page stand-in and the census no longer lists them; each claim is already checked in a browser, moved to a render test, or tested as a plain function. Filed 2026-12-13. Triage: `plans/_audit/test-audit-2026-12-12/fake-dom-triage/`.
 
 - [ ] **The unit lint only warns on fake pages and flags seven that are not** — `unit-lint.sh` warns, never fails, on a Vitest file building a page stand-in, and its census flags 7 files that build none. Expected: a page stand-in fails the lint, and the census reports 0 with those 7 no longer flagged. After the three fake-page entries above land. Filed 2026-12-13. Triage: `plans/_audit/test-audit-2026-12-12/fake-dom-triage/`.
