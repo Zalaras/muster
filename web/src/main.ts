@@ -41,12 +41,14 @@ import { initSettings } from "./features/settings";
 import { initNotify } from "./features/notify";
 import { initShortcuts } from "./features/shortcuts";
 import { initConnection } from "./features/connection";
+import { closeConfirmsOnStatus } from "./confirm/dialog";
 import { initRestart } from "./features/restart";
 import { installDropGuard } from "./render/dropguard";
 import { WsClient, wsUrl } from "./ws";
 import { dashboardWsHandlers } from "./wsapp";
 
 const app = createApp();
+closeConfirmsOnStatus(app);
 
 const actions = initActions(app);
 initUsage(app);

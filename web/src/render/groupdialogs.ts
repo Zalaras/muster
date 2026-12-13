@@ -7,6 +7,7 @@
 // Both are modal `<dialog>`s, so the browser's own Escape-cancels-a-modal behaviour needs no code
 // here, and `features/actions.ts`'s `isBlockingDialogOpen` already counts them (the shortcuts stay
 // inert while one is open).
+import { wireConfirmDialog } from "../confirm/dialog";
 import { fillOptions } from "./options";
 
 /** A group the sessions of a deleted one can move to. */
@@ -50,7 +51,6 @@ export interface DeleteGroupHandlers {
 
 export interface DeleteGroupDialog {
   open: (request: DeleteGroupRequest) => void;
-  close: () => void;
 }
 
 const CHOICES: readonly DeleteChoiceValue[] = ["ungroup", "move", "remove"];
@@ -66,11 +66,9 @@ export function initDeleteGroupDialog(
   elements: DeleteGroupElements,
   handlers: DeleteGroupHandlers,
 ): DeleteGroupDialog {
-  elements.cancelBtn.addEventListener("click", () => elements.dialog.close());
-  elements.confirmBtn.addEventListener("click", () => {
+  const show = wireConfirmDialog<void>(elements, () => {
     const choice = CHOICES.find((c) => elements.radios[c].checked) ?? "ungroup";
     const to = choice === "move" ? Number(elements.target.value) : null;
-    elements.dialog.close();
     handlers.onConfirm(choice, to !== null && Number.isFinite(to) ? to : null);
   });
   // Picking a target is choosing to move: the select sits beside its radio, not inside its label.
@@ -92,10 +90,7 @@ export function initDeleteGroupDialog(
       }
       elements.moveRow.hidden = request.targets.length === 0;
       fillTargets(elements.target, request.targets);
-      if (!elements.dialog.open) elements.dialog.showModal();
-    },
-    close() {
-      if (elements.dialog.open) elements.dialog.close();
+      show();
     },
   };
 }

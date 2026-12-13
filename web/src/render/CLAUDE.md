@@ -11,7 +11,7 @@
 - An unknown gauge renders the word "unknown" and no track (kb:adr/usage-unknown-renders-word-not-track).
 - Pointer and DnD listeners map events to session ids and call back; `features/` owns the reorder math (`dragreorder.ts`).
 
-**Exemplar**: `confirm.ts` — elements/handlers in, a controller out, copy this shape. `context.ts`: one builder, two renderers.
+**Exemplar**: `confirm.ts` — elements/handlers in, a controller out, copy it (wiring: `confirm/dialog.ts`). `context.ts`: one builder, two renderers.
 
 **Gotchas**:
 - `insertBefore` on a mounted node detaches it and Chrome blurs the focused descendant; `focuskeep.ts` snapshots and restores, and `keyedreorder.ts` shares it across rail, tabs and grid.

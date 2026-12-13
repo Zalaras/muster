@@ -5,10 +5,11 @@
 // wiring only: the actual Stop/Remove HTTP calls are features/actions.ts's dispatcher's job
 // (it owns the session store and decides what happens next), which also composes each
 // dialog's title, body and confirm label (`features/actionscopy.ts`'s single-session copy and
-// `features/groupscopy.ts`'s batch copy — DOM-free decisions with one controller caller, so they
+// `features/actionscopy.ts`'s batch copy — DOM-free decisions with one controller caller, so they
 // live beside it, not here) and passes them in. One dialog serves one session or a batch
 // (kb:adr/actions-bulk-stop-remove-are-daemon-batches): it holds the ids it was opened for and
 // hands them back whole.
+import { type ConfirmParts, wireConfirmDialog } from "../confirm/dialog";
 
 export interface ConfirmDialogElements {
   endDialog: HTMLDialogElement;
@@ -39,35 +40,23 @@ export interface ConfirmRequest {
 export interface ConfirmDialogs {
   openEnd: (request: ConfirmRequest) => void;
   openRemove: (request: ConfirmRequest) => void;
-  /** States: "Daemon down ... Dialogs, if open, close." */
-  closeAll: () => void;
 }
 
-interface DialogParts {
-  dialog: HTMLDialogElement;
+interface DialogParts extends ConfirmParts {
   title: HTMLElement;
   body: HTMLElement;
-  confirmBtn: HTMLButtonElement;
-  cancelBtn: HTMLButtonElement;
 }
 
 function wireDialog<T>(
   parts: DialogParts,
   onConfirm: (target: T) => void,
 ): (target: T, copy: Omit<ConfirmRequest, "ids">) => void {
-  let held: { target: T } | null = null;
-  parts.cancelBtn.addEventListener("click", () => parts.dialog.close());
-  parts.confirmBtn.addEventListener("click", () => {
-    const current = held;
-    parts.dialog.close();
-    if (current !== null) onConfirm(current.target);
-  });
+  const open = wireConfirmDialog<T>(parts, onConfirm);
   return (target, copy) => {
-    held = { target };
     parts.title.textContent = copy.title;
     parts.body.textContent = copy.body;
     parts.confirmBtn.textContent = copy.confirmLabel;
-    if (!parts.dialog.open) parts.dialog.showModal();
+    open(target);
   };
 }
 
@@ -106,14 +95,7 @@ export function initConfirmDialogs(
     handlers.onConfirmRemove,
   );
 
-  return {
-    openEnd,
-    openRemove,
-    closeAll() {
-      if (elements.endDialog.open) elements.endDialog.close();
-      if (elements.removeDialog.open) elements.removeDialog.close();
-    },
-  };
+  return { openEnd, openRemove };
 }
 
 export interface CloseTerminalDialogElements {
@@ -131,7 +113,6 @@ export interface TerminalTarget {
 
 export interface CloseTerminalDialog {
   open: (target: TerminalTarget, name: string) => void;
-  closeIfOpen: () => void;
 }
 
 export function initCloseTerminalDialog(
@@ -146,9 +127,6 @@ export function initCloseTerminalDialog(
         body: `${name} is running a command. Closing it ends the command.`,
         confirmLabel: "Close terminal",
       });
-    },
-    closeIfOpen() {
-      if (elements.dialog.open) elements.dialog.close();
     },
   };
 }

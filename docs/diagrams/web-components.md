@@ -11,10 +11,9 @@ files: [web/src/**, web/vite.config.ts, web/index.html, web/doc.html, web/note.h
 tests: []
 refs: [kb:diagram/containers, kb:adr/process-composition-roots-registration-only, kb:adr/reader-popout-is-a-second-page, kb:adr/notes-own-window-is-a-third-page, kb:adr/connection-commands-http-ws-push-only, plans/_audit/diagrams-from-code.md]
 ---
-Drawn from the `import` statements at directory granularity: `features/`, `render/`,
-`sessions/`, `terminal/`, `reader/`, `protocol/` and `api/` are one node each, the root
-modules are their own. `protocol/` and `api/` are split per concept/endpoint family, with
-no barrel (`docs/conventions.md`).
+Drawn from `import` statements at directory granularity: `features/`, `render/`,
+`sessions/`, `terminal/`, `reader/`, `confirm/`, `protocol/` and `api/` are one node each, the root
+modules are their own. `protocol/` and `api/` have no barrel (`docs/conventions.md`).
 
 Three Vite entries (`web/vite.config.ts`), each a composition root that only wires
 (kb:adr/process-composition-roots-registration-only): `main.ts` for the dashboard,
@@ -29,8 +28,9 @@ directly too. `app.ts` is the seam all of those reach for shared state (includin
 nothing above `sessions/`/`protocol/` but a type import of `terminal/`'s `SurfaceKind`, which
 imports nothing back, so no loop closes back up.
 
-This opens the Dashboard box of kb:diagram/containers; the daemon and `localStorage` stay on
-that diagram and the module descriptions say which module reaches them. Three modules talk to
+`confirm/dialog.ts` owns the confirm dialogs' wiring and close-on-status rule, registered from `main.ts`; `features/restart.ts` and `render/` builders use it.
+
+This opens the Dashboard box of kb:diagram/containers. Three modules talk to
 the daemon, matching kb:adr/connection-commands-http-ws-push-only: `api/` holds the only
 `fetch`, `ws.ts` the state socket, and `terminal/pane.ts` the one WebSocket
 constructed outside `ws.ts`, per live terminal. `localStorage` is reached through one seam,
@@ -47,12 +47,13 @@ C4Component
     Container_Boundary(dashboard, "Dashboard") {
         Boundary(ctl, "Entries and controllers") {
             Component(main, "main.ts", "entry", "Dashboard composition root: inits every controller, owns render order")
-            Component(features, "features/", "modules", "Stateful per-feature controllers (the update feature has two: its Settings panel and its restart banner/reload; restart is the Claude-restart panel and dialog), a stateless handle (effort: the dismiss call, wired by focus and tiles), sub-controllers handed their elements by their owner (launch: launchresume, launchgroup, launchplugin; groups: groupsselect, groupsdialogs; reader: readerfind, readerscroll; diff: diffviewer, diffcomments, diffreviewui), plus DOM-free helpers (tiles' hideended among them, shared with rail and groups) (reader's scratch re-scan tracker, readerscratch, among them) each owned by one controller, and the notes modules beside notes.ts: notesedit (editing and saving, shared with the note window), noteswindows (window handles, query parse), notespage (the note window's controller)")
+            Component(features, "features/", "modules", "Stateful per-feature controllers (update has two: Settings panel, restart banner/reload; restart is the Claude-restart panel and dialog), a stateless handle (effort: the dismiss call, wired by focus and tiles), sub-controllers handed their elements by their owner (launch: launchresume, launchgroup, launchplugin; groups: groupsselect, groupsdialogs; reader: readerfind, readerscroll; diff: diffviewer, diffcomments, diffreviewui), plus DOM-free helpers (tiles' hideended among them, shared with rail and groups) (reader's scratch re-scan tracker, readerscratch, among them) each owned by one controller, and the notes modules beside notes.ts: notesedit (editing and saving, shared with the note window), noteswindows (window handles, query parse), notespage (the note window's controller)")
             Component(doc, "doc.ts", "entry", "Pop-out reader composition root")
             Component(note, "note.ts", "entry", "Note window composition root")
             Component(wsapp, "wsapp.ts", "mapping", "The WS-to-app mapping every entry registers, then layer their own handlers on top of")
         }
         Boundary(rnd, "Render and seam") {
+            Component(confirm, "confirm/", "modules", "The confirm-dialog owner: wiring and close-on-status, registered once from main.ts")
             Component(render, "render/", "modules", "DOM only — view-model in, DOM out; one menu builder serves every menu")
             Component(app, "app.ts", "seam", "Session store, shared state (incl. ConnectionStatus), typed event bus, render phases")
         }
@@ -76,6 +77,7 @@ C4Component
     Rel(main, wsapp, "registers")
     Rel(main, app, "creates")
     Rel(main, render, "drop guard")
+    Rel(main, confirm, "registers close-on-status")
     Rel(doc, features, "reader, connection, theme, update")
     Rel(doc, ws, "constructs")
     Rel(doc, wsapp, "registers")
@@ -98,6 +100,9 @@ C4Component
     Rel(features, theme, "theme")
     Rel(features, shortcuts, "chords")
 
+    Rel(features, confirm, "restart confirm")
+    Rel(render, confirm, "dialog wiring")
+    Rel(confirm, app, "status event")
     Rel(render, api, "snapshot load")
     Rel(render, terminal, "segment types")
     Rel(render, reader, "tree types, find matcher, markdown render")

@@ -1,0 +1,234 @@
+{
+  "plan": "sweep-2026-12-13-b-2",
+  "cycles": [
+    {
+      "cycle": 1,
+      "at": "2026-12-13T19:05:07Z",
+      "by": "judge",
+      "counts": {
+        "candidates": 8,
+        "keep": 3,
+        "drop": 5
+      },
+      "keeps": [
+        {
+          "key": "web/src/features/groupscopy.ts:b1a7d05370e27541",
+          "path": "web/src/features/groupscopy.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "import {",
+            "line": 1
+          },
+          "lines": [
+            "// The rail groups' composed text — menu labels, the bulk Stop/Remove and delete-group dialogs'",
+            "// titles and bodies. DOM-free decisions with no DOM caller of their own: the",
+            "// controllers (features/groups.ts and its groupsdialogs.ts / groupsselect.ts, features/actions.ts,",
+            "// features/focus.ts) hand the strings to",
+            "// `render/` builders, which only ever assign them to `textContent`. The singular/plural noun",
+            "// phrase is `sessions/sections.ts`'s `sessionsPhrase`, shared with the header popover."
+          ],
+          "reason": "Edited on `main`; still true: `export const MENU_LABELS = {` and the bulk Stop/Remove and delete-group copy functions are the DOM-free text the header describes."
+        },
+        {
+          "key": "web/src/features/groupsdialogs.ts:1c2a5d9970500af3",
+          "path": "web/src/features/groupsdialogs.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "import { createGroup, deleteGroup } from \"../api/groups\";",
+            "line": 1
+          },
+          "lines": [
+            "// The rail's two group dialogs, wired: Delete group… (what becomes of its sessions) and the New",
+            "// group dialog that names a group made from sessions that already exist. Split out of",
+            "// features/groups.ts the way launchgroup.ts is split out of launch.ts. `render/groupdialogs.ts` is",
+            "// the DOM half; `features/groups.ts` looks the markup up and hands it in (as `launch.ts` does for",
+            "// `launchgroup.ts`), and this module composes the copy (`features/groupscopy.ts`),",
+            "// decides what a confirm sends and hands the daemon's answer to actions' batch path. The New group",
+            "// dialog closes on any status change, so a stale name cannot be submitted against a dropped",
+            "// connection; the delete confirm closes through confirm/dialog.ts."
+          ],
+          "reason": "Edited on `main`; still true: `app.on(\"status\", () =\u003e newGroupDialog.close());` closes the New group dialog on status change and `initDeleteGroupDialog(...)` wires the delete confirm."
+        },
+        {
+          "key": "web/src/render/update.ts:e972403491242eaf",
+          "path": "web/src/render/update.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "import { wireConfirmDialog } from \"../confirm/dialog\";",
+            "line": 1
+          },
+          "lines": [
+            "// The Settings dialog's Updates section (kb:spec/update)",
+            "// (`#settings-update`) plus the masthead Settings-button badge and the restart confirm's",
+            "// body. DOM only; the restart confirm's Cancel/Confirm/open wiring is confirm/dialog.ts's.",
+            "// `UpdateViewModel` below is this module's render",
+            "// contract — `features/updateview.ts`'s `buildUpdateViewModel` is its one producer: that",
+            "// derivation is a DOM-free decision with one controller caller, so it lives",
+            "// beside `features/update.ts`, not here."
+          ],
+          "reason": "Edited on `main`; still true: `const show = wireConfirmDialog\u003cvoid\u003e(elements, handlers.onConfirm);` delegates the restart confirm wiring to confirm/dialog.ts."
+        }
+      ],
+      "drops": [
+        {
+          "key": "web/src/features/actions.ts:885a4be2d1438401",
+          "path": "web/src/features/actions.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "runBatch(ids: readonly number[], request: Promise\u003cApiResult\u003cBatchResult\u003e\u003e): void;",
+            "line": 69
+          },
+          "lines": [
+            "/** The one batch path: marks `ids` in flight until `request` settles, then writes the",
+            "* action-error line — the request's error, the partial-result phrase, or cleared. */"
+          ]
+        },
+        {
+          "key": "web/src/features/actionscopy.ts:9a20514cd7f8f8fc",
+          "path": "web/src/features/actionscopy.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function batchReport(result: BatchResult): string | null {",
+            "line": 41
+          },
+          "lines": [
+            "/** The action-error line for a batch that did not do everything it was asked, or `null` for a",
+            "* complete one (kb:adr/actions-bulk-stop-remove-are-daemon-batches). A fixed phrase: the ids are",
+            "* not the developer's to read. */"
+          ]
+        },
+        {
+          "key": "web/src/features/groups.ts:dac41d2251606fe8",
+          "path": "web/src/features/groups.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "app.on(\"status\", () =\u003e menu.close());",
+            "line": 196
+          },
+          "lines": [
+            "// Daemon down (or any status change): an open menu closes (the dialogs close themselves,",
+            "// in `confirm/dialog.ts` and `groupsdialogs.ts`), so a stale choice cannot be actioned against a dropped connection."
+          ]
+        },
+        {
+          "key": "web/src/features/groupsdialogs.ts:cd45852b19da2f69",
+          "path": "web/src/features/groupsdialogs.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "runBatch(ids: readonly number[], request: Promise\u003cApiResult\u003cBatchResult\u003e\u003e): void;",
+            "line": 28
+          },
+          "lines": [
+            "/** actions' one batch path: marks `ids` in flight, then settles the action-error line. */"
+          ]
+        },
+        {
+          "key": "web/src/render/update.ts:5be4ae0c7cfe3285",
+          "path": "web/src/render/update.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function initRestartConfirm(",
+            "line": 94
+          },
+          "lines": [
+            "/** The restart confirm dialog (`#update-restart-dialog`): body rebuilt from data at open time,",
+            "* Confirm fires the handler after closing. */"
+          ]
+        }
+      ]
+    },
+    {
+      "cycle": 2,
+      "at": "2026-12-13T19:45:43Z",
+      "by": "judge",
+      "counts": {
+        "candidates": 5,
+        "keep": 3,
+        "drop": 2
+      },
+      "keeps": [
+        {
+          "key": "web/src/features/actionscopy.ts:d69ebcc723b0ca58",
+          "path": "web/src/features/actionscopy.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export const END_DIALOG_TITLE = \"Stop session?\";",
+            "line": 11
+          },
+          "lines": [
+            "/** The single-session dialogs' title and confirm label — the markup's own text, passed in like",
+            "* the batch copy (the batch copy below) because one dialog serves both. */"
+          ],
+          "reason": "Edited on `main`; still true: `export const END_DIALOG_TITLE = \"Stop session?\";` and the batch copy below it in the same file are the text one dialog serves."
+        },
+        {
+          "key": "web/src/features/groupscopy.ts:f1ee495f3c2ff3a7",
+          "path": "web/src/features/groupscopy.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "import {",
+            "line": 1
+          },
+          "lines": [
+            "// The rail groups' composed text — menu labels, the delete-group dialogs'",
+            "// titles and bodies. DOM-free decisions with no DOM caller of their own: the",
+            "// controllers (features/groups.ts and its groupsdialogs.ts / groupsselect.ts,",
+            "// features/focus.ts) hand the strings to",
+            "// `render/` builders, which only ever assign them to `textContent`. The singular/plural noun",
+            "// phrase is `sessions/sections.ts`'s `sessionsPhrase`, shared with the header popover."
+          ],
+          "reason": "Edited on `main`; still true: `import { ... sessionsPhrase ... } from \"../sessions/sections\"` and the delete-group title/body functions match the header."
+        },
+        {
+          "key": "web/src/render/confirm.ts:1677ec28557ec577",
+          "path": "web/src/render/confirm.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "import { type ConfirmParts, wireConfirmDialog } from \"../confirm/dialog\";",
+            "line": 1
+          },
+          "lines": [
+            "// The Stop/Remove confirm dialogs (kb:adr/actions-placement-mainhead-and-card-rows) — two",
+            "// `\u003cdialog\u003e` elements modelled on features/launch.ts's `#launch-dialog` (same",
+            "// `showModal()`/`close()` pattern, same reliance on the browser's own native",
+            "// Escape-cancels-a-modal-dialog behaviour, which needs no code here to satisfy). DOM +",
+            "// wiring only: the actual Stop/Remove HTTP calls are features/actions.ts's dispatcher's job",
+            "// (it owns the session store and decides what happens next), which also composes each",
+            "// dialog's title, body and confirm label (`features/actionscopy.ts`'s single-session copy and",
+            "// `features/actionscopy.ts`'s batch copy — DOM-free decisions with one controller caller, so they",
+            "// live beside it, not here) and passes them in. One dialog serves one session or a batch",
+            "// (kb:adr/actions-bulk-stop-remove-are-daemon-batches): it holds the ids it was opened for and",
+            "// hands them back whole."
+          ],
+          "reason": "Edited on `main`; still true: `wireIdsDialog` holds the ids a dialog was opened for and hands them back whole, and the dialog only assigns passed-in text to `textContent`."
+        }
+      ],
+      "drops": [
+        {
+          "key": "web/src/features/actionscopy.ts:87b63060ae72ac6a",
+          "path": "web/src/features/actionscopy.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function stopManyBody(fromGroup: boolean): string {",
+            "line": 49
+          },
+          "lines": [
+            "/** A header's Stop all… states that the group itself stays. */"
+          ]
+        },
+        {
+          "key": "web/src/features/actionscopy.ts:8f1805a71c0da0d2",
+          "path": "web/src/features/actionscopy.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function removeManyBody(live: number): string {",
+            "line": 63
+          },
+          "lines": [
+            "/** `live` of the selection are alive and are stopped first; the sentence is absent at 0. */"
+          ]
+        }
+      ]
+    }
+  ]
+}

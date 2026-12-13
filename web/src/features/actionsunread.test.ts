@@ -10,7 +10,7 @@ vi.mock("../api/sessions", () => ({
 vi.mock("../dom", () => ({ requireElement: () => ({}) }));
 vi.mock("../render/actionerror", () => ({ renderActionError: vi.fn() }));
 vi.mock("../render/confirm", () => ({
-  initConfirmDialogs: () => ({ openEnd: vi.fn(), openRemove: vi.fn(), closeAll: vi.fn() }),
+  initConfirmDialogs: () => ({ openEnd: vi.fn(), openRemove: vi.fn() }),
 }));
 
 import { setSessionUnread } from "../api/sessions";

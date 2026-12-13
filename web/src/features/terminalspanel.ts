@@ -81,10 +81,7 @@ export function initTerminalsPanel(app: App, deps: TerminalsPanelDeps): Terminal
     if (popover.isOpen()) current = { id, panel };
   }
 
-  app.on("status", () => {
-    popover.close();
-    confirm.closeIfOpen();
-  });
+  app.on("status", () => popover.close());
 
   app.onRender((frame) => {
     if (current === null) return;

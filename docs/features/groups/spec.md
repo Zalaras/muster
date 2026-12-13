@@ -58,7 +58,8 @@ header's group control opens (kb:spec/focus). One builder serves every menu
 (kb:adr/web-menu-component-single-builder).
 
 Ungroup dissolves a group at once, its sessions keeping their rail positions in Ungrouped. Delete
-group asks whether its sessions go to Ungrouped, to another group, or are stopped and removed; a
+group asks whether its sessions go to Ungrouped, to another group, or are stopped and removed, and the
+latter disables those members' card menu items until the daemon answers; a
 remove that leaves a member behind keeps the group (kb:spec/actions).
 
 ## Select mode

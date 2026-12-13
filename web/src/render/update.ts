@@ -1,14 +1,11 @@
 // The Settings dialog's Updates section (kb:spec/update)
 // (`#settings-update`) plus the masthead Settings-button badge and the restart confirm's
-// body. DOM only, mirroring render/confirm.ts's shape (elements in, handlers in, a
-// controller out) for the restart confirm dialog specifically — a precedent reuse
-// (docs/conventions.md's "precedent check for cross-cutting UI concerns"): the restart
-// confirm is structurally the same "named session action confirm" concern Stop/Remove
-// already solved (showModal()/close(), a body rebuilt from data, Confirm/Cancel wired to
-// one target captured at open time). `UpdateViewModel` below is this module's render
+// body. DOM only; the restart confirm's Cancel/Confirm/open wiring is confirm/dialog.ts's.
+// `UpdateViewModel` below is this module's render
 // contract — `features/updateview.ts`'s `buildUpdateViewModel` is its one producer: that
 // derivation is a DOM-free decision with one controller caller, so it lives
 // beside `features/update.ts`, not here.
+import { wireConfirmDialog } from "../confirm/dialog";
 
 export interface UpdateViewModel {
   running: string;
@@ -99,29 +96,17 @@ export interface RestartConfirmHandlers {
 
 export interface RestartConfirmController {
   open: (bodyText: string) => void;
-  close: () => void;
 }
 
-/** The restart confirm dialog (`#update-restart-dialog`) — modelled on render/confirm.ts's
- * Stop/Remove dialogs: showModal()/close(), body rebuilt from data at open time, Confirm
- * fires the handler after closing. */
 export function initRestartConfirm(
   elements: RestartConfirmElements,
   handlers: RestartConfirmHandlers,
 ): RestartConfirmController {
-  elements.cancelBtn.addEventListener("click", () => elements.dialog.close());
-  elements.confirmBtn.addEventListener("click", () => {
-    elements.dialog.close();
-    handlers.onConfirm();
-  });
-
+  const show = wireConfirmDialog<void>(elements, handlers.onConfirm);
   return {
     open(bodyText) {
       elements.body.textContent = bodyText;
-      if (!elements.dialog.open) elements.dialog.showModal();
-    },
-    close() {
-      if (elements.dialog.open) elements.dialog.close();
+      show();
     },
   };
 }

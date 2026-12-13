@@ -21,23 +21,21 @@ import { initConfirmDialogs, type ConfirmDialogs } from "../render/confirm";
 import { type ApiResult, networkError } from "../api/http";
 import type { BatchResult } from "../protocol/batch";
 import {
+  batchReport,
   END_CONFIRM_LABEL,
   END_DIALOG_TITLE,
   endDialogBody,
   REMOVE_CONFIRM_LABEL,
   REMOVE_DIALOG_TITLE,
   removeDialogBody,
-} from "./actionscopy";
-import { batchPlan } from "./batchplan";
-import {
-  batchReport,
   removeManyBody,
   removeManyConfirm,
   removeManyTitle,
   stopManyBody,
   stopManyConfirm,
   stopManyTitle,
-} from "./groupscopy";
+} from "./actionscopy";
+import { batchPlan } from "./batchplan";
 import type { PaneState, SessionAction } from "../sessions/card";
 import type { Session } from "../protocol/session";
 
@@ -66,6 +64,7 @@ export interface ActionsHandle {
    * broadcasts. */
   dispatchMany(action: "end" | "remove", ids: readonly number[], origin: BatchOrigin): void;
   inFlight(id: number): boolean;
+  runBatch(ids: readonly number[], request: Promise<ApiResult<BatchResult>>): void;
   /** The one writer of `#action-error`: another controller's failed daemon call (a group move, a
    * rename) shows its message here, and its next success clears it. `null` clears. */
   showError(message: string | null): void;
@@ -166,8 +165,10 @@ export function initActions(app: App): ActionsHandle {
 
   /** The batch's one outcome path: a failed request shows its error; an answered one shows the
    * partial-result phrase, or clears the line when it did everything. */
-  function settleBatch(result: ApiResult<BatchResult>): void {
-    showActionError(result.ok ? batchReport(result.value) : result.error.message);
+  function runBatch(ids: readonly number[], request: Promise<ApiResult<BatchResult>>): void {
+    void track(ids, request).then((result) => {
+      showActionError(result.ok ? batchReport(result.value) : result.error.message);
+    });
   }
 
   function doEnd(id: number): void {
@@ -271,24 +272,21 @@ export function initActions(app: App): ActionsHandle {
     },
     {
       onConfirmEnd: (ids) => {
-        if (confirmingBatch) void track(ids, endSessions(ids)).then(settleBatch);
+        if (confirmingBatch) runBatch(ids, endSessions(ids));
         else if (ids[0] !== undefined) doEnd(ids[0]);
       },
       onConfirmRemove: (ids) => {
-        if (confirmingBatch) void track(ids, removeSessions(ids)).then(settleBatch);
+        if (confirmingBatch) runBatch(ids, removeSessions(ids));
         else if (ids[0] !== undefined) doRemove(ids[0]);
       },
     },
   );
 
-  // Any non-connected status (disconnected, daemon down) closes an open confirm dialog,
-  // so a stale Stop/Remove confirmation can't be actioned against a dropped connection.
-  app.on("status", () => confirmDialogs.closeAll());
-
   return {
     dispatch,
     dispatchMany,
     inFlight: (id) => inFlight.has(id),
+    runBatch,
     showError: showActionError,
     isBlockingDialogOpen() {
       return Array.from(document.querySelectorAll<HTMLDialogElement>("dialog[open]")).some(

@@ -1,0 +1,230 @@
+{
+  "plan_name": "sweep-2026-12-13-b-2",
+  "status": "completed",
+  "current_step": "completed",
+  "retry_counts": {
+    "e2e-specs": 0,
+    "daemon-impl": 0,
+    "web-impl": 0,
+    "daemon-tests": 0,
+    "web-tests": 0,
+    "render-tests": 0,
+    "e2e-validate": 0,
+    "review": 1,
+    "doc-reconcile": 0,
+    "decide": 0
+  },
+  "completed_steps": [
+    "render-tests",
+    "web-impl",
+    "web-tests",
+    "review",
+    "doc-reconcile"
+  ],
+  "step_started_at": {
+    "render-tests": "2026-12-13T20:00:59Z",
+    "e2e-specs": "2026-12-13T18:53:14Z",
+    "web-impl": "2026-12-13T19:35:08Z",
+    "web-tests": "2026-12-13T19:38:45Z",
+    "review": "2026-12-13T19:45:24Z",
+    "doc-reconcile": "2026-12-13T20:02:38Z"
+  },
+  "step_finished_at": {
+    "render-tests": "2026-12-13T20:02:17Z",
+    "e2e-specs": "2026-12-13T18:57:15Z",
+    "web-impl": "2026-12-13T19:38:20Z",
+    "web-tests": "2026-12-13T19:45:24Z",
+    "review": "2026-12-13T20:02:38Z",
+    "doc-reconcile": "2026-12-13T20:27:40Z"
+  },
+  "step_attempts": {
+    "render-tests": [
+      {
+        "start": "2026-12-13T18:53:14Z",
+        "finish": "2026-12-13T18:54:43Z",
+        "usage_start": 24.0,
+        "usage_finish": 24.0
+      },
+      {
+        "start": "2026-12-13T19:38:45Z",
+        "finish": "2026-12-13T19:45:24Z",
+        "usage_start": 26.0,
+        "usage_finish": 26.0
+      },
+      {
+        "start": "2026-12-13T20:00:59Z",
+        "finish": "2026-12-13T20:02:17Z",
+        "usage_start": 27.0,
+        "usage_finish": 27.0
+      }
+    ],
+    "e2e-specs": [
+      {
+        "start": "2026-12-13T18:53:14Z",
+        "finish": "2026-12-13T18:57:15Z",
+        "usage_start": 24.0,
+        "usage_finish": 24.0
+      }
+    ],
+    "web-impl": [
+      {
+        "start": "2026-12-13T18:57:15Z",
+        "finish": "2026-12-13T19:03:37Z",
+        "usage_start": 24.0,
+        "usage_finish": 24.0
+      },
+      {
+        "start": "2026-12-13T19:35:08Z",
+        "finish": "2026-12-13T19:38:20Z",
+        "usage_start": 26.0,
+        "usage_finish": 26.0
+      }
+    ],
+    "web-tests": [
+      {
+        "start": "2026-12-13T19:03:38Z",
+        "finish": "2026-12-13T19:04:27Z",
+        "usage_start": 24.0,
+        "usage_finish": 21.0
+      },
+      {
+        "start": "2026-12-13T19:38:45Z",
+        "finish": "2026-12-13T19:45:24Z",
+        "usage_start": 26.0,
+        "usage_finish": 26.0
+      }
+    ],
+    "review": [
+      {
+        "start": "2026-12-13T19:04:47Z",
+        "finish": "2026-12-13T19:34:05Z",
+        "usage_start": 21.0,
+        "usage_finish": 26.0
+      },
+      {
+        "start": "2026-12-13T19:45:24Z",
+        "finish": "2026-12-13T20:00:59Z",
+        "usage_start": 26.0,
+        "usage_finish": 27.0
+      }
+    ],
+    "doc-reconcile": [
+      {
+        "start": "2026-12-13T20:02:27Z",
+        "finish": null,
+        "usage_start": 27.0
+      },
+      {
+        "start": "2026-12-13T20:02:38Z",
+        "finish": "2026-12-13T20:27:40Z",
+        "usage_start": 27.0,
+        "usage_finish": 27.0
+      }
+    ]
+  },
+  "started_at": "2026-12-13T18:52:56Z",
+  "updated_at": "2026-12-13T20:27:41Z",
+  "hook_blocks": [
+    {
+      "at": "2026-12-13T18:54:25Z",
+      "role": "render-tests",
+      "checks": [
+        "log"
+      ],
+      "detail": "log: plans/sweep-2026-12-13-b-2/render-tests.md has no commit since your last change to the files you own (b8c50f0e test(sweep-2026-12-13-b-2): restart confirm close"
+    },
+    {
+      "at": "2026-12-13T19:01:30Z",
+      "role": "web-impl",
+      "checks": [
+        "log"
+      ],
+      "detail": "log: plans/sweep-2026-12-13-b-2/web-implementation.md has no commit since your last change to the files you own (bba669c6 fix(sweep-2026-12-13-b-2): one confirm-dial"
+    },
+    {
+      "at": "2026-12-13T19:37:55Z",
+      "role": "web-impl",
+      "checks": [
+        "log"
+      ],
+      "detail": "log: plans/sweep-2026-12-13-b-2/web-implementation.md has no commit since your last change to the files you own (0f888186 fix(sweep-2026-12-13-b-2): popover Tab retu"
+    },
+    {
+      "at": "2026-12-13T20:01:37Z",
+      "role": "render-tests",
+      "checks": [
+        "log"
+      ],
+      "detail": "log: plans/sweep-2026-12-13-b-2/render-tests.md has no commit since your last change to the files you own (8bd8d396 test(sweep-2026-12-13-b-2): title the Tab and Shi"
+    }
+  ],
+  "review_parts": {
+    "1": [
+      "code",
+      "browser",
+      "maintainability"
+    ],
+    "2": [
+      "code",
+      "browser"
+    ]
+  },
+  "review_verdicts": {
+    "1": "needs-changes",
+    "2": "approved"
+  },
+  "gate_runs": [
+    {
+      "at": "2026-12-13T19:05:16Z",
+      "lock_wait": 1,
+      "seconds": 689,
+      "mode": "cycle",
+      "failed": [
+        "e2e"
+      ]
+    },
+    {
+      "at": "2026-12-13T19:17:41Z",
+      "lock_wait": 0,
+      "seconds": 198,
+      "mode": "cycle",
+      "failed": []
+    },
+    {
+      "at": "2026-12-13T19:38:21Z",
+      "lock_wait": 1,
+      "seconds": 20,
+      "mode": "wave1",
+      "failed": []
+    },
+    {
+      "at": "2026-12-13T19:45:54Z",
+      "lock_wait": 1,
+      "seconds": 697,
+      "mode": "cycle",
+      "failed": []
+    },
+    {
+      "at": "2026-12-13T20:02:33Z",
+      "lock_wait": 1,
+      "seconds": 1405,
+      "mode": "final",
+      "failed": [
+        "kb-check"
+      ]
+    },
+    {
+      "at": "2026-12-13T20:26:12Z",
+      "lock_wait": 0,
+      "seconds": 76,
+      "mode": "final",
+      "failed": []
+    }
+  ],
+  "review_commits": {
+    "1": "9ddd386d4ea4e34233656d1b5f1b504b00a472f9",
+    "2": "7e9d5ca060d7942b2d2fb562a2935c1320edb49a"
+  },
+  "review_cycle": 2,
+  "closes_issues": []
+}

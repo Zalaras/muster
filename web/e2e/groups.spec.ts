@@ -49,7 +49,7 @@ import {
 } from "./helpers/groups";
 import { rawNotification } from "./helpers/payloads";
 import { launchDialog } from "./helpers/picker";
-import { removeFromCardMenu } from "./helpers/rail-menu";
+import { cardMenu, cardMenuItem, openCardMenu, removeFromCardMenu } from "./helpers/rail-menu";
 import { pinViaApi, railCard, railOrderIds, railSortSelect } from "./helpers/railorder";
 
 // Groups — the rail's sections: creating, renaming, collapsing, deleting, ungrouping and
@@ -447,8 +447,27 @@ test("Delete group… with Stop and remove them removes every member, stops the 
     const dialog = deleteGroupDialog(page, "Purge");
     await expect(dialog).toContainText(`its ${sessionsPhrase(2)}.`);
     await dialog.getByRole("radio", { name: "Stop and remove them" }).check();
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(`**/api/groups/${groupA.id}`, async (route) => {
+      if (route.request().method() !== "DELETE") {
+        await route.fallback();
+        return;
+      }
+      await held;
+      await route.continue();
+    });
     await dialog.getByRole("button", { name: "Delete group", exact: true }).click();
     await expect(dialog).toBeHidden();
+    await test.step("while the delete request is held, a member card's menu shows Stop… disabled (REQ-6)", async () => {
+      await openCardMenu(page, railCard(page, "e7r-a1"));
+      await expect(cardMenuItem(page, "Stop…")).toBeDisabled();
+      await page.keyboard.press("Escape");
+      await expect(cardMenu(page)).toHaveCount(0);
+      release();
+    });
 
     await expect(groupHead(page, groupA.id)).toHaveCount(0);
     await expect(railCard(page, "e7r-a1")).toHaveCount(0);

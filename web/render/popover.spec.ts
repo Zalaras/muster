@@ -78,3 +78,43 @@ test("the Terminals panel stays open on a scroll inside its list and on a pointe
   await page.getByRole("button", { name: "probe-dialog-button" }).click();
   await expect(panel).toBeVisible();
 });
+
+test("Tab and Shift+Tab close a plain menu: Tab continues to the opener's next tabbable, Shift+Tab never lands inside the terminal (REQ-4)", async ({
+  page,
+  dashboard,
+}) => {
+  await dashboard.open("terminals-two");
+  const opener = page
+    .locator("#mainhead")
+    .getByRole("button", { name: "Session actions", exact: true });
+  const menu = page.getByRole("menu");
+  const neighbour = async (dir: "next" | "prev") =>
+    await opener.evaluate((el, d) => {
+      const tabbable = [
+        ...document.querySelectorAll<HTMLElement>(
+          "button:not([disabled]), select, textarea, input, a[href], [tabindex]:not([tabindex='-1'])",
+        ),
+      ].filter((e) => e.offsetParent !== null && e.tabIndex >= 0);
+      const i = tabbable.indexOf(el as HTMLElement);
+      const n = tabbable[d === "next" ? i + 1 : i - 1];
+      return n ? n.outerHTML.slice(0, 200) : null;
+    }, dir);
+
+  for (const [key, dir] of [
+    ["Shift+Tab", "prev"],
+    ["Tab", "next"],
+  ] as const) {
+    const want = await neighbour(dir);
+    await opener.click();
+    await expect(menu).toBeVisible();
+    await page.keyboard.press(key);
+    await expect(menu).toHaveCount(0);
+    const got = await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 200) ?? null);
+    expect(got, key).toBe(want);
+    if (key === "Shift+Tab") {
+      expect(
+        await page.evaluate(() => document.activeElement?.closest(".xterm") ?? null),
+      ).toBeNull();
+    }
+  }
+});

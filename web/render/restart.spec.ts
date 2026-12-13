@@ -119,6 +119,41 @@ test("the panel closes on Escape and on an outside click, and Restart… closes 
   await expect(panelHead(page)).toBeHidden();
 });
 
+test("the panel follows the readout on resize and stays open on a scroll in the page or inside it (R1, REQ-7)", async ({
+  page,
+  dashboard,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await dashboard.open("claude-restart");
+  await noticeButton(page).click();
+  await expect(panelHead(page)).toBeVisible();
+
+  const gap = async () =>
+    await page.evaluate(() => {
+      const r = document.querySelector("#claude-version")?.getBoundingClientRect();
+      const head = [...document.querySelectorAll("*")].find(
+        (e) => e.children.length === 0 && e.textContent === "Claude Code 2.1.318",
+      );
+      let el: Element | null = head ?? null;
+      while (el && !/Restart/.test(el.textContent ?? "")) el = el.parentElement;
+      const p = el?.getBoundingClientRect();
+      if (!r || !p) throw new Error("readout and panel have boxes");
+      return Math.abs(p.right - r.right);
+    });
+  expect(await gap()).toBeLessThanOrEqual(1);
+
+  // A scroll on the sessions list and one inside the panel leave it open and aligned.
+  await page.locator("#sessions").dispatchEvent("scroll");
+  await panel(page).dispatchEvent("scroll");
+  await settleFor(page, 200);
+  await expect(panelHead(page)).toBeVisible();
+  expect(await gap()).toBeLessThanOrEqual(1);
+
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await expect(panelHead(page)).toBeVisible();
+  await expect.poll(gap).toBeLessThanOrEqual(1);
+});
+
 test("the dialog lists both sections open, rows with reasons, and the mixed confirm label (R3, REQ-8, REQ-13)", async ({
   page,
   dashboard,
@@ -127,7 +162,9 @@ test("the dialog lists both sections open, rows with reasons, and the mixed conf
   const dialog = await openRestartDialog(page);
 
   await expect(
-    dialog.getByRole("heading", { name: "Restart sessions on Claude Code 2.1.318" }),
+    dialog.getByRole("heading", {
+      name: "Restart sessions on Claude Code 2.1.318",
+    }),
   ).toBeVisible();
   const now = dialogSection(page, "Restart now · 2");
   const free = dialogSection(page, "Restart when free · 3");
@@ -281,6 +318,20 @@ test("with the daemon down the readout button is disabled and an open panel clos
   await expect(panelHead(page)).toBeHidden();
 });
 
+test("with the daemon down an open restart confirm dialog closes (R1, REQ-12)", async ({
+  page,
+  dashboard,
+}) => {
+  await recordSockets(page);
+  await dashboard.open("claude-restart-down");
+  await openRestartDialog(page);
+  await expect(restartDialog(page)).toBeVisible();
+
+  await dropDaemon(page);
+  await expect(page.getByRole("status")).not.toHaveText(/^connected/i);
+  await expect(restartDialog(page)).toBeHidden();
+});
+
 test("with the daemon down a click on the readout opens no panel (R6, REQ-12)", async ({
   page,
   dashboard,
@@ -407,4 +458,66 @@ test("Ignore with a pending session left keeps focus on the notice button (R2, R
   await expect(noticeButton(page)).toBeFocused();
   await settleFor(page, 300);
   await expect(noticeButton(page)).toBeFocused();
+});
+
+test("a content change while the panel is open places it again against the readout and leaves focus where it was (R1, REQ-7)", async ({
+  page,
+  dashboard,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 200 });
+  await dashboard.open("claude-restart-queued");
+  await noticeButton(page).click();
+  const box = panel(page);
+  await expect(box).toBeVisible();
+  await expect(panelRestartButton(page)).toHaveCount(0);
+
+  // What the placement owner computes from the live boxes: below the readout when the panel
+  // fits, else above it, clamped to the viewport edge.
+  const expectedTop = async () =>
+    await page.evaluate(() => {
+      const anchor = document.querySelector("#claude-version")?.getBoundingClientRect();
+      const el = [...document.querySelectorAll<HTMLElement>("*")].find(
+        (e) => e.classList.contains("restart-panel") && !e.hidden,
+      );
+      if (!anchor || !el) throw new Error("readout and panel have boxes");
+      const below = anchor.bottom + 4;
+      const top =
+        below + el.offsetHeight > window.innerHeight - 8 ? anchor.top - 4 - el.offsetHeight : below;
+      return {
+        top: Math.max(8, top),
+        actual: el.getBoundingClientRect().top,
+        h: el.offsetHeight,
+      };
+    });
+  const before = await expectedTop();
+  expect(before.actual).toBeCloseTo(before.top, 0);
+  await expect(box).toBeFocused();
+
+  // The same panel with two more sections' worth of rows: taller, so it no longer fits below.
+  dashboard.send((await loadFixture("claude-restart")).snapshot);
+  await expect(panelRestartButton(page)).toBeVisible();
+  const after = await expectedTop();
+  expect(after.h).toBeGreaterThan(before.h);
+  expect(after.top).not.toBeCloseTo(before.top, 0);
+  expect(after.actual).toBeCloseTo(after.top, 0);
+  await settleFor(page, 200);
+  await expect(box).toBeFocused();
+});
+
+test("Tab and Shift+Tab close the panel and focus continues from the readout, never inside a terminal (R2, REQ-7)", async ({
+  page,
+  dashboard,
+}) => {
+  await dashboard.open("claude-restart");
+  for (const [key, landsOn] of [
+    ["Shift+Tab", "settings-button"],
+    ["Tab", "rail-sort"],
+  ] as const) {
+    await noticeButton(page).click();
+    await expect(panelHead(page)).toBeVisible();
+    await page.keyboard.press(key);
+    await expect(panelHead(page)).toBeHidden();
+    await expect(page.locator(`#${landsOn}`), key).toBeFocused();
+    expect(await page.evaluate(() => document.activeElement?.closest(".xterm") ?? null)).toBeNull();
+  }
 });

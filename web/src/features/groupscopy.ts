@@ -1,10 +1,9 @@
-// The rail groups' composed text — menu labels, the bulk Stop/Remove and delete-group dialogs'
-// titles and bodies, the batch report. DOM-free decisions with no DOM caller of their own: the
-// controllers (features/groups.ts and its groupsdialogs.ts / groupsselect.ts, features/actions.ts,
+// The rail groups' composed text — menu labels, the delete-group dialogs'
+// titles and bodies. DOM-free decisions with no DOM caller of their own: the
+// controllers (features/groups.ts and its groupsdialogs.ts / groupsselect.ts,
 // features/focus.ts) hand the strings to
 // `render/` builders, which only ever assign them to `textContent`. The singular/plural noun
 // phrase is `sessions/sections.ts`'s `sessionsPhrase`, shared with the header popover.
-import type { BatchResult } from "../protocol/batch";
 import {
   NEW_GROUP_CHOICE,
   NO_GROUP_CHOICE,
@@ -44,35 +43,6 @@ export function railCountText(shown: number, total: number, hides: boolean): str
   return hides && total > 0 ? `${shown} of ${total}` : String(total);
 }
 
-export function stopManyTitle(n: number): string {
-  return `Stop ${sessionsPhrase(n)}?`;
-}
-
-/** A header's Stop all… states that the group itself stays. */
-export function stopManyBody(fromGroup: boolean): string {
-  const base =
-    "Each is stopped the way Stop does: it stays in the rail as ended and can be resumed.";
-  return fromGroup ? `${base} The group stays.` : base;
-}
-
-export function stopManyConfirm(n: number): string {
-  return `Stop ${n}`;
-}
-
-export function removeManyTitle(n: number): string {
-  return `Remove ${sessionsPhrase(n)}?`;
-}
-
-/** `live` of the selection are alive and are stopped first; the sentence is absent at 0. */
-export function removeManyBody(live: number): string {
-  const stopFirst = live > 0 ? `${live} of them are alive and will be stopped first. ` : "";
-  return `${stopFirst}A removed session cannot be resumed.`;
-}
-
-export function removeManyConfirm(n: number): string {
-  return `Remove ${n}`;
-}
-
 export function deleteGroupTitle(name: string): string {
   return `Delete group “${name}”?`;
 }
@@ -106,12 +76,4 @@ export const NEW_GROUP_DIALOG_TITLE = "New group";
 
 export function newGroupFromTitle(n: number): string {
   return `New group from ${sessionsPhrase(n)}`;
-}
-
-/** The action-error line for a batch that did not do everything it was asked, or `null` for a
- * complete one (kb:adr/actions-bulk-stop-remove-are-daemon-batches). A fixed phrase: the ids are
- * not the developer's to read. */
-export function batchReport(result: BatchResult): string | null {
-  if (result.skipped.length === 0 && result.failed.length === 0) return null;
-  return "Not every session was handled — some were skipped or failed.";
 }

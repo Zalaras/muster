@@ -3,11 +3,13 @@
 // features/groups.ts the way launchgroup.ts is split out of launch.ts. `render/groupdialogs.ts` is
 // the DOM half; `features/groups.ts` looks the markup up and hands it in (as `launch.ts` does for
 // `launchgroup.ts`), and this module composes the copy (`features/groupscopy.ts`),
-// decides what a confirm sends and shows the daemon's answer. Both close on any status change, so a
-// stale confirmation cannot be actioned against a dropped connection.
+// decides what a confirm sends and hands the daemon's answer to actions' batch path. The New group
+// dialog closes on any status change, so a stale name cannot be submitted against a dropped
+// connection; the delete confirm closes through confirm/dialog.ts.
 import { createGroup, deleteGroup } from "../api/groups";
 import type { ApiResult } from "../api/http";
 import type { App } from "../app";
+import type { BatchResult } from "../protocol/batch";
 import {
   type DeleteChoiceValue,
   type DeleteGroupElements,
@@ -17,7 +19,6 @@ import {
 } from "../render/groupdialogs";
 import { groupsInRailOrder, type Section } from "../sessions/sections";
 import {
-  batchReport,
   DELETE_CHOICES,
   DELETE_CONFIRM_LABEL,
   deleteGroupBody,
@@ -32,8 +33,7 @@ export interface GroupsDialogsElements {
 }
 
 export interface GroupsDialogsDeps {
-  /** A daemon call's one outcome path (shows a refusal, clears the line on success). */
-  settle(result: ApiResult<unknown>): boolean;
+  runBatch(ids: readonly number[], request: Promise<ApiResult<BatchResult>>): void;
   /** The one writer of `#action-error` (features/actions.ts). */
   showError(message: string | null): void;
 }
@@ -63,18 +63,18 @@ export function initGroupsDialogs(
       choice === "move" && to !== null
         ? ({ sessions: "move", to } as const)
         : ({ sessions: choice === "remove" ? "remove" : "ungroup" } as const);
-    void deleteGroup(section.id, disposition).then((result) => {
-      if (!deps.settle(result)) return;
-      if (result.ok) deps.showError(batchReport(result.value.sessions));
-    });
+    const members = choice === "remove" ? section.cards.map((card) => card.id) : [];
+    deps.runBatch(
+      members,
+      deleteGroup(section.id, disposition).then((result) =>
+        result.ok ? { ok: true as const, value: result.value.sessions } : result,
+      ),
+    );
   }
 
   const newGroupDialog = initNewGroupDialog(elements.newGroup);
   const deleteDialog = initDeleteGroupDialog(elements.deleteGroup, { onConfirm: confirmDelete });
-  app.on("status", () => {
-    deleteDialog.close();
-    newGroupDialog.close();
-  });
+  app.on("status", () => newGroupDialog.close());
 
   function openNaming(title: string, ids: readonly number[] | undefined): void {
     newGroupDialog.open({

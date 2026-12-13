@@ -17,12 +17,14 @@ export interface Popover {
   open(opener: HTMLElement, panel: HTMLElement, options: PopoverOptions): void;
   close(restoreFocus?: boolean): void;
   isOpen(): boolean;
+  reposition(): void;
 }
 
 interface OpenPopover {
   panel: HTMLElement;
   opener: HTMLElement;
   atPoint: boolean;
+  place: () => void;
   onClose: (() => void) | undefined;
   dispose: () => void;
 }
@@ -49,8 +51,10 @@ export function createPopover(): Popover {
     }
     close();
     document.body.append(panel);
-    if (at === undefined) {
+    const place = (): void =>
       placeAnchored(panel, opener, { alignRight: options.alignRight === true });
+    if (at === undefined) {
+      place();
       opener.setAttribute("aria-haspopup", options.haspopup);
       opener.setAttribute("aria-expanded", "true");
     } else {
@@ -78,14 +82,14 @@ export function createPopover(): Popover {
         close(true);
       } else if (event.key === "Tab" && options.closeOnTab) {
         close();
+        if (opener.isConnected) opener.focus();
       } else {
         options.onKeydown?.(event);
       }
     };
     const onViewportChange = (): void => {
       if (options.onViewportChange === "close") close();
-      else if (at === undefined)
-        placeAnchored(panel, opener, { alignRight: options.alignRight === true });
+      else if (at === undefined) place();
     };
     const onResize = onViewportChange;
     const onScroll = (event: Event): void => {
@@ -105,6 +109,7 @@ export function createPopover(): Popover {
       panel,
       opener,
       atPoint: at !== undefined,
+      place,
       onClose: options.onClose,
       dispose: () => {
         document.removeEventListener("pointerdown", onPointerDown, true);
@@ -121,5 +126,9 @@ export function createPopover(): Popover {
     }
   }
 
-  return { open, close, isOpen: () => current !== null };
+  function reposition(): void {
+    if (current !== null && !current.atPoint) current.place();
+  }
+
+  return { open, close, isOpen: () => current !== null, reposition };
 }

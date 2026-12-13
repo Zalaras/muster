@@ -23,6 +23,7 @@ import {
 } from "./helpers/claude-restart";
 import { claudeVersionReadout } from "./helpers/connection";
 import { expect, type Locator, settleFor, test } from "./helpers/fixtures";
+import { cardMenu, cardMenuItem, openCardMenu } from "./helpers/rail-menu";
 import { scratchDirectory, sessionCard } from "./helpers/session";
 
 // Restart onto the latest Claude Code (plan restart-latest-claude, E1-E3 and the journeys the
@@ -103,7 +104,26 @@ test("two idle behind sessions restart in place from the readout panel and a cur
       b: await paneIdentity(daemon, b),
       bystander: await paneIdentity(daemon, bystander),
     };
-    const { ids, result } = await confirmAndCapture(page, () => confirmButton(dialog).click());
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route("**/api/sessions/restart", async (route) => {
+      await held;
+      await route.continue();
+    });
+    const { ids, result } = await confirmAndCapture(page, async () => {
+      await confirmButton(dialog).click();
+      await test.step("while the restart request is held, both restarting cards' menus show Stop… disabled (REQ-5)", async () => {
+        for (const s of [a, b]) {
+          await openCardMenu(page, sessionCard(page, s.title));
+          await expect(cardMenuItem(page, "Stop…")).toBeDisabled();
+          await page.keyboard.press("Escape");
+          await expect(cardMenu(page)).toHaveCount(0);
+        }
+        release();
+      });
+    });
     expect([...ids].sort()).toEqual([a.session.id, b.session.id].sort());
     expect(result.skipped).toEqual([]);
     expect(result.failed).toEqual([]);
@@ -114,6 +134,12 @@ test("two idle behind sessions restart in place from the readout panel and a cur
     // Both go dead then alive again, same row, same title, a new pane.
     await expectRestartedInPlace(page, daemon, a, paneBefore.a);
     await expectRestartedInPlace(page, daemon, b, paneBefore.b);
+    await test.step("once the request settled, a restarted card's menu enables Stop… again (REQ-5)", async () => {
+      await openCardMenu(page, sessionCard(page, a.title));
+      await expect(cardMenuItem(page, "Stop…")).toBeEnabled();
+      await page.keyboard.press("Escape");
+      await expect(cardMenu(page)).toHaveCount(0);
+    });
     for (const s of [a, b]) {
       const w = await wire(page, daemon, s.session.id);
       expect(w.alive).toBe(true);

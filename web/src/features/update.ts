@@ -106,9 +106,6 @@ export function initUpdate(app: App): void {
     // `render/settings.ts`'s theme/rail-activity radios follow.
     updateSectionElements.toggle.checked = prefs.updateCheck;
   });
-  // States: "the Settings dialog closes ... the confirm dialog closes too" — a request
-  // against a dead daemon can't be confirmed as done.
-  app.on("status", () => restartConfirm.close());
 
   // Render phase 3 (main.ts's numbered render-phase order).
   app.onRender((frame) => {

@@ -21,6 +21,7 @@ import {
   updateGroup,
 } from "../api/groups";
 import type { ApiResult } from "../api/http";
+import type { BatchResult } from "../protocol/batch";
 import { putSessionOrder, putSessionsGroup } from "../api/sessions";
 import type { App, RenderFrame } from "../app";
 import { requireElement, requireElements } from "../dom";
@@ -60,6 +61,7 @@ export interface GroupsDeps {
       ids: readonly number[],
       origin: "selection" | "group",
     ): void;
+    runBatch(ids: readonly number[], request: Promise<ApiResult<BatchResult>>): void;
     /** The one writer of `#action-error` (features/actions.ts). */
     showError(message: string | null): void;
   };
@@ -191,11 +193,9 @@ export function initGroups(app: App, deps: GroupsDeps): GroupsHandle {
     }
   });
 
-  // Daemon down (or any status change): an open menu closes (the dialogs close themselves, in
-  // `groupsdialogs.ts`), so a stale choice cannot be actioned against a dropped connection.
   app.on("status", () => menu.close());
   const dialogs = initGroupsDialogs(app, dialogElements, {
-    settle,
+    runBatch: deps.actions.runBatch,
     showError: deps.actions.showError,
   });
 
