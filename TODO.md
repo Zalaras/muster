@@ -132,6 +132,18 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
 
 ## Bugs
 
+- [ ] **The Terminal pane's URL hover hint is gone after re-entering Terminal** — in the Terminal
+  pane, hover a URL (the `⌘-click to open …` hint shows), move off it, switch to Focus and back to
+  Terminal, then hover the same URL: no hint shows. Expected: the hint shows on every hover, however
+  often Terminal was left and re-entered. Reproduced 2026-12-13. From `plans/_audit/test-audit-2026-12-12/`.
+
+- [ ] **Update does nothing right after a failed Check now** — in Settings, with the release host
+  unreachable, press Check now (the status line reads `update check failed: couldn't reach the
+  release host …`), then press Update: the button is enabled, but the status line keeps the
+  check failure and nothing else shows. Expected: Update reports its own result, as it does when
+  pressed without the check first (`Update failed: couldn't download …`). Reproduced 2026-12-13.
+  From `plans/_audit/test-audit-2026-12-12/`.
+
 - [ ] **Review how menus behave while the daemon is down** — an open card right-click menu
   closes at each reconnect attempt (about 2 s, 4 s and 8 s) while musterd is unreachable; the
   other menus, popovers and dialogs may do the same. Decide how each should behave while the
