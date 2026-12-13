@@ -215,20 +215,6 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   Filed 2026-12-08 from musterd 0.36.1 / Claude Code 2.1.339, focus view, session working.
   Labels: bug, documents.
 
-- [ ] **The restart confirm dialog stays open when the daemon goes away** — every other confirm
-  dialog closes when the daemon's status changes; the restart-sessions confirm stays open.
-  Expected: it closes like the others, with one shared rule for closing confirm dialogs on a status
-  change. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
-
-- [ ] **The Claude restart panel stays put on scroll and resize** — other anchored panels close
-  or move with the page; the restart panel stays where it opened. Expected: it behaves like every
-  other anchored panel, through the same popover owner. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
-
-- [ ] **Restarting from the restart panel doesn't mark cards busy** — during a Stop, Resume or
-  Remove the affected rail cards' menus show busy; during a restart from the restart panel they do
-  not. Expected: a restart marks its cards busy like any other batch action, through one batch
-  path. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
-
 ## Tweaks
 
 - [ ] **Models and efforts are not always listed in the same order** — the launch dialog lists

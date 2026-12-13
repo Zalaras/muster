@@ -2810,6 +2810,20 @@ that the dashboard shows.
   reads the file part-written. Expected: a client never sees a part-written tokens file, and the
   tokens file has one owner for its location, writing and reading. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
 
+- [x] **The restart confirm dialog stays open when the daemon goes away** ✅ done 2026-12-13 (plan `sweep-2026-12-13-b-2`, via `/fix`) — every other confirm
+  dialog closes when the daemon's status changes; the restart-sessions confirm stays open.
+  Expected: it closes like the others, with one shared rule for closing confirm dialogs on a status
+  change. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
+
+- [x] **The Claude restart panel stays put on scroll and resize** ✅ done 2026-12-13 (plan `sweep-2026-12-13-b-2`, via `/fix`) — other anchored panels close
+  or move with the page; the restart panel stays where it opened. Expected: it behaves like every
+  other anchored panel, through the same popover owner. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
+
+- [x] **Restarting from the restart panel doesn't mark cards busy** ✅ done 2026-12-13 (plan `sweep-2026-12-13-b-2`, via `/fix`) — during a Stop, Resume or
+  Remove the affected rail cards' menus show busy; during a restart from the restart panel they do
+  not. Expected: a restart marks its cards busy like any other batch action, through one batch
+  path. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
+
 ## Tweaks
 
 - [x] **Add mark unread right click option** ([#103](https://github.com/Zalaras/muster/issues/103)) ✅ done 2026-10-26 (plan `remove-unread-right-click-1`, via `/fix`) — There
