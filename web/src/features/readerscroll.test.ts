@@ -16,6 +16,7 @@ function fakeBody() {
     listeners.get(t)?.forEach((fn) => {
       fn();
     });
+  // unit-lint: seam the controller's scroll seam
   return { body: body as unknown as HTMLElement, raw: body, fire, listeners };
 }
 

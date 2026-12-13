@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { checkRadioValue, isShown, lowestShownBottom } from "./dom";
 
 function fakeRadio(value: string, checked = false): HTMLInputElement {
+  // unit-lint: seam a plain record into a pure helper typed wider than it reads
   return { value, checked } as unknown as HTMLInputElement;
 }
 
@@ -39,6 +40,7 @@ function fakeBox(opts: { hidden?: boolean; rects?: number; bottom?: number }): H
     hidden: opts.hidden ?? false,
     getClientRects: () => new Array(opts.rects ?? 1).fill({}),
     getBoundingClientRect: () => ({ bottom: opts.bottom ?? 0 }),
+    // unit-lint: seam a plain record into a pure helper typed wider than it reads
   } as unknown as HTMLElement;
 }
 

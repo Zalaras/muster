@@ -1,0 +1,84 @@
+{
+  "plan_name": "sweep-2026-12-13-4",
+  "status": "completed",
+  "current_step": "completed",
+  "retry_counts": {
+    "e2e-specs": 0,
+    "daemon-impl": 0,
+    "web-impl": 0,
+    "daemon-tests": 0,
+    "web-tests": 0,
+    "render-tests": 0,
+    "e2e-validate": 0,
+    "review": 0,
+    "doc-reconcile": 0,
+    "decide": 0
+  },
+  "completed_steps": [],
+  "step_started_at": {
+    "review": "2026-12-13T10:02:32Z",
+    "doc-reconcile": "2026-12-13T10:04:31Z"
+  },
+  "step_finished_at": {
+    "review": "2026-12-13T10:04:22Z",
+    "doc-reconcile": "2026-12-13T10:05:21Z"
+  },
+  "step_attempts": {
+    "review": [
+      {
+        "start": "2026-12-13T10:02:32Z",
+        "finish": "2026-12-13T10:04:22Z",
+        "usage_start": 17.0,
+        "usage_finish": 18.0
+      }
+    ],
+    "doc-reconcile": [
+      {
+        "start": "2026-12-13T10:04:31Z",
+        "finish": "2026-12-13T10:05:21Z",
+        "usage_start": 18.0,
+        "usage_finish": 18.0
+      }
+    ]
+  },
+  "started_at": "2026-12-13T09:49:29Z",
+  "updated_at": "2026-12-13T10:12:04Z",
+  "gate_runs": [
+    {
+      "at": "2026-12-13T09:53:12Z",
+      "lock_wait": 1,
+      "seconds": 552,
+      "mode": "cycle",
+      "failed": []
+    },
+    {
+      "at": "2026-12-13T10:05:31Z",
+      "lock_wait": 1,
+      "seconds": 390,
+      "mode": "final",
+      "failed": []
+    }
+  ],
+  "hook_blocks": [
+    {
+      "at": "2026-12-13T09:51:54Z",
+      "role": "web-impl",
+      "checks": [
+        "handback"
+      ],
+      "detail": "handback: biome check failed:"
+    }
+  ],
+  "review_parts": {
+    "1": [
+      "code"
+    ]
+  },
+  "review_verdicts": {
+    "1": "approved"
+  },
+  "review_commits": {
+    "1": "1e359296e4b42beea920c6679c2465810b37ba6f"
+  },
+  "closes_issues": []
+}

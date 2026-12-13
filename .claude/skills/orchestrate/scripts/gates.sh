@@ -48,7 +48,7 @@
 # the render and e2e sweeps, an authored test command) start only when every fast check passed, so
 # a ten-second red never costs a suite run (kb:adr/process-gates-fast-checks-before-suites).
 # Exit status is 0 iff every gate and every check passed; a WARN line (size-warn.sh: funlen, dupl, file length,
-# paralleltest; unit-lint's DOM stand-ins; test-cost.py's tier counts and slowest tests) reports and never fails
+# paralleltest; test-cost.py's tier counts and slowest tests) reports and never fails
 # (kb:adr/process-size-linters-warn-never-fail). Per-command output lands in $GATES_LOG_DIR
 # (default: a fresh mktemp dir), and the last 25 lines of each failure are echoed inline.
 #
@@ -646,7 +646,6 @@ if (( RUN_BASELINE )); then
   run_one suite-docs "suite_docs_guard"   # every document a Go test reads is in the go suite fingerprint
   run_warn size ".claude/skills/orchestrate/scripts/size-warn.sh --changed"   # funlen/dupl/file length on this branch's files; read by the maintainability reviewer, never a failure
   run_warn e2e-level "sh web/scripts/e2e-lint.sh --census"   # E2E tests that never touch the daemon — render-test candidates; the audit's input, never a failure
-  run_warn unit-dom "sh web/scripts/unit-lint.sh"   # hand-built DOM stand-ins in the Vitest files this branch changed; its sleep rule fails in web-lint, never here
 fi
 if [[ -z "$WAVE" ]]; then
   run_checks fast

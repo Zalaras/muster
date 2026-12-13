@@ -22,6 +22,7 @@ function keyEvent(init: FakeKeyInit): KeyboardEvent {
     shiftKey: init.shiftKey ?? false,
     ctrlKey: init.ctrlKey ?? false,
     key: init.key ?? "",
+    // unit-lint: seam matchShortcut input, a plain record per kb:adr/shortcuts-match-event-code-in-pure-module
   } as unknown as KeyboardEvent;
 }
 

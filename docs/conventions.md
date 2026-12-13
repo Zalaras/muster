@@ -254,8 +254,11 @@ How a test is written, once its level is settled above
 **TypeScript unit (Vitest)**:
 
 - Pure logic only: no DOM and no hand-built DOM stand-in. Logic tangled in DOM code is moved into
-  a pure module by web-impl; what the DOM shows is a render test. Enforced as a warning:
-  `web/scripts/unit-lint.sh` names a stand-in in a changed test file (`--census` lists them all).
+  a pure module by web-impl; what the DOM shows is a render test. Enforced: a stand-in fails
+  `web/scripts/unit-lint.sh` (in `make web-lint`) in any test file (`--census` lists them all). A
+  cast that is a seam (a plain record into a pure helper, a mocked module's return) carries
+  `// unit-lint: seam <why>` on its line or the line above; a `document`/`window` stub counts only
+  in a file that builds elements (kb:adr/process-unit-lint-fails-on-dom-stand-ins).
 - Repeated cases are `it.each` / `test.each` tables. Mock only module seams (`vi.mock`, `vi.fn`);
   fake time with `vi.useFakeTimers()`. Enforced: `unit-lint.sh` (in `make web-lint`) fails a
   non-zero `setTimeout` in a test file that does not fake timers.

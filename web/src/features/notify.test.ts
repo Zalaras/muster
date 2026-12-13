@@ -86,6 +86,7 @@ beforeEach(() => {
   vi.mocked(putPresence).mockClear();
   vi.mocked(buildNoticeCard).mockReset();
   vi.mocked(buildNoticeCard).mockImplementation(
+    // unit-lint: seam a mocked buildNoticeCard module-seam return
     () => ({ remove: vi.fn() }) as unknown as HTMLElement,
   );
   vi.mocked(reconcileKeyedOrder).mockClear();

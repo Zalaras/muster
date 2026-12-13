@@ -58,7 +58,7 @@ web-test: ## Frontend unit tests (Vitest)
 	cd web && npm -s test
 
 .PHONY: web-lint
-web-lint: ## Biome lint + format check over web/src, web/e2e and web/scripts, then shape-lint (no test spells out a whole shared wire shape) and unit-lint (no real-time sleep in a Vitest file; warns on a hand-built DOM stand-in)
+web-lint: ## Biome lint + format check over web/src, web/e2e and web/scripts, then shape-lint (no test spells out a whole shared wire shape) and unit-lint (no real-time sleep in a Vitest file; fails on a hand-built DOM stand-in)
 	cd web && npm run -s lint
 
 .PHONY: web-fmt
