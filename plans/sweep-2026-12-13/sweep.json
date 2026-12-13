@@ -1,0 +1,161 @@
+{
+ "sweep": "sweep-2026-12-13",
+ "created_at": "2026-12-13T05:17:39+00:00",
+ "selector": "\"Unit tests build fake pages instead of testing logic\" (split into four at the stop)",
+ "parallel": 1,
+ "entries": [
+  {
+   "id": "e1",
+   "title": "Rail and focus-header unit tests build fake pages",
+   "issue": null,
+   "section": "Tweaks",
+   "work_type": "web",
+   "features": [],
+   "files": [
+    "web/src/render/sessions.test.ts",
+    "web/src/render/focuskeep.test.ts",
+    "web/src/render/mainhead.test.ts",
+    "web/src/render/locationpanel.test.ts",
+    "web/src/render/hovertip.test.ts",
+    "web/src/render/focusview.test.ts",
+    "web/src/render/sessions.ts",
+    "web/src/render/focuskeep.ts",
+    "web/src/render/hovertip.ts",
+    "web/render/rail.spec.ts",
+    "web/render/card-location.spec.ts",
+    "web/render/focus.spec.ts",
+    "web/render/diff.spec.ts",
+    "web/e2e/focus-marker.spec.ts",
+    "web/e2e/added-dirs.spec.ts",
+    "web/e2e/card-location.spec.ts",
+    "web/e2e/effort-header.spec.ts"
+   ],
+   "route": "refactor",
+   "research": "plans/sweep-2026-12-13/research/e1.md",
+   "batch": 1
+  },
+  {
+   "id": "e2",
+   "title": "Masthead and update unit tests build fake pages",
+   "issue": null,
+   "section": "Tweaks",
+   "work_type": "web",
+   "features": [],
+   "files": [
+    "web/src/render/masthead.test.ts",
+    "web/src/render/update.test.ts",
+    "web/src/render/banner.test.ts",
+    "web/src/render/issue.test.ts",
+    "web/src/render/context.test.ts",
+    "web/src/render/actionerror.test.ts",
+    "web/src/render/dead.test.ts",
+    "web/src/render/masthead.ts",
+    "web/src/sessions/usage.ts",
+    "web/src/render/update.ts",
+    "web/src/features/updateview.ts",
+    "web/render/usage.spec.ts",
+    "web/render/connection.spec.ts",
+    "web/render/update.spec.ts",
+    "web/render/actions.spec.ts",
+    "web/render/notes-places.spec.ts",
+    "web/e2e/masthead-indicators.spec.ts",
+    "web/e2e/update.spec.ts"
+   ],
+   "route": "refactor",
+   "research": "plans/sweep-2026-12-13/research/e2.md",
+   "batch": 2
+  },
+  {
+   "id": "e3",
+   "title": "Tiles, settings, launch and notify unit tests build fake pages",
+   "issue": null,
+   "section": "Tweaks",
+   "work_type": "web",
+   "features": [],
+   "files": [
+    "web/src/render/tiles.test.ts",
+    "web/src/render/dragreorder.test.ts",
+    "web/src/render/settings.test.ts",
+    "web/src/render/options.test.ts",
+    "web/src/render/selectbar.test.ts",
+    "web/src/render/surfaceseg.test.ts",
+    "web/src/render/dropguard.test.ts",
+    "web/src/render/anchored.test.ts",
+    "web/src/render/effortstrip.test.ts",
+    "web/src/render/launch.test.ts",
+    "web/src/render/launchpast.test.ts",
+    "web/src/features/notify.test.ts",
+    "web/src/render/tiles.ts",
+    "web/src/render/dragreorder.ts",
+    "web/src/render/settings.ts",
+    "web/src/render/anchored.ts",
+    "web/src/render/effortstrip.ts",
+    "web/src/render/launch.ts",
+    "web/src/render/launchpast.ts",
+    "web/src/sessions/card.ts",
+    "web/src/sessions/effort.ts",
+    "web/src/features/notify.ts",
+    "web/render/tiles.spec.ts",
+    "web/render/groups.spec.ts",
+    "web/render/surfaces.spec.ts",
+    "web/render/notifications.spec.ts",
+    "web/e2e/rename.spec.ts",
+    "web/e2e/plain-shell.spec.ts"
+   ],
+   "route": "refactor",
+   "research": "plans/sweep-2026-12-13/research/e3.md",
+   "batch": 3
+  },
+  {
+   "id": "e4",
+   "title": "The unit lint only warns on fake pages and flags seven that are not",
+   "issue": null,
+   "section": "Tweaks",
+   "work_type": "web",
+   "features": [],
+   "files": [
+    "web/scripts/unit-lint.sh",
+    "web/src/dom.test.ts",
+    "web/src/features/diff.test.ts",
+    "web/src/features/readerscroll.test.ts",
+    "web/src/features/theme.test.ts",
+    "web/src/features/updaterestart.test.ts",
+    "web/src/shortcuts.test.ts",
+    "web/src/ws.test.ts"
+   ],
+   "route": "chore",
+   "research": "plans/sweep-2026-12-13/research/e4.md",
+   "batch": 4
+  }
+ ],
+ "batches": [
+  {
+   "n": 1,
+   "entries": [
+    "e1"
+   ],
+   "work_type": "web"
+  },
+  {
+   "n": 2,
+   "entries": [
+    "e2"
+   ],
+   "work_type": "web"
+  },
+  {
+   "n": 3,
+   "entries": [
+    "e3"
+   ],
+   "work_type": "web"
+  },
+  {
+   "n": 4,
+   "entries": [
+    "e4"
+   ],
+   "work_type": "web"
+  }
+ ]
+}
