@@ -201,8 +201,6 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
 
 ## Tweaks
 
-- [ ] **Rail and focus-header unit tests build fake pages** — `render/{sessions,focuskeep,mainhead,locationpanel,hovertip,focusview}.test.ts` hand-build fake DOM elements. Expected: none of them builds a page stand-in and the census no longer lists them; each claim is already checked in a browser, moved to a render test, or tested as a plain function; the rail drag render test checks the card keeps focus, and existing tests check elements are reused when a session's data changes. Filed 2026-12-13. Triage: `plans/_audit/test-audit-2026-12-12/fake-dom-triage/`.
-
 - [ ] **Masthead and update unit tests build fake pages** — `render/{masthead,update,banner,issue,context,actionerror,dead}.test.ts` hand-build fake DOM elements. Expected: none of them builds a page stand-in and the census no longer lists them; each claim is already checked in a browser, moved to a render test, or tested as a plain function; and the Updates section's busy state is checked in a browser. Filed 2026-12-13. Triage: `plans/_audit/test-audit-2026-12-12/fake-dom-triage/`.
 
 - [ ] **Tiles, settings, launch and notify unit tests build fake pages** — `render/{tiles,dragreorder,settings,options,selectbar,surfaceseg,dropguard,anchored,effortstrip,launch,launchpast}.test.ts` and `features/notify.test.ts` hand-build fake DOM elements. Expected: none of them builds a page stand-in and the census no longer lists them; each claim is already checked in a browser, moved to a render test, or tested as a plain function. Filed 2026-12-13. Triage: `plans/_audit/test-audit-2026-12-12/fake-dom-triage/`.
