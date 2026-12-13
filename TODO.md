@@ -324,14 +324,6 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   Filed 2026-12-11 from musterd 0.37.0 / Claude Code 2.1.322, focus view, session idle.
   Labels: enhancement, documents, ux.
 
-- [ ] **Notes and the docs reader render markdown separately** — a session note and a file in the
-  docs reader each put their own markdown rendering together (body, frontmatter table, diagrams), so
-  a change to how markdown renders has to be made twice, and the two already differ: a link in a
-  note opens a new tab, a link in the reader does not. Expected: one markdown owner that both call,
-  so the same markdown renders the same in both, with any difference (such as link targets) an
-  explicit option of that owner (`docs/conventions.md` § Design, a second user gets its own owner).
-  Filed 2026-12-13.
-
 - [ ] **The rail timer tip behaves unlike other hover tips** — the rail card's timer tip keeps
   its own show, close and refresh rules, which already differ from the shared hover tip's. Expected:
   every hover tip, the timer tip included, comes from one owner and behaves the same. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
@@ -340,10 +332,6 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   and the note window show different unreachable texts, and the "connecting…" word is defined in
   more than one place. Expected: connection wording comes from one owner, so every surface says the
   same thing. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
-
-- [ ] **The docs reader's layout exists twice** — the reader's page structure is written out in both
-  the dashboard page and the pop-out docs page, so every reader layout change has to be made twice.
-  Expected: one owner builds the reader's structure for both. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
 
 - [ ] **"Is this path inside that folder" is written four times** — the reader, self-update, plan lookup and session location each check whether a path sits under a folder in their own way (one by string prefix), and "resolve the path or clean it" is written several times too. Expected: one small path owner that every caller uses. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
 
@@ -354,8 +342,6 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
 - [ ] **The test transcript helper copies Claude Code's folder naming** — the test helper that writes transcripts names their folder with its own copy of Claude Code's path encoding, which already lacks production's length limit. Expected: the test helper asks the adapter for the path, so tests and production can't disagree. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
 
 - [ ] **A render fixture writes a raw Claude Code transcript line** — one render fixture scenario writes a Claude Code `init` transcript line by hand instead of through the adapter's test helpers, the one place Claude Code's format may live. Expected: the line comes from the adapter's test helpers like the scenario's other lines. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
-
-- [ ] **Pop-out pages each repeat the dashboard's startup** — the docs and note pop-out pages each repeat the same startup steps (theme, update restart, clock, connection, socket), and their `?session=` links are built in two places. Expected: one pop-out owner that starts a page and builds its link, which both pages and their openers use. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
 
 - [ ] **The note glyph's look is decided in two places** — the rail and the tiles each decide the note glyph's class from whether a session has a note, and its markup is in the page twice. Expected: one owner for the glyph that both use. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
 

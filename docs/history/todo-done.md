@@ -2883,6 +2883,20 @@ that the dashboard shows.
 
 - [x] **The Muster session variable is named in two packages** ✅ done 2026-12-13 (plan `sweep-2026-12-13-b-1`, via `/fix`) — the `MUSTER_SESSION` environment variable name is defined separately by the tmux client and by the Claude Code adapter. Expected: one owner for the name, beside the data-dir variable, that both use. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
 
+- [x] **Notes and the docs reader render markdown separately** ✅ done 2026-12-14 (plan `sweep-2026-12-13-b-3`, via `/fix`) — a session note and a file in the
+  docs reader each put their own markdown rendering together (body, frontmatter table, diagrams), so
+  a change to how markdown renders has to be made twice, and the two already differ: a link in a
+  note opens a new tab, a link in the reader does not. Expected: one markdown owner that both call,
+  so the same markdown renders the same in both, with any difference (such as link targets) an
+  explicit option of that owner (`docs/conventions.md` § Design, a second user gets its own owner).
+  Filed 2026-12-13.
+
+- [x] **The docs reader's layout exists twice** ✅ done 2026-12-14 (plan `sweep-2026-12-13-b-3`, via `/fix`) — the reader's page structure is written out in both
+  the dashboard page and the pop-out docs page, so every reader layout change has to be made twice.
+  Expected: one owner builds the reader's structure for both. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
+
+- [x] **Pop-out pages each repeat the dashboard's startup** ✅ done 2026-12-14 (plan `sweep-2026-12-13-b-3`, via `/fix`) — the docs and note pop-out pages each repeat the same startup steps (theme, update restart, clock, connection, socket), and their `?session=` links are built in two places. Expected: one pop-out owner that starts a page and builds its link, which both pages and their openers use. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
+
 ## Features
 
 - [x] **Need a way to restart all claude session with latest Claude version** ([#88](https://github.com/Zalaras/muster/issues/88)) ✅ done 2026-11-04 (plan `restart-latest-claude`, via `/orchestrate`; approved review cycle 2) —
