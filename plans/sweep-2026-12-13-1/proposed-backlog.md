@@ -41,3 +41,9 @@ Not proposing:
 - **Size line reads one row short while the daemon is down** (review.browser.md, pre-existing): with the
   daemon down the sizenote read "146×35" while tmux reported 146×36. Not caused by this batch.
   **Change requested:** no.
+
+## Decisions (the developer, 2026-12-13)
+
+1. Lesson: an unrun gap claim became a requirement — filed: docs/lessons/unrun-gap-claim-became-a-requirement.md.
+2. Let a sweep batch run its retro unattended — done: Skill(retro) and Skill(decide) added to scripts/sweep.py ALLOWED_TOOLS.
+3. Rail-sort select loses focus on a manual-mode card drag — filed: TODO.md § Bugs, "Keyboard focus is lost after a drag" (with the tile drag-focus item).

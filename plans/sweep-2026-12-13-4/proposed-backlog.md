@@ -36,3 +36,8 @@ is empty.
 Not proposing: `Skill(retro)` refused in a `claude -p` batch (environmental; already noted by
 sweep-2026-12-13-3's retro); review-work's note that its review pack ran 33,692 words against the
 30,000 budget (a pack-size matter for `/retro --audit`, not this run).
+
+## Decisions (the developer, 2026-12-13)
+
+1. Let doc-reconcile write docs/conventions.md — not doing.
+2. Hand-back biome check on a lone .sh — done: biome() keeps only the suffixes Biome checks, with a test.

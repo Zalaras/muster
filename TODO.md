@@ -132,6 +132,17 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
 
 ## Bugs
 
+- [ ] **Keyboard focus is lost after a drag** — in manual rail order, focus the rail-sort select
+  and drag a rail card: the select is no longer focused. In the Tiles grid, focus a tile's header
+  button (e.g. Maximise) and drag that tile onto another: the button is no longer focused. Expected:
+  the focused control stays focused through a drag, as a focused rail card does. From
+  `plans/sweep-2026-12-13-1/` and `plans/sweep-2026-12-13-3/`.
+
+- [ ] **The model-week readout keeps its last value while the daemon is down** — with musterd
+  unreachable, the masthead's model-week readout keeps showing its last value (e.g. "61%") with no
+  stale mark. Expected: it reads as stale or unknown while the daemon is down, like the other
+  readouts. From `plans/sweep-2026-12-13-2/`.
+
 - [ ] **The Terminal pane's URL hover hint is gone after re-entering Terminal** — in the Terminal
   pane, hover a URL (the `⌘-click to open …` hint shows), move off it, switch to Focus and back to
   Terminal, then hover the same URL: no hint shows. Expected: the hint shows on every hover, however

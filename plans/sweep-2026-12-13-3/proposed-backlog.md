@@ -47,3 +47,10 @@ Not proposing: the plan homed `effortStripSignature` in `sessions/effort.ts` fro
 remaining part 4 has no extraction; the tile drag-focus row (tile header buttons are not focus-tracked)
 is a product observation filed above under ## Tweaks, not a pipeline cost; `Skill(decide)` refused in
 print mode — the same gap sweep-2026-12-13-1's retro proposed for `Skill(retro)`.
+
+## Decisions (the developer, 2026-12-13)
+
+Tweaks: tile header buttons lose focus after a tile drag — filed: TODO.md § Bugs, "Keyboard focus is lost after a drag" (with the rail-sort item).
+1. Lesson: an extracted reducer must own every write — filed: docs/lessons/extracted-reducer-must-own-every-write.md.
+2. orch-state close-cycle crash on a start-less attempt — done: uncovered_impl_fix reads a start-less attempt by its finish, with a test.
+3. Folded into sweep-2026-12-13-2 item 1 — filed with it.

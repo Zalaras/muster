@@ -39,3 +39,9 @@ fix committed the stripped comment (restored in ad270b99, judge then dropped it)
 Code observation (for the developer to file or drop): review-browser saw the model-week readout keep its
 last good "61%" with no stale mark while the daemon is down (review.browser.cycle1.md note 2); not caused
 by this batch.
+
+## Decisions (the developer, 2026-12-13)
+
+1. Lesson: re-homed absence claim — filed (widened with sweep-2026-12-13-3 item 3): docs/lessons/rehomed-guard-claim-shown-red-first.md.
+2. Fail the web lint when render/ imports features/ — not doing.
+3. Model-week readout keeps its last value while the daemon is down — filed: TODO.md § Bugs, "The model-week readout keeps its last value while the daemon is down".
