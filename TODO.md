@@ -319,6 +319,14 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   Filed 2026-12-11 from musterd 0.37.0 / Claude Code 2.1.322, focus view, session idle.
   Labels: enhancement, documents, ux.
 
+- [ ] **Notes and the docs reader render markdown separately** — a session note and a file in the
+  docs reader each put their own markdown rendering together (body, frontmatter table, diagrams), so
+  a change to how markdown renders has to be made twice, and the two already differ: a link in a
+  note opens a new tab, a link in the reader does not. Expected: one markdown owner that both call,
+  so the same markdown renders the same in both, with any difference (such as link targets) an
+  explicit option of that owner (`docs/conventions.md` § Design, a second user gets its own owner).
+  Filed 2026-12-13.
+
 ## Tooling and docs
 
 - [ ] **Revisit plan size** — the 600-word plans finish in one review cycle and under an hour; the
