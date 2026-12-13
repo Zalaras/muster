@@ -201,6 +201,15 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
 
 ## Tweaks
 
+- [ ] **Unit tests build fake pages instead of testing logic** — 25 Vitest files hand-build fake
+  DOM elements to test rendering code, and 7 more are flagged by `unit-lint.sh --census` without
+  doing so. Expected: no Vitest test builds a page stand-in (`unit-lint.sh --census` reports 0, the
+  7 false positives no longer flagged); every claim is either already checked in a browser, moved to
+  a render test, or tested as a plain function; and the gaps the triage found are covered — the
+  Updates section's busy state checked in a browser, the rail drag render test checking the card
+  keeps focus, and elements reused when a session's data changes. Filed 2026-12-13. Triage:
+  `plans/_audit/test-audit-2026-12-12/fake-dom-triage/`.
+
 - [ ] **Models and efforts are not always listed in the same order** — the launch dialog lists
   models as sonnet, opus, haiku, fable. Expected: models always appear in the order haiku, sonnet,
   opus, fable, and efforts in the order low, medium, high, xhigh, max (default first where offered),
