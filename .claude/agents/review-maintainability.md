@@ -90,7 +90,8 @@ a `[note]` beginning "outside the delta:", never a tagged issue.
 8. **Does a capability now have two users and still one feature's home?** An import from
    another feature's folder or package, or a call site chaining the same shared helpers as another
    (paste both), is a Minor `[daemon-impl]`/`[web-impl]` asking for the extraction
-   (`docs/conventions.md` § Design, a second user gets its own owner). When the two copies already
+   (`docs/conventions.md` § Design, a second user gets its own owner) — whether or not the copies
+   have drifted or anything is broken: the finding is the boundary. When the two copies already
    disagree, cite both lines: that is a second implementation, question 1's Major. Outside the diff
    it is a `[note]` naming both sites — the run proposes it.
    **And the reverse:** a new shared helper, module or constant — `rg` for the older copies of

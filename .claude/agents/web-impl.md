@@ -136,7 +136,7 @@ is your smoke check, not the E2E gate, so it never becomes a `pass`/`fail` verdi
 (kb:lesson/authored-tests-never-run-before-validate).
 
 **Read your own diff as a newcomer before you log.** With `docs/conventions.md` § Design open:
-does each new function do one thing; is there a helper elsewhere that already does this; is a layer
+does each new function do one thing; is there a helper elsewhere that already does this; does this change give a capability a second user, or hand-roll something an existing owner provides (conventions § Design: a second user gets its own owner; an extraction moves every copy); is a layer
 crossed (protocol types imported into `render/`, logic in `main.ts`, DOM work in a pure module); do
 the names say what the code does. Fix what you find; what you keep on purpose is a `design:` line.
 

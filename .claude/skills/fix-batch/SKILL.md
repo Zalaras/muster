@@ -174,7 +174,9 @@ whose fix is a flake, spawn `e2e-specs` in VALIDATE MODE after green.
 
 `python3 $S <sweep>-<n> start review`. From `git diff --stat main...HEAD`: `review-work` always;
 `review-browser` when the branch changed `web/src` outside `*.test.ts`; `review-maintainability`
-when `**Shape**` is `refactor` or the branch touches more than eight production files. Spawn
+when `**Shape**` is `refactor`, the branch touches more than eight production files, the
+research named an extraction or copies to move, or the diff adds an exported symbol or an import
+from another feature's folder or package (an ownership question: `docs/conventions.md` § Design). Spawn
 them in one message with `/orchestrate` Step 6 item 3's prompt (`This is review cycle 1.
 GATES_LOG_DIR: … (<F> failed lines). Write your part file only; do not commit`). Then:
 

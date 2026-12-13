@@ -132,7 +132,9 @@ seam (the shape chosen, why, and what it reused or matched).
   constructor, seam, error path, naming — or says in Decisions why it diverges. A reader who
   knows one module should know them all.
 - **One owner per concept.** A piece of state, a wire shape, a rule has one home; everything
-  else asks it. Two places that must agree will not.
+  else asks it. Two places that must agree will not. This is a boundary rule, not a bug rule: a
+  duplicate that still agrees, or a capability living in the wrong feature, is a finding before it
+  has broken anything — single responsibility and one source of truth are the measure.
 - **A capability with a second user gets its own owner** (kb:adr/process-second-user-extracts-owner).
   Code may live in its first feature's folder or package until a second feature needs it; the plan
   or batch that adds that second user moves it to a folder of its own (`web/src/<capability>/`,

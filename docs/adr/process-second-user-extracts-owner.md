@@ -6,7 +6,7 @@ date: 2026-12-13
 summary: Code may stay in its first feature's folder until a second feature uses it; the work adding that user extracts it to its own folder, one entry point.
 features: []
 tags: [pipeline, user-decision]
-files: [docs/conventions.md, .claude/skills/plan-work/SKILL.md, .claude/skills/fix/SKILL.md, .claude/agents/review-maintainability.md]
+files: [docs/conventions.md, .claude/skills/plan-work/SKILL.md, .claude/skills/fix/SKILL.md, .claude/skills/fix-batch/SKILL.md, .claude/agents/review-maintainability.md, .claude/agents/daemon-impl.md, .claude/agents/web-impl.md]
 tests: []
 refs: [kb:adr/process-every-note-gets-a-disposition, plan:session-notes]
 supersedes: []
