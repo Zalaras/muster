@@ -19,6 +19,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/Zalaras/muster/internal/clientauth"
 )
 
 const promptTextPrefix = "Save port "
@@ -79,7 +81,7 @@ func dataDirOf(t *testing.T, args []string) string {
 	return flagValue(t, args, "-data-dir")
 }
 
-func boundPort(t *testing.T, tf tokensFileShape) string {
+func boundPort(t *testing.T, tf clientauth.TokensFile) string {
 	t.Helper()
 	u, err := url.Parse(tf.DashboardURL)
 	require.NoError(t, err)

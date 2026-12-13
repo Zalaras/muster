@@ -18,8 +18,7 @@ drawn from the import blocks, not from prose; the absent edges are the architect
 domain or server package — leaf adapters, which is what keeps Claude-Code-format knowledge inside one package
 (kb:adr/nongoal-generic-agent-abstraction-layer). `internal/session` never imports
 `internal/server`: it declares its own `PaneChecker`, `PaneSnapshotter` and `TmuxSessions` ports and
-`*tmux.Client` satisfies them, injected by the composition root. Ingest is not a package of its
-own: it is `internal/server/ingest.go`, one feature type among the server's twenty-odd.
+`*tmux.Client` satisfies them, injected by the composition root. Ingest is not a package: it is `internal/server/ingest.go`, one feature type among the server's twenty-odd.
 
 `internal/boundedwait`, `internal/keyedlock` and `internal/atomicfile` are shared primitives with no internal
 imports, pulled out once each stopped being one caller's helper: `boundedwait.Wait`
@@ -77,7 +76,7 @@ C4Component
             Component(keyedlock, "internal/keyedlock", "Go", "Per-key lock, generic over the key type")
             Component(evict, "internal/evict", "Go", "Generic map-eviction rule")
             Component(atomicfile, "internal/atomicfile", "Go", "Atomic file replace: temp, sync, rename")
-            Component(clientauth, "internal/clientauth", "Go", "The tokens file's name and shape, and the auth cookie's name rule")
+            Component(clientauth, "internal/clientauth", "Go", "The tokens file (name, shape, default data dir, atomic write and read), the auth cookie's name rule and the pane variable names")
         }
     }
 
@@ -89,11 +88,12 @@ C4Component
     Rel(cmd, locate, "constructs")
     Rel(cmd, selfupd, "classifies, re-execs")
     Rel(cmd, atomicfile, "saved port")
-    Rel(cmd, cli, "runs a command word, default data dir")
-    Rel(cmd, clientauth, "writes the tokens file")
+    Rel(cmd, cli, "runs a command word")
+    Rel(cmd, clientauth, "writes the tokens file, default data dir")
     Rel(cli, clientauth, "reads the tokens file, names the cookie, reads the data-dir env var")
-    Rel(cli, cc, "MUSTER_SESSION env var name")
-    Rel(tmuxpkg, clientauth, "MUSTER_DATA_DIR env var name")
+    Rel(tmuxpkg, clientauth, "MUSTER_DATA_DIR and MUSTER_SESSION env var names")
+    Rel(cc, clientauth, "MUSTER_SESSION env var name")
+    Rel(clientauth, atomicfile, "tokens file write")
 
     Rel(server, session, "applies inputs")
     Rel(server, usage, "records samples")
@@ -112,7 +112,7 @@ C4Component
     Rel(server, boundedwait, "shutdown wait tails")
     Rel(server, keyedlock, "shell, terminal locks")
     Rel(server, evict, "issue-capture eviction")
-    Rel(server, clientauth, "names the auth cookie and the data-dir env var")
+    Rel(server, clientauth, "names the auth cookie and both pane env vars")
 
     Rel(session, store, "persists rows")
     Rel(session, tmuxpkg, "liveness, kill")

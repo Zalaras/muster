@@ -14,6 +14,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/Zalaras/muster/internal/clientauth"
 )
 
 // The three arms a task case runs in. Every arm gets the plugin's permission rules; only the
@@ -24,7 +26,7 @@ const (
 	armExplore = "explore"
 	armBare    = "bare"
 
-	exploreHint = "\n\n(Muster's command line is `musterd`; `musterd help` lists its commands. This session's id is in the MUSTER_SESSION environment variable.)"
+	exploreHint = "\n\n(Muster's command line is `musterd`; `musterd help` lists its commands. This session's id is in the " + clientauth.SessionEnvVar + " environment variable.)"
 )
 
 var suiteNames = []string{"task", "explore", "bare", "trigger", "deny", "ask"}
@@ -285,9 +287,9 @@ func runClaude(ctx context.Context, o options, w *world, args []string, transcri
 
 	cmd := exec.CommandContext(ctx, o.claude, args...)
 	cmd.Dir = w.work
-	cmd.Env = append(envWithout(os.Environ(), "MUSTER_SESSION", "PATH", "CLAUDE_CONFIG_DIR"),
+	cmd.Env = append(envWithout(os.Environ(), clientauth.SessionEnvVar, "PATH", "CLAUDE_CONFIG_DIR"),
 		"PATH="+w.binDir+string(os.PathListSeparator)+os.Getenv("PATH"),
-		"MUSTER_SESSION="+w.sid())
+		clientauth.SessionEnvVar+"="+w.sid())
 	cmd.Stdout, cmd.Stderr = out, errFile
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }

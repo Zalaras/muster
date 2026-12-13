@@ -22,6 +22,7 @@ import (
 
 	"github.com/Zalaras/muster/internal/claudecode"
 	"github.com/Zalaras/muster/internal/cli"
+	"github.com/Zalaras/muster/internal/clientauth"
 	"github.com/Zalaras/muster/internal/locate"
 	"github.com/Zalaras/muster/internal/selfupdate"
 	"github.com/Zalaras/muster/internal/server"
@@ -156,7 +157,7 @@ func parseFlags(args []string, stderr io.Writer) (*cliFlags, error) {
 		portArg = &s
 		return nil
 	})
-	fset.StringVar(&f.dataDir, "data-dir", cli.DefaultDataDir(), "directory for the database, tokens and other daemon-local state")
+	fset.StringVar(&f.dataDir, "data-dir", clientauth.DefaultDataDir(), "directory for the database, tokens and other daemon-local state")
 	fset.StringVar(&f.webDist, "web-dist", "", "serve the dashboard from this directory instead of the embedded copy (dev override; empty uses the binary's embedded dashboard)")
 	fset.BoolVar(&f.debug, "debug", false, "debug logging")
 	fset.StringVar(&f.claudeBin, "claude-bin", "claude", "the `claude` binary to spawn for a launched session (lets E2E launch a stub)")
@@ -434,7 +435,7 @@ func prepareServing(ctx context.Context, f *cliFlags, st *store.Store, log zerol
 
 	baseURL := fmt.Sprintf("http://127.0.0.1:%d", port)
 	dashboardURL := fmt.Sprintf("%s/auth?token=%s", baseURL, uiToken)
-	if err = writeTokensFile(f.dataDir, dashboardURL, uiToken, ingestToken); err != nil {
+	if err = clientauth.WriteTokens(f.dataDir, clientauth.TokensFile{DashboardURL: dashboardURL, UIToken: uiToken, IngestToken: ingestToken}); err != nil {
 		return nil, fmt.Errorf("writing tokens file: %w", err)
 	}
 

@@ -16,7 +16,6 @@ import (
 	"github.com/Zalaras/muster/internal/claudecode/claudecodetest"
 	"github.com/Zalaras/muster/internal/clientauth"
 	"github.com/Zalaras/muster/internal/store"
-	"github.com/Zalaras/muster/internal/tmux"
 )
 
 // pluginDataDir is a data dir whose path holds a space, like the default
@@ -334,7 +333,7 @@ func TestShellPanes_CarryTheDataDirAndNoSessionEnv(t *testing.T) {
 	require.Len(t, envs, 2, "D12: a session terminal and the global terminal")
 	for _, env := range envs {
 		assert.Equal(t, "/data/dir with space", env[clientauth.DataDirEnvVar])
-		_, hasSession := env[tmux.MusterSessionEnvVar]
+		_, hasSession := env[clientauth.SessionEnvVar]
 		assert.False(t, hasSession, "still no MUSTER_SESSION")
 	}
 }

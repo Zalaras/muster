@@ -10,7 +10,6 @@ package main
 // user's default server) purely because server.New always needs one.
 
 import (
-	"encoding/json"
 	"net/http"
 	"os"
 	"os/exec"
@@ -24,6 +23,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/Zalaras/muster/internal/clientauth"
 	"github.com/Zalaras/muster/internal/tmux/tmuxtest"
 )
 
@@ -97,15 +97,13 @@ func openTestDaemonArgs(t *testing.T, extra ...string) (args []string, dataDir s
 // tokensFileWriteBound (onexit_test.go): the same
 // 7s-legitimate-blocking-steps-plus-margin derivation applies here — this file spawns
 // musterd-under-test exactly the way onexit_test.go's spawnDaemon does.
-func waitForTokensFile(t *testing.T, dataDir string) tokensFileShape {
+func waitForTokensFile(t *testing.T, dataDir string) clientauth.TokensFile {
 	t.Helper()
-	var tf tokensFileShape
+	var tf clientauth.TokensFile
 	require.Eventually(t, func() bool {
-		b, err := os.ReadFile(filepath.Join(dataDir, "tokens.json"))
-		if err != nil {
-			return false
-		}
-		return json.Unmarshal(b, &tf) == nil && tf.DashboardURL != ""
+		var err error
+		tf, err = clientauth.ReadTokens(dataDir)
+		return err == nil && tf.DashboardURL != ""
 	}, tokensFileWriteBound, 20*time.Millisecond, "musterd must write tokens.json within tokensFileWriteBound's derived 7s+margin bound")
 	return tf
 }

@@ -225,7 +225,7 @@ func validateLaunchRequest(req createSessionRequest) *launchError {
 // inherit on its own, and whatever Claude Code's own launch environment adds.
 func (l *sessionLauncher) launchEnv(sessionID int64) map[string]string {
 	env := map[string]string{
-		claudecode.MusterSessionEnvVar: strconv.FormatInt(sessionID, 10),
+		clientauth.SessionEnvVar: strconv.FormatInt(sessionID, 10),
 		// A Go-daemon child inherits no LANG/LC_ALL of its own; without them the failure
 		// presents as a broken terminal bridge.
 		"LANG":   "en_US.UTF-8",

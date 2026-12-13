@@ -11,7 +11,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Zalaras/muster/internal/claudecode"
 	"github.com/Zalaras/muster/internal/clientauth"
 )
 
@@ -50,7 +49,7 @@ func (c *call) daemon() (*daemon, error) {
 		dir = os.Getenv(clientauth.DataDirEnvVar)
 	}
 	if dir == "" {
-		dir = DefaultDataDir()
+		dir = clientauth.DefaultDataDir()
 	}
 	d, err := locate(dir)
 	if err != nil {
@@ -174,11 +173,11 @@ func sessionID(arg string) (int, error) {
 	if arg != thisSession {
 		return number(arg, "session id")
 	}
-	env := os.Getenv(claudecode.MusterSessionEnvVar)
+	env := os.Getenv(clientauth.SessionEnvVar)
 	if env == "" {
-		return 0, usagef("%q needs a Muster session, but this command is not running inside one (%s is not set)", thisSession, claudecode.MusterSessionEnvVar)
+		return 0, usagef("%q needs a Muster session, but this command is not running inside one (%s is not set)", thisSession, clientauth.SessionEnvVar)
 	}
-	return number(env, claudecode.MusterSessionEnvVar)
+	return number(env, clientauth.SessionEnvVar)
 }
 
 func sessionIDs(list []string) ([]int, error) {

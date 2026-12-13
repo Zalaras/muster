@@ -252,6 +252,13 @@ func TestExitErrorKeepsItsCause(t *testing.T) {
 		assert.Contains(t, res.stderr, "not a Muster tokens file")
 		assert.Contains(t, res.stderr, "invalid character")
 	})
+	t.Run("tokens file without uiToken says so", func(t *testing.T) {
+		dir := t.TempDir()
+		require.NoError(t, os.WriteFile(filepath.Join(dir, clientauth.TokensFileName), []byte(`{"ingestToken":"x"}`), 0o600))
+		res := runCLI(t, dir, "", "state")
+		assert.Equal(t, ExitUnreachable, res.code)
+		assert.Contains(t, res.stderr, "is not a Muster tokens file: no uiToken")
+	})
 	t.Run("constructors keep code and wrapped cause", func(t *testing.T) {
 		cause := errors.New("root cause")
 		for name, tc := range map[string]struct {

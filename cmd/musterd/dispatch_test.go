@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/Zalaras/muster/internal/cli"
+	"github.com/Zalaras/muster/internal/clientauth"
 )
 
 func exitCodeOf(t *testing.T, err error) int {
@@ -78,7 +79,7 @@ func TestFlagsOnlyStillReachTheDaemonPath(t *testing.T) {
 
 	f, err = parseFlags(nil, &errb)
 	require.NoError(t, err)
-	assert.Equal(t, cli.DefaultDataDir(), f.dataDir)
+	assert.Equal(t, clientauth.DefaultDataDir(), f.dataDir)
 }
 
 func TestUsageTextMentionsCommands(t *testing.T) {
@@ -97,7 +98,7 @@ func TestDaemonDataDirIgnoresMusterDataDirEnv(t *testing.T) {
 
 	f, err := parseFlags(nil, &errb)
 	require.NoError(t, err)
-	assert.Equal(t, cli.DefaultDataDir(), f.dataDir, "D14: the default, never the env")
+	assert.Equal(t, clientauth.DefaultDataDir(), f.dataDir, "D14: the default, never the env")
 
 	flagDir := t.TempDir()
 	f, err = parseFlags([]string{"-data-dir", flagDir}, &errb)

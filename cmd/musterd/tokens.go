@@ -4,12 +4,8 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
-	"encoding/json"
 	"fmt"
-	"os"
-	"path/filepath"
 
-	"github.com/Zalaras/muster/internal/clientauth"
 	"github.com/Zalaras/muster/internal/store"
 )
 
@@ -50,30 +46,4 @@ func randomToken() (string, error) {
 		return "", fmt.Errorf("generating random token: %w", err)
 	}
 	return hex.EncodeToString(b), nil
-}
-
-// writeTokensFile writes <data-dir>/tokens.json (mode 0600) on every startup — the
-// launcher/E2E handoff. Rewritten identically across restarts since the tokens themselves
-// persist in kv.
-func writeTokensFile(dataDir, dashboardURL, uiToken, ingestToken string) error {
-	tf := clientauth.TokensFile{
-		DashboardURL: dashboardURL,
-		UIToken:      uiToken,
-		IngestToken:  ingestToken,
-	}
-	b, err := json.MarshalIndent(tf, "", "  ")
-	if err != nil {
-		return fmt.Errorf("encoding tokens file: %w", err)
-	}
-
-	path := filepath.Join(dataDir, clientauth.TokensFileName)
-	if err := os.WriteFile(path, b, 0o600); err != nil {
-		return fmt.Errorf("writing %s: %w", path, err)
-	}
-	// os.WriteFile only applies the mode to a newly-created file; force it on every
-	// startup regardless — mode 0600 is a standing property, not a one-time one.
-	if err := os.Chmod(path, 0o600); err != nil {
-		return fmt.Errorf("chmod %s: %w", path, err)
-	}
-	return nil
 }

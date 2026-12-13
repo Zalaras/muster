@@ -1,0 +1,37 @@
+{
+  "plan": "sweep-2026-12-13-b-1",
+  "cycles": [
+    {
+      "cycle": 1,
+      "at": "2026-12-13T18:08:34Z",
+      "by": "judge",
+      "counts": {
+        "candidates": 1,
+        "keep": 1,
+        "drop": 0
+      },
+      "keeps": [
+        {
+          "key": "internal/tmux/tmux.go:c9af95b4a3a5da79",
+          "path": "internal/tmux/tmux.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func execSeparated(ctx context.Context, name string, args ...string) (stdout, stderr []byte, err error) {",
+            "line": 785
+          },
+          "lines": [
+            "// execSeparated is the Client.exec production seam: spawns name with args, stdout and",
+            "// stderr captured into separate buffers, bounded by a WaitDelay for a descendant that",
+            "// inherited a pipe (docs/conventions.md §Go). The child gets the daemon's environment",
+            "// minus clientauth.SessionEnvVar and the data-dir variable: a tmux server inherits the environment of the client that",
+            "// starts it and every pane inherits the server's, so a daemon launched inside a managed",
+            "// pane would otherwise hand its own session id (or data dir) to every shell pane",
+            "// (kb:adr/surfaces-shell-pane-carries-no-session-env)."
+          ],
+          "reason": "Edited on `main`; still true: `cmd.Env = slices.DeleteFunc(os.Environ(), ... clientauth.SessionEnvVar+\"=\" ... clientauth.DataDirEnvVar+\"=\")` does what it says."
+        }
+      ],
+      "drops": null
+    }
+  ]
+}

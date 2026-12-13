@@ -1,0 +1,155 @@
+{
+  "plan_name": "sweep-2026-12-13-b-1",
+  "status": "completed",
+  "current_step": "completed",
+  "retry_counts": {
+    "e2e-specs": 0,
+    "daemon-impl": 0,
+    "web-impl": 0,
+    "daemon-tests": 0,
+    "web-tests": 0,
+    "render-tests": 0,
+    "e2e-validate": 0,
+    "review": 0,
+    "doc-reconcile": 0,
+    "decide": 0
+  },
+  "completed_steps": [
+    "daemon-tests",
+    "daemon-impl",
+    "review",
+    "doc-reconcile"
+  ],
+  "step_started_at": {
+    "daemon-tests": "2026-12-13T18:03:45Z",
+    "daemon-impl": "2026-12-13T18:00:57Z",
+    "review": "2026-12-13T18:08:18Z",
+    "doc-reconcile": "2026-12-13T18:30:17Z"
+  },
+  "step_finished_at": {
+    "daemon-tests": "2026-12-13T18:08:18Z",
+    "daemon-impl": "2026-12-13T18:03:45Z",
+    "review": "2026-12-13T18:30:23Z",
+    "doc-reconcile": "2026-12-13T18:42:57Z"
+  },
+  "step_attempts": {
+    "daemon-tests": [
+      {
+        "start": "2026-12-13T17:59:31Z",
+        "finish": "2026-12-13T18:00:57Z",
+        "usage_start": 21.0,
+        "usage_finish": 21.0
+      },
+      {
+        "start": "2026-12-13T18:03:45Z",
+        "finish": "2026-12-13T18:07:50Z",
+        "usage_start": 21.0,
+        "usage_finish": 21.0
+      }
+    ],
+    "daemon-impl": [
+      {
+        "start": "2026-12-13T18:00:57Z",
+        "finish": "2026-12-13T18:03:20Z",
+        "usage_start": 21.0,
+        "usage_finish": 21.0
+      }
+    ],
+    "review": [
+      {
+        "start": "2026-12-13T18:08:18Z",
+        "finish": "2026-12-13T18:21:40Z",
+        "usage_start": 21.0,
+        "usage_finish": 23.0
+      }
+    ],
+    "doc-reconcile": [
+      {
+        "start": "2026-12-13T18:30:17Z",
+        "finish": "2026-12-13T18:42:57Z",
+        "usage_start": 23.0,
+        "usage_finish": 23.0
+      }
+    ]
+  },
+  "started_at": "2026-12-13T17:59:27Z",
+  "updated_at": "2026-12-13T18:42:57Z",
+  "hook_blocks": [
+    {
+      "at": "2026-12-13T18:03:04Z",
+      "role": "daemon-impl",
+      "checks": [
+        "handback"
+      ],
+      "detail": "handback: cmd/musterd/httpstop.go:1: : # github.com/Zalaras/muster/cmd/musterd [github.com/Zalaras/muster/cmd/musterd.test]"
+    },
+    {
+      "at": "2026-12-13T18:26:52Z",
+      "role": "daemon-tests",
+      "checks": [
+        "log"
+      ],
+      "detail": "log: plans/sweep-2026-12-13-b-1/daemon-tests.md has no commit since your last change to the files you own (d9a6164e test(sweep-2026-12-13-b-1): pin the no-uiToken cl"
+    }
+  ],
+  "gate_runs": [
+    {
+      "at": "2026-12-13T18:03:22Z",
+      "lock_wait": 0,
+      "seconds": 19,
+      "mode": "wave1",
+      "failed": [
+        "D6",
+        "D8"
+      ]
+    },
+    {
+      "at": "2026-12-13T18:08:39Z",
+      "lock_wait": 1,
+      "seconds": 586,
+      "mode": "cycle",
+      "failed": []
+    },
+    {
+      "at": "2026-12-13T18:22:34Z",
+      "lock_wait": 0,
+      "seconds": 114,
+      "mode": "wave1",
+      "failed": []
+    },
+    {
+      "at": "2026-12-13T18:27:03Z",
+      "lock_wait": 1,
+      "seconds": 179,
+      "mode": "wave2",
+      "failed": []
+    },
+    {
+      "at": "2026-12-13T18:30:17Z",
+      "lock_wait": 1,
+      "seconds": 704,
+      "mode": "final",
+      "failed": []
+    },
+    {
+      "at": "2026-12-13T18:42:08Z",
+      "lock_wait": 0,
+      "seconds": 46,
+      "mode": "final",
+      "failed": []
+    }
+  ],
+  "review_parts": {
+    "1": [
+      "code",
+      "maintainability"
+    ]
+  },
+  "review_verdicts": {
+    "1": "approved"
+  },
+  "review_commits": {
+    "1": "b7733ef482c1ff4159631e3df6183f6b0257b8d3"
+  },
+  "closes_issues": []
+}

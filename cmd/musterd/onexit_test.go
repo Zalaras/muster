@@ -34,6 +34,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/Zalaras/muster/internal/claudecode"
+	"github.com/Zalaras/muster/internal/clientauth"
 
 	"github.com/Zalaras/muster/internal/store"
 	"github.com/Zalaras/muster/internal/tmux/tmuxtest"
@@ -109,15 +110,6 @@ func (b *syncBuf) String() string {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	return b.buf.String()
-}
-
-// tokensFileShape mirrors main.go's own tokensFile — a private local copy (this is a
-// black-box subprocess test; it deliberately reads the same JSON file a real dashboard
-// launcher would, not an internal type).
-type tokensFileShape struct {
-	DashboardURL string `json:"dashboardUrl"`
-	UIToken      string `json:"uiToken"`
-	IngestToken  string `json:"ingestToken"`
 }
 
 // spawnedDaemon is a running musterd-under-test subprocess plus what the on-exit tests need to
@@ -222,13 +214,11 @@ func spawnDaemon(t *testing.T, onExit string, stdin *os.File) *spawnedDaemon {
 
 	d := &spawnedDaemon{cmd: cmd, dataDir: dataDir, tmuxSocket: tmuxSocket, stdout: stdout, stderr: stderr}
 
-	var tf tokensFileShape
+	var tf clientauth.TokensFile
 	require.Eventually(t, func() bool {
-		b, readErr := os.ReadFile(filepath.Join(dataDir, "tokens.json"))
-		if readErr != nil {
-			return false
-		}
-		return json.Unmarshal(b, &tf) == nil && tf.DashboardURL != ""
+		var readErr error
+		tf, readErr = clientauth.ReadTokens(dataDir)
+		return readErr == nil && tf.DashboardURL != ""
 	}, tokensFileWriteBound, 20*time.Millisecond, "musterd must write tokens.json within tokensFileWriteBound's derived 7s+margin bound; stderr so far: %s", stderr)
 
 	u, err := url.Parse(tf.DashboardURL)

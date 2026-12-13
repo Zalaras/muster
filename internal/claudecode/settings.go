@@ -12,18 +12,12 @@ import (
 	"strings"
 
 	"github.com/Zalaras/muster/internal/atomicfile"
+	"github.com/Zalaras/muster/internal/clientauth"
 )
 
 // hookTimeoutSeconds is the timeout Muster registers on every hook it owns — never 5
 // (CLAUDE.md hard rule: a slow hook taxes every turn by its timeout, additively).
 const hookTimeoutSeconds = 2
-
-// MusterSessionEnvVar is the pane environment variable name every generated wrapper
-// script reads to route a hook to its session (kb:anchor/ingest.envelope) — the one
-// declaration internal/server's session launch ((*sessionLauncher).launchEnv, which sets it in the
-// pane) and this package's generated script body (which reads it) both reference,
-// rather than each spelling "MUSTER_SESSION" by hand.
-const MusterSessionEnvVar = "MUSTER_SESSION"
 
 // ingestPathPrefix, ingestHookSuffix and ingestStatusSuffix are the URL path shape of
 // Muster's own ingest endpoints (kb:anchor/ingest.envelope) — IngestHookPath and
@@ -360,7 +354,7 @@ body="{${fields}\"payload\":${input}}"
 url='%[2]s'
 %[3]s
 exit 0
-`, MusterSessionEnvVar, url, post)
+`, clientauth.SessionEnvVar, url, post)
 	return writeScriptAtomically(path, []byte(script))
 }
 

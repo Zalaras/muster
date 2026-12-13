@@ -10,8 +10,6 @@ import (
 	"net"
 	"net/http"
 	"net/url"
-	"os"
-	"path/filepath"
 	"time"
 
 	"github.com/Zalaras/muster/internal/clientauth"
@@ -21,13 +19,6 @@ const (
 	requestTimeout = 2 * time.Minute
 )
 
-func DefaultDataDir() string {
-	if home, err := os.UserHomeDir(); err == nil {
-		return filepath.Join(home, "Library", "Application Support", "Muster")
-	}
-	return "muster-data"
-}
-
 type daemon struct {
 	base   string
 	host   string
@@ -36,19 +27,15 @@ type daemon struct {
 }
 
 func locate(dataDir string) (*daemon, error) {
-	b, err := os.ReadFile(filepath.Join(dataDir, clientauth.TokensFileName))
-	if errors.Is(err, fs.ErrNotExist) {
+	tf, err := clientauth.ReadTokens(dataDir)
+	var notTokens *clientauth.NotTokensFileError
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
 		return nil, unreachablef("no %s in %s: Muster has not run with that data directory (%w)", clientauth.TokensFileName, dataDir, err)
-	}
-	if err != nil {
+	case errors.As(err, &notTokens):
+		return nil, unreachablef("%s in %s is not a Muster tokens file: %w", clientauth.TokensFileName, dataDir, notTokens.Err)
+	case err != nil:
 		return nil, unreachablef("cannot read %s in %s: %w", clientauth.TokensFileName, dataDir, err)
-	}
-	var tf clientauth.TokensFile
-	if jerr := json.Unmarshal(b, &tf); jerr != nil {
-		return nil, unreachablef("%s in %s is not a Muster tokens file: %w", clientauth.TokensFileName, dataDir, jerr)
-	}
-	if tf.UIToken == "" {
-		return nil, unreachablef("%s in %s is not a Muster tokens file: no uiToken", clientauth.TokensFileName, dataDir)
 	}
 	u, err := url.Parse(tf.DashboardURL)
 	if err != nil || u.Host == "" || u.Scheme == "" {

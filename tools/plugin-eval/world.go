@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/Zalaras/muster/internal/claudecode/claudecodetest"
+	"github.com/Zalaras/muster/internal/clientauth"
 )
 
 const (
@@ -219,7 +220,7 @@ func (w *world) start(ctx context.Context) error {
 		"-open=false",
 		"-on-exit", "kill",
 	)
-	w.daemon.Env = envWithout(os.Environ(), "MUSTER_SESSION")
+	w.daemon.Env = envWithout(os.Environ(), clientauth.SessionEnvVar)
 	w.daemon.Stdout, w.daemon.Stderr = logFile, logFile
 	if err := w.daemon.Start(); err != nil {
 		return err
@@ -280,8 +281,8 @@ func (w *world) launchOther(ctx context.Context) (err error) {
 		claudecodetest.RawStop(claudeSession, claudecodetest.StopOpts{}),
 	} {
 		cmd := exec.CommandContext(ctx, filepath.Join(w.dataDir, "hook.sh"))
-		cmd.Env = append(envWithout(os.Environ(), "MUSTER_SESSION", "TMUX_PANE"),
-			"MUSTER_SESSION="+strconv.Itoa(w.other), "TMUX_PANE="+strings.TrimSpace(string(pane)))
+		cmd.Env = append(envWithout(os.Environ(), clientauth.SessionEnvVar, "TMUX_PANE"),
+			clientauth.SessionEnvVar+"="+strconv.Itoa(w.other), "TMUX_PANE="+strings.TrimSpace(string(pane)))
 		cmd.Stdin = strings.NewReader(body)
 		if out, err := cmd.CombinedOutput(); err != nil {
 			return fmt.Errorf("posting a hook for session %d: %w: %s", w.other, err, out)
@@ -331,7 +332,7 @@ func (w *world) ctl(ctx context.Context, args ...string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, w.musterd, append(args, "-data-dir", w.dataDir)...)
-	cmd.Env = envWithout(os.Environ(), "MUSTER_SESSION")
+	cmd.Env = envWithout(os.Environ(), clientauth.SessionEnvVar)
 	var stderr strings.Builder
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
