@@ -140,6 +140,11 @@ seam (the shape chosen, why, and what it reused or matched).
   side — `render/` and `features/` stay one feature's own UI. The signs: one feature importing
   another's folder (`render/notes.ts` → `reader/markdown`), or two call sites chaining the same
   shared helpers in the same order.
+- **An extraction moves every copy** (kb:adr/process-extraction-moves-every-copy). The change that
+  creates a shared owner — a helper, a module, a constant — `rg`s for every existing copy of the
+  idea and moves each onto it in the same change; a copy left behind drifts (`render/cardtip.ts`
+  beside `render/hovertip.ts`, the restart panel beside `render/popover.ts`). A change that edits
+  code still hand-rolling something an owner already provides moves it onto that owner.
 - **Small interfaces at the consumer; seams where a test needs one and nowhere else.** An
   interface earns its existence by having a second implementation or a test that needs the
   boundary (`docs/conventions.md` § Testing's run-func seam is the model).

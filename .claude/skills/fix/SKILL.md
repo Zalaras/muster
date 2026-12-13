@@ -51,7 +51,9 @@ verbatim; the hard rules; **no edits, no commits** — research only; write
 - **Cause** — `file:line`, in one paragraph.
 - **Files** — every file the fix touches, and `go tool kb for <path>` for each (its features,
   ADRs, facts, diagrams). A fix that makes a feature use code another feature's folder owns
-  names the extraction too (`docs/conventions.md` § Design, a second user gets its own owner).
+  names the extraction too (`docs/conventions.md` § Design, a second user gets its own owner), and
+  a fix that creates a shared owner, or edits code hand-rolling one that exists, names every copy
+  `rg` finds to move onto it (an extraction moves every copy).
 - **Work type** — `daemon` | `web` | `full-stack`.
 - **Proof** — the test that is red today and green after: level
   (kb:adr/process-test-levels-journey-property-logic), file, name, the failing assertion, and

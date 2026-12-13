@@ -150,7 +150,9 @@ A composition root (`web/src/main.ts`, `internal/server/server.go`) may appear u
 **A second user extracts the owner.** When the plan makes a feature use code another feature's
 folder or package owns, the extraction to its own folder is part of this plan: an Affected Files
 line under the owning impl track and a REQ that both features call the one entry point
-(`docs/conventions.md` § Design, kb:adr/process-second-user-extracts-owner).
+(`docs/conventions.md` § Design, kb:adr/process-second-user-extracts-owner). A plan that creates
+a shared owner lists every existing copy `rg` finds, each moved onto it
+(kb:adr/process-extraction-moves-every-copy).
 
 **Every requirement's test coverage names exactly one owning test agent — no conditional routing.**
 "A unit test if the logic is unit-testable, otherwise E4 covers it" resolves to nobody

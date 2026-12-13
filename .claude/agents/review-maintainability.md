@@ -1,6 +1,6 @@
 ---
 name: review-maintainability
-description: "Maintainability review agent: a newcomer's read of a plan's code changes with the sibling modules open and the plan deliberately withheld — duplication, divergence from neighbours, layering, guards on shared state, and the reasons given for size warnings. Spawned by the orchestrator beside review-work and review-browser; takes a plan name."
+description: "Maintainability review agent: a newcomer's read of a plan's code changes with the sibling modules open and the plan deliberately withheld — duplication, one owner per capability, divergence from neighbours, layering, guards on shared state, and the reasons given for size warnings. Spawned by the orchestrator beside review-work and review-browser; takes a plan name."
 model: opus
 effort: high
 color: red
@@ -93,6 +93,11 @@ a `[note]` beginning "outside the delta:", never a tagged issue.
    (`docs/conventions.md` § Design, a second user gets its own owner). When the two copies already
    disagree, cite both lines: that is a second implementation, question 1's Major. Outside the diff
    it is a `[note]` naming both sites — the run proposes it.
+   **And the reverse:** a new shared helper, module or constant — `rg` for the older copies of
+   the idea and paste the result; a copy left un-migrated is a Minor asking for the move. A touched
+   file that hand-rolls what an existing owner provides (its own popover, hover tip, confirm
+   wiring, path check, wording constant) is the same Minor (`docs/conventions.md` § Design, an
+   extraction moves every copy).
 9. **Would the component diagram still be drawn this way?** A new module or dependency edge the
    diagram does not show is one `[note]` for doc-reconcile, never an agent-tagged finding.
 
