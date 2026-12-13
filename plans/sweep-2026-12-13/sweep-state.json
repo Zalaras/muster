@@ -1,0 +1,88 @@
+{
+  "sweep": "sweep-2026-12-13",
+  "parallel": 1,
+  "started_at": "2026-12-13T05:17:54Z",
+  "updated_at": "2026-12-13T10:13:36Z",
+  "batches": [
+    {
+      "n": 1,
+      "name": "sweep-2026-12-13-1",
+      "entries": [
+        "e1"
+      ],
+      "work_type": "web",
+      "status": "landed",
+      "worktree": "/Users/damian/Documents/code/Projects/muster-sweep-2026-12-13-1",
+      "branch": "plan/sweep-2026-12-13-1",
+      "pid": 74011,
+      "log": "plans/sweep-2026-12-13/batch-1.log",
+      "started_at": "2026-12-13T05:18:15Z",
+      "finished_at": "2026-12-13T06:49:16Z",
+      "subject": "refactor(rail): test the rail and Focus header decisions as plain functions",
+      "closes": [],
+      "landed_sha": "5ca8b297",
+      "error": null,
+      "question": null
+    },
+    {
+      "n": 2,
+      "name": "sweep-2026-12-13-2",
+      "entries": [
+        "e2"
+      ],
+      "work_type": "web",
+      "status": "landed",
+      "worktree": "/Users/damian/Documents/code/Projects/muster-sweep-2026-12-13-2",
+      "branch": "plan/sweep-2026-12-13-2",
+      "pid": 8871,
+      "log": "plans/sweep-2026-12-13/batch-2.log",
+      "started_at": "2026-12-13T06:49:46Z",
+      "finished_at": "2026-12-13T08:36:18Z",
+      "subject": "refactor(usage): test masthead and Updates decisions as plain functions",
+      "closes": [],
+      "landed_sha": "002f5560",
+      "error": null,
+      "question": null
+    },
+    {
+      "n": 3,
+      "name": "sweep-2026-12-13-3",
+      "entries": [
+        "e3"
+      ],
+      "work_type": "web",
+      "status": "landed",
+      "worktree": "/Users/damian/Documents/code/Projects/muster-sweep-2026-12-13-3",
+      "branch": "plan/sweep-2026-12-13-3",
+      "pid": 92703,
+      "log": "plans/sweep-2026-12-13/batch-3.log",
+      "started_at": "2026-12-13T08:36:46Z",
+      "finished_at": "2026-12-13T09:45:47Z",
+      "subject": "refactor(tiles): test tile, drag, settings and launch decisions as plain functions",
+      "closes": [],
+      "landed_sha": "8edd7576",
+      "error": null,
+      "question": null
+    },
+    {
+      "n": 4,
+      "name": "sweep-2026-12-13-4",
+      "entries": [
+        "e4"
+      ],
+      "work_type": "web",
+      "status": "landed",
+      "worktree": "/Users/damian/Documents/code/Projects/muster-sweep-2026-12-13-4",
+      "branch": "plan/sweep-2026-12-13-4",
+      "pid": 99982,
+      "log": "plans/sweep-2026-12-13/batch-4.log",
+      "started_at": "2026-12-13T09:46:20Z",
+      "finished_at": "2026-12-13T10:13:21Z",
+      "subject": "chore(lint): fail the unit lint on any hand-built page stand-in",
+      "closes": [],
+      "landed_sha": "4cea28f3",
+      "error": null,
+      "question": null
+    }
+  ]
+}
