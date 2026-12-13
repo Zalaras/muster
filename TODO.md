@@ -130,6 +130,11 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   Filed 2026-12-11 from musterd 0.37.0 / Claude Code 2.1.322, focus view, session idle.
   Labels: enhancement, documents.
 
+- [ ] **An unknown session gets two different error codes** — the terminal and shell routes
+  answer an unknown session id with `not_found`; every other route answers `unknown_session`.
+  Expected: one code for an unknown session everywhere, with `docs/protocol.md` saying so (a
+  protocol change, so not a `/fix`). From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
+
 ## Bugs
 
 - [ ] **Keyboard focus is lost after a drag** — in manual rail order, focus the rail-sort select
@@ -209,6 +214,25 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   its base branch.
   Filed 2026-12-08 from musterd 0.36.1 / Claude Code 2.1.339, focus view, session working.
   Labels: bug, documents.
+
+- [ ] **A client command during daemon startup can fail on the tokens file** — a `musterd`
+  client command run while the daemon is starting can report "not a Muster tokens file" because it
+  reads the file part-written. Expected: a client never sees a part-written tokens file, and the
+  tokens file has one owner for its location, writing and reading. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
+
+- [ ] **The restart confirm dialog stays open when the daemon goes away** — every other confirm
+  dialog closes when the daemon's status changes; the restart-sessions confirm stays open.
+  Expected: it closes like the others, with one shared rule for closing confirm dialogs on a status
+  change. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
+
+- [ ] **The Claude restart panel stays put on scroll and resize** — other anchored panels close
+  or move with the page; the restart panel stays where it opened. Expected: it behaves like every
+  other anchored panel, through the same popover owner. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
+
+- [ ] **Restarting from the restart panel doesn't mark cards busy** — during a Stop, Resume or
+  Remove the affected rail cards' menus show busy; during a restart from the restart panel they do
+  not. Expected: a restart marks its cards busy like any other batch action, through one batch
+  path. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
 
 ## Tweaks
 
@@ -326,6 +350,19 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   so the same markdown renders the same in both, with any difference (such as link targets) an
   explicit option of that owner (`docs/conventions.md` § Design, a second user gets its own owner).
   Filed 2026-12-13.
+
+- [ ] **The rail timer tip behaves unlike other hover tips** — the rail card's timer tip keeps
+  its own show, close and refresh rules, which already differ from the shared hover tip's. Expected:
+  every hover tip, the timer tip included, comes from one owner and behaves the same. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
+
+- [ ] **"musterd unreachable" reads differently in the reader and note window** — the docs reader
+  and the note window show different unreachable texts, and the "connecting…" word is defined in
+  more than one place. Expected: connection wording comes from one owner, so every surface says the
+  same thing. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
+
+- [ ] **The docs reader's layout exists twice** — the reader's page structure is written out in both
+  the dashboard page and the pop-out docs page, so every reader layout change has to be made twice.
+  Expected: one owner builds the reader's structure for both. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
 
 ## Tooling and docs
 
