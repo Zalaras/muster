@@ -324,10 +324,6 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   Filed 2026-12-11 from musterd 0.37.0 / Claude Code 2.1.322, focus view, session idle.
   Labels: enhancement, documents, ux.
 
-- [ ] **The rail timer tip behaves unlike other hover tips** — the rail card's timer tip keeps
-  its own show, close and refresh rules, which already differ from the shared hover tip's. Expected:
-  every hover tip, the timer tip included, comes from one owner and behaves the same. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
-
 - [ ] **"musterd unreachable" reads differently in the reader and note window** — the docs reader
   and the note window show different unreachable texts, and the "connecting…" word is defined in
   more than one place. Expected: connection wording comes from one owner, so every surface says the
@@ -346,8 +342,6 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
 - [ ] **The note glyph's look is decided in two places** — the rail and the tiles each decide the note glyph's class from whether a session has a note, and its markup is in the page twice. Expected: one owner for the glyph that both use. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
 
 - [ ] **Plurals are written six ways** — six places pluralise a count with their own wording rule. Expected: one plural helper every count uses. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
-
-- [ ] **Shortcut labels are typed by hand** — buttons, tooltips and the page show chords such as ⌥⌘G, ⌥⌘N and ⌘↑ as hand-typed text, apart from the shortcuts table that binds them. Expected: every shown chord comes from the shortcuts table, so changing a binding changes its label. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
 
 - [ ] **Go tests outside the adapter hand-write Claude Code hook payloads** — several session, server and daemon tests spell Claude Code hook bodies with real field names by hand instead of through the adapter's test helpers, the one place Claude Code's format may live. Expected: every Claude Code wire shape in a Go test comes from the adapter's test helpers. Found by sweep-2026-12-13-b research. Filed 2026-12-13.
 

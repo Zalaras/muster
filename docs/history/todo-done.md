@@ -2897,6 +2897,12 @@ that the dashboard shows.
 
 - [x] **Pop-out pages each repeat the dashboard's startup** ✅ done 2026-12-14 (plan `sweep-2026-12-13-b-3`, via `/fix`) — the docs and note pop-out pages each repeat the same startup steps (theme, update restart, clock, connection, socket), and their `?session=` links are built in two places. Expected: one pop-out owner that starts a page and builds its link, which both pages and their openers use. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
 
+- [x] **The rail timer tip behaves unlike other hover tips** ✅ done 2026-12-14 (plan `sweep-2026-12-13-b-4`, via `/fix`) — the rail card's timer tip keeps
+  its own show, close and refresh rules, which already differ from the shared hover tip's. Expected:
+  every hover tip, the timer tip included, comes from one owner and behaves the same. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
+
+- [x] **Shortcut labels are typed by hand** ✅ done 2026-12-14 (plan `sweep-2026-12-13-b-4`, via `/fix`) — buttons, tooltips and the page show chords such as ⌥⌘G, ⌥⌘N and ⌘↑ as hand-typed text, apart from the shortcuts table that binds them. Expected: every shown chord comes from the shortcuts table, so changing a binding changes its label. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
+
 ## Features
 
 - [x] **Need a way to restart all claude session with latest Claude version** ([#88](https://github.com/Zalaras/muster/issues/88)) ✅ done 2026-11-04 (plan `restart-latest-claude`, via `/orchestrate`; approved review cycle 2) —
