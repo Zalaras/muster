@@ -6,10 +6,10 @@
 // about which heading is which. The daemon hands raw `text/markdown` bytes and parses
 // nothing it serves (kb:adr/reader-served-paths-confined-to-directory-or-plan); this
 // module is the only place that ever turns them into HTML, and the sanitized fragment is
-// what render/reader.ts inserts via `article.replaceChildren`, never `innerHTML`. The
-// parsed frontmatter is returned, not built into DOM here — element construction belongs
-// in `render/`: `render/frontmatter.ts`'s `buildFrontmatterNode` and `render/reader.ts`'s
-// `setReaderBody` do that, prepending the result after the outline walk below so a
+// what `render.ts` inserts via `replaceChildren`, never `innerHTML`. The
+// parsed frontmatter is returned, not built into DOM here: `frontmatternode.ts`'s
+// `buildFrontmatterNode`, called from `render.ts`, does that, prepending the result after
+// the outline walk below so a
 // frontmatter table/pre can never be queried as a heading or counted in the outline.
 import DOMPurify from "dompurify";
 import { marked } from "marked";

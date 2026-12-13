@@ -6,7 +6,7 @@ date: 2026-09-15
 summary: Mermaid runs strict with HTML labels off, its SVG crosses DOMPurify as a fragment like the markdown, and its click hook is never called; one sanitizer boundary.
 features: [reader]
 tags: [security]
-files: [web/src/reader/markdown.ts, web/src/features/reader.ts, web/src/render/mermaid.ts]
+files: [web/src/markdown/markdown.ts, web/src/features/reader.ts, web/src/markdown/mermaidengine.ts]
 tests: [web/e2e/reader-mermaid.spec.ts]
 refs: [plan:mermaid-support, kb:adr/reader-markdown-rendered-in-browser, kb:adr/issue-preview-is-the-leak-check]
 supersedes: []

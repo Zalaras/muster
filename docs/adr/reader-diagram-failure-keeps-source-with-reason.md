@@ -6,7 +6,7 @@ date: 2026-09-15
 summary: A mermaid fence that fails keeps its fenced source and gains one labelled line with mermaid's reason; the rest renders and the error SVG never shows.
 features: [reader]
 tags: [ux, user-decision]
-files: [web/src/features/reader.ts, web/src/style.css, web/src/render/diagrams.ts, web/src/reader/mermaid.ts]
+files: [web/src/features/reader.ts, web/src/style.css, web/src/markdown/diagrams.ts, web/src/markdown/mermaid.ts]
 tests: [web/e2e/reader-mermaid.spec.ts]
 refs: [plan:mermaid-support, kb:adr/reader-loading-cue-never-clears-a-rendered-body, docs/design/design-system.md]
 supersedes: []

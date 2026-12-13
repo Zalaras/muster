@@ -6,7 +6,7 @@ date: 2026-09-15
 summary: Each diagram enlarges into one modal per reader root, opened at fit, with wheel, drag, key and button zoom and pan on a CSS transform; new tab rejected.
 features: [reader]
 tags: [ux, user-decision]
-files: [web/index.html, web/doc.html, web/src/render/reader.ts, web/src/style.css, web/src/render/diagramdialog.ts, web/src/reader/zoom.ts]
+files: [web/src/render/readerstructure.ts, web/src/render/reader.ts, web/src/style.css, web/src/render/diagramdialog.ts, web/src/reader/zoom.ts]
 tests: [web/e2e/reader-mermaid.spec.ts]
 refs: [plan:mermaid-support, kb:adr/reader-popout-is-a-second-page, docs/design/design-system.md]
 supersedes: []

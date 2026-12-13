@@ -1,0 +1,217 @@
+{
+  "plan_name": "sweep-2026-12-13-b-3",
+  "status": "completed",
+  "current_step": "completed",
+  "retry_counts": {
+    "e2e-specs": 0,
+    "daemon-impl": 0,
+    "web-impl": 0,
+    "daemon-tests": 0,
+    "web-tests": 0,
+    "render-tests": 0,
+    "e2e-validate": 0,
+    "review": 1,
+    "doc-reconcile": 0,
+    "decide": 0
+  },
+  "completed_steps": [
+    "render-tests",
+    "web-impl",
+    "web-tests",
+    "review"
+  ],
+  "step_started_at": {
+    "render-tests": "2026-12-13T21:25:46Z",
+    "web-impl": "2026-12-13T21:42:17Z",
+    "web-tests": "2026-12-13T21:24:34Z",
+    "review": "2026-12-13T21:33:38Z",
+    "doc-reconcile": "2026-12-13T21:45:49Z"
+  },
+  "step_finished_at": {
+    "render-tests": "2026-12-13T21:29:15Z",
+    "web-impl": "2026-12-13T21:44:39Z",
+    "web-tests": "2026-12-13T21:25:36Z",
+    "review": "2026-12-13T21:45:49Z",
+    "doc-reconcile": "2026-12-13T21:48:30Z"
+  },
+  "step_attempts": {
+    "render-tests": [
+      {
+        "start": "2026-12-13T20:37:56Z",
+        "finish": "2026-12-13T20:39:24Z",
+        "usage_start": 25.0,
+        "usage_finish": 29.0
+      },
+      {
+        "start": "2026-12-13T21:25:46Z",
+        "finish": "2026-12-13T21:29:15Z",
+        "usage_start": 30.0,
+        "usage_finish": 30.0
+      }
+    ],
+    "web-impl": [
+      {
+        "start": "2026-12-13T20:39:24Z",
+        "finish": "2026-12-13T20:44:17Z",
+        "usage_start": 29.0,
+        "usage_finish": 29.0
+      },
+      {
+        "start": "2026-12-13T21:19:07Z",
+        "finish": "2026-12-13T21:24:02Z",
+        "usage_start": 30.0,
+        "usage_finish": 30.0
+      },
+      {
+        "start": "2026-12-13T21:42:17Z",
+        "finish": "2026-12-13T21:44:39Z",
+        "usage_start": 30.0,
+        "usage_finish": 30.0
+      }
+    ],
+    "web-tests": [
+      {
+        "start": "2026-12-13T20:44:17Z",
+        "finish": "2026-12-13T20:45:55Z",
+        "usage_start": 29.0,
+        "usage_finish": 29.0
+      },
+      {
+        "start": "2026-12-13T21:24:34Z",
+        "finish": "2026-12-13T21:25:36Z",
+        "usage_start": 30.0,
+        "usage_finish": 30.0
+      }
+    ],
+    "review": [
+      {
+        "start": "2026-12-13T20:46:21Z",
+        "finish": "2026-12-13T21:19:06Z",
+        "usage_start": 29.0,
+        "usage_finish": 30.0
+      },
+      {
+        "start": "2026-12-13T21:33:38Z",
+        "finish": "2026-12-13T21:42:17Z",
+        "usage_start": 30.0,
+        "usage_finish": 30.0
+      }
+    ],
+    "doc-reconcile": [
+      {
+        "start": "2026-12-13T21:45:46Z",
+        "finish": null,
+        "usage_start": 30.0
+      },
+      {
+        "start": "2026-12-13T21:45:49Z",
+        "finish": "2026-12-13T21:48:30Z",
+        "usage_start": 30.0,
+        "usage_finish": 30.0
+      }
+    ]
+  },
+  "started_at": "2026-12-13T20:37:51Z",
+  "updated_at": "2026-12-13T22:10:51Z",
+  "hook_blocks": [
+    {
+      "at": "2026-12-13T20:43:36Z",
+      "role": "web-impl",
+      "checks": [
+        "comments",
+        "handback"
+      ],
+      "detail": "comments: web/src/reader/mermaid.test.ts:3  render/diagrams.ts  missing (moved: web/src/render/diagrams.ts -> web/src/markdown/diagrams.ts) | handback: web/src/render/CLAUDE.md: 405 words outside kb fragments (budget 400)"
+    },
+    {
+      "at": "2026-12-13T21:25:24Z",
+      "role": "web-tests",
+      "checks": [
+        "log"
+      ],
+      "detail": "log: plans/sweep-2026-12-13-b-3/web-tests.md has no commit since your last change to the files you own (19af732b test(sweep-2026-12-13-b-3): link test reads parse fr"
+    },
+    {
+      "at": "2026-12-13T21:44:18Z",
+      "role": "web-impl",
+      "checks": [
+        "log"
+      ],
+      "detail": "log: plans/sweep-2026-12-13-b-3/web-implementation.md has no new `## Fix Attempt` section since this web-impl attempt started (2026-12-13T21:42:17Z). Add it with the"
+    }
+  ],
+  "review_parts": {
+    "1": [
+      "code",
+      "browser",
+      "maintainability"
+    ],
+    "2": [
+      "code",
+      "maintainability"
+    ]
+  },
+  "review_verdicts": {
+    "1": "needs-changes",
+    "2": "approved"
+  },
+  "gate_runs": [
+    {
+      "at": "2026-12-13T20:47:09Z",
+      "lock_wait": 1,
+      "seconds": 541,
+      "mode": "cycle",
+      "failed": []
+    },
+    {
+      "at": "2026-12-13T21:24:04Z",
+      "lock_wait": 1,
+      "seconds": 24,
+      "mode": "wave1",
+      "failed": [
+        "W1"
+      ]
+    },
+    {
+      "at": "2026-12-13T21:29:16Z",
+      "lock_wait": 0,
+      "seconds": 256,
+      "mode": "wave2",
+      "failed": []
+    },
+    {
+      "at": "2026-12-13T21:34:06Z",
+      "lock_wait": 1,
+      "seconds": 350,
+      "mode": "cycle",
+      "failed": []
+    },
+    {
+      "at": "2026-12-13T21:44:50Z",
+      "lock_wait": 1,
+      "seconds": 22,
+      "mode": "wave1",
+      "failed": []
+    },
+    {
+      "at": "2026-12-13T21:45:46Z",
+      "lock_wait": 1,
+      "seconds": 1370,
+      "mode": "final",
+      "failed": []
+    },
+    {
+      "at": "2026-12-13T22:08:47Z",
+      "lock_wait": 1,
+      "seconds": 115,
+      "mode": "final",
+      "failed": []
+    }
+  ],
+  "review_commits": {
+    "1": "3c3b34b656bbe8465f42b28f2b036244fcea3f6b",
+    "2": "7dc145e00608ef3bd6ac4d9b2670e74962fc89e1"
+  },
+  "review_cycle": 2,
+  "closes_issues": []
+}

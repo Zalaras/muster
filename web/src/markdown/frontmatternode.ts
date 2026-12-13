@@ -1,10 +1,6 @@
-// The reader's frontmatter DOM builders — split out of reader/markdown.ts: `reader/`
-// holds pure logic with no DOM building beyond the sanitizer's own window requirement;
-// element construction belongs in `render/` (docs/conventions.md § Composition roots).
-// `reader/markdown.ts`'s `renderMarkdown` returns the parsed `Frontmatter` alongside the
-// body fragment; `render/reader.ts`'s `setReaderBody` calls `buildFrontmatterNode` and
-// prepends the result, so no DOM is built inside `reader/`.
-import type { Frontmatter, FrontmatterEntry } from "../reader/frontmatter";
+// The frontmatter DOM builders: `markdown.ts` returns the parsed `Frontmatter` and builds no
+// element from it; `render.ts` calls `buildFrontmatterNode` and prepends the result.
+import type { Frontmatter, FrontmatterEntry } from "./frontmatter";
 
 // Built from DOM APIs with textContent only. A frontmatter value never
 // reaches marked or DOMPurify — there is nothing to sanitize because nothing here is

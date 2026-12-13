@@ -1,6 +1,6 @@
 // IsMermaidLanguageClass, mermaidThemeFor and
 // diagramErrorText are the pure fence-recognition/theme/error-text helpers the DOM diagram
-// pass (render/mermaid.ts, render/diagrams.ts) is built on; diagramId's uniqueness keeps
+// pass (mermaidengine.ts, diagrams.ts) is built on; diagramId's uniqueness keeps
 // two identical fences getting distinct ids.
 import { describe, expect, it } from "vitest";
 import { diagramErrorText, diagramId, isMermaidLanguageClass, mermaidThemeFor } from "./mermaid";

@@ -6,7 +6,7 @@ date: 2026-09-15
 summary: Diagrams use mermaid's dark theme under instrument and dark, default under light, and re-render from retained source on a theme change; token theming deferred.
 features: [reader, theme]
 tags: [ux, deferred, user-decision]
-files: [web/src/features/reader.ts, web/src/theme.ts, web/src/render/diagrams.ts, web/src/reader/mermaid.ts]
+files: [web/src/features/reader.ts, web/src/theme.ts, web/src/markdown/diagrams.ts, web/src/markdown/mermaid.ts]
 tests: [web/e2e/reader-mermaid.spec.ts]
 refs: [plan:mermaid-support, kb:adr/theme-pref-enum-follow-not-nullable, docs/design/design-system.md]
 supersedes: []

@@ -1,4 +1,4 @@
-import { parseSessionParam } from "../reader/query";
+import { notePopoutUrl } from "../popout/link";
 
 export interface NoteWindowHandle {
   readonly closed: boolean;
@@ -17,14 +17,6 @@ export interface NoteWindows {
 
 const WINDOW_FEATURES = "popup,width=520,height=460";
 
-export function noteWindowUrl(id: number): string {
-  return `/note.html?session=${id}`;
-}
-
-export function parseNoteQuery(search: string): number | null {
-  return parseSessionParam(new URLSearchParams(search));
-}
-
 export function createNoteWindows(open: OpenNoteWindow): NoteWindows {
   const opened = new Map<number, NoteWindowHandle>();
 
@@ -34,7 +26,7 @@ export function createNoteWindows(open: OpenNoteWindow): NoteWindows {
       existing.focus();
       return true;
     }
-    const handle = open(noteWindowUrl(id), `muster-note-${id}`, WINDOW_FEATURES);
+    const handle = open(notePopoutUrl(id), `muster-note-${id}`, WINDOW_FEATURES);
     if (handle === null) return false;
     opened.set(id, handle);
     return true;

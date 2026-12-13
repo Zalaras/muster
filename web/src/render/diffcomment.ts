@@ -1,4 +1,4 @@
-import { button, el } from "./diffrows";
+import { button, el } from "../dom";
 
 export const NOT_SAVED = "Not saved, musterd unreachable";
 
@@ -34,8 +34,8 @@ export function buildCommentBox(heading: string, text: string, handlers: BoxHand
   textarea.setAttribute("aria-label", "Comment");
   textarea.rows = 3;
   textarea.value = text;
-  const save = button("Save", "dv-btn primary");
-  const cancel = button("Cancel");
+  const save = button("dv-btn primary", "Save");
+  const cancel = button("dv-btn", "Cancel");
   const fail = failNote();
   const actions = el("div", "dv-box-actions");
   actions.append(save, cancel, fail);
@@ -53,8 +53,8 @@ export interface CardHandlers {
 export function buildCommentCard(lines: string, body: string, handlers: CardHandlers): CommentUi {
   const root = el("div", "dv-comment-ui dv-card");
   const head = el("div", "dv-card-head");
-  const edit = button("Edit");
-  const resolve = button("Resolve");
+  const edit = button("dv-btn", "Edit");
+  const resolve = button("dv-btn", "Resolve");
   const fail = failNote();
   head.append(el("span", "dv-card-lines", lines), edit, resolve, fail);
   root.append(head, el("div", "dv-card-body", body));
@@ -79,16 +79,16 @@ export function buildResolvedRow(
 ): CommentUi {
   const root = el("div", "dv-comment-ui dv-resolved");
   const snippet = body.length > SNIPPET ? `${body.slice(0, SNIPPET)}…` : body;
-  const row = button(`✓ Resolved · ${lines} · ${snippet}`, "dv-resolved-row");
+  const row = button("dv-resolved-row", `✓ Resolved · ${lines} · ${snippet}`);
   row.setAttribute("aria-expanded", String(expanded));
-  const reopen = button("Reopen");
+  const reopen = button("dv-btn", "Reopen");
   const fail = failNote();
   const top = el("div", "dv-resolved-top");
   top.append(row, reopen, fail);
   root.append(top);
   if (expanded) {
     const detail = el("div", "dv-resolved-detail");
-    const del = button("Delete");
+    const del = button("dv-btn", "Delete");
     detail.append(el("div", "dv-card-body", body), del);
     root.append(detail);
     del.addEventListener("click", () => handlers.onDelete());

@@ -721,6 +721,17 @@ test("a pop-out opened with no path query settles its body on nothing open — p
   await expect(bodyLoadingPlaceholder(region)).toHaveCount(0);
 });
 
+test("a pop-out opened with a missing or malformed session query shows the unknown-session notice (R2, REQ-6)", async ({
+  page,
+  dashboard,
+}) => {
+  await dashboard.open(FOCUS);
+  for (const query of ["", "?session=", "?session=not-a-session-id", "?path=a.md"]) {
+    await page.goto(`${RENDER_ORIGIN}/doc.html${query}`);
+    await expect(page.getByRole("status").filter({ hasText: /^unknown session$/ })).toBeVisible();
+  }
+});
+
 // ── frontmatter ─────────────────────────────────────────────────────────────────────────
 
 test("opening a file with flat frontmatter shows a Frontmatter table as the body's first element with one row per key, and the outline's first entry is the document's first real heading (plan frontmatter E3, REQ-1, REQ-2, REQ-5, REQ-6, edge case 20)", async ({

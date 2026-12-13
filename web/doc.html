@@ -23,63 +23,6 @@
   </head>
   <body>
     <div id="reader-host" class="reader-host"></div>
-
-    <template id="reader-template">
-      <section class="reader">
-        <div class="docbar">
-          <span class="badge">plan</span>
-          <span class="fname"></span>
-          <span class="path"></span>
-          <span class="chg"><i aria-hidden="true"></i><span class="chgtext"></span></span>
-          <a class="ib" target="_blank" rel="noopener">pop out ↗</a>
-          <button type="button" class="arr" data-role="arr-nav" aria-label="File explorer" aria-expanded="true">›</button>
-        </div>
-        <div class="reader-notice" role="status" hidden></div>
-        <article class="md" tabindex="-1"></article>
-        <div class="find">
-          <button type="button" class="fbtn find-open" data-role="find-open" aria-label="Search document" hidden>
-            <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="6.5" cy="6.5" r="4.5"/><path d="M10 10l4.5 4.5"/></svg>
-          </button>
-          <div class="find-bar" data-role="find-bar" hidden>
-            <input type="search" class="find-query" data-role="find-query" aria-label="Search document" autocomplete="off" spellcheck="false" />
-            <span class="find-count" data-role="find-count" role="status"></span>
-            <button type="button" class="fbtn" data-role="find-previous" aria-label="Previous match">↑</button>
-            <button type="button" class="fbtn" data-role="find-next" aria-label="Next match">↓</button>
-            <button type="button" class="fbtn" data-role="find-close" aria-label="Close search">×</button>
-          </div>
-        </div>
-        <nav class="rnav" aria-label="Documents">
-          <button type="button" class="claude-sum" data-role="claude-toggle" aria-label="Claude" aria-expanded="false">
-            <span class="car" aria-hidden="true">▸</span>
-            <span class="lbl">claude</span>
-            <span class="chips" data-role="claude-chips"><span class="chip" data-role="plan-chip">no plan</span><span class="chip" data-role="tmp-chip"></span></span>
-          </button>
-          <div class="plan-slot" data-role="plan-slot"></div>
-          <div class="scratch-rows" data-role="scratch-rows"></div>
-          <div class="sep"></div>
-          <button type="button" class="hd toggle" data-role="files-toggle" aria-expanded="true" aria-label="Files">
-            <span class="dir"></span>
-          </button>
-          <input type="search" class="filter" placeholder="filter files…" aria-label="Filter files" />
-          <div class="tree" data-role="tree"></div>
-          <div class="sep"></div>
-          <button type="button" class="hd toggle" data-role="outline-toggle" aria-expanded="true" aria-label="Outline">outline</button>
-          <div class="outline" data-role="outline"></div>
-        </nav>
-        <dialog class="modal diagram-modal" aria-label="Diagram">
-          <div class="diagram-stage" data-zoom="1.00" tabindex="0">
-            <div class="diagram-canvas"></div>
-          </div>
-          <div class="modal-foot diagram-toolbar">
-            <button type="button" class="btn diagram-zoom-in" aria-label="Zoom in">+</button>
-            <button type="button" class="btn diagram-zoom-out" aria-label="Zoom out">−</button>
-            <button type="button" class="btn diagram-zoom-reset" aria-label="Reset zoom">fit</button>
-            <button type="button" class="btn diagram-close">Close</button>
-          </div>
-        </dialog>
-      </section>
-    </template>
-
     <script type="module" src="/src/doc.ts"></script>
   </body>
 </html>

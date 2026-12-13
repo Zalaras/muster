@@ -1,7 +1,7 @@
 // The only module that names mermaid (kb:adr/reader-diagrams-mermaid-12-bundled-lazily).
 // DOM-only, like
-// `reader/markdown.ts` (needs a real `window`, not Vitest-importable —
-// `web/src/reader/CLAUDE.md`). Owns the dynamic import, mermaid's own
+// `markdown.ts` (needs a real `window`, not Vitest-importable —
+// `web/src/markdown/CLAUDE.md`). Owns the dynamic import, mermaid's own
 // configuration and the DOMPurify pass the SVG crosses before it can ever
 // reach `article.md` (kb:adr/reader-diagram-svg-crosses-dompurify) — the sanitizer
 // boundary stays in the one place `reader-markdown-rendered-in-browser` established.

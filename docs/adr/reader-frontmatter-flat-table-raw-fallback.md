@@ -6,7 +6,7 @@ date: 2026-09-23
 summary: A leading frontmatter block is split off before markdown parsing; flat key-value lines render as a table from text nodes, anything else as a raw block.
 features: [reader]
 tags: [ux, user-decision, security]
-files: [web/src/reader/frontmatter.ts, web/src/reader/markdown.ts, web/src/style.css]
+files: [web/src/markdown/frontmatter.ts, web/src/markdown/markdown.ts, web/src/style.css]
 tests: []
 refs: [plan:frontmatter, kb:adr/reader-markdown-rendered-in-browser, kb:adr/reader-diagram-svg-crosses-dompurify, kb:adr/reader-diagram-failure-keeps-source-with-reason]
 supersedes: []

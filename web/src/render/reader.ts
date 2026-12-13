@@ -1,5 +1,5 @@
 // The reader component's DOM half (kb:spec/reader)
-// — one component, cloned from `#reader-template` into three hosts (Focus's main slot, a
+// — one component, built by `readerstructure.ts` into three hosts (Focus's main slot, a
 // tile's body slot, and `doc.html`'s standalone page). Pure DOM: fetches, the socket and
 // all state live in `features/reader.ts`; this module only ever receives a view-model and
 // writes it into already-built nodes (docs/conventions.md). The tree and outline sections
@@ -16,13 +16,13 @@
 // `headingId`) after the rebuild.
 import { requireElement } from "../dom";
 import { reconcileKeyedOrder } from "./keyedreorder";
-import type { Frontmatter } from "../reader/frontmatter";
 import { UNKNOWN_SESSION_TEXT } from "../reader/notice";
 import { loadingText } from "../reader/paths";
 import type { FlatTreeEntry } from "../reader/tree";
 import { wireDiagramDialog } from "./diagramdialog";
-import { buildFrontmatterNode } from "./frontmatter";
 import { captureFocusedKey, restoreFocusedKey } from "./focuskeep";
+import { replaceHostContent } from "../markdown/render";
+import { buildReaderRoot } from "./readerstructure";
 import {
   buildFindRefs,
   type FindCallbacks,
@@ -33,7 +33,7 @@ import {
 } from "./readerfind";
 
 /** `doc.ts`'s placeholder when its `?session=` doesn't parse —
- * not part of the `#reader-template` component below, since nothing here needs a session
+ * not part of the reader component below, since nothing here needs a session
  * id to construct: there is no reader at all to build. */
 export function renderUnknownSessionNotice(host: HTMLElement): void {
   const notice = document.createElement("p");
@@ -107,9 +107,10 @@ export interface ReaderVM {
   find: FindView;
 }
 
-export type ReaderBody =
-  | { kind: "placeholder"; text: string }
-  | { kind: "fragment"; fragment: DocumentFragment; frontmatter: Frontmatter | null };
+export interface ReaderBody {
+  kind: "placeholder";
+  text: string;
+}
 
 export interface ReaderCallbacks extends FindCallbacks {
   /** A tree file button — `path` is relative to the session directory, exactly as the
@@ -170,13 +171,11 @@ export interface ReaderRefs {
   callbacks: ReaderCallbacks;
 }
 
-/** Clones `#reader-template` and wires the listeners that never change for the life of
+/** Builds the reader's element tree and wires the listeners that never change for the life of
  * this instance — everything a rebuildable tree/outline button needs is wired fresh each
  * time it's (re)built, below. */
-export function buildReader(template: HTMLTemplateElement, callbacks: ReaderCallbacks): ReaderRefs {
-  const fragment = template.content.cloneNode(true) as DocumentFragment;
-  const root = fragment.querySelector<HTMLElement>(".reader");
-  if (!root) throw new Error("reader-template is missing its .reader root");
+export function buildReader(callbacks: ReaderCallbacks): ReaderRefs {
+  const root = buildReaderRoot();
 
   const refs: ReaderRefs = {
     root,
@@ -605,23 +604,13 @@ export function renderReader(refs: ReaderRefs, vm: ReaderVM): void {
   renderFindBar(refs.find, vm.find, refs.body);
 }
 
-/** Sets the reader body — only ever called when the open file's rendered content
- * actually changes (a successful fetch), never from the tick-driven `renderReader` above,
- * since a `DocumentFragment` empties itself the moment it's inserted. The
- * frontmatter node (if any) is built and prepended here, after `reader/markdown.ts`'s own
- * outline walk — so it can never be queried as a heading or counted in the outline
- * (kb:adr/reader-frontmatter-flat-table-raw-fallback: this is the DOM half of that split). */
+/** Sets the reader body's placeholder line; a rendered file goes in through
+ * `markdown/render.ts`, never from the tick-driven `renderReader` above. */
 export function setReaderBody(refs: ReaderRefs, body: ReaderBody): void {
-  if (body.kind === "placeholder") {
-    const p = document.createElement("p");
-    p.className = "placeholder";
-    p.textContent = body.text;
-    refs.body.replaceChildren(p);
-    return;
-  }
-  const frontmatterNode = buildFrontmatterNode(body.frontmatter);
-  if (frontmatterNode) body.fragment.prepend(frontmatterNode);
-  refs.body.replaceChildren(body.fragment);
+  const p = document.createElement("p");
+  p.className = "placeholder";
+  p.textContent = body.text;
+  replaceHostContent(refs.body, p);
 }
 
 /** Scroll-spy: the last heading whose top is at or above the container's top is

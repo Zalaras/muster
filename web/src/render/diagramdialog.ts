@@ -2,7 +2,7 @@
 // (kb:adr/reader-diagram-enlarge-is-a-zoomable-modal): opening it from any
 // `.diagram-enlarge` click, zoom/pan from wheel, pointer drag, the keyboard and the
 // toolbar buttons, and closing on Escape, a backdrop click or `Close` with focus
-// restored. Delegated listeners only — figures are rebuilt by `render/diagrams.ts` on
+// restored. Delegated listeners only — figures are rebuilt by `markdown/diagrams.ts` on
 // every open/re-fetch, so nothing here holds a reference to a particular figure across a
 // render pass.
 import { fitScale, panBy, resetZoom, transformOf, wheelFactor, zoomAround } from "../reader/zoom";

@@ -1627,7 +1627,7 @@ body {
 }
 
 /* A rendered diagram grounds like `.md pre` does (no mockup draws one). `overflow-x:
- * auto` plus `render/mermaid.ts` stripping mermaid's own responsive width/max-width is
+ * auto` plus `markdown/mermaidengine.ts` stripping mermaid's own responsive width/max-width is
  * what lets a wide diagram scroll instead of shrinking to fit — the same contract `.md
  * pre` already gives a wide code block. */
 .md figure.diagram {

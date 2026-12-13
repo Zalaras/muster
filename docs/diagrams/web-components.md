@@ -12,23 +12,21 @@ tests: []
 refs: [kb:diagram/containers, kb:adr/process-composition-roots-registration-only, kb:adr/reader-popout-is-a-second-page, kb:adr/notes-own-window-is-a-third-page, kb:adr/connection-commands-http-ws-push-only, plans/_audit/diagrams-from-code.md]
 ---
 Drawn from `import` statements at directory granularity: `features/`, `render/`,
-`sessions/`, `terminal/`, `reader/`, `confirm/`, `protocol/` and `api/` are one node each, the root
-modules are their own. `protocol/` and `api/` have no barrel (`docs/conventions.md`).
+`sessions/`, `terminal/`, `reader/`, `markdown/`, `confirm/`, `protocol/` and `api/` are one node each, the root
+modules are their own; `popout/` is drawn as its two modules, since one folder node would close a loop with `features/`. `protocol/` and `api/` have no barrel (`docs/conventions.md`).
 
 Three Vite entries (`web/vite.config.ts`), each a composition root that only wires
 (kb:adr/process-composition-roots-registration-only): `main.ts` for the dashboard,
-`doc.ts` for the pop-out reader, which is a second page rather than a route
+`doc.ts` for the pop-out reader , which is a second page rather than a route
 (kb:adr/reader-popout-is-a-second-page), `note.ts` for a session's note window
 (kb:adr/notes-own-window-is-a-third-page). All register `wsapp.ts`'s mapping, and no feature imports another: the mutual
 needs of actions, tiles, focus and surfaces are resolved through thunks in `main.ts`. The
-graph is acyclic but no longer a single line down: `render/`, `terminal/`, `reader/` and
+graph is acyclic but no longer a single line down: `render/`, `terminal/`, `reader/`, `markdown/` and
 `api/` all sit below `features/`, and `render/`/`terminal/`/`features/` each reach `api/`
 directly too. `app.ts` is the seam all of those reach for shared state (including
 `ConnectionStatus`, moved here off `render/masthead.ts` to cut a cycle), and it depends on
 nothing above `sessions/`/`protocol/` but a type import of `terminal/`'s `SurfaceKind`, which
 imports nothing back, so no loop closes back up.
-
-`confirm/dialog.ts` owns the confirm dialogs' wiring and close-on-status rule, registered from `main.ts`; `features/restart.ts` and `render/` builders use it.
 
 This opens the Dashboard box of kb:diagram/containers. Three modules talk to
 the daemon, matching kb:adr/connection-commands-http-ws-push-only: `api/` holds the only
@@ -38,7 +36,7 @@ constructed outside `ws.ts`, per live terminal. `localStorage` is reached throug
 unsaved note drafts, never session state; `sessionStorage` by the update restart handoff
 (kb:adr/update-restart-reloads-dashboard) and the note panel's per-tab, per-session places. `protocol/` is imported by every layer for wire types,
 so those seven wires sit on its box rather than drawn. `dragmime.ts` is the other root-level
-leaf, owned by neither render nor terminal.
+leaf, owned by neither render nor terminal. `popout/link.ts` is a leaf too.
 
 ```mermaid
 C4Component
@@ -47,8 +45,8 @@ C4Component
     Container_Boundary(dashboard, "Dashboard") {
         Boundary(ctl, "Entries and controllers") {
             Component(main, "main.ts", "entry", "Dashboard composition root: inits every controller, owns render order")
-            Component(features, "features/", "modules", "Stateful per-feature controllers (update has two: Settings panel, restart banner/reload; restart is the Claude-restart panel and dialog), a stateless handle (effort: the dismiss call, wired by focus and tiles), sub-controllers handed their elements by their owner (launch: launchresume, launchgroup, launchplugin; groups: groupsselect, groupsdialogs; reader: readerfind, readerscroll; diff: diffviewer, diffcomments, diffreviewui), plus DOM-free helpers (tiles' hideended among them, shared with rail and groups) (reader's scratch re-scan tracker, readerscratch, among them) each owned by one controller, and the notes modules beside notes.ts: notesedit (editing and saving, shared with the note window), noteswindows (window handles, query parse), notespage (the note window's controller)")
-            Component(doc, "doc.ts", "entry", "Pop-out reader composition root")
+            Component(features, "features/", "modules", "Stateful per-feature controllers (update has two: Settings panel, restart banner/reload; restart is the Claude-restart panel and dialog), a stateless handle (effort: the dismiss call, wired by focus and tiles), sub-controllers handed their elements by their owner (launch: launchresume, launchgroup, launchplugin; groups: groupsselect, groupsdialogs; reader: readerfind, readerscroll; diff: diffviewer, diffcomments, diffreviewui), plus DOM-free helpers (tiles' hideended among them, shared with rail and groups) (reader's scratch re-scan tracker, readerscratch, among them) each owned by one controller, and the notes modules beside notes.ts: notesedit (editing and saving, shared with the note window), noteswindows (window handles), notespage (the note window's controller)")
+            Component(doc, "doc.ts", "entry", "Pop-out reader composition root; builds no reader markup, render/readerstructure.ts does")
             Component(note, "note.ts", "entry", "Note window composition root")
             Component(wsapp, "wsapp.ts", "mapping", "The WS-to-app mapping every entry registers, then layer their own handlers on top of")
         }
@@ -62,8 +60,11 @@ C4Component
             Component(ws, "ws.ts", "WebSocket", "The state socket to musterd, backoff, dispatch")
             Component(api, "api/", "modules", "The only fetch to musterd, one file per endpoint family, no barrel; ApiResult, never throws")
             Component(terminal, "terminal/", "modules", "xterm.js surfaces, the per-terminal socket to musterd, shell key translation, drop wiring, link detection, copy on select, the shell activity reducer and the terminals-list revision a window has seen")
-            Component(dom, "dom.ts", "helpers", "Element lookup")
-            Component(reader, "reader/", "modules", "Markdown render, nav tree, per-session memory, find matching, the ?session= parse, claude-section chips and scratch re-scan rules")
+            Component(dom, "dom.ts", "helpers", "Element lookup and construction (el, button)")
+            Component(reader, "reader/", "modules", "Nav tree, per-session memory, find matching, freshness, diagram zoom arithmetic, status notices, claude-section chips and re-scan rules — pure, no DOM")
+            Component(markdown, "markdown/", "modules", "The markdown owner: sanitized parse and outline, frontmatter, heading slugs, the diagram pass and the lazily loaded mermaid engine, behind render.ts")
+            Component(popoutstart, "popout/start.ts", "helper", "Pop-out page start: theme, update-restart, the tick, connection state, the socket client")
+            Component(popoutlink, "popout/link.ts", "pure", "The ?session= link builders and each pop-out page's query parse; imports nothing")
             Component(sessions, "sessions/", "modules", "Pure derivation — view-models, sort, rail sections, tile math and tab/grid derivation, the hide-ended rule, formatters, a path basename")
             Component(theme, "theme.ts", "registry", "Theme choice; first-paint hint")
             Component(shortcuts, "shortcuts.ts", "pure", "Keyboard chord table")
@@ -82,8 +83,12 @@ C4Component
     Rel(doc, ws, "constructs")
     Rel(doc, wsapp, "registers")
     Rel(doc, dom, "mounts host")
+    Rel(doc, popoutstart, "page start")
+    Rel(doc, popoutlink, "query parse")
     Rel(doc, app, "creates")
     Rel(note, features, "notes page, connection, theme, update")
+    Rel(note, popoutstart, "page start")
+    Rel(note, popoutlink, "query parse")
     Rel(note, ws, "constructs")
     Rel(note, wsapp, "registers")
     Rel(note, app, "creates")
@@ -93,7 +98,11 @@ C4Component
     Rel(features, render, "DOM writers")
     Rel(features, api, "commands")
     Rel(features, terminal, "surfaces")
-    Rel(features, reader, "markdown, tree, query")
+    Rel(features, reader, "tree, memory, notice, claude")
+    Rel(features, markdown, "render entry")
+    Rel(features, popoutlink, "link builders")
+    Rel(popoutstart, features, "connection, theme, update-restart")
+    Rel(popoutstart, ws, "socket client")
     Rel(features, sessions, "derivation")
     Rel(features, app, "state, events")
     Rel(features, dom, "lookup")
@@ -105,7 +114,8 @@ C4Component
     Rel(confirm, app, "status event")
     Rel(render, api, "snapshot load")
     Rel(render, terminal, "segment types")
-    Rel(render, reader, "tree types, find matcher, markdown render")
+    Rel(render, reader, "tree types, find matcher, notice, zoom")
+    Rel(render, markdown, "render entry (reader host content, notes)")
     Rel(render, sessions, "view-models")
     Rel(render, app, "status type")
     Rel(render, dragmime, "sets on dragstart")

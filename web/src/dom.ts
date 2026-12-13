@@ -54,3 +54,23 @@ export function lowestShownBottom(els: readonly HTMLElement[], floor: number): n
   }
   return bottom;
 }
+
+export type Attrs = Record<string, string>;
+export type Child = Node | string | undefined;
+
+export function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  attrs: string | Attrs = {},
+  ...children: Child[]
+): HTMLElementTagNameMap[K] {
+  const element = document.createElement(tag);
+  if (typeof attrs === "string") element.className = attrs;
+  else for (const [name, value] of Object.entries(attrs)) element.setAttribute(name, value);
+  for (const child of children) if (child !== undefined && child !== "") element.append(child);
+  return element;
+}
+
+export function button(attrs: string | Attrs, ...children: Child[]): HTMLButtonElement {
+  const base = typeof attrs === "string" ? { class: attrs } : attrs;
+  return el("button", { type: "button", ...base }, ...children);
+}

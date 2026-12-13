@@ -1,6 +1,6 @@
 import type { DiffScope } from "../api/diff";
 import type { DiffView } from "./diffbody";
-import { button, el } from "./diffrows";
+import { button, el } from "../dom";
 
 export type SideTab = "files" | "comments";
 
@@ -31,7 +31,7 @@ export interface ChromeRefs {
 }
 
 function toggle(text: string, className: string): HTMLButtonElement {
-  const node = button(text, className);
+  const node = button(className, text);
   node.setAttribute("aria-pressed", "false");
   return node;
 }
@@ -72,13 +72,13 @@ function buildToolbar(): Pick<
   const summary = el("span", "dv-summary");
   const reviewTools = el("span", "dv-review-tools");
   const progress = el("span", "dv-progress");
-  const reset = button("Reset");
+  const reset = button("dv-btn", "Reset");
   const tickFail = el("span", "dv-fail");
   tickFail.setAttribute("role", "status");
   tickFail.hidden = true;
   reviewTools.append(progress, reset, tickFail);
-  const refresh = button("Refresh");
-  const close = button("×", "dv-btn dv-close");
+  const refresh = button("dv-btn", "Refresh");
+  const close = button("dv-btn dv-close", "×");
   close.setAttribute("aria-label", "Close diff viewer");
   toolbar.append(
     scopeGroup,
@@ -108,7 +108,7 @@ function buildBar(): Pick<ChromeRefs, "bar" | "barText" | "barRefresh"> {
   bar.setAttribute("role", "status");
   bar.hidden = true;
   const barText = el("span", "dv-bar-text");
-  const barRefresh = button("Refresh", "dv-btn primary");
+  const barRefresh = button("dv-btn primary", "Refresh");
   bar.append(barText, barRefresh);
   return { bar, barText, barRefresh };
 }

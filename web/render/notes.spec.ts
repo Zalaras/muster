@@ -515,6 +515,8 @@ test("a note with malformed frontmatter and a broken mermaid fence renders the r
     "",
     "# Heading",
     "",
+    "[x](https://example.com)",
+    "",
     "```mermaid",
     "flowchart LR",
     "  A -->",
@@ -531,6 +533,13 @@ test("a note with malformed frontmatter and a broken mermaid fence renders the r
   await expect(noteBody(page).locator("p.diagram-error")).toHaveCount(1);
   await expect(noteBody(page).locator("pre code").last()).toContainText("flowchart LR");
   await expect(noteBody(page).locator("figure.diagram")).toHaveCount(0);
+
+  await test.step("a link in the rendered note opens in a new tab (R1, REQ-4)", async () => {
+    const link = noteBody(page).getByRole("link", { name: "x" });
+    await expect(link).toHaveAttribute("href", "https://example.com");
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link).toHaveAttribute("rel", /noopener/);
+  });
 
   await noteBody(page).locator("h1").click();
   await expect(noteEditor(page)).toBeVisible();

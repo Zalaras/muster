@@ -1,12 +1,9 @@
 import { requireElement, setText } from "../dom";
-import { renderMarkdown } from "../reader/markdown";
 import {
-  currentDiagramTheme,
-  mintDiagramInstance,
-  renderDiagrams,
-  rerenderDiagrams,
-} from "./diagrams";
-import { buildFrontmatterNode } from "./frontmatter";
+  renderMarkdownInto,
+  replaceHostContent,
+  rerenderMarkdownDiagrams,
+} from "../markdown/render";
 import { createHoverTip } from "./hovertip";
 
 const MARKER_TEXT = "Has a note";
@@ -23,40 +20,27 @@ export interface NoteMarkerHover {
   close(): void;
 }
 
-function openLinksElsewhere(fragment: DocumentFragment): void {
-  for (const link of fragment.querySelectorAll<HTMLAnchorElement>("a[href]")) {
+function openLinksElsewhere(host: HTMLElement): void {
+  for (const link of host.querySelectorAll<HTMLAnchorElement>("a[href]")) {
     link.target = "_blank";
     link.rel = "noopener noreferrer";
   }
 }
 
-function stampPass(host: HTMLElement): { instance: number; isCurrent: () => boolean } {
-  const instance = mintDiagramInstance();
-  host.dataset["noteInstance"] = String(instance);
-  return { instance, isCurrent: () => host.dataset["noteInstance"] === String(instance) };
-}
-
 export function renderNoteInto(host: HTMLElement, text: string): void {
-  const rendered = renderMarkdown(text);
-  const frontmatter = buildFrontmatterNode(rendered.frontmatter);
-  if (frontmatter) rendered.fragment.prepend(frontmatter);
-  openLinksElsewhere(rendered.fragment);
-  host.replaceChildren(rendered.fragment);
-  const pass = stampPass(host);
-  void renderDiagrams(host, { ...pass, theme: currentDiagramTheme() });
+  void renderMarkdownInto(host, text);
+  openLinksElsewhere(host);
 }
 
 export function renderEmptyNote(host: HTMLElement): void {
   const line = document.createElement("span");
   line.className = "empty";
   line.textContent = EMPTY_NOTE_TEXT;
-  host.replaceChildren(line);
-  delete host.dataset["noteInstance"];
+  replaceHostContent(host, line);
 }
 
 export function rerenderNoteDiagrams(host: HTMLElement): void {
-  if (host.dataset["noteInstance"] === undefined) return;
-  void rerenderDiagrams(host, { ...stampPass(host), theme: currentDiagramTheme() });
+  void rerenderMarkdownDiagrams(host);
 }
 
 export function applyNoteMarker(marker: HTMLElement, note: string | null): void {

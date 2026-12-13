@@ -1,7 +1,7 @@
 // splitFrontmatter is the reader's only
 // frontmatter-detection logic — pure, no DOM (this module's own header comment) — so
 // every fence/line-ending/classification case belongs here rather than behind
-// markdown.ts's DOM build, which is Playwright's per reader/CLAUDE.md.
+// markdown.ts's DOM build, which is Playwright's per markdown/CLAUDE.md.
 import { describe, expect, it } from "vitest";
 import { splitFrontmatter } from "./frontmatter";
 

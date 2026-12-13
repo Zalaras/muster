@@ -1,15 +1,10 @@
 // The diagram pass: finds `pre > code` mermaid fences inside an already-rendered reader
 // body and replaces each with its diagram, or leaves it in place with a failure line
 // (kb:adr/reader-diagram-failure-keeps-source-with-reason). Runs strictly after
-// `renderMarkdown` has produced the fragment and assigned heading ids (`features/reader.ts`
-// calls this right after `setReaderBody`) and touches nothing but mermaid fences.
-import {
-  diagramErrorText,
-  diagramId,
-  isMermaidLanguageClass,
-  mermaidThemeFor,
-} from "../reader/mermaid";
-import { type MermaidTheme, renderDiagramSvg } from "./mermaid";
+// `renderMarkdown` has produced the fragment and assigned heading ids (`render.ts`
+// calls this right after inserting the body) and touches nothing but mermaid fences.
+import { diagramErrorText, diagramId, isMermaidLanguageClass, mermaidThemeFor } from "./mermaid";
+import { type MermaidTheme, renderDiagramSvg } from "./mermaidengine";
 
 /** Retained per rendered figure, for the theme re-render
  * (kb:adr/reader-diagram-theme-maps-to-builtin-themes) — never an attribute, since a
@@ -34,8 +29,7 @@ export interface DiagramPassOptions {
    * tiles), or two passes of one instance (a fresh open racing a still in-flight one, or
    * a later theme re-render), must never mint the same SVG id, since a mermaid diagram's
    * own `<style>` selects by `#id` and CSS id selectors aren't scoped to one subtree.
-   * `features/reader.ts` draws a fresh value from its module counter on every pass, never
-   * reusing one across calls. */
+   * `render.ts` draws a fresh value from `mintDiagramInstance` on every pass. */
   instance: number;
   /** Re-checked before every DOM write — false once this pass's open has been
    * superseded, its instance disposed, or a newer pass has started. */
@@ -76,7 +70,7 @@ function appendErrorLine(pre: HTMLElement, message: string): void {
  * next sibling (kb:adr/reader-diagram-failure-keeps-source-with-reason); everything else
  * in the document, including other diagrams, is untouched. A no-op (returns immediately)
  * when `body` has no mermaid fence — "a document without one loads nothing extra" starts
- * here, before `render/mermaid.ts`'s dynamic import is ever reached.
+ * here, before `mermaidengine.ts`'s dynamic import is ever reached.
  */
 export async function renderDiagrams(body: HTMLElement, opts: DiagramPassOptions): Promise<void> {
   const fences = findFences(body);

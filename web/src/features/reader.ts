@@ -20,8 +20,12 @@ import type { DocChanged } from "../protocol/messages";
 import type { Session } from "../protocol/session";
 import { claudeChips, latestIso } from "../reader/claude";
 import { changedText } from "../reader/freshness";
-import { renderMarkdown, type OutlineEntry } from "../reader/markdown";
-import { parseSessionParam } from "../reader/query";
+import {
+  type OutlineEntry,
+  renderMarkdownInto,
+  rerenderMarkdownDiagrams,
+} from "../markdown/render";
+import { type StandaloneTarget, docPopoutUrl } from "../popout/link";
 import {
   forget,
   isDirty,
@@ -46,12 +50,6 @@ import { createScratchTracker } from "./readerscratch";
 import { ageAgo, formatAge } from "../sessions/format";
 import { basename } from "../sessions/paths";
 import { safeLocalStorage } from "../storage";
-import {
-  currentDiagramTheme,
-  mintDiagramInstance,
-  renderDiagrams,
-  rerenderDiagrams,
-} from "../render/diagrams";
 import { focusIsOnSwitchOrPage } from "../render/surfaceseg";
 import {
   attachScrollSpy,
@@ -76,24 +74,6 @@ import { initReaderScroll, type ReaderScrollHandle } from "./readerscroll";
 export interface ReaderDeps {
   tilesLive(): readonly number[];
   surfaces: { state(): SurfaceSwitchState };
-}
-
-/** `doc.ts`'s pop-out target — `path` is the initial file to open, from `location.search`;
- * `null` when the URL carried none (the body shows the placeholder). */
-export interface StandaloneTarget {
-  sessionId: number;
-  path: string | null;
-}
-
-/** `doc.ts`'s own query parse (moved out of the entry point itself, beside the type it
- * builds). `null` when `?session=` is missing or isn't a bare non-negative integer —
- * `doc.ts` then has no id to build a reader around at all, the nearest honest thing left
- * to show. */
-export function parseStandaloneQuery(search: string): StandaloneTarget | null {
-  const params = new URLSearchParams(search);
-  const sessionId = parseSessionParam(params);
-  if (sessionId === null) return null;
-  return { sessionId, path: params.get("path") };
 }
 
 export interface ReaderHandle {
@@ -152,17 +132,8 @@ class ReaderInstance {
   private disposeScrollSpy: (() => void) | null = null;
   private fetchSeq = 0;
   private disposed = false;
-  /** `diagramPass` is always the most recently started diagram pass — the theme observer
-   * chains behind it; a fresh document open simply replaces it, since a superseded pass's
-   * own `isCurrent` guard already keeps it from touching the new body regardless of
-   * ordering. Each pass (an open's `renderDiagrams` call, or a theme flip's
-   * `rerenderDiagrams` call) draws its own fresh id from `mintDiagramInstance` at the
-   * call site below — never a value fixed for this instance's lifetime. */
-  private diagramPass: Promise<void> = Promise.resolve();
-
   constructor(
     sessionId: number,
-    template: HTMLTemplateElement,
     opts: {
       navCollapsedDefault: boolean;
       standalonePath: string | null;
@@ -176,7 +147,7 @@ class ReaderInstance {
     this.navCollapsed = opts.navCollapsedDefault;
     this.requestRender = opts.requestRender;
     this.memory = loadMemory(this.storage, sessionId);
-    this.refs = buildReader(template, {
+    this.refs = buildReader({
       onSelectPath: (path) => this.selectRelative(path),
       onSelectPlan: () => this.selectPlan(),
       onSelectScratch: (path) => this.selectScratch(path),
@@ -362,22 +333,14 @@ class ReaderInstance {
       return;
     }
     this.noticeText = null;
-    const { fragment, outline, frontmatter } = renderMarkdown(result.value);
-    this.outline = outline;
-    this.currentHeadingId = outline[0]?.id ?? null;
-    this.bodyRendered = true;
-    setReaderBody(this.refs, { kind: "fragment", fragment, frontmatter });
-    if (opts.showLoading) this.scroll.opened(absPath, this.memory.scroll[absPath] ?? 0);
-    // Runs after the fragment is in the DOM and `renderMarkdown` has already assigned
-    // heading ids — a no-op for a document with no mermaid fence. Never awaited here: the
-    // fenced source stays visible while it's in flight, and a superseded open is caught by
-    // its own `isCurrent` guard rather than by blocking this method on it.
-    this.diagramPass = renderDiagrams(this.refs.body, {
-      instance: mintDiagramInstance(),
+    const rendered = renderMarkdownInto(this.refs.body, result.value, {
       isCurrent: () => !this.disposed && seq === this.fetchSeq,
-      theme: currentDiagramTheme(),
     });
-    void this.diagramPass.then(() => this.refindAfterDiagrams(seq));
+    this.outline = rendered.outline;
+    this.currentHeadingId = rendered.outline[0]?.id ?? null;
+    this.bodyRendered = true;
+    if (opts.showLoading) this.scroll.opened(absPath, this.memory.scroll[absPath] ?? 0);
+    void rendered.diagrams.then(() => this.refindAfterDiagrams(seq));
     this.find.fileOpened(opts.showLoading);
     const writtenAt = this.writtenAt.get(absPath) ?? null;
     this.commitMemory((m) => withOpened(m, absPath, writtenAt));
@@ -483,19 +446,10 @@ class ReaderInstance {
    * `app.on("themeChanged", ...)` for every mounted instance — the one theme-change signal
    * every surface (this reader, every live terminal) reacts to on its own account. */
   handleThemeChange(): void {
-    const theme = currentDiagramTheme();
     const seq = this.fetchSeq;
-    const instance = mintDiagramInstance();
-    this.diagramPass = this.diagramPass
-      .catch(() => {})
-      .then(() =>
-        rerenderDiagrams(this.refs.body, {
-          instance,
-          theme,
-          isCurrent: () => !this.disposed && seq === this.fetchSeq,
-        }),
-      );
-    void this.diagramPass.then(() => this.refindAfterDiagrams(seq));
+    void rerenderMarkdownDiagrams(this.refs.body, {
+      isCurrent: () => !this.disposed && seq === this.fetchSeq,
+    }).then(() => this.refindAfterDiagrams(seq));
   }
 
   private refindAfterDiagrams(seq: number): void {
@@ -605,7 +559,7 @@ class ReaderInstance {
       popOutHref:
         this.isStandalone || !this.openPath || !session
           ? null
-          : `/doc.html?session=${session.id}&path=${encodeURIComponent(this.openPath)}`,
+          : docPopoutUrl(session.id, this.openPath),
     };
   }
 
@@ -670,7 +624,6 @@ export function initReader(
   deps: ReaderDeps,
   standalone?: StandaloneTarget,
 ): ReaderHandle {
-  const template = requireElement<HTMLTemplateElement>("#reader-template");
   const instances = new Map<number, ReaderInstance>();
   const storage = safeLocalStorage();
 
@@ -680,7 +633,7 @@ export function initReader(
     // appears.
     const mountCompact = !standaloneTarget && app.state.view === "tiles";
     const navCollapsedDefault = mountCompact && app.state.density === "3x2";
-    return new ReaderInstance(id, template, {
+    return new ReaderInstance(id, {
       navCollapsedDefault,
       standalonePath: standaloneTarget?.path ?? null,
       isStandalone: standaloneTarget !== undefined,

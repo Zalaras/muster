@@ -1,12 +1,6 @@
 import type { Change, Entry, FileModel } from "./diffshape";
-import {
-  buildHunkRow,
-  buildPlaceholder,
-  buildSplitRow,
-  buildUnifiedRow,
-  button,
-  el,
-} from "./diffrows";
+import { buildHunkRow, buildPlaceholder, buildSplitRow, buildUnifiedRow } from "./diffrows";
+import { button, el } from "../dom";
 
 export type DiffView = "unified" | "split" | "review";
 
@@ -45,7 +39,7 @@ function buildHead(
 ): Pick<FileRefs, "fold" | "tick" | "tickCount"> & { head: HTMLElement } {
   const { file } = model;
   const head = el("div", "dv-file-head");
-  const fold = button("", "dv-fold");
+  const fold = button("dv-fold");
   fold.setAttribute("aria-expanded", "true");
   fold.append(
     el("span", `dv-status ${file.status}`, file.status),
@@ -142,7 +136,7 @@ function buildChange(refs: FileRefs, change: Change): ChangeRefs {
   block.dataset["change"] = String(change.index);
   const head = el("div", "dv-change-head");
   const label = el("span", "dv-label", "after");
-  const tick = button("✓", "dv-changetick");
+  const tick = button("dv-changetick", "✓");
   tick.setAttribute("aria-label", "Mark change reviewed");
   tick.title = "Mark change reviewed";
   head.append(label, el("span", "dv-counts", change.counts), tick);
@@ -152,7 +146,7 @@ function buildChange(refs: FileRefs, change: Change): ChangeRefs {
   for (const i of change.dels) appendRow(refs, before, entries[i] as Entry);
   if (change.adds.length === 0) after.append(buildPlaceholder("nothing here after the change"));
   if (change.dels.length === 0) before.append(buildPlaceholder("nothing here before the change"));
-  const folded = button(`✓ reviewed · ${change.counts}`, "dv-folded");
+  const folded = button("dv-folded", `✓ reviewed · ${change.counts}`);
   block.append(head, after);
   const wrap = el("div", "dv-change-wrap");
   wrap.dataset["change"] = String(change.index);

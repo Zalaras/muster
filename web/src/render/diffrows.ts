@@ -1,21 +1,5 @@
+import { button, el } from "../dom";
 import type { Entry, Seg } from "./diffshape";
-
-export function button(text: string, className = "dv-btn"): HTMLButtonElement {
-  const node = el("button", className, text);
-  node.type = "button";
-  return node;
-}
-
-export function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className: string,
-  text?: string,
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 function codeWith(text: string, segs: Seg[] | null, kind: Entry["kind"]): HTMLElement {
   const code = el("span", "dv-code");
@@ -42,7 +26,7 @@ function numberCell(value: number | null): HTMLElement {
 }
 
 function plusButton(entry: Entry): HTMLButtonElement {
-  const plus = button("+", "dv-plus");
+  const plus = button("dv-plus", "+");
   plus.setAttribute("aria-label", `Comment on line ${entry.line}`);
   return plus;
 }

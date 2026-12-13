@@ -7,10 +7,9 @@ import {
   fetchDiffReview,
 } from "../api/diff";
 import { buildBody, type DiffView } from "../render/diffbody";
-import { setText } from "../dom";
+import { el, setText } from "../dom";
 import { buildChrome, type SideTab, setPressed } from "../render/diffchrome";
 import { buildFilesRow, buildMapMark } from "../render/diffside";
-import { el } from "../render/diffrows";
 import { diffErrorText, pickScope, summaryLine, whatChanged } from "./diffbutton";
 import { createComments } from "./diffcomments";
 import { buildModels } from "./diffmodel";

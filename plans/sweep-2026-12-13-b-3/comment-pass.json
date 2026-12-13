@@ -1,0 +1,409 @@
+{
+  "plan": "sweep-2026-12-13-b-3",
+  "cycles": [
+    {
+      "cycle": 1,
+      "at": "2026-12-13T20:47:02Z",
+      "by": "judge",
+      "counts": {
+        "candidates": 20,
+        "keep": 20,
+        "drop": 0
+      },
+      "keeps": [
+        {
+          "key": "internal/server/issue.go:10b1856a0b84e7cd",
+          "path": "internal/server/issue.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func newIssueFeature(cfg IssueConfig, httpClient *http.Client, manager *session.Manager, st *store.Store, daemonVersion string, claudeCode func() ClaudeCodeInfo, log zerolog.Logger) *issueFeature {",
+            "line": 70
+          },
+          "lines": [
+            "// newIssueFeature builds the feature. client stays nil when APIURL == \"\" (mirrors",
+            "// usageFeature's nil-when-disabled poller): no token reader is built and no",
+            "// exec.LookPath/gh probe happens on a daemon with issue capture disabled — every handler",
+            "// already 404s on f.apiURL == \"\" before it would reach f.client."
+          ],
+          "reason": "Edited on `main`; still true: `if cfg.APIURL != \"\" {` is the only place `f.client` is set, so it stays nil when disabled."
+        },
+        {
+          "key": "web/src/app.ts:68deb7960a2649a7",
+          "path": "web/src/app.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "connection: ConnectionStatus;",
+            "line": 55
+          },
+          "lines": [
+            "/** `state.connection` verbatim — the reader needs the three-way status to tell",
+            "* \"never connected\" from \"lost connection\"; every other reader",
+            "* keeps using the derived `connected` below. */"
+          ],
+          "reason": "Edited on `main`; still true: `RenderFrame.connection` is the three-way status alongside the derived `connected: state.connection === \"connected\"`."
+        },
+        {
+          "key": "web/src/app.ts:b28c9284aed2856d",
+          "path": "web/src/app.ts",
+          "anchor": {
+            "kind": "on",
+            "text": "status: (status: ConnectionStatus) =\u003e void;",
+            "line": 60
+          },
+          "lines": [
+            "// after state.connection changed"
+          ],
+          "reason": "Edited on `main`; still true: `status: (status: ConnectionStatus) =\u003e void;` is emitted from the onChange callback after `app.state.connection = status`."
+        },
+        {
+          "key": "web/src/features/connection.ts:c471e5d99e906795",
+          "path": "web/src/features/connection.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export interface ConnectionState {",
+            "line": 53
+          },
+          "lines": [
+            "/** The DOM-free half of connection tracking: writes `app.state.connection` and holds",
+            "* `everConnected` (true only once a `hello` has ever arrived, so a socket that hasn't",
+            "* connected yet reads \"connecting\" rather than flashing \"reconnecting\"/unreachable on",
+            "* first load). `initConnection` below wraps this with the dashboard's masthead/banner",
+            "* rendering; `doc.ts` (the pop-out had no writer for",
+            "* `app.state.connection` at all, so its reader stayed permanently \"unreachable\") uses it",
+            "* directly, since `/doc.html` has none of the elements `initConnection` requires. */"
+          ],
+          "reason": "Edited on `main`; still true: `createConnectionState` writes `app.state.connection` and holds `everConnected` with no DOM."
+        },
+        {
+          "key": "web/src/features/connection.ts:3e73134c1313840b",
+          "path": "web/src/features/connection.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "app.onRender((frame) =\u003e {",
+            "line": 166
+          },
+          "lines": [
+            "// Its own render phase, not folded into the `onChange` callback above: the restart",
+            "// fallback and confirmation hide (kb:adr/update-restart-reloads-dashboard) are",
+            "// time-based, not status-change-based, so the banner needs re-evaluating on every tick",
+            "// (main.ts's `setInterval(app.render, 1000)`), not only when `state.connection`",
+            "// changes. `onChange`'s own unconditional `app.render()` call above still covers every",
+            "// status change through this same phase."
+          ],
+          "reason": "Edited on `main`; still true: `app.onRender((frame) =\u003e {` is its own phase that re-evaluates the banner each tick."
+        },
+        {
+          "key": "web/src/features/updaterestart.ts:897ba8c90a11343e",
+          "path": "web/src/features/updaterestart.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function computeBannerOverride(",
+            "line": 50
+          },
+          "lines": [
+            "/** Pure — table-tested directly with no socket, storage or DOM. `record`/`confirmation`",
+            "* are this window's own in-memory state (`initUpdateRestart` below); `status` is",
+            "* `app.state.connection`. Returns `null` when neither override applies, so",
+            "* `connection.ts` falls through to its own ordinary daemon-down text. */"
+          ],
+          "reason": "Edited on `main`; still true: `computeBannerOverride` is pure and returns `null` when neither override applies."
+        },
+        {
+          "key": "web/src/markdown/diagrams.ts:d177e11a8746a334",
+          "path": "web/src/markdown/diagrams.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "import { diagramErrorText, diagramId, isMermaidLanguageClass, mermaidThemeFor } from \"./mermaid\";",
+            "line": 1
+          },
+          "lines": [
+            "// The diagram pass: finds `pre \u003e code` mermaid fences inside an already-rendered reader",
+            "// body and replaces each with its diagram, or leaves it in place with a failure line",
+            "// (kb:adr/reader-diagram-failure-keeps-source-with-reason). Runs strictly after",
+            "// `renderMarkdown` has produced the fragment and assigned heading ids (`render.ts`",
+            "// calls this right after inserting the body) and touches nothing but mermaid fences."
+          ],
+          "reason": "Edited on `main`; still true: `findFences` touches only mermaid `pre \u003e code` fences."
+        },
+        {
+          "key": "web/src/markdown/diagrams.ts:e6ac2295106fb24a",
+          "path": "web/src/markdown/diagrams.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "instance: number;",
+            "line": 22
+          },
+          "lines": [
+            "/** A caller-minted value that must be unique to this call, unique per reader instance",
+            "* and per pass — two instances rendering the same fence (the same file open in two",
+            "* tiles), or two passes of one instance (a fresh open racing a still in-flight one, or",
+            "* a later theme re-render), must never mint the same SVG id, since a mermaid diagram's",
+            "* own `\u003cstyle\u003e` selects by `#id` and CSS id selectors aren't scoped to one subtree.",
+            "* `render.ts` draws a fresh value from `mintDiagramInstance` on every pass. */"
+          ],
+          "reason": "Edited on `main`; still true: `instance: number;` feeds `diagramId(opts.instance, n)`, and `mintDiagramInstance` mints it."
+        },
+        {
+          "key": "web/src/markdown/diagrams.ts:2f4ee5f462921e25",
+          "path": "web/src/markdown/diagrams.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export async function renderDiagrams(body: HTMLElement, opts: DiagramPassOptions): Promise\u003cvoid\u003e {",
+            "line": 56
+          },
+          "lines": [
+            "/**",
+            "* Renders every mermaid fence in `body`, sequentially and in document order — a fence",
+            "* that fails to parse or render keeps its `\u003cpre\u003e\u003ccode\u003e` and gains the failure line as its",
+            "* next sibling (kb:adr/reader-diagram-failure-keeps-source-with-reason); everything else",
+            "* in the document, including other diagrams, is untouched. A no-op (returns immediately)",
+            "* when `body` has no mermaid fence — \"a document without one loads nothing extra\" starts",
+            "* here, before `mermaidengine.ts`'s dynamic import is ever reached.",
+            "*/"
+          ],
+          "reason": "Edited on `main`; still true: `renderDiagrams` runs fences sequentially, keeps the pre and appends an error line on failure."
+        },
+        {
+          "key": "web/src/markdown/frontmatternode.ts:02266bf1108b45c6",
+          "path": "web/src/markdown/frontmatternode.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "import type { Frontmatter, FrontmatterEntry } from \"./frontmatter\";",
+            "line": 1
+          },
+          "lines": [
+            "// The frontmatter DOM builders: `markdown.ts` returns the parsed `Frontmatter` and builds no",
+            "// element from it; `render.ts` calls `buildFrontmatterNode` and prepends the result."
+          ],
+          "reason": "Orchestrator (kb:lesson/comment-pass-reads-rewritten-main-comment-as-added): a rewrite of the header main has on render/frontmatter.ts, following the move; it says the DOM is built here and not in markdown.ts, which is what keeps `markdown.ts` from growing element construction."
+        },
+        {
+          "key": "web/src/markdown/markdown.ts:8c31fbc12ad0bc01",
+          "path": "web/src/markdown/markdown.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "import DOMPurify from \"dompurify\";",
+            "line": 1
+          },
+          "lines": [
+            "// Renders one markdown file's raw bytes to a sanitized DOM fragment plus its outline",
+            "// (kb:adr/reader-markdown-rendered-in-browser). A leading frontmatter block is split off",
+            "// first (kb:adr/reader-frontmatter-flat-table-raw-fallback) so it never reaches marked;",
+            "// only the remaining body goes marked (GFM) → DOMPurify (`RETURN_DOM_FRAGMENT`) → heading",
+            "// ids assigned from the same walk that builds the outline, so the two can never disagree",
+            "// about which heading is which. The daemon hands raw `text/markdown` bytes and parses",
+            "// nothing it serves (kb:adr/reader-served-paths-confined-to-directory-or-plan); this",
+            "// module is the only place that ever turns them into HTML, and the sanitized fragment is",
+            "// what `render.ts` inserts via `replaceChildren`, never `innerHTML`. The",
+            "// parsed frontmatter is returned, not built into DOM here: `frontmatternode.ts`'s",
+            "// `buildFrontmatterNode`, called from `render.ts`, does that, prepending the result after",
+            "// the outline walk below so a",
+            "// frontmatter table/pre can never be queried as a heading or counted in the outline."
+          ],
+          "reason": "Edited on `main`; still true: `renderMarkdown` splits frontmatter, runs marked then DOMPurify, and returns frontmatter unbuilt."
+        },
+        {
+          "key": "web/src/markdown/mermaid.ts:2ba0bb31a80b1b07",
+          "path": "web/src/markdown/mermaid.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "/** True iff `className` (a `\u003ccode\u003e` element's `className`, whitespace-separated tokens)",
+            "line": 1
+          },
+          "lines": [
+            "// Pure helpers for the diagram pass: recognising a mermaid fence, mapping the dashboard",
+            "// theme to one of mermaid's two built-in themes, formatting a failed fence's reason line,",
+            "// and naming a diagram instance.",
+            "// No DOM, no mermaid import here — `mermaidengine.ts` is the only module that names the",
+            "// engine (kb:spec/reader \"not Vitest-importable\" split)."
+          ],
+          "reason": "Edited on `main`; still true: the file is pure helpers with no DOM or mermaid import."
+        },
+        {
+          "key": "web/src/markdown/mermaid.ts:060827a6afab4e00",
+          "path": "web/src/markdown/mermaid.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function diagramId(instance: number, n: number): string {",
+            "line": 38
+          },
+          "lines": [
+            "/** A unique id per diagram, per pass — `instance` is a value the caller mints fresh for",
+            "* this pass (`render.ts` draws it from `mintDiagramInstance` on every call, never",
+            "* reusing one across passes, so a re-render never reuses a stale id), `n` the fence's",
+            "* position in document order — two identical fences still get distinct ids. */"
+          ],
+          "reason": "Edited on `main`; still true: `diagramId` returns `muster-diagram-${instance}-${n}`."
+        },
+        {
+          "key": "web/src/markdown/mermaidengine.ts:d6e4316d18dcaf5b",
+          "path": "web/src/markdown/mermaidengine.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "import DOMPurify from \"dompurify\";",
+            "line": 1
+          },
+          "lines": [
+            "// The only module that names mermaid (kb:adr/reader-diagrams-mermaid-12-bundled-lazily).",
+            "// DOM-only, like",
+            "// `markdown.ts` (needs a real `window`, not Vitest-importable —",
+            "// `web/src/markdown/CLAUDE.md`). Owns the dynamic import, mermaid's own",
+            "// configuration and the DOMPurify pass the SVG crosses before it can ever",
+            "// reach `article.md` (kb:adr/reader-diagram-svg-crosses-dompurify) — the sanitizer",
+            "// boundary stays in the one place `reader-markdown-rendered-in-browser` established."
+          ],
+          "reason": "Edited on `main`; still true: `loadEngine` holds the only dynamic `import(\"mermaid\")` and `renderDiagramSvg` sanitizes via DOMPurify."
+        },
+        {
+          "key": "web/src/render/diagramdialog.ts:eba724db5544af6e",
+          "path": "web/src/render/diagramdialog.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "import { fitScale, panBy, resetZoom, transformOf, wheelFactor, zoomAround } from \"../reader/zoom\";",
+            "line": 1
+          },
+          "lines": [
+            "// Wires the one `dialog.diagram-modal` per reader root",
+            "// (kb:adr/reader-diagram-enlarge-is-a-zoomable-modal): opening it from any",
+            "// `.diagram-enlarge` click, zoom/pan from wheel, pointer drag, the keyboard and the",
+            "// toolbar buttons, and closing on Escape, a backdrop click or `Close` with focus",
+            "// restored. Delegated listeners only — figures are rebuilt by `markdown/diagrams.ts` on",
+            "// every open/re-fetch, so nothing here holds a reference to a particular figure across a",
+            "// render pass."
+          ],
+          "reason": "Edited on `main`; still true: `wireDiagramDialog` uses delegated click listeners on `refs.root`."
+        },
+        {
+          "key": "web/src/render/reader.ts:e135f3a853eb022a",
+          "path": "web/src/render/reader.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "import { requireElement } from \"../dom\";",
+            "line": 1
+          },
+          "lines": [
+            "// The reader component's DOM half (kb:spec/reader)",
+            "// — one component, built by `readerstructure.ts` into three hosts (Focus's main slot, a",
+            "// tile's body slot, and `doc.html`'s standalone page). Pure DOM: fetches, the socket and",
+            "// all state live in `features/reader.ts`; this module only ever receives a view-model and",
+            "// writes it into already-built nodes (docs/conventions.md). The tree and outline sections",
+            "// are rebuilt (`replaceChildren`) only when their *structural* signature (row set, names,",
+            "// depths, expansion, counts) differs from the last pass; `current`/`dirty` are",
+            "// attribute-level state (kb:lesson/select-rebuilt-every-tick-passed-selectoption) and are applied to the",
+            "// existing buttons in place, never trigger a rebuild — so the once-a-second render tick,",
+            "// scrolling the body (which moves the outline's `current`) or opening a file (which moves",
+            "// both) never steals focus from a tree/outline button or the filter box",
+            "// (docs/conventions.md's \"focusable controls inside the render tick are reused, never",
+            "// rebuilt\"; kb:lesson/select-rebuilt-every-tick-passed-selectoption). When a rebuild *is*",
+            "// structurally required (an expand/collapse, a filter, or the file listing changing under",
+            "// a focused button), focus is restored to the equivalent node by its stable key (`path` /",
+            "// `headingId`) after the rebuild."
+          ],
+          "reason": "Edited on `main`; still true: `renderTree` and `renderOutline` rebuild only when `structSig` differs, and `buildReaderRoot` builds the component."
+        },
+        {
+          "key": "web/src/render/reader.ts:9f0b67e558bab625",
+          "path": "web/src/render/reader.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function renderUnknownSessionNotice(host: HTMLElement): void {",
+            "line": 18
+          },
+          "lines": [
+            "/** `doc.ts`'s placeholder when its `?session=` doesn't parse —",
+            "* not part of the reader component below, since nothing here needs a session",
+            "* id to construct: there is no reader at all to build. */"
+          ],
+          "reason": "Edited on `main`; still true: `renderUnknownSessionNotice` builds just a status paragraph with no reader."
+        },
+        {
+          "key": "web/src/render/reader.ts:f828759ddfa3c764",
+          "path": "web/src/render/reader.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function buildReader(callbacks: ReaderCallbacks): ReaderRefs {",
+            "line": 154
+          },
+          "lines": [
+            "/** Builds the reader's element tree and wires the listeners that never change for the life of",
+            "* this instance — everything a rebuildable tree/outline button needs is wired fresh each",
+            "* time it's (re)built, below. */"
+          ],
+          "reason": "Edited on `main`; still true: `buildReader` builds the root and wires the fixed listeners once."
+        },
+        {
+          "key": "web/src/render/reader.ts:325663553133edb3",
+          "path": "web/src/render/reader.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function setReaderBody(refs: ReaderRefs, body: ReaderBody): void {",
+            "line": 584
+          },
+          "lines": [
+            "/** Sets the reader body's placeholder line; a rendered file goes in through",
+            "* `markdown/render.ts`, never from the tick-driven `renderReader` above. */"
+          ],
+          "reason": "Orchestrator (same lesson): a rewrite of the doc main has on setReaderBody; it says a rendered file is never set from the tick-driven renderReader, the rule the function's callers follow."
+        },
+        {
+          "key": "web/src/theme.ts:db0baf45ec261c94",
+          "path": "web/src/theme.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function writeThemeHint(",
+            "line": 44
+          },
+          "lines": [
+            "/** `features/theme.ts` rewrites this every time it applies a theme or family.",
+            "* Read back only by the plain inline script in `index.html`/`doc.html`/`note.html` (deliberately",
+            "* duplicated there, not imported — see its own comment), never by this module. */"
+          ],
+          "reason": "Edited on `main`; still true: `writeThemeHint` writes `HINT_KEY` through `writeJson`."
+        }
+      ],
+      "drops": null
+    },
+    {
+      "cycle": 2,
+      "at": "2026-12-13T21:33:58Z",
+      "by": "judge",
+      "counts": {
+        "candidates": 2,
+        "keep": 2,
+        "drop": 0
+      },
+      "keeps": [
+        {
+          "key": "web/src/popout/link.ts:2b7cd3bb42bcd12a",
+          "path": "web/src/popout/link.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export interface StandaloneTarget {",
+            "line": 14
+          },
+          "lines": [
+            "/** `doc.ts`'s pop-out target — `path` is the initial file to open, from `location.search`;",
+            "* `null` when the URL carried none (the body shows the placeholder). */"
+          ],
+          "reason": "Orchestrator (kb:lesson/comment-pass-reads-rewritten-main-comment-as-added): main's doc on StandaloneTarget, moved with the type from features/reader.ts; it says what a null `path` means, which the caller's placeholder branch depends on."
+        },
+        {
+          "key": "web/src/popout/link.ts:436b15891a6a1d0b",
+          "path": "web/src/popout/link.ts",
+          "anchor": {
+            "kind": "above",
+            "text": "export function parseStandaloneQuery(search: string): StandaloneTarget | null {",
+            "line": 19
+          },
+          "lines": [
+            "/** The doc page's query parse. `null` when `?session=` is missing or isn't a bare non-negative integer —",
+            "* `doc.ts` then has no id to build a reader around at all, the nearest honest thing left",
+            "* to show. */"
+          ],
+          "reason": "Orchestrator (same lesson): main's doc on parseStandaloneQuery, reworded for the move; it says why a missing or malformed `?session=` returns null instead of a default id."
+        }
+      ],
+      "drops": null
+    }
+  ]
+}

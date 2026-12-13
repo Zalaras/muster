@@ -11,28 +11,13 @@
 // (`popoutWsHandlers`, wsapp.ts), so an open pop-out reloads after an update restart like the
 // dashboard. It has no banner, so the restart banner and `Updated to` confirmation go unread.
 import { createApp } from "./app";
-import { createConnectionState } from "./features/connection";
-import { mountStandaloneReader, parseStandaloneQuery } from "./features/reader";
-import { initTheme } from "./features/theme";
-import { initUpdateRestart } from "./features/updaterestart";
-import { WsClient, wsUrl } from "./ws";
+import { mountStandaloneReader } from "./features/reader";
+import { parseStandaloneQuery } from "./popout/link";
+import { bootPopout } from "./popout/start";
 import { popoutWsHandlers } from "./wsapp";
 
 const target = parseStandaloneQuery(location.search);
 const app = createApp();
 const reader = mountStandaloneReader(app, target);
 
-if (reader) {
-  // Registered before the socket starts, like `main.ts`'s own init order, so nothing it
-  // listens for can fire before it's wired.
-  initTheme(app);
-  initUpdateRestart(app);
-
-  setInterval(app.render, 1000);
-  app.render();
-
-  const connection = createConnectionState(app, () => app.render());
-  const client = new WsClient(wsUrl("/ws"), popoutWsHandlers(app, connection));
-
-  client.start();
-}
+if (reader) bootPopout(app, popoutWsHandlers);

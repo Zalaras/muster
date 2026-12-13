@@ -26,6 +26,7 @@ import {
   type RailFilter,
   type Section,
 } from "../sessions/sections";
+import { el } from "../dom";
 import { captureFocusedControl } from "./focuskeep";
 import type { GroupPopover } from "./grouppopover";
 import { reconcileKeyedOrder, type KeyedReorderEntry } from "./keyedreorder";
@@ -104,15 +105,6 @@ interface SectionRefs {
   now: Date;
 }
 
-function element<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className?: string,
-): HTMLElementTagNameMap[K] {
-  const el = document.createElement(tag);
-  if (className) el.className = className;
-  return el;
-}
-
 /** The summary readout: the member count, then one dot-and-number item per state present. The
  * dot is an empty `<i>` painted by its `data-state`, so an item's text is the bare number. */
 function writeSummary(summaryEl: HTMLElement, cards: Section["cards"]): void {
@@ -120,31 +112,31 @@ function writeSummary(summaryEl: HTMLElement, cards: Section["cards"]): void {
   const signature = `${summary.count}|${summary.states.map((s) => `${s.state}:${s.n}`).join(",")}`;
   if (summaryEl.dataset["signature"] === signature) return;
   summaryEl.dataset["signature"] = signature;
-  const count = element("span", "cnt");
+  const count = el("span", "cnt");
   count.textContent = String(summary.count);
   const items = summary.states.map(({ state, n }) => {
-    const item = element("span", "st");
+    const item = el("span", "st");
     item.dataset["state"] = state;
     item.title = summaryTitle(state, n);
-    item.append(element("i", "dot"), String(n));
+    item.append(el("i", "dot"), String(n));
     return item;
   });
   summaryEl.replaceChildren(count, ...items);
 }
 
 function writeHeaderTimer(summaryEl: HTMLElement, timer: HeaderTimer | null): void {
-  let el = summaryEl.querySelector<HTMLElement>(":scope > .gt");
+  let timerEl = summaryEl.querySelector<HTMLElement>(":scope > .gt");
   if (timer === null) {
-    el?.remove();
+    timerEl?.remove();
     return;
   }
-  if (!el) {
-    el = element("span", "gt");
-    summaryEl.append(el);
+  if (!timerEl) {
+    timerEl = el("span", "gt");
+    summaryEl.append(timerEl);
   }
-  el.textContent = timer.text;
-  el.title = timer.hover;
-  applyWarmth(el, timer.warmth);
+  timerEl.textContent = timer.text;
+  timerEl.title = timer.hover;
+  applyWarmth(timerEl, timer.warmth);
 }
 
 function buildHeader(
@@ -155,16 +147,16 @@ function buildHeader(
   handlers: RailSectionHandlers,
   popover: GroupPopover,
 ): HeaderRefs {
-  const head = element("div", "ghead");
+  const head = el("div", "ghead");
   head.dataset["groupId"] = key;
   head.dataset["sectionId"] = String(id ?? 0);
-  const caret = element("button", "disc");
+  const caret = el("button", "disc");
   caret.type = "button";
-  const check = element("input", "gchk");
+  const check = el("input", "gchk");
   check.type = "checkbox";
-  const nameEl = element("span", "gname");
-  const summary = element("span", "gsum");
-  const kebab = element("button", "kebab");
+  const nameEl = el("span", "gname");
+  const summary = el("span", "gsum");
+  const kebab = el("button", "kebab");
   kebab.type = "button";
   kebab.textContent = "⋯";
   kebab.setAttribute("aria-label", "Group actions");
@@ -239,7 +231,7 @@ function updateHeader(header: HeaderRefs, section: Section, model: RailSectionsM
 }
 
 function openNameField(host: NameHost, editing: NameEditor, handlers: RailSectionHandlers): void {
-  const input = element("input");
+  const input = el("input");
   input.type = "text";
   input.maxLength = 40;
   input.value = editing.initial;
@@ -314,8 +306,8 @@ export function createRailSections(
   let emptyEl: HTMLElement | null = null;
 
   function build(section: Section): SectionRefs {
-    const root = element("div", "gsec");
-    const body = element("div", "gbody");
+    const root = el("div", "gsec");
+    const body = el("div", "gbody");
     body.dataset["groupId"] = section.key;
     root.append(body);
     const refs: SectionRefs = { root, body, header: null, section, now: new Date() };
@@ -370,7 +362,7 @@ export function createRailSections(
     }
     reconcileCards(body, section.cards, model.now, template, { ...model.cards, selection, adopt });
     if (showLine) {
-      line ??= body.appendChild(element("div", "empty"));
+      line ??= body.appendChild(el("div", "empty"));
       const text = emptySectionLine(section);
       if (line.textContent !== text) line.textContent = text;
     }
@@ -388,10 +380,10 @@ export function createRailSections(
       return null;
     }
     if (!pendingEl) {
-      const root = element("div", "gsec pending");
-      const head = element("div", "ghead pending");
+      const root = el("div", "gsec pending");
+      const head = el("div", "ghead pending");
       head.dataset["groupId"] = PENDING_KEY;
-      const nameEl = element("span", "gname");
+      const nameEl = el("span", "gname");
       head.append(nameEl);
       root.append(head);
       pendingEl = { root, host: { nameEl, field: null } };
@@ -407,7 +399,7 @@ export function createRailSections(
       return null;
     }
     if (!emptyEl) {
-      emptyEl = element("div", "rail-empty");
+      emptyEl = el("div", "rail-empty");
       emptyEl.textContent = "No sessions yet";
     }
     return emptyEl;

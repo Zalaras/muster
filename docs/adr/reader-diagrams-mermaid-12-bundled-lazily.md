@@ -6,7 +6,7 @@ date: 2026-09-15
 summary: Mermaid fences render with mermaid 12.0.0 pinned exactly, bundled into the embedded dashboard and imported on the first fence; no CDN, no daemon render.
 features: [reader]
 tags: [deps, security, user-decision]
-files: [web/package.json, web/vite.config.ts, web/src/render/mermaid.ts]
+files: [web/package.json, web/vite.config.ts, web/src/markdown/mermaidengine.ts]
 tests: [web/e2e/reader-mermaid.spec.ts]
 refs: [plan:mermaid-support, kb:adr/reader-markdown-rendered-in-browser, kb:adr/stack-system-font-stacks-only, kb:adr/knowledge-diagrams-are-mermaid-records]
 supersedes: []

@@ -1,7 +1,7 @@
 // Pure helpers for the diagram pass: recognising a mermaid fence, mapping the dashboard
 // theme to one of mermaid's two built-in themes, formatting a failed fence's reason line,
 // and naming a diagram instance.
-// No DOM, no mermaid import here — `render/mermaid.ts` is the only module that names the
+// No DOM, no mermaid import here — `mermaidengine.ts` is the only module that names the
 // engine (kb:spec/reader "not Vitest-importable" split).
 
 /** True iff `className` (a `<code>` element's `className`, whitespace-separated tokens)
@@ -42,7 +42,7 @@ export function diagramErrorText(err: unknown): string {
 }
 
 /** A unique id per diagram, per pass — `instance` is a value the caller mints fresh for
- * this pass (`features/reader.ts` draws it from a module counter on every call, never
+ * this pass (`render.ts` draws it from `mintDiagramInstance` on every call, never
  * reusing one across passes, so a re-render never reuses a stale id), `n` the fence's
  * position in document order — two identical fences still get distinct ids. */
 export function diagramId(instance: number, n: number): string {

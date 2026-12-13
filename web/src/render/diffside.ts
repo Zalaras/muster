@@ -1,5 +1,5 @@
 import { buildFileTick } from "./diffbody";
-import { button, el } from "./diffrows";
+import { button, el } from "../dom";
 import type { FileModel } from "./diffshape";
 
 export interface FilesRowRefs {
@@ -12,7 +12,7 @@ export interface FilesRowRefs {
 
 export function buildFilesRow(model: FileModel, withTick: boolean): FilesRowRefs {
   const root = el("div", "dv-frow");
-  const jump = button("", "dv-fjump");
+  const jump = button("dv-fjump");
   const comments = el("span", "dv-fcomments");
   comments.hidden = true;
   jump.append(el("span", "dv-fpath", model.path), el("span", "dv-counts", model.counts), comments);
@@ -38,7 +38,7 @@ export interface CommentEntry {
 }
 
 export function buildCommentEntry(entry: CommentEntry): HTMLButtonElement {
-  const node = button("", "dv-centry");
+  const node = button("dv-centry");
   node.append(el("div", "dv-cwhere", `${entry.path}:${entry.lines}`));
   if (entry.mark) node.append(el("div", "dv-cmark", entry.mark));
   const quote = el("div", "dv-cquote");
@@ -49,7 +49,7 @@ export function buildCommentEntry(entry: CommentEntry): HTMLButtonElement {
 }
 
 export function buildMapMark(number: number): HTMLButtonElement {
-  const mark = button("", "dv-mark");
+  const mark = button("dv-mark");
   mark.setAttribute("aria-label", `Go to change ${number}`);
   return mark;
 }

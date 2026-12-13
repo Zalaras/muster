@@ -42,7 +42,7 @@ export interface ThemeHint {
 }
 
 /** `features/theme.ts` rewrites this every time it applies a theme or family.
- * Read back only by the plain inline script in `index.html`/`doc.html` (deliberately
+ * Read back only by the plain inline script in `index.html`/`doc.html`/`note.html` (deliberately
  * duplicated there, not imported — see its own comment), never by this module. */
 export function writeThemeHint(
   hint: ThemeHint,
