@@ -46,7 +46,9 @@ LOCK_WAIT = "45m"          # a queued batch waits for another's Playwright sweep
 # another batch's Playwright lock outlasted 1 h.
 BG_WAIT_CEILING_MS = "7200000"
 USAGE_LIMIT_WAIT_MS = "7200000"   # a batch waits up to 2 h for a weekly/5h reset, then fails with the reason
-ALLOWED_TOOLS = "Bash,Read,Edit,Write,Glob,Grep,Agent,ToolSearch,SendMessage,TaskStop,WebFetch"
+# Skill(retro) and Skill(decide): fix-batch runs both unattended; without them every batch was
+# refused and followed the SKILL.md by hand (sweep-2026-12-13 retros).
+ALLOWED_TOOLS = "Bash,Read,Edit,Write,Glob,Grep,Agent,ToolSearch,SendMessage,TaskStop,WebFetch,Skill(retro),Skill(decide)"
 
 
 def now():

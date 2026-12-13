@@ -68,6 +68,16 @@ class Handback(unittest.TestCase):
         self.assertEqual(seen, [["src/a.ts"]])
         self.assertEqual(lines[0], "biome check failed:")
 
+    def test_biome_skips_files_it_cannot_check(self):
+        self.write("web/scripts/x.sh", "x")
+        seen = []
+        def run(cmd, cwd=None):
+            if cmd[:2] == ["npx", "biome"]:
+                seen.append(cmd); return 1, "no files were processed"
+            return runner(["web/scripts/x.sh"], {})(cmd, cwd)
+        hb.check("web-impl", run)
+        self.assertEqual(seen, [])
+
     def test_a_features_module_missing_from_the_guide_blocks_web_impl(self):
         self.write("web/src/features/CLAUDE.md", "`a.ts` and **b**\n")
         for name in ("a.ts", "b.ts", "c.ts", "c.test.ts"):

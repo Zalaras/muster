@@ -70,8 +70,14 @@ def tsc(role, changed, run):
             if (m := re.match(r"^([^\s(]+\.tsx?)\(\d+,\d+\): error ", l)) and owns(role, "web/" + m.group(1))]
 
 
+BIOME_SUFFIXES = (".ts", ".tsx", ".js", ".mjs", ".cjs", ".json", ".jsonc", ".css")
+
+
 def biome(role, changed, run):
-    mine = [p[len("web/"):] for p in changed if p.startswith("web/") and owns(role, p) and pathlib.Path(p).is_file()]
+    """Biome over the role's changed web files it can check; given only a `.sh` it exits non-zero
+    with "no files processed" (sweep-2026-12-13-4 retro)."""
+    mine = [p[len("web/"):] for p in changed if p.startswith("web/") and p.endswith(BIOME_SUFFIXES)
+            and owns(role, p) and pathlib.Path(p).is_file()]
     if not mine:
         return []
     code, out = run(["npx", "biome", "check", *mine], "web")

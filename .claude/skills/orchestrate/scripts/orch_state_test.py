@@ -114,6 +114,13 @@ class StepLog(unittest.TestCase):
             self.assertIsNone(orch.log_unrecorded(plan, "daemon-impl", s, cwd=d))
             self.assertIsNone(orch.log_unrecorded(plan, "review", s, cwd=d))     # steps without an agent log are not checked
 
+    def test_uncovered_impl_fix_reads_a_startless_attempt_by_its_finish(self):
+        s = {"step_attempts": {"review": [{"start": "2000-01-01T00:00:00Z", "finish": "2000-01-01T00:01:00Z"}],
+                               "web-impl": [{"start": None, "finish": "2000-01-01T00:05:00Z"}]}}
+        self.assertEqual(orch.uncovered_impl_fix(s), "2000-01-01T00:05:00Z")
+        s["step_attempts"]["render-tests"] = [{"start": None, "finish": "2000-01-01T00:06:00Z"}]
+        self.assertIsNone(orch.uncovered_impl_fix(s))
+
 PLAN = """# Plan: p
 
 **Status**: approved

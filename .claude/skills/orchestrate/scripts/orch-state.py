@@ -525,15 +525,18 @@ def uncovered_impl_fix(s):
     a fix wave's new user-facing behaviour gets coverage in the same cycle had two edits and was
     still skipped, costing a red gates run and a late wave."""
     att = s.get("step_attempts") or {}
-    since = max((a.get("finish") or a["start"] for a in att.get("review", [])), default=None)
+    # An attempt closed by `done` without a `start` has start None (close_attempt); its finish
+    # stands in for it (sweep-2026-12-13-3 retro: a None start crashed close-cycle).
+    began = lambda a: a.get("start") or a.get("finish")
+    since = max((a.get("finish") or began(a) for a in att.get("review", [])), default=None)
     if since is None:
         return None
-    fixes = [a.get("finish") or a["start"] for k in ("daemon-impl", "web-impl")
-             for a in att.get(k, []) if a["start"] > since]
+    fixes = [a.get("finish") or began(a) for k in ("daemon-impl", "web-impl")
+             for a in att.get(k, []) if began(a) > since]
     if not fixes:
         return None
     last = max(fixes)
-    if any(a["start"] >= last for k in ("render-tests", "e2e-specs") for a in att.get(k, [])):
+    if any(began(a) >= last for k in ("render-tests", "e2e-specs") for a in att.get(k, [])):
         return None
     return last
 
