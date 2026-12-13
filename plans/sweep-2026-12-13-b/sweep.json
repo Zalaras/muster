@@ -1,0 +1,286 @@
+{
+ "sweep": "sweep-2026-12-13-b",
+ "created_at": "2026-12-13T17:54:51+00:00",
+ "selector": "18 quoted titles from the isolation audit (plans/_audit/isolation-2026-12/report.md); batches set at the stop, run sequentially",
+ "parallel": 1,
+ "entries": [
+  {
+   "id": "e1",
+   "title": "A client command during daemon startup can fail on the tokens file",
+   "issue": null,
+   "section": "Bugs",
+   "work_type": "daemon",
+   "features": [],
+   "files": [],
+   "route": "fix",
+   "research": "plans/sweep-2026-12-13-b/research/e1.md",
+   "batch": 1
+  },
+  {
+   "id": "e2",
+   "title": "The restart confirm dialog stays open when the daemon goes away",
+   "issue": null,
+   "section": "Bugs",
+   "work_type": "web",
+   "features": [],
+   "files": [],
+   "route": "fix",
+   "research": "plans/sweep-2026-12-13-b/research/e2.md",
+   "batch": 2
+  },
+  {
+   "id": "e3",
+   "title": "The Claude restart panel stays put on scroll and resize",
+   "issue": null,
+   "section": "Bugs",
+   "work_type": "web",
+   "features": [],
+   "files": [],
+   "route": "fix",
+   "research": "plans/sweep-2026-12-13-b/research/e3.md",
+   "batch": 2
+  },
+  {
+   "id": "e4",
+   "title": "Restarting from the restart panel doesn't mark cards busy",
+   "issue": null,
+   "section": "Bugs",
+   "work_type": "web",
+   "features": [],
+   "files": [],
+   "route": "fix",
+   "research": "plans/sweep-2026-12-13-b/research/e4.md",
+   "batch": 2
+  },
+  {
+   "id": "e5",
+   "title": "Notes and the docs reader render markdown separately",
+   "issue": null,
+   "section": "Tweaks",
+   "work_type": "web",
+   "features": [],
+   "files": [],
+   "route": "refactor",
+   "research": "plans/sweep-2026-12-13-b/research/e5.md",
+   "batch": 3
+  },
+  {
+   "id": "e6",
+   "title": "The rail timer tip behaves unlike other hover tips",
+   "issue": null,
+   "section": "Tweaks",
+   "work_type": "web",
+   "features": [],
+   "files": [],
+   "route": "fix",
+   "research": "plans/sweep-2026-12-13-b/research/e6.md",
+   "batch": 4
+  },
+  {
+   "id": "e7",
+   "title": "\"musterd unreachable\" reads differently in the reader and note window",
+   "issue": null,
+   "section": "Tweaks",
+   "work_type": "web",
+   "features": [],
+   "files": [],
+   "route": "refactor",
+   "research": "plans/sweep-2026-12-13-b/research/e7.md",
+   "batch": 5
+  },
+  {
+   "id": "e8",
+   "title": "The docs reader's layout exists twice",
+   "issue": null,
+   "section": "Tweaks",
+   "work_type": "web",
+   "features": [],
+   "files": [],
+   "route": "refactor",
+   "research": "plans/sweep-2026-12-13-b/research/e8.md",
+   "batch": 3
+  },
+  {
+   "id": "e9",
+   "title": "The Muster session variable is named in two packages",
+   "issue": null,
+   "section": "Tweaks",
+   "work_type": "daemon",
+   "features": [],
+   "files": [],
+   "route": "refactor",
+   "research": "plans/sweep-2026-12-13-b/research/e9.md",
+   "batch": 1
+  },
+  {
+   "id": "e10",
+   "title": "\"Is this path inside that folder\" is written four times",
+   "issue": null,
+   "section": "Tweaks",
+   "work_type": "daemon",
+   "features": [],
+   "files": [],
+   "route": "refactor",
+   "research": "plans/sweep-2026-12-13-b/research/e10.md",
+   "batch": 6
+  },
+  {
+   "id": "e11",
+   "title": "The note route borrows ingest's request-size cap",
+   "issue": null,
+   "section": "Tweaks",
+   "work_type": "daemon",
+   "features": [],
+   "files": [],
+   "route": "refactor",
+   "research": "plans/sweep-2026-12-13-b/research/e11.md",
+   "batch": 7
+  },
+  {
+   "id": "e12",
+   "title": "Two ways to run the open command",
+   "issue": null,
+   "section": "Tweaks",
+   "work_type": "daemon",
+   "features": [],
+   "files": [],
+   "route": "refactor",
+   "research": "plans/sweep-2026-12-13-b/research/e12.md",
+   "batch": 7
+  },
+  {
+   "id": "e13",
+   "title": "The test transcript helper copies Claude Code's folder naming",
+   "issue": null,
+   "section": "Tweaks",
+   "work_type": "daemon",
+   "features": [],
+   "files": [],
+   "route": "refactor",
+   "research": "plans/sweep-2026-12-13-b/research/e13.md",
+   "batch": 6
+  },
+  {
+   "id": "e14",
+   "title": "A render fixture writes a raw Claude Code transcript line",
+   "issue": null,
+   "section": "Tweaks",
+   "work_type": "daemon",
+   "features": [],
+   "files": [],
+   "route": "chore",
+   "research": "plans/sweep-2026-12-13-b/research/e14.md",
+   "batch": 6
+  },
+  {
+   "id": "e15",
+   "title": "Pop-out pages each repeat the dashboard's startup",
+   "issue": null,
+   "section": "Tweaks",
+   "work_type": "web",
+   "features": [],
+   "files": [],
+   "route": "refactor",
+   "research": "plans/sweep-2026-12-13-b/research/e15.md",
+   "batch": 3
+  },
+  {
+   "id": "e16",
+   "title": "The note glyph's look is decided in two places",
+   "issue": null,
+   "section": "Tweaks",
+   "work_type": "web",
+   "features": [],
+   "files": [],
+   "route": "refactor",
+   "research": "plans/sweep-2026-12-13-b/research/e16.md",
+   "batch": 5
+  },
+  {
+   "id": "e17",
+   "title": "Plurals are written six ways",
+   "issue": null,
+   "section": "Tweaks",
+   "work_type": "web",
+   "features": [],
+   "files": [],
+   "route": "refactor",
+   "research": "plans/sweep-2026-12-13-b/research/e17.md",
+   "batch": 5
+  },
+  {
+   "id": "e18",
+   "title": "Shortcut labels are typed by hand",
+   "issue": null,
+   "section": "Tweaks",
+   "work_type": "web",
+   "features": [],
+   "files": [],
+   "route": "refactor",
+   "research": "plans/sweep-2026-12-13-b/research/e18.md",
+   "batch": 4
+  }
+ ],
+ "batches": [
+  {
+   "n": 1,
+   "entries": [
+    "e1",
+    "e9"
+   ],
+   "work_type": "daemon"
+  },
+  {
+   "n": 2,
+   "entries": [
+    "e2",
+    "e3",
+    "e4"
+   ],
+   "work_type": "web"
+  },
+  {
+   "n": 3,
+   "entries": [
+    "e5",
+    "e8",
+    "e15"
+   ],
+   "work_type": "web"
+  },
+  {
+   "n": 4,
+   "entries": [
+    "e6",
+    "e18"
+   ],
+   "work_type": "web"
+  },
+  {
+   "n": 5,
+   "entries": [
+    "e7",
+    "e16",
+    "e17"
+   ],
+   "work_type": "web"
+  },
+  {
+   "n": 6,
+   "entries": [
+    "e10",
+    "e13",
+    "e14"
+   ],
+   "work_type": "daemon"
+  },
+  {
+   "n": 7,
+   "entries": [
+    "e11",
+    "e12"
+   ],
+   "work_type": "daemon"
+  }
+ ]
+}
