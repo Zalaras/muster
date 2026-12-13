@@ -87,7 +87,13 @@ a `[note]` beginning "outside the delta:", never a tagged issue.
    (kb:adr/process-size-linters-warn-never-fail).
 7. **Is every new type, module or seam explained?** One with no `design:` line is a Minor
    `[daemon-impl]`/`[web-impl]`.
-8. **Would the component diagram still be drawn this way?** A new module or dependency edge the
+8. **Does a capability now have two users and still one feature's home?** An import from
+   another feature's folder or package, or a call site chaining the same shared helpers as another
+   (paste both), is a Minor `[daemon-impl]`/`[web-impl]` asking for the extraction
+   (`docs/conventions.md` § Design, a second user gets its own owner). When the two copies already
+   disagree, cite both lines: that is a second implementation, question 1's Major. Outside the diff
+   it is a `[note]` naming both sites — the run proposes it.
+9. **Would the component diagram still be drawn this way?** A new module or dependency edge the
    diagram does not show is one `[note]` for doc-reconcile, never an agent-tagged finding.
 
 ## Evidence Rule

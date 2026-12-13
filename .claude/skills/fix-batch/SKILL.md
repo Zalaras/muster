@@ -219,9 +219,13 @@ step 5, this run again, a delta re-review. Then:
 
 1. `python3 $S <sweep>-<n> closes <N> …` — every issue an entry links that this batch fully
    resolves; with no numbers when it closes none.
-2. `python3 $S <sweep>-<n> status completed` (refused unless `review.md` says approved and the
+2. **Every `[note]` gets one disposition**, exactly as `/orchestrate` Completion step 3: every
+   cycle's `### Notes`, each **proposed** in `plans/<sweep>-<n>/proposed-backlog.md` (shape:
+   `.claude/skills/orchestrate/doc-upkeep.md`; `/land --sweep` puts them to the developer),
+   **resolved** or **no action** with its reason, listed in the closing paragraph.
+3. `python3 $S <sweep>-<n> status completed` (refused unless `review.md` says approved and the
    run above was green on this tree); commit `chore(<sweep>-<n>): complete`.
-3. Compose the subject exactly as `/land` § 3 does: `<Shape>(<scope>): <imperative summary>
+4. Compose the subject exactly as `/land` § 3 does: `<Shape>(<scope>): <imperative summary>
    (closes #N, …)`, summary ≤ 72 characters before the tail, written as the release note it
    becomes, covering every entry. Write `batch-result.json` with `status: completed`, the
    subject and the `closes` list; commit it.
@@ -233,4 +237,4 @@ loop will squash the branch away. A question this batch had to write is always a
 its lesson names what `/fix` § 3 should have asked. Commit `docs(retro): …` on the branch.
 
 End with one paragraph: the entries, the Proof tests (red then green), the gates summary, the
-review verdict and cycles, the subject, and the retro's one-line finding.
+review verdict and cycles, each note's disposition, the subject, and the retro's one-line finding.

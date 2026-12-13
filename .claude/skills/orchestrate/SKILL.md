@@ -552,7 +552,7 @@ running only the runnable clause reports a pass the plan never earned.
    and `docs/protocol.md` describe the pre-plan world until it does.
 1. Re-verify the Doc-Upkeep Backstop (done during Step 3; fix anything the review cycles changed).
 2. Resolve every `[orchestrator]`-tagged issue in review.md: do the doc edit, or propose genuine follow-up in `plans/<plan>/proposed-backlog.md` (doc-upkeep.md gives the shape) — **never as a new `TODO.md` item**, which is the developer's to file (kb:adr/process-backlog-entries-are-the-users-to-file). List each one and its disposition in the completion summary. An approved review may carry these; a `completed` pipeline may not leave them unaddressed.
-3. An approved review.md has no Critical and no agent-tagged Major open (review-scale.md § Verdicts) — if you find one, the verdict is wrong; stop and re-spawn the reviewer rather than writing it down anywhere. Every agent-tagged Minor has a row in `minor-check.md` or a `proposed-backlog.md` entry (Step 6's Minor wave and check). Every `[note]` is listed in the completion summary verbatim — no TODO line, no agent; one worth keeping goes to `proposed-backlog.md`, **Change requested: no**.
+3. An approved review.md has no Critical and no agent-tagged Major open (review-scale.md § Verdicts) — if you find one, the verdict is wrong; stop and re-spawn the reviewer rather than writing it down anywhere. Every agent-tagged Minor has a row in `minor-check.md` or a `proposed-backlog.md` entry (Step 6's Minor wave and check). **Every `[note]` gets one disposition** (kb:adr/process-every-note-gets-a-disposition) — read the `### Notes` of every `plans/<plan>/review*.md`, archived cycles included (a cycle-1 note no later part repeats is still open), and merge repeats: **proposed** (a `proposed-backlog.md` entry, **Change requested: no**, decided at `/land`), **resolved** (the commit on this branch that answers it), or **no action** (one line why). A note naming two places that must agree, or a duplicate, is **proposed** unless resolved. No TODO line, no agent.
 4. **Accept this plan's ADRs.** For every name in the plan's `**Features**` and `**Touches**`, `go tool kb
    ls --feature <f> --status proposed` — for each record whose `refs` carry `plan:<plan>`, Edit
    `status: accepted` and `date:` today. The ADR and the code it describes land in one squash,
@@ -572,8 +572,8 @@ running only the runnable clause reports a pass the plan never earned.
    (Pre-flight 4a); if it cannot commit them, commit them yourself as `chore(<plan-name>): commit
    <agent>'s uncommitted work (orchestrator)`.
 7. `python3 $S <plan> status completed`. The script refuses it unless `review.md` says `approved` and Final Validation's `--full-e2e`/`--no-e2e` run was green on this tree; you additionally refuse it while any suite or build is red, or the tree is dirty beyond the pre-flight strays.
-8. Print a summary: what was done, files changed, retry count, notable issues, the `[note]` items
-   verbatim, the ADR ids accepted in step 4, **a per-step cost table** (`python3 $S <plan> timings`, plus each agent's tokens and
+8. Print a summary: what was done, files changed, retry count, notable issues, every `[note]`
+   verbatim with its step-3 disposition, the ADR ids accepted in step 4, **a per-step cost table** (`python3 $S <plan> timings`, plus each agent's tokens and
    duration from its task notification), and the branch (`plan/<plan-name>`, `git log --oneline
    main..`). Point at **`/land <plan-name>`** (naming the issues it closes from step 5 and any
    deliberately left open) and at **`/retro`** for this run — this session, while the stumbles are

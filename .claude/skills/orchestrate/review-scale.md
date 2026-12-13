@@ -21,7 +21,9 @@ implementing agent's — never write, build or run one.
   Minor never blocks approval and never causes a re-review
   (kb:adr/process-minors-verified-not-re-reviewed). It still costs a wave, so keep the line to Note sharp.
 - **Note** — an observation with no change requested. Tag it `[note]`, never with an agent tag — an
-  agent tag is a request for work. List notes under their own `### Notes` heading. Code comments are
+  agent tag is a request for work. List notes under their own `### Notes` heading. Every note
+  reaches the developer: the run gives each one a disposition at its end
+  (kb:adr/process-every-note-gets-a-disposition). Code comments are
   not reviewed: no issue or note asks for, judges or cites one — the comment pass owns them
   (kb:adr/process-review-never-reviews-comments).
 
@@ -57,7 +59,8 @@ contested ids and their evidence into the next cycle's prompt; the reviewer rule
 
 - `[daemon-impl]` / `[web-impl]` / `[daemon-tests]` / `[web-tests]` / `[render-tests]` / `[e2e-specs]` — that agent
   fixes it in its wave.
-- `[note]` — nobody; listed in the completion summary, never routed.
+- `[note]` — nobody in the run; never routed. Completion gives it a disposition (`/orchestrate`
+  Completion step 3), from every cycle's review files, not only the last.
 - `[orchestrator]` — work no pipeline agent may do: `TODO.md` ticks (ticks only — follow-up worth
   keeping is *proposed* in `plans/<plan>/proposed-backlog.md`, and filing it is the developer's call:
   kb:adr/process-backlog-entries-are-the-users-to-file), an ADR for a `deviation:` line, an

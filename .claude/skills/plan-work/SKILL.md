@@ -147,6 +147,10 @@ criterion, even when the UI makes one write (the render harness answers a named 
 
 **`TODO.md`, `docs/adr/`, `docs/diagrams/`, `SPEC.md`, `docs/features/*/spec.md` and generated kb files are never listed under an impl track** (the hand-written part of a touched package's `CLAUDE.md` is the exception and belongs to that impl track). They are the orchestrator's (Doc-Upkeep Backstop / Completion), and the review rules forbid an impl agent from touching `SPEC.md`. Put the required upkeep under Implementation Notes → Doc upkeep, addressed to the orchestrator (kb:lesson/plan-gave-no-single-owner).
 A composition root (`web/src/main.ts`, `internal/server/server.go`) may appear under Affected Files only for a one-line registration; anything more is a new feature module (`docs/conventions.md` § Composition roots).
+**A second user extracts the owner.** When the plan makes a feature use code another feature's
+folder or package owns, the extraction to its own folder is part of this plan: an Affected Files
+line under the owning impl track and a REQ that both features call the one entry point
+(`docs/conventions.md` § Design, kb:adr/process-second-user-extracts-owner).
 
 **Every requirement's test coverage names exactly one owning test agent — no conditional routing.**
 "A unit test if the logic is unit-testable, otherwise E4 covers it" resolves to nobody

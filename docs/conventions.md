@@ -133,6 +133,13 @@ seam (the shape chosen, why, and what it reused or matched).
   knows one module should know them all.
 - **One owner per concept.** A piece of state, a wire shape, a rule has one home; everything
   else asks it. Two places that must agree will not.
+- **A capability with a second user gets its own owner** (kb:adr/process-second-user-extracts-owner).
+  Code may live in its first feature's folder or package until a second feature needs it; the plan
+  or batch that adds that second user moves it to a folder of its own (`web/src/<capability>/`,
+  `internal/<capability>/`) with one entry point both call, holding its pure and DOM halves side by
+  side — `render/` and `features/` stay one feature's own UI. The signs: one feature importing
+  another's folder (`render/notes.ts` → `reader/markdown`), or two call sites chaining the same
+  shared helpers in the same order.
 - **Small interfaces at the consumer; seams where a test needs one and nowhere else.** An
   interface earns its existence by having a second implementation or a test that needs the
   boundary (`docs/conventions.md` § Testing's run-func seam is the model).
