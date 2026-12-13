@@ -251,6 +251,47 @@ export function tileHeaderTimerText(session: Session, now: Date): string {
   return session.endedAt ? formatAge(session.endedAt, now) : "";
 }
 
+export interface TileFooterModel {
+  geo: string;
+  marker: "live" | "stopped";
+  markerClass: string;
+}
+
+export function tileFooter(
+  alive: boolean,
+  geometry: { cols: number; rows: number } | null,
+): TileFooterModel {
+  return {
+    geo: geometry ? `${geometry.cols}×${geometry.rows}` : "",
+    marker: alive ? "live" : "stopped",
+    markerClass: alive ? "marker live" : "marker",
+  };
+}
+
+export interface TileChromeModel {
+  className: string;
+  stateWord: string;
+  glyphClass: string;
+  maxLabel: string;
+  maxGlyph: string;
+  claudeNote: string | null;
+}
+
+export function tileChromeModel(
+  session: Session,
+  ctx: { now: Date; maximised: boolean; active: boolean },
+): TileChromeModel {
+  const vm = buildCardViewModel(session, ctx.now);
+  return {
+    className: `tile ${vm.stateClass}${vm.ended ? " ended" : ""}${ctx.active ? " active" : ""}`,
+    stateWord: session.alive ? stateBadgeText(session.state) : "ended",
+    glyphClass: session.note === null ? "ng" : "ng has",
+    maxLabel: ctx.maximised ? "Back to the grid" : "Maximise",
+    maxGlyph: ctx.maximised ? "⤡" : "⤢",
+    claudeNote: vm.claudeNote,
+  };
+}
+
 /** A dead tile's footer age readout: "✕ ended <age> ago", or bare "✕ ended" while
  * `endedAt` is null (defensive; see `tileHeaderTimerText`'s sibling comment on the same
  * "ended " collision this "✕" prefix sidesteps). */

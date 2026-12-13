@@ -26,12 +26,17 @@ export interface PastRowView {
   bypassChip: boolean;
 }
 
+export function pastHeadText(dirName: string, count: number | null): string {
+  return count === null
+    ? `Claude sessions in ${dirName}`
+    : `Claude sessions in ${dirName} · ${count}`;
+}
+
 /** The list head: "Claude sessions in <dir name> · <n>", or without the count while it
  * isn't known yet (loading/error) — design-system §6 honesty rules, never a fabricated
  * "· 0". */
 export function renderPastHead(el: HTMLElement, dirName: string, count: number | null): void {
-  el.textContent =
-    count === null ? `Claude sessions in ${dirName}` : `Claude sessions in ${dirName} · ${count}`;
+  el.textContent = pastHeadText(dirName, count);
 }
 
 export function renderPastLoading(el: HTMLElement): void {

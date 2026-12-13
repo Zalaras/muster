@@ -64,7 +64,11 @@ describe("effort — effortStripParts", () => {
   });
 
   it("words a model with no effort setting, bolding only the requested level", () => {
-    const warning = { requested: "max", actual: null, model: NO_EFFORT_MODEL.displayName };
+    const warning = {
+      requested: "max",
+      actual: null,
+      model: NO_EFFORT_MODEL.displayName,
+    };
     expect(effortStripParts(warning)).toEqual([
       { text: "Asked for ", bold: false },
       { text: "max", bold: true },
@@ -104,7 +108,11 @@ describe("effort — effortReadout", () => {
   });
 
   it("has no warn and no strip without a warning", () => {
-    const readout = effortReadout({ effort: { level: "low" }, effortWarning: null, alive: true });
+    const readout = effortReadout({
+      effort: { level: "low" },
+      effortWarning: null,
+      alive: true,
+    });
     expect(readout.warn).toBe(false);
     expect(readout.strip).toBeNull();
     expect(readout.hover).toBe("");

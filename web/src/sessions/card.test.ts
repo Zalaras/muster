@@ -21,6 +21,8 @@ import {
   repoLine,
   folderName,
   repoParts,
+  tileChromeModel,
+  tileFooter,
   tileFooterAgeText,
   tileHeaderTimerText,
   unreadLabel,
@@ -1112,4 +1114,78 @@ describe("actionEnabled — every label across connected and claudeSessionId", (
       expect(actionEnabled(c.label, c.id, c.connected)).toBe(c.want);
     });
   }
+});
+
+// The footer marker is alive-driven, never geometry-driven: a session that died while its tile
+// was live must not keep reading "live" off its last-known geometry.
+describe("tileFooter: cols×rows, and a live/stopped marker driven by `alive` alone", () => {
+  it.each([
+    ["alive with geometry", true, { cols: 100, rows: 30 }, "100×30", "live", "marker live"],
+    ["not alive, never attached (null geometry)", false, null, "", "stopped", "marker"],
+    [
+      "not alive, last-known geometry kept",
+      false,
+      { cols: 100, rows: 30 },
+      "100×30",
+      "stopped",
+      "marker",
+    ],
+    ["alive, null geometry", true, null, "", "live", "marker live"],
+  ])("%s", (_name, alive, geometry, geo, marker, markerClass) => {
+    expect(tileFooter(alive, geometry)).toEqual({ geo, marker, markerClass });
+  });
+});
+
+describe("tileChromeModel: the tile's class, state word, note glyph and maximise control", () => {
+  const ctx = { now: NOW, maximised: false, active: false };
+
+  it.each([
+    ["no note", null, "ng"],
+    ["a note", "## Where I am", "ng has"],
+    ["a blank-looking note kept verbatim", "  ", "ng has"],
+  ])("note glyph: %s", (_name, note, glyphClass) => {
+    expect(tileChromeModel(makeSession({ id: 1, note }), ctx).glyphClass).toBe(glyphClass);
+  });
+
+  it.each([
+    ["idle", {}, "tile s-idle", "idle"],
+    ["working", { state: "working" as const }, "tile s-work", "working"],
+    ["needs input", { state: "needs_input" as const }, "tile s-blocked", "needs input"],
+    [
+      "ended: reads `ended` and carries the ended class",
+      { alive: false, endedAt: "2026-08-22T00:00:00Z" },
+      "tile s-idle ended",
+      "ended",
+    ],
+  ])("class and state word: %s", (_name, overrides, className, stateWord) => {
+    const model = tileChromeModel(makeSession({ id: 1, ...overrides }), ctx);
+    expect(model.className).toBe(className);
+    expect(model.stateWord).toBe(stateWord);
+  });
+
+  it("carries the session's claudeNote for the tile's hidden note", () => {
+    const moved = makeSession({
+      id: 1,
+      claudeLocation: { directory: "/tmp/detached", repo: null },
+    });
+    expect(tileChromeModel(moved, ctx).claudeNote).toBe("Claude is in /tmp/detached");
+    expect(tileChromeModel(makeSession({ id: 1 }), ctx).claudeNote).toBeNull();
+  });
+
+  it.each([
+    [false, "Maximise", "⤢"],
+    [true, "Back to the grid", "⤡"],
+  ])("maximised=%s labels the button %s", (maximised, maxLabel, maxGlyph) => {
+    const model = tileChromeModel(makeSession({ id: 1 }), { ...ctx, maximised });
+    expect({ maxLabel: model.maxLabel, maxGlyph: model.maxGlyph }).toEqual({ maxLabel, maxGlyph });
+  });
+
+  it.each([
+    [true, " active"],
+    [false, ""],
+  ])("active=%s appends %j to the class", (active, suffix) => {
+    const model = tileChromeModel(makeSession({ id: 1 }), { ...ctx, active });
+    expect(model.className.endsWith(suffix)).toBe(true);
+    expect(model.className.includes(" active")).toBe(active);
+  });
 });

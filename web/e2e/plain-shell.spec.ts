@@ -232,13 +232,23 @@ test("typing exit closes the shell socket and swaps the visible surface back to 
     await expect.poll(() => tracker.liveCount).toBe(1);
 
     await shellRegion.click();
-    await page.keyboard.type("exit");
+    // The shell goes busy (a silent foreground `sleep`) and then exits: the segment's
+    // activity indicator must be gone once the shell is.
+    await page.keyboard.type("sleep 2; exit");
     await page.keyboard.press("Enter");
+    await expect(shellActivityIndicator(mainheadSurfaceButton(page, "shell"))).toHaveAttribute(
+      "data-act",
+      "busy",
+      { timeout: 15_000 },
+    );
 
     await expect
       .poll(() => tracker.liveCount, { message: "waiting for the shell socket to close (4001)" })
       .toBe(0);
     await expect(terminalRegion(page, "plain-shell-e6")).toBeVisible({ timeout: 15_000 });
+    await expect(shellActivityIndicator(mainheadSurfaceButton(page, "shell"))).toHaveCount(0, {
+      timeout: 15_000,
+    });
     await expect(shellSurfaceRegion(page, "plain-shell-e6")).toHaveCount(0);
     await expect(mainheadSurfaceButton(page, "claude")).toHaveAttribute("aria-pressed", "true");
     await expect(mainheadSurfaceButton(page, "shell")).toHaveAttribute("aria-pressed", "false");

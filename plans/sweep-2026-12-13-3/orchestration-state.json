@@ -1,0 +1,143 @@
+{
+  "plan_name": "sweep-2026-12-13-3",
+  "status": "completed",
+  "current_step": "completed",
+  "retry_counts": {
+    "e2e-specs": 0,
+    "daemon-impl": 0,
+    "web-impl": 0,
+    "daemon-tests": 0,
+    "web-tests": 0,
+    "render-tests": 0,
+    "e2e-validate": 0,
+    "review": 1,
+    "doc-reconcile": 0,
+    "decide": 0
+  },
+  "completed_steps": [
+    "web-impl"
+  ],
+  "step_started_at": {
+    "review": "2026-12-13T09:23:31Z",
+    "web-impl": "2026-12-13T09:23:22Z",
+    "decide": "2026-12-13T09:26:34Z",
+    "doc-reconcile": "2026-12-13T09:29:05Z"
+  },
+  "step_finished_at": {
+    "web-impl": "2026-12-13T08:41:32Z",
+    "review": "2026-12-13T09:26:20Z",
+    "decide": "2026-12-13T09:28:37Z",
+    "doc-reconcile": "2026-12-13T09:29:49Z"
+  },
+  "step_attempts": {
+    "web-impl": [
+      {
+        "start": "2026-12-13T08:41:32Z",
+        "finish": "2026-12-13T08:41:32Z",
+        "usage_finish": 16.0
+      }
+    ],
+    "review": [
+      {
+        "start": "2026-12-13T09:01:04Z",
+        "finish": "2026-12-13T09:23:19Z",
+        "usage_start": 17.0,
+        "usage_finish": 18.0
+      },
+      {
+        "start": "2026-12-13T09:23:31Z",
+        "finish": "2026-12-13T09:26:20Z",
+        "usage_start": 18.0,
+        "usage_finish": 17.0
+      }
+    ],
+    "decide": [
+      {
+        "start": "2026-12-13T09:26:34Z",
+        "finish": "2026-12-13T09:28:37Z",
+        "usage_start": 17.0,
+        "usage_finish": 18.0
+      }
+    ],
+    "doc-reconcile": [
+      {
+        "start": "2026-12-13T09:29:05Z",
+        "finish": "2026-12-13T09:29:49Z",
+        "usage_start": 18.0,
+        "usage_finish": 18.0
+      }
+    ]
+  },
+  "started_at": "2026-12-13T08:39:02Z",
+  "updated_at": "2026-12-13T09:44:53Z",
+  "gate_runs": [
+    {
+      "at": "2026-12-13T08:49:46Z",
+      "lock_wait": 1,
+      "seconds": 671,
+      "mode": "cycle",
+      "failed": []
+    },
+    {
+      "at": "2026-12-13T09:11:33Z",
+      "lock_wait": 1,
+      "seconds": 690,
+      "mode": "cycle",
+      "failed": []
+    },
+    {
+      "at": "2026-12-13T09:29:59Z",
+      "lock_wait": 1,
+      "seconds": 889,
+      "mode": "final",
+      "failed": []
+    }
+  ],
+  "hook_blocks": [
+    {
+      "at": "2026-12-13T08:43:38Z",
+      "role": "e2e-specs",
+      "checks": [
+        "comments"
+      ],
+      "detail": "comments: web/src/render/surfaceseg.test.ts:2  render/tiles.test.ts  missing (moved: web/src/render/tiles.test.ts -> deleted)"
+    },
+    {
+      "at": "2026-12-13T08:46:32Z",
+      "role": "web-tests",
+      "checks": [
+        "comments"
+      ],
+      "detail": "comments: web/src/render/settings.test.ts:7: plan ID in a comment \u2014 state the why, or cite its kb:adr/ record: // the guard knows (REQ-9: fires immediately, no Save; INV-"
+    },
+    {
+      "at": "2026-12-13T09:08:42Z",
+      "role": "web-impl",
+      "checks": [
+        "log"
+      ],
+      "detail": "log: plans/sweep-2026-12-13-3/web-implementation.md has no commit since your last change to the files you own (1a6e5188 refactor(sweep-2026-12-13-3): drag state thro"
+    }
+  ],
+  "review_parts": {
+    "1": [
+      "code",
+      "browser",
+      "maintainability"
+    ],
+    "2": [
+      "code",
+      "maintainability"
+    ]
+  },
+  "review_verdicts": {
+    "1": "needs-changes",
+    "2": "approved"
+  },
+  "review_commits": {
+    "1": "3cb930d790fb38fea2cb77d418e678c5ae759b59",
+    "2": "d7557430d85f0c18a0dc8bf0133562645315f204"
+  },
+  "review_cycle": 2,
+  "closes_issues": []
+}

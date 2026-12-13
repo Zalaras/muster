@@ -3,10 +3,11 @@ import type { Session } from "../protocol/session";
 import { buildDeadSurfaceFromTemplate, collectDeadSurfaceRefs, renderDeadSurface } from "./dead";
 import {
   bypassChip,
-  buildCardViewModel,
   displayTitle,
   mainheadMeta,
   stateBadgeText,
+  tileChromeModel,
+  tileFooter,
   tileHeaderTimerText,
   type PaneState,
   type SessionAction,
@@ -90,9 +91,8 @@ function updateTileChrome(
   isEditingName: boolean,
 ): void {
   const root = refs.root;
-  const vm = buildCardViewModel(session, ctx.now);
-  const className = `tile ${vm.stateClass}${vm.ended ? " ended" : ""}${ctx.active ? " active" : ""}`;
-  if (root.className !== className) root.className = className;
+  const model = tileChromeModel(session, ctx);
+  if (root.className !== model.className) root.className = model.className;
 
   const dot = requireElement<HTMLElement>(".sdot", root);
   const nameEl = requireElement<HTMLElement>(".nm", root);
@@ -108,24 +108,19 @@ function updateTileChrome(
   }
   requireElement<HTMLElement>(".chip-danger", root).hidden = !bypassChip(session);
   writeLocation(refs.locationEl, session, ctx.now);
-  applyClaudeMarker(root, vm.claudeNote);
-  const glyphClass = session.note === null ? "ng" : "ng has";
-  if (refs.noteGlyph.className !== glyphClass) refs.noteGlyph.className = glyphClass;
+  applyClaudeMarker(root, model.claudeNote);
+  if (refs.noteGlyph.className !== model.glyphClass) refs.noteGlyph.className = model.glyphClass;
   renderContextRow(ctxEl, session.context, "ctxinfo");
   setText(timer, tileHeaderTimerText(session, ctx.now));
 
   writeModel(refs.modelBtn, session, ctx.now);
   const groupName = requireElement<HTMLElement>(".ig-name", refs.groupBtn);
   setText(groupName, ctx.groupLabel);
-  setText(
-    requireElement<HTMLElement>(".tstate", root),
-    session.alive ? stateBadgeText(session.state) : "ended",
-  );
+  setText(requireElement<HTMLElement>(".tstate", root), model.stateWord);
 
-  const maxLabel = ctx.maximised ? "Back to the grid" : "Maximise";
-  if (refs.maximiseBtn.getAttribute("aria-label") !== maxLabel)
-    refs.maximiseBtn.setAttribute("aria-label", maxLabel);
-  setText(refs.maximiseBtn, ctx.maximised ? "⤡" : "⤢");
+  if (refs.maximiseBtn.getAttribute("aria-label") !== model.maxLabel)
+    refs.maximiseBtn.setAttribute("aria-label", model.maxLabel);
+  setText(refs.maximiseBtn, model.maxGlyph);
   refs.groupBtn.disabled = !ctx.connected;
   refs.rename.setEnabled(ctx.connected);
 }
@@ -234,10 +229,10 @@ export function renderTileGeometry(
   alive: boolean,
   geometry: { cols: number; rows: number } | null,
 ): void {
-  setText(refs.geoEl, geometry ? `${geometry.cols}×${geometry.rows}` : "");
-  setText(refs.markerEl, alive ? "live" : "stopped");
-  const className = alive ? "marker live" : "marker";
-  if (refs.markerEl.className !== className) refs.markerEl.className = className;
+  const footer = tileFooter(alive, geometry);
+  setText(refs.geoEl, footer.geo);
+  setText(refs.markerEl, footer.marker);
+  if (refs.markerEl.className !== footer.markerClass) refs.markerEl.className = footer.markerClass;
 }
 
 export interface MountTileDeadSurfaceOptions {

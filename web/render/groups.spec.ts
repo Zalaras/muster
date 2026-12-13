@@ -669,6 +669,19 @@ test("⋯ → Select all (n) on a header turns on select mode with that group's 
   await expect(cardCheckbox(page, "loose-one")).not.toBeChecked();
 });
 
+test("with nothing alive a selection leaves Stop… disabled and Remove… enabled (REQ-12)", async ({
+  page,
+  dashboard,
+}) => {
+  const fixture = await dashboard.open("ended-pair");
+  expect(fixture.snapshot.sessions.every((s) => !s.alive)).toBe(true);
+  await selectToggle(page).click();
+  await cardCheckbox(page, "ended-old").check();
+  await expect(selectBarCount(page)).toHaveText("1 selected");
+  await expect(barButton(page, "Stop…")).toBeDisabled();
+  await expect(barButton(page, "Remove…")).toBeEnabled();
+});
+
 test("a selection of one reads in the singular: Stop 1 session? with Stop 1, and Remove 1 session? with Remove 1 (REQ-13)", async ({
   page,
   dashboard,
@@ -676,6 +689,21 @@ test("a selection of one reads in the singular: Stop 1 session? with Stop 1, and
   await dashboard.open("groups-titled");
   await selectToggle(page).click();
   await cardCheckbox(page, "alpha-one").check();
+
+  // An unchanged count is not rewritten: the same text node survives a render tick.
+  await expect(selectBarCount(page)).toHaveText("1 selected");
+  const countNode = await selectBarCount(page).elementHandle();
+  if (!countNode) throw new Error("select bar count missing");
+  await countNode.evaluate((el) => {
+    Reflect.set(el, "__textNode", el.firstChild);
+  });
+  await settleFor(page, 1_100);
+  expect(
+    await countNode.evaluate(
+      (el) => Reflect.get(el, "__textNode") === el.firstChild && el.isConnected,
+    ),
+  ).toBe(true);
+  expect(await selectBarCount(page).evaluate((el, n) => el === n, countNode)).toBe(true);
 
   await barButton(page, "Stop…").click();
   const stop = bulkStopDialog(page, 1);
@@ -1238,6 +1266,13 @@ test("the launch dialog's Group row defaults to the focused session's group and 
   const reopened = await openLaunchDialog(page);
   await expect.poll(() => selectedOptionLabel(groupSelect(reopened))).toBe("No group");
   await expect(groupNameField(reopened)).toBeHidden();
+
+  // Reopening rebuilds the Group options in place: the labels are the same list, not appended to.
+  const firstLabels = await optionLabels(groupSelect(reopened));
+  await reopened.getByRole("button", { name: "Cancel" }).click();
+  await expect(reopened).toBeHidden();
+  const again = await openLaunchDialog(page);
+  expect(await optionLabels(groupSelect(again))).toEqual(firstLabels);
 });
 
 test("the Resume tab carries the same Group row with the same default (REQ-11, past-sessions, E17)", async ({

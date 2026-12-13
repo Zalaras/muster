@@ -57,6 +57,10 @@ const STACK_ANCHORS = ["#banner", "#action-error", "#mainhead", "#effort-strip",
 const STACK_TOP_FLOOR = 52;
 const STACK_GAP = 8;
 
+export function notifyStackTop(lowestBottom: number): string {
+  return `${Math.round(Math.max(STACK_TOP_FLOOR, lowestBottom + STACK_GAP))}px`;
+}
+
 export function initNotify(app: App, deps: NotifyDeps): NotifyHandle {
   const stackEl = requireElement<HTMLElement>("#notify-stack");
   const tabId = newTabId();
@@ -94,8 +98,7 @@ export function initNotify(app: App, deps: NotifyDeps): NotifyHandle {
   }
 
   function placeStack(): void {
-    const top = Math.max(STACK_TOP_FLOOR, lowestShownBottom(anchors, 0) + STACK_GAP);
-    const next = `${Math.round(top)}px`;
+    const next = notifyStackTop(lowestShownBottom(anchors, 0));
     if (next === stackTop) return;
     stackTop = next;
     stackEl.style.setProperty("--notify-top", next);

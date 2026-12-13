@@ -232,6 +232,22 @@ export function renderModelRowState(
   }
 }
 
+export function launchFooterView(
+  path: string | null,
+  branch: string | null,
+): { path: string; branch: string | null } {
+  if (!path) return { path: "—", branch: null };
+  return { path, branch: branch ? ` · ${branch}` : null };
+}
+
+export function resumeFooterView(
+  title: string | null,
+  directory: string | null,
+): { path: string; suffix: string | null } {
+  if (!directory || title === null) return { path: "—", suffix: null };
+  return { path: title, suffix: ` in ${directory}` };
+}
+
 /** The footer's target readout: an em dash and no branch while nothing is listed yet,
  * else the path and — the browse endpoint never reports the listed directory's own
  * branch, so the only honest source is a recent whose served path matches — that
@@ -242,20 +258,10 @@ export function renderLaunchFooter(
   path: string | null,
   branch: string | null,
 ): void {
-  if (!path) {
-    pathEl.textContent = "—";
-    branchEl.hidden = true;
-    branchEl.textContent = "";
-    return;
-  }
-  pathEl.textContent = path;
-  if (branch) {
-    branchEl.textContent = ` · ${branch}`;
-    branchEl.hidden = false;
-  } else {
-    branchEl.textContent = "";
-    branchEl.hidden = true;
-  }
+  const view = launchFooterView(path, branch);
+  pathEl.textContent = view.path;
+  branchEl.textContent = view.branch ?? "";
+  branchEl.hidden = view.branch === null;
 }
 
 /** The Resume tab's own footer readout, reusing the same `<b>`/suffix pair
@@ -276,15 +282,10 @@ export function renderResumeFooter(
   title: string | null,
   directory: string | null,
 ): void {
-  if (!directory || title === null) {
-    pathEl.textContent = "—";
-    suffixEl.hidden = true;
-    suffixEl.textContent = "";
-    return;
-  }
-  pathEl.textContent = title;
-  suffixEl.textContent = ` in ${directory}`;
-  suffixEl.hidden = false;
+  const view = resumeFooterView(title, directory);
+  pathEl.textContent = view.path;
+  suffixEl.textContent = view.suffix ?? "";
+  suffixEl.hidden = view.suffix === null;
 }
 
 /** `#launch-button`'s two faces — `class` carries `key-danger` iff `face.danger`, the

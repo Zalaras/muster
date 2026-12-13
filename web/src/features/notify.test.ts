@@ -4,12 +4,12 @@
 // through a real createApp() with stubbed globals; the DOM-building and HTTP modules are mocked.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const anchorEls = new Map<string, FakeAnchor>();
 const stackStyle = { setProperty: vi.fn() };
+const lowestShownBottom = vi.hoisted(() => vi.fn((): number => 0));
 vi.mock("../dom", async (importActual) => ({
   ...(await importActual<typeof import("../dom")>()),
-  requireElement: (selector: string) =>
-    selector === "#notify-stack" ? { style: stackStyle } : anchorFor(selector),
+  requireElement: (selector: string) => (selector === "#notify-stack" ? { style: stackStyle } : {}),
+  lowestShownBottom,
 }));
 vi.mock("../api/notify", () => ({
   putPresence: vi.fn(() => Promise.resolve({ ok: true, value: { browser: "Chrome" } })),
@@ -25,29 +25,7 @@ import { reconcileKeyedOrder } from "../render/keyedreorder";
 import { putPresence } from "../api/notify";
 import type { NotifyMessage } from "../protocol/notify";
 import { makeSession } from "../sessions/testfixtures";
-import { initNotify } from "./notify";
-
-interface FakeAnchor {
-  shown: boolean;
-  bottom: number;
-  getClientRects(): unknown[];
-  getBoundingClientRect(): { bottom: number };
-}
-
-function anchorFor(selector: string): FakeAnchor {
-  let el = anchorEls.get(selector);
-  if (!el) {
-    const made: FakeAnchor = {
-      shown: false,
-      bottom: 0,
-      getClientRects: () => (made.shown ? [{}] : []),
-      getBoundingClientRect: () => ({ bottom: made.bottom }),
-    };
-    el = made;
-    anchorEls.set(selector, made);
-  }
-  return el;
-}
+import { initNotify, notifyStackTop } from "./notify";
 
 interface Shown {
   title: string;
@@ -82,7 +60,7 @@ beforeEach(() => {
   nowMs = 1_000_000;
   vi.useFakeTimers();
   vi.setSystemTime(nowMs);
-  anchorEls.clear();
+  lowestShownBottom.mockReturnValue(0);
   stackStyle.setProperty.mockClear();
   // biome-ignore lint/complexity/useArrowFunction: notify.ts calls this with `new`, and an arrow function is not constructible
   AudioCtx = vi.fn(function () {
@@ -359,62 +337,32 @@ function removedAfter(app: ReturnType<typeof createApp>): boolean {
   return vi.mocked(reconcileKeyedOrder).mock.lastCall![1].length === 0;
 }
 
-describe("initNotify — --notify-top (kb:adr/notifications-card-stack-below-the-view-header)", () => {
-  const top = () => stackStyle.setProperty.mock.calls.map((c) => c[1]);
-
-  it("sits at the 52px floor when no anchor is laid out", () => {
-    const { app } = setup();
-    app.render();
-    expect(stackStyle.setProperty).toHaveBeenCalledWith("--notify-top", "52px");
+// The stack sits under the view header: the lowest shown anchor's bottom plus 8px, never above
+// the 52px floor, rounded. Which anchors count as laid out is dom.test.ts's lowestShownBottom;
+// that the card clears the real header is render/notifications.spec.ts.
+describe("notifyStackTop (kb:adr/notifications-card-stack-below-the-view-header)", () => {
+  it.each([
+    ["the floor when nothing is laid out (bottom 0)", 0, "52px"],
+    ["the floor when the lowest bottom is under it", 10, "52px"],
+    ["the lowest bottom plus 8px", 120, "128px"],
+    ["a fractional bottom rounded", 77.6, "86px"],
+  ])("is %s", (_name, bottom, want) => {
+    expect(notifyStackTop(bottom)).toBe(want);
   });
+});
 
-  it("follows the lowest bottom of the laid-out anchors plus 8px", () => {
+describe("initNotify — --notify-top is written only when it changes", () => {
+  it("writes once for a steady stack and again when the lowest bottom moves", () => {
     const { app } = setup();
-    for (const [sel, bottom] of [
-      ["#banner", 78],
-      ["#mainhead", 95],
-      ["#effort-strip", 120],
-      ["#density-toolbar", 84],
-      ["#action-error", 60],
-    ] as const) {
-      Object.assign(anchorFor(sel), { shown: true, bottom });
-    }
-    app.render();
-    expect(top().at(-1)).toBe("128px");
-  });
-
-  it("ignores an anchor that is not laid out, however low its stale rect", () => {
-    const { app } = setup();
-    Object.assign(anchorFor("#mainhead"), { shown: true, bottom: 95 });
-    Object.assign(anchorFor("#effort-strip"), { shown: false, bottom: 400 });
-    app.render();
-    expect(top().at(-1)).toBe("103px");
-  });
-
-  it("never goes under the floor", () => {
-    const { app } = setup();
-    Object.assign(anchorFor("#density-toolbar"), { shown: true, bottom: 10 });
-    app.render();
-    expect(top().at(-1)).toBe("52px");
-  });
-
-  it("writes only on change", () => {
-    const { app } = setup();
-    Object.assign(anchorFor("#mainhead"), { shown: true, bottom: 95 });
+    lowestShownBottom.mockReturnValue(95);
     app.render();
     app.render();
     app.render();
     expect(stackStyle.setProperty).toHaveBeenCalledTimes(1);
-    anchorFor("#mainhead").bottom = 140;
+    expect(stackStyle.setProperty).toHaveBeenLastCalledWith("--notify-top", "103px");
+    lowestShownBottom.mockReturnValue(140);
     app.render();
     expect(stackStyle.setProperty).toHaveBeenCalledTimes(2);
-    expect(top().at(-1)).toBe("148px");
-  });
-
-  it("rounds a fractional bottom", () => {
-    const { app } = setup();
-    Object.assign(anchorFor("#banner"), { shown: true, bottom: 77.6 });
-    app.render();
-    expect(top().at(-1)).toBe("86px");
+    expect(stackStyle.setProperty).toHaveBeenLastCalledWith("--notify-top", "148px");
   });
 });

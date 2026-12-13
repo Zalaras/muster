@@ -15,26 +15,75 @@ export interface PlacementOptions {
   alignRight?: boolean;
 }
 
+export interface Box {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+export interface Size {
+  width: number;
+  height: number;
+}
+
+export interface Position {
+  left: number;
+  top: number;
+}
+
+export function anchoredPosition(
+  anchor: Box,
+  panel: Size,
+  viewport: Size,
+  options: PlacementOptions = {},
+): Position {
+  const overflowsRight = anchor.left + panel.width > viewport.width - EDGE_GAP;
+  const left =
+    options.alignRight === true && overflowsRight ? anchor.right - panel.width : anchor.left;
+  const below = anchor.bottom + ANCHOR_GAP;
+  const top =
+    below + panel.height > viewport.height - EDGE_GAP
+      ? anchor.top - ANCHOR_GAP - panel.height
+      : below;
+  return {
+    left: Math.max(EDGE_GAP, Math.min(left, viewport.width - panel.width - EDGE_GAP)),
+    top: Math.max(EDGE_GAP, top),
+  };
+}
+
+export function pointPosition(
+  point: { x: number; y: number },
+  panel: Size,
+  viewport: Size,
+): Position {
+  const left = Math.min(point.x, viewport.width - panel.width - EDGE_GAP);
+  const top = Math.min(point.y, viewport.height - panel.height - EDGE_GAP);
+  return { left: Math.max(EDGE_GAP, left), top: Math.max(EDGE_GAP, top) };
+}
+
+function writePosition(panel: HTMLElement, position: Position): void {
+  panel.style.left = `${position.left}px`;
+  panel.style.top = `${position.top}px`;
+}
+
+function viewportSize(): Size {
+  return { width: window.innerWidth, height: window.innerHeight };
+}
+
 export function placeAnchored(
   panel: HTMLElement,
   anchor: HTMLElement,
   options: PlacementOptions = {},
 ): void {
-  const box = anchor.getBoundingClientRect();
-  const width = panel.offsetWidth;
-  const height = panel.offsetHeight;
-  const overflowsRight = box.left + width > window.innerWidth - EDGE_GAP;
-  const left = options.alignRight === true && overflowsRight ? box.right - width : box.left;
-  const below = box.bottom + ANCHOR_GAP;
-  const top =
-    below + height > window.innerHeight - EDGE_GAP ? box.top - ANCHOR_GAP - height : below;
-  panel.style.left = `${Math.max(EDGE_GAP, Math.min(left, window.innerWidth - width - EDGE_GAP))}px`;
-  panel.style.top = `${Math.max(EDGE_GAP, top)}px`;
+  const panelSize = { width: panel.offsetWidth, height: panel.offsetHeight };
+  writePosition(
+    panel,
+    anchoredPosition(anchor.getBoundingClientRect(), panelSize, viewportSize(), options),
+  );
 }
 
 export function placeAtPoint(panel: HTMLElement, point: { x: number; y: number }): void {
-  const left = Math.min(point.x, window.innerWidth - panel.offsetWidth - EDGE_GAP);
-  const top = Math.min(point.y, window.innerHeight - panel.offsetHeight - EDGE_GAP);
-  panel.style.left = `${Math.max(EDGE_GAP, left)}px`;
-  panel.style.top = `${Math.max(EDGE_GAP, top)}px`;
+  const panelSize = { width: panel.offsetWidth, height: panel.offsetHeight };
+  writePosition(panel, pointPosition(point, panelSize, viewportSize()));
 }

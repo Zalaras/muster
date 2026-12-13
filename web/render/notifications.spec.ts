@@ -4,7 +4,7 @@
 // producing a notification, a click bringing a session forward, persistence across a restart)
 // stay in web/e2e/notifications*.spec.ts.
 import { type Box, boxOf } from "./helpers/geometry";
-import { expect, type Locator, type Page, test } from "./helpers/harness";
+import { expect, type Locator, type Page, settleFor, test } from "./helpers/harness";
 import {
   NOTIFY_EVENT_LABELS,
   notifyAllowButton,
@@ -80,6 +80,25 @@ test("the dialog reopens on the tab last used in this browser (REQ-15)", async (
 
   await settingsTab(dialog, "General").click();
   await expect(settingsPanel(dialog, "General")).toBeVisible();
+
+  // Reopening selects the stored tab without writing it back.
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toBeHidden();
+  await page.evaluate(() => {
+    const w = window as unknown as { __tabWrites: string[] };
+    w.__tabWrites = [];
+    const orig = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k: string, v: string) {
+      if (k === "muster.settingsTab") w.__tabWrites.push(v);
+      return orig.call(this, k, v);
+    };
+  });
+  dialog = await openSettingsDialog(page);
+  await expect(settingsTab(dialog, "General")).toHaveAttribute("aria-selected", "true");
+  await settleFor(page, 500);
+  expect(
+    await page.evaluate(() => (window as unknown as { __tabWrites: string[] }).__tabWrites),
+  ).toEqual([]);
 });
 
 test("the Notifications tab shows every control of the table, two columns at 1440 and one at 800, no horizontal scroll (R2, REQ-16)", async ({

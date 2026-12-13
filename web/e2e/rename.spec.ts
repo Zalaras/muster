@@ -27,7 +27,14 @@ import {
   tileRenameField,
   tileRenameFieldById,
 } from "./helpers/session";
-import { dragTileOnto, liveTile, tileDragHandleById, tilesGridOrder } from "./helpers/terminal";
+import { tileContextInfo } from "./helpers/gauges";
+import {
+  dragTileOnto,
+  liveTile,
+  liveTileById,
+  tileDragHandleById,
+  tilesGridOrder,
+} from "./helpers/terminal";
 import { offScreenChip } from "./helpers/tiles-tabs";
 
 test("a mainhead rename commits everywhere, outranks Claude's session_name until cleared, and an open field survives a status-line post (E4, E5, E6, REQ-15, INV-4)", async ({
@@ -210,6 +217,7 @@ test("an override survives a daemon restart, on the mainhead/rail card, and in T
 
 test("renaming a live tile's header updates that tile, leaves a neighbour tile untouched, and reaches Focus's rail/mainhead; the header is undraggable only while editing (E11, E12)", async ({
   page,
+  request,
   daemon,
 }) => {
   const [dirA, dirB] = await Promise.all([scratchDirectory(), scratchDirectory()]);
@@ -249,6 +257,47 @@ test("renaming a live tile's header updates that tile, leaves a neighbour tile u
     await expect(handleA).toHaveAttribute("draggable", "false");
 
     await field.fill("renamed via tile");
+
+    // A status-line post arriving mid-edit (the tile header's title write is skipped while
+    // its editor is open): the in-progress text, focus and the field node itself survive.
+    await field.evaluate((el) => {
+      (el as HTMLElement & { __kept?: boolean }).__kept = true;
+    });
+    const tileClaudeId = "claude-rename-tile-journey";
+    await request.post(daemon.ingestURL("hook"), {
+      data: envelopedSessionStart(tileClaudeId, await envelopeOpts(sessionA, daemon)),
+    });
+    await request.post(daemon.ingestURL("status"), {
+      data: envelopedStatusLineFull(tileClaudeId, {
+        ...(await envelopeOpts(sessionA, daemon)),
+        sessionName: "posted while tile editing",
+        contextUsedPct: 77,
+      }),
+    });
+    await expect
+      .poll(async () => (await queryEvents(daemon.dbPath, tileClaudeId)).length, {
+        message: "waiting for the posted events to persist",
+      })
+      .toBe(2);
+    await expect
+      .poll(async () => findSession(await getState(page, daemon), sessionA.id).title)
+      .toBe("posted while tile editing");
+
+    // The skipped title write must not abort the rest of the tile's chrome update: the
+    // editing tile's context readout still shows the posted 77% while its field is open.
+    await expect(tileContextInfo(liveTileById(page, sessionA.id))).toContainText("77%");
+
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue("renamed via tile");
+    expect(
+      await field.evaluate(
+        (el) =>
+          document.activeElement === el &&
+          (el as HTMLElement & { __kept?: boolean }).__kept === true,
+      ),
+    ).toBe(true);
+    await expect(handleA).toHaveAttribute("draggable", "false");
+
     await field.press("Enter");
 
     await expect(tileRenameField(page, "renamed via tile")).toHaveCount(0);

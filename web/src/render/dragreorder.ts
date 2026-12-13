@@ -74,6 +74,49 @@ export interface DragReorderOptions {
   ) => void;
 }
 
+export interface DragState {
+  draggingId: number | null;
+  focus: FocusedControl | null;
+}
+
+export type DragInput =
+  | { kind: "mousedown"; focus: FocusedControl | null }
+  | { kind: "dragstart"; id: number }
+  | { kind: "drop"; targetId: number | null; zoneKey: string | undefined }
+  | { kind: "dragend" };
+
+export type DragEffect =
+  | { kind: "move"; from: number; to: number; focus: FocusedControl | null }
+  | { kind: "zone"; from: number; key: string; focus: FocusedControl | null };
+
+export const IDLE_DRAG: DragState = { draggingId: null, focus: null };
+
+export function dragStep(
+  state: DragState,
+  input: DragInput,
+): { state: DragState; effect: DragEffect | null } {
+  switch (input.kind) {
+    case "mousedown":
+      return { state: { ...state, focus: input.focus }, effect: null };
+    case "dragstart":
+      return { state: { ...state, draggingId: input.id }, effect: null };
+    case "dragend":
+      return { state: IDLE_DRAG, effect: null };
+    case "drop": {
+      const from = state.draggingId;
+      if (from === null) return { state, effect: null };
+      const focus = state.focus;
+      if (input.zoneKey !== undefined) {
+        return { state: IDLE_DRAG, effect: { kind: "zone", from, key: input.zoneKey, focus } };
+      }
+      if (input.targetId === null || from === input.targetId) {
+        return { state: IDLE_DRAG, effect: null };
+      }
+      return { state: IDLE_DRAG, effect: { kind: "move", from, to: input.targetId, focus } };
+    }
+  }
+}
+
 function itemOf(target: EventTarget | null, itemSelector: string): HTMLElement | null {
   if (!(target instanceof Element)) return null;
   return target.closest(itemSelector);
@@ -109,24 +152,18 @@ export function installDragReorder(container: HTMLElement, options: DragReorderO
   const sessionIdOf = (item: HTMLElement | null): number | null => idOf(item, idAttribute);
   const zoneOf = (target: EventTarget | null): HTMLElement | null =>
     dropZoneSelector ? itemOf(target, dropZoneSelector) : null;
-  let draggingId: number | null = null;
+  let drag: DragState = IDLE_DRAG;
   let dragItem: HTMLElement | null = null;
   let dropTarget: HTMLElement | null = null;
-  // Snapshot taken on the drag's initiating `mousedown`, before the browser's own blur
-  // default action fires — see header comment. Reset whenever a drag ends (successfully
-  // or not) so a stale snapshot never survives to a later, unrelated drag.
-  let focusedBeforeDrag: FocusedControl | null = null;
 
   function clearDropTarget(): void {
     if (dropTarget) dropTarget.classList.remove("drop-target");
     dropTarget = null;
   }
 
-  function clearDragState(): void {
+  function clearDragDom(): void {
     if (dragItem) dragItem.classList.remove("dragging");
     dragItem = null;
-    draggingId = null;
-    focusedBeforeDrag = null;
     clearDropTarget();
   }
 
@@ -137,7 +174,7 @@ export function installDragReorder(container: HTMLElement, options: DragReorderO
     // the snapshot is only ever read by `drop` below and is overwritten by the very next
     // `mousedown` otherwise.
     if (!isFromHandle(event.target, itemSelector, handleSelector)) return;
-    focusedBeforeDrag = captureFocusedControl(container);
+    drag = dragStep(drag, { kind: "mousedown", focus: captureFocusedControl(container) }).state;
   });
 
   container.addEventListener("dragstart", (event) => {
@@ -146,7 +183,7 @@ export function installDragReorder(container: HTMLElement, options: DragReorderO
     const id = sessionIdOf(item);
     if (!item || id === null) return;
 
-    draggingId = id;
+    drag = dragStep(drag, { kind: "dragstart", id }).state;
     dragItem = item;
     item.classList.add("dragging");
     event.dataTransfer?.setData(DRAG_MIME, String(id));
@@ -156,16 +193,16 @@ export function installDragReorder(container: HTMLElement, options: DragReorderO
   container.addEventListener("dragover", (event) => {
     // Only claim the drop while a drag from this container is in progress — a foreign
     // drag is left to the browser's default (no preventDefault, no drop-target class).
-    if (draggingId === null) return;
+    if (drag.draggingId === null) return;
     event.preventDefault();
     if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
   });
 
   container.addEventListener("dragenter", (event) => {
-    if (draggingId === null) return;
+    if (drag.draggingId === null) return;
     // An item under the pointer takes the highlight; failing that, the zone around it.
     const item = itemOf(event.target, itemSelector);
-    if (item && sessionIdOf(item) === draggingId) return;
+    if (item && sessionIdOf(item) === drag.draggingId) return;
     const target = item ?? zoneOf(event.target);
     if (target && target !== dropTarget) {
       clearDropTarget();
@@ -175,7 +212,7 @@ export function installDragReorder(container: HTMLElement, options: DragReorderO
   });
 
   container.addEventListener("dragleave", (event) => {
-    if (draggingId === null || !dropTarget) return;
+    if (drag.draggingId === null || !dropTarget) return;
     // Only clear when actually leaving the current drop-target item (not just moving
     // between its descendants), and only if the pointer isn't moving into a descendant.
     const related = event.relatedTarget;
@@ -188,7 +225,7 @@ export function installDragReorder(container: HTMLElement, options: DragReorderO
   });
 
   container.addEventListener("drop", (event) => {
-    if (draggingId === null) return;
+    if (drag.draggingId === null) return;
     event.preventDefault();
     const targetItem = itemOf(event.target, itemSelector);
     const targetId = sessionIdOf(targetItem);
@@ -196,21 +233,19 @@ export function installDragReorder(container: HTMLElement, options: DragReorderO
       targetItem || zoneKeyAttribute === undefined
         ? undefined
         : zoneOf(event.target)?.dataset[zoneKeyAttribute];
-    const sourceId = draggingId;
-    const preDragFocus = focusedBeforeDrag;
-    clearDragState();
-    if (zoneKey !== undefined) {
-      onDropZone?.(sourceId, zoneKey, preDragFocus);
-      return;
-    }
-    if (targetId === null || sourceId === targetId) return;
-    onMove(sourceId, targetId, preDragFocus);
+    const step = dragStep(drag, { kind: "drop", targetId, zoneKey });
+    drag = step.state;
+    clearDragDom();
+    const { effect } = step;
+    if (effect?.kind === "zone") onDropZone?.(effect.from, effect.key, effect.focus);
+    else if (effect?.kind === "move") onMove(effect.from, effect.to, effect.focus);
   });
 
   container.addEventListener("dragend", () => {
     // Fires on drop OR an aborted drag (Escape, dropped outside any valid target);
     // always safe to clear here since `drop`'s own handler already
     // cleared state on a successful reorder.
-    clearDragState();
+    drag = dragStep(drag, { kind: "dragend" }).state;
+    clearDragDom();
   });
 }

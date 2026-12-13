@@ -1,0 +1,31 @@
+{
+  "plan": "sweep-2026-12-13-3",
+  "cycles": [
+    {
+      "cycle": 1,
+      "at": "2026-12-13T08:49:41Z",
+      "by": "judge",
+      "counts": {
+        "candidates": 1,
+        "keep": 1,
+        "drop": 0
+      },
+      "keeps": [
+        {
+          "key": "internal/server/server.go:6d9b87aebd97dd7c",
+          "path": "internal/server/server.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func (s *Server) Handler() http.Handler {",
+            "line": 275
+          },
+          "lines": [
+            "// Handler returns the root http.Handler to serve."
+          ],
+          "reason": "Edited on `main`; still true: `func (s *Server) Handler() http.Handler { return s.mux }` returns the root handler, and Handler still exists in the stripped file."
+        }
+      ],
+      "drops": null
+    }
+  ]
+}

@@ -17,6 +17,20 @@ export function isSettingsTab(value: unknown): value is SettingsTab {
   return (SETTINGS_TABS as readonly unknown[]).includes(value);
 }
 
+export function radioChoice<T extends string>(
+  checked: boolean,
+  value: string,
+  guard: (v: string) => v is T,
+): T | null {
+  return checked && guard(value) ? value : null;
+}
+
+export function adjacentTab(index: number, key: string, count: number): number | null {
+  if (key !== "ArrowRight" && key !== "ArrowLeft") return null;
+  const step = key === "ArrowRight" ? 1 : -1;
+  return (index + step + count) % count;
+}
+
 export interface SettingsDialogElements {
   dialog: HTMLDialogElement;
   themeRadios: HTMLInputElement[];
@@ -77,10 +91,10 @@ export function initSettingsDialog(
   elements.tabs.forEach((button, index) => {
     button.addEventListener("click", () => chooseTab(button));
     button.addEventListener("keydown", (event) => {
-      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+      const nextIndex = adjacentTab(index, event.key, elements.tabs.length);
+      if (nextIndex === null) return;
       event.preventDefault();
-      const step = event.key === "ArrowRight" ? 1 : -1;
-      const next = elements.tabs[(index + step + elements.tabs.length) % elements.tabs.length];
+      const next = elements.tabs[nextIndex];
       if (next) chooseTab(next);
     });
   });
@@ -89,22 +103,22 @@ export function initSettingsDialog(
 
   for (const radio of elements.themeRadios) {
     radio.addEventListener("change", () => {
-      if (!radio.checked) return;
-      if (isThemeChoice(radio.value)) handlers.onChooseTheme(radio.value);
+      const choice = radioChoice(radio.checked, radio.value, isThemeChoice);
+      if (choice !== null) handlers.onChooseTheme(choice);
     });
   }
 
   for (const radio of elements.railActivityRadios) {
     radio.addEventListener("change", () => {
-      if (!radio.checked) return;
-      if (isRailActivity(radio.value)) handlers.onChooseRailActivity(radio.value);
+      const choice = radioChoice(radio.checked, radio.value, isRailActivity);
+      if (choice !== null) handlers.onChooseRailActivity(choice);
     });
   }
 
   for (const radio of elements.densityRadios) {
     radio.addEventListener("change", () => {
-      if (!radio.checked) return;
-      if (isDensity(radio.value)) handlers.onChooseDensity(radio.value);
+      const choice = radioChoice(radio.checked, radio.value, isDensity);
+      if (choice !== null) handlers.onChooseDensity(choice);
     });
   }
 
