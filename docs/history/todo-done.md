@@ -2860,6 +2860,8 @@ that the dashboard shows.
 
 - [x] **Tiles, settings, launch and notify unit tests build fake pages** ✅ done 2026-12-13 (plan `sweep-2026-12-13-3`, via `/fix`) — `render/{tiles,dragreorder,settings,options,selectbar,surfaceseg,dropguard,anchored,effortstrip,launch,launchpast}.test.ts` and `features/notify.test.ts` hand-build fake DOM elements. Expected: none of them builds a page stand-in and the census no longer lists them; each claim is already checked in a browser, moved to a render test, or tested as a plain function. Filed 2026-12-13. Triage: `plans/_audit/test-audit-2026-12-12/fake-dom-triage/`.
 
+- [x] **The unit lint only warns on fake pages and flags seven that are not** ✅ done 2026-12-13 (plan `sweep-2026-12-13-4`, via `/fix`) — `unit-lint.sh` warns, never fails, on a Vitest file building a page stand-in, and its census flags 7 files that build none. Expected: a page stand-in fails the lint, and the census reports 0 with those 7 no longer flagged. After the three fake-page entries above land. Filed 2026-12-13. Triage: `plans/_audit/test-audit-2026-12-12/fake-dom-triage/`.
+
 ## Features
 
 - [x] **Need a way to restart all claude session with latest Claude version** ([#88](https://github.com/Zalaras/muster/issues/88)) ✅ done 2026-11-04 (plan `restart-latest-claude`, via `/orchestrate`; approved review cycle 2) —
