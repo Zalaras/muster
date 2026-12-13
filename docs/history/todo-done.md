@@ -2805,6 +2805,11 @@ that the dashboard shows.
   half-written file. Expected: a running session always sees a complete old or new copy of each
   file, and an unchanged plugin is not rewritten. From `plans/muster-plugin-harness/`.
 
+- [x] **A client command during daemon startup can fail on the tokens file** ✅ done 2026-12-13 (plan `sweep-2026-12-13-b-1`, via `/fix`) — a `musterd`
+  client command run while the daemon is starting can report "not a Muster tokens file" because it
+  reads the file part-written. Expected: a client never sees a part-written tokens file, and the
+  tokens file has one owner for its location, writing and reading. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
+
 ## Tweaks
 
 - [x] **Add mark unread right click option** ([#103](https://github.com/Zalaras/muster/issues/103)) ✅ done 2026-10-26 (plan `remove-unread-right-click-1`, via `/fix`) — There
@@ -2861,6 +2866,8 @@ that the dashboard shows.
 - [x] **Tiles, settings, launch and notify unit tests build fake pages** ✅ done 2026-12-13 (plan `sweep-2026-12-13-3`, via `/fix`) — `render/{tiles,dragreorder,settings,options,selectbar,surfaceseg,dropguard,anchored,effortstrip,launch,launchpast}.test.ts` and `features/notify.test.ts` hand-build fake DOM elements. Expected: none of them builds a page stand-in and the census no longer lists them; each claim is already checked in a browser, moved to a render test, or tested as a plain function. Filed 2026-12-13. Triage: `plans/_audit/test-audit-2026-12-12/fake-dom-triage/`.
 
 - [x] **The unit lint only warns on fake pages and flags seven that are not** ✅ done 2026-12-13 (plan `sweep-2026-12-13-4`, via `/fix`) — `unit-lint.sh` warns, never fails, on a Vitest file building a page stand-in, and its census flags 7 files that build none. Expected: a page stand-in fails the lint, and the census reports 0 with those 7 no longer flagged. After the three fake-page entries above land. Filed 2026-12-13. Triage: `plans/_audit/test-audit-2026-12-12/fake-dom-triage/`.
+
+- [x] **The Muster session variable is named in two packages** ✅ done 2026-12-13 (plan `sweep-2026-12-13-b-1`, via `/fix`) — the `MUSTER_SESSION` environment variable name is defined separately by the tmux client and by the Claude Code adapter. Expected: one owner for the name, beside the data-dir variable, that both use. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
 
 ## Features
 

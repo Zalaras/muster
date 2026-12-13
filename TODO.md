@@ -215,11 +215,6 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   Filed 2026-12-08 from musterd 0.36.1 / Claude Code 2.1.339, focus view, session working.
   Labels: bug, documents.
 
-- [ ] **A client command during daemon startup can fail on the tokens file** — a `musterd`
-  client command run while the daemon is starting can report "not a Muster tokens file" because it
-  reads the file part-written. Expected: a client never sees a part-written tokens file, and the
-  tokens file has one owner for its location, writing and reading. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
-
 - [ ] **The restart confirm dialog stays open when the daemon goes away** — every other confirm
   dialog closes when the daemon's status changes; the restart-sessions confirm stays open.
   Expected: it closes like the others, with one shared rule for closing confirm dialogs on a status
@@ -363,8 +358,6 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
 - [ ] **The docs reader's layout exists twice** — the reader's page structure is written out in both
   the dashboard page and the pop-out docs page, so every reader layout change has to be made twice.
   Expected: one owner builds the reader's structure for both. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
-
-- [ ] **The Muster session variable is named in two packages** — the `MUSTER_SESSION` environment variable name is defined separately by the tmux client and by the Claude Code adapter. Expected: one owner for the name, beside the data-dir variable, that both use. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
 
 - [ ] **"Is this path inside that folder" is written four times** — the reader, self-update, plan lookup and session location each check whether a path sits under a folder in their own way (one by string prefix), and "resolve the path or clean it" is written several times too. Expected: one small path owner that every caller uses. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
 
