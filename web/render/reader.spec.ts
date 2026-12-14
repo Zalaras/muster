@@ -83,7 +83,12 @@ import {
   renderedBody,
 } from "./helpers/reader";
 import { mainheadSurfaceButton, tileSurfaceButton } from "./helpers/reader-find";
-import { claudeSummary, expectSectionsNaturalHeight, unfoldClaude } from "./helpers/reader-scratch";
+import {
+  claudeSummary,
+  expectSectionsNaturalHeight,
+  openEndedSessionDocs,
+  unfoldClaude,
+} from "./helpers/reader-scratch";
 import { terminalRegion } from "./helpers/surfaces";
 import { liveTileById } from "./helpers/tiles";
 
@@ -508,14 +513,7 @@ test("on an ended session the claude section is present, opening a tree file sti
   page,
   dashboard,
 }) => {
-  const fixture = await dashboard.open(ENDED);
-  expect(fixture.snapshot.sessions.map((s) => s.alive)).toEqual([false]);
-  await railCardByTitle(page, TITLE).click();
-  await expect(page.locator("#dead-surface")).toBeVisible();
-
-  await mainheadSurfaceButton(page, "docs").click();
-  const region = readerRegion(page, TITLE);
-  await expect(region).toBeVisible();
+  const { region } = await openEndedSessionDocs(page, dashboard, ENDED, TITLE);
   // The claude section stays on an ended session (kb:adr/reader-claude-section-kept-on-ended-session): the summary
   // row is there, folded, and the plan row appears when it is unfolded.
   await expect(claudeSummary(region)).toBeVisible();

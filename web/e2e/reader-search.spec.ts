@@ -22,16 +22,16 @@ import {
   barMetrics,
   bodyScrollTop,
   boxOf,
-  closeSearch,
-  distanceFromEnd,
   expectBarInCorner,
   expectFindState,
   expectIconInCorner,
   expectNoHighlights,
+  expectScrolledTextStillAcrossBar,
   FIND_FILES,
   type FindFixture,
   installFindKeyLog,
   matchCount,
+  openBar,
   readFindKeyLog,
   readHighlights,
   samePosition,
@@ -101,12 +101,6 @@ async function openFocusDoc(
   await fileEntry(region, file.name).click();
   await expect(renderedBody(region).locator("h1")).toHaveText(file.heading, { timeout: 15_000 });
   return { region, claudeId, session };
-}
-
-/** Clicks the icon and waits for the query box to hold focus. */
-async function openBar(region: Locator): Promise<void> {
-  await searchIcon(region).click();
-  await expect(searchBox(region)).toBeFocused();
 }
 
 /** Types into whatever holds focus, one real key per character. */
@@ -228,83 +222,10 @@ test("the pop-out shows the icon, opens the bar on click and on Cmd+F, and highl
   }
 });
 
-// ── Review cycle 2, Browser Minor 1: opening or closing the bar never moves scrolled text ──
-
-type ScrollSpot = "mid" | "end" | "near-end";
-
-/** How far short of its end the "near-end" case rests: inside the padding change the bar
- * adds (22 px Focus, 28 px compact), where the cycle 3 defect moved the text by part of it. */
-const END_GAP = 10;
-
-/** Scrolls the body so paragraph 15 sits mid-viewport (or, for `where` "end" and "near-end",
- * to the last paragraph at the end of the body and 10 px short of it), then opens the bar and closes it
- * again by Escape and by the close button, asserting that paragraph's viewport y is the
- * one it had before — right after each flip and again after a render tick. Opening adds a
- * top padding to the body (so the first line clears the bar at scrollTop 0); a scrolled
- * body must absorb it, or every line jumps by the padding. `owner` is the page the region
- * lives on (the pop-out is a second page); its clock must be installed, since the render tick
- * is a clock step. */
-async function expectScrolledTextStillAcrossBar(
-  owner: Page,
-  region: Locator,
-  where: ScrollSpot = "mid",
-): Promise<void> {
-  const paragraph = renderedBody(region).locator("p", {
-    hasText: where === "mid" ? "Paragraph 15 holds" : "Paragraph 80 holds",
-  });
-  if (where === "mid") {
-    await paragraph.evaluate((el) => {
-      el.scrollIntoView({ block: "center", behavior: "instant" });
-    });
-  } else {
-    await renderedBody(region).evaluate(
-      (el, gap) => {
-        el.scrollTop = el.scrollHeight - el.clientHeight - gap;
-      },
-      where === "end" ? 0 : END_GAP,
-    );
-  }
-  await expect
-    .poll(() => bodyScrollTop(region), "the body is scrolled away from its top")
-    .toBeGreaterThan(0);
-  await settleFor(owner, 300);
-  const resting = (await boxOf(paragraph)).y;
-  if (where === "end") {
-    expect(await distanceFromEnd(region), "the body rests at its very end").toBeLessThan(1);
-  }
-
-  const stillAt = async (what: string): Promise<void> => {
-    expect((await boxOf(paragraph)).y, `${what}: the paragraph has not moved`).toBeCloseTo(
-      resting,
-      0,
-    );
-    await owner.clock.runFor(1_100);
-    expect(
-      (await boxOf(paragraph)).y,
-      `${what}, a render tick later: the paragraph has not moved`,
-    ).toBeCloseTo(resting, 0);
-    if (where === "end") {
-      expect(
-        await distanceFromEnd(region),
-        `${what}: the body is still at its very end`,
-      ).toBeLessThan(1);
-    }
-  };
-
-  await openBar(region);
-  await stillAt("bar opened");
-  await owner.keyboard.press("Escape");
-  await expect(searchBox(region)).toBeHidden();
-  await stillAt("bar closed by Escape");
-
-  await openBar(region);
-  await stillAt("bar reopened");
-  await closeSearch(region).click();
-  await expect(searchBox(region)).toBeHidden();
-  await stillAt("bar closed by the close button");
-}
-
-// ── Review cycle 3, Correctness Minor 2 / Browser Minor 1: the end of the body ────────────
+// ── Review cycles 2–3, Browser Minor 1: opening or closing the bar never moves scrolled text,
+// mid-body and at the end. The in-page hosts are render tests (web/render/reader-find.spec.ts);
+// the pop-out is a second page the render harness cannot serve, so it stays a journey here,
+// running the same oracle (`expectScrolledTextStillAcrossBar`). ──
 
 test("the pop-out's find bar over a tall document keeps scrolled text still across opening and closing mid-body, at the end and near the end, and its icon and bar hug the reading area's corner (Browser Minor 1, INV-3)", async ({
   page,

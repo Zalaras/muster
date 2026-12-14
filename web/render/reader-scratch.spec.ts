@@ -31,6 +31,7 @@ import {
   docbarBadge,
   expectNavReachesEveryRow,
   expectSectionsNaturalHeight,
+  openEndedSessionDocs,
   planChip,
   type RecordedScratch,
   rowAge,
@@ -64,6 +65,28 @@ async function openDocs(
   const region = readerRegion(page, TITLE);
   await expect(region).toBeVisible();
   return { region, fixture };
+}
+
+/** Every summary and scratch row (and the plan row) sits inside the nav's width, the nav
+ * never scrolls sideways, and the nested `notes/options.md` row is ellipsized and clipped
+ * with its absolute path in the title. The claude section must already be unfolded. */
+async function expectClaudeRowsFitNav(region: Locator, scratch: RecordedScratch): Promise<void> {
+  const navBox = await readerNav(region).boundingBox();
+  if (!navBox) throw new Error("no nav box");
+  const rows = [claudeSummary(region), planSlotEntry(region), ...(await scratchRows(region).all())];
+  for (const row of rows) {
+    const box = await row.boundingBox();
+    if (!box) throw new Error("no row box");
+    expect(box.x).toBeGreaterThanOrEqual(navBox.x - 0.5);
+    expect(box.x + box.width).toBeLessThanOrEqual(navBox.x + navBox.width + 0.5);
+  }
+  const noScroll = await readerNav(region).evaluate((el) => el.scrollWidth <= el.clientWidth);
+  expect(noScroll, "the nav does not scroll sideways").toBe(true);
+  const nested = scratchRow(region, "options.md");
+  await expect(nested).toHaveAttribute("title", `${scratch.dir}/notes/options.md`);
+  const label = nested.locator(".nm");
+  await expect(label).toHaveCSS("text-overflow", "ellipsis");
+  await expect(label).toHaveCSS("overflow", "hidden");
 }
 
 /** The scratch rows' relative paths in DOM order, from each row's absolute-path title. */
@@ -165,14 +188,7 @@ test("an ended session keeps the claude section: the plan and the scratch rows a
   page,
   dashboard,
 }) => {
-  const fixture = await dashboard.open(ENDED);
-  expect(fixture.snapshot.sessions.map((s) => s.alive)).toEqual([false]);
-  await railCardByTitle(page, TITLE).click();
-  await expect(page.locator("#dead-surface")).toBeVisible();
-  await mainheadSurfaceButton(page, "docs").click();
-  const region = readerRegion(page, TITLE);
-  await expect(region).toBeVisible();
-
+  const { region, fixture } = await openEndedSessionDocs(page, dashboard, ENDED, TITLE);
   const scratch = scratchOf(fixture);
   await expect(claudeSummary(region)).toBeVisible();
   await expect(planChip(region)).toHaveText("plan");
@@ -275,26 +291,7 @@ for (const width of [1440, 1100, 900, 700, 560]) {
     await claudeSummary(region).click();
     await expect(scratchRows(region)).toHaveCount(scratch.files.length);
 
-    const navBox = await readerNav(region).boundingBox();
-    if (!navBox) throw new Error("no nav box");
-    const rows = [
-      claudeSummary(region),
-      planSlotEntry(region),
-      ...(await scratchRows(region).all()),
-    ];
-    for (const row of rows) {
-      const box = await row.boundingBox();
-      if (!box) throw new Error("no row box");
-      expect(box.x).toBeGreaterThanOrEqual(navBox.x - 0.5);
-      expect(box.x + box.width).toBeLessThanOrEqual(navBox.x + navBox.width + 0.5);
-    }
-    const noScroll = await readerNav(region).evaluate((el) => el.scrollWidth <= el.clientWidth);
-    expect(noScroll).toBe(true);
-    const nested = scratchRow(region, "options.md");
-    await expect(nested).toHaveAttribute("title", `${scratch.dir}/notes/options.md`);
-    const label = nested.locator(".nm");
-    await expect(label).toHaveCSS("text-overflow", "ellipsis");
-    await expect(label).toHaveCSS("overflow", "hidden");
+    await expectClaudeRowsFitNav(region, scratch);
   });
 }
 
@@ -319,23 +316,7 @@ for (const width of [1440, 1100, 900]) {
     await claudeSummary(region).click();
     await expect(scratchRows(region)).toHaveCount(scratch.files.length);
 
-    const navBox = await readerNav(region).boundingBox();
-    if (!navBox) throw new Error("no nav box");
-    const rows = [
-      claudeSummary(region),
-      planSlotEntry(region),
-      ...(await scratchRows(region).all()),
-    ];
-    for (const row of rows) {
-      const box = await row.boundingBox();
-      if (!box) throw new Error("no row box");
-      expect(box.x).toBeGreaterThanOrEqual(navBox.x - 0.5);
-      expect(box.x + box.width).toBeLessThanOrEqual(navBox.x + navBox.width + 0.5);
-    }
-    expect(await readerNav(region).evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-    const nested = scratchRow(region, "options.md");
-    await expect(nested).toHaveAttribute("title", `${scratch.dir}/notes/options.md`);
-    await expect(nested.locator(".nm")).toHaveCSS("text-overflow", "ellipsis");
+    await expectClaudeRowsFitNav(region, scratch);
   });
 }
 

@@ -1,9 +1,12 @@
 // Locators and oracles for the reader nav's claude section (plan claude-tmp-files): the folded
 // summary row, its chips, the plan row and the scratchpad rows. Pure DOM, transcribed from the
 // plan's Testable UI Elements table; no daemon and no fixture knowledge beyond the shape of a
-// recording's `scratch` block.
-import { expect, type Locator } from "./harness";
-import { barPlanBadge, readerNav } from "./reader";
+// recording's `scratch` block, plus the one opener both render specs of the claude section on
+// an ended session share.
+import { railCardByTitle } from "./card-location";
+import { type Dashboard, expect, type Locator, type Page, type RenderFixture } from "./harness";
+import { barPlanBadge, readerNav, readerRegion } from "./reader";
+import { mainheadSurfaceButton } from "./reader-find";
 
 /** The summary row: `button` named `Claude`, `aria-expanded` tracking the fold. */
 export function claudeSummary(region: Locator): Locator {
@@ -112,6 +115,24 @@ export async function expectNavReachesEveryRow(nav: Locator, summary: Locator): 
   });
   const [nb, sb] = await Promise.all([nav.boundingBox(), summary.boundingBox()]);
   expect(nb && sb && sb.y >= nb.y - 0.5 && sb.y + sb.height <= nb.y + nb.height + 0.5).toBe(true);
+}
+
+/** Opens `scenario` — one ended session titled `title`, in Focus — and its docs surface:
+ * asserts the session is recorded dead and its dead surface shows, then returns the reader. */
+export async function openEndedSessionDocs(
+  page: Page,
+  dashboard: Dashboard,
+  scenario: string,
+  title: string,
+): Promise<{ region: Locator; fixture: RenderFixture }> {
+  const fixture = await dashboard.open(scenario);
+  expect(fixture.snapshot.sessions.map((s) => s.alive)).toEqual([false]);
+  await railCardByTitle(page, title).click();
+  await expect(page.locator("#dead-surface")).toBeVisible();
+  await mainheadSurfaceButton(page, "docs").click();
+  const region = readerRegion(page, title);
+  await expect(region).toBeVisible();
+  return { region, fixture };
 }
 
 /** The recorded listing's scratch block. */

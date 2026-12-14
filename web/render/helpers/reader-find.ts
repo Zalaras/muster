@@ -21,7 +21,7 @@
 // (internal/server/renderfix_scenarios_reader_find.go) — the render spec asserts that
 // identity against each fixture's `reader[].files`.
 import { type Box, boxOf } from "./geometry";
-import { expect, type Locator, type Page } from "./harness";
+import { expect, type Locator, type Page, settleFor } from "./harness";
 import { docBar, readerNav, renderedBody } from "./reader";
 import { liveTileById } from "./tiles";
 
@@ -433,6 +433,89 @@ export async function sidewaysScroll(locator: Locator): Promise<number> {
 /** How far short of its end the body rests. */
 export async function distanceFromEnd(region: Locator): Promise<number> {
   return renderedBody(region).evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop);
+}
+
+// ── Opening or closing the bar never moves scrolled text ───────────────────────────────
+
+/** Clicks the icon and waits for the query box to hold focus. */
+export async function openBar(region: Locator): Promise<void> {
+  await searchIcon(region).click();
+  await expect(searchBox(region)).toBeFocused();
+}
+
+export type ScrollSpot = "mid" | "end" | "near-end";
+
+/** How far short of its end the "near-end" case rests: inside the padding change the bar
+ * adds (22 px Focus, 28 px compact), where the cycle 3 defect moved the text by part of it. */
+const END_GAP = 10;
+
+/** Scrolls the body so paragraph 15 sits mid-viewport (or, for `where` "end" and "near-end",
+ * to the last paragraph at the end of the body and 10 px short of it), then opens the bar and closes it
+ * again by Escape and by the close button, asserting that paragraph's viewport y is the
+ * one it had before — right after each flip and again after a render tick. Opening adds a
+ * top padding to the body (so the first line clears the bar at scrollTop 0); a scrolled
+ * body must absorb it, or every line jumps by the padding. `owner` is the page the region
+ * lives on (the E2E pop-out is a second page); its clock must be installed, since the settle
+ * and the render tick are clock steps (the render harness's `settleFor`). Run by the render spec in every in-page host and by
+ * the E2E journey in the pop-out, which the render harness cannot serve. */
+export async function expectScrolledTextStillAcrossBar(
+  owner: Page,
+  region: Locator,
+  where: ScrollSpot = "mid",
+): Promise<void> {
+  const paragraph = renderedBody(region).locator("p", {
+    hasText: where === "mid" ? "Paragraph 15 holds" : "Paragraph 80 holds",
+  });
+  if (where === "mid") {
+    await paragraph.evaluate((el) => {
+      el.scrollIntoView({ block: "center", behavior: "instant" });
+    });
+  } else {
+    await renderedBody(region).evaluate(
+      (el, gap) => {
+        el.scrollTop = el.scrollHeight - el.clientHeight - gap;
+      },
+      where === "end" ? 0 : END_GAP,
+    );
+  }
+  await expect
+    .poll(() => bodyScrollTop(region), "the body is scrolled away from its top")
+    .toBeGreaterThan(0);
+  await settleFor(owner, 300);
+  const resting = (await boxOf(paragraph)).y;
+  if (where === "end") {
+    expect(await distanceFromEnd(region), "the body rests at its very end").toBeLessThan(1);
+  }
+
+  const stillAt = async (what: string): Promise<void> => {
+    expect((await boxOf(paragraph)).y, `${what}: the paragraph has not moved`).toBeCloseTo(
+      resting,
+      0,
+    );
+    await settleFor(owner, 1_100);
+    expect(
+      (await boxOf(paragraph)).y,
+      `${what}, a render tick later: the paragraph has not moved`,
+    ).toBeCloseTo(resting, 0);
+    if (where === "end") {
+      expect(
+        await distanceFromEnd(region),
+        `${what}: the body is still at its very end`,
+      ).toBeLessThan(1);
+    }
+  };
+
+  await openBar(region);
+  await stillAt("bar opened");
+  await owner.keyboard.press("Escape");
+  await expect(searchBox(region)).toBeHidden();
+  await stillAt("bar closed by Escape");
+
+  await openBar(region);
+  await stillAt("bar reopened");
+  await closeSearch(region).click();
+  await expect(searchBox(region)).toBeHidden();
+  await stillAt("bar closed by the close button");
 }
 
 // ── Keyboard oracles ───────────────────────────────────────────────────────────────────
