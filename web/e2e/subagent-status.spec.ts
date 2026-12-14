@@ -31,7 +31,7 @@
 // One scratch daemon per file via fileDaemon(): every test launches its own titled
 // session into its own scratch directory and asserts only on that card.
 import { queryEvents } from "./helpers/db";
-import { expect, fileDaemon, test } from "./helpers/fixtures";
+import { type APIRequestContext, expect, fileDaemon, type Page, test } from "./helpers/fixtures";
 import { transcriptPathIn, writeTranscript } from "./helpers/interrupt";
 import {
   envelopedSessionStart,
@@ -61,37 +61,65 @@ import {
 
 const daemon = fileDaemon();
 
+/**
+ * Opens the dashboard, launches a session titled `title` in `dir` and binds it to
+ * `claudeId` with a SessionStart. Returns its card, a poster for further hooks and a
+ * reader of its current snapshot.
+ */
+async function boundSession(
+  page: Page,
+  request: APIRequestContext,
+  dir: string,
+  title: string,
+  claudeId: string,
+  start: { transcriptPath?: string } = {},
+) {
+  await page.goto(daemon().dashboardUrl);
+  const session = await launchSession(page, daemon(), { directory: dir, title });
+  const hook = (data: Record<string, unknown>) =>
+    request.post(daemon().ingestURL("hook"), { data });
+  await hook(
+    envelopedSessionStart(claudeId, { ...(await envelopeOpts(session, daemon())), ...start }),
+  );
+  return {
+    card: sessionCard(page, title),
+    hook,
+    snapshot: async () => findSession(await getState(page, daemon()), session.id),
+  };
+}
+
+/** Waits until `count` events for `claudeId` are persisted — the oracle before asserting nothing moved. */
+async function eventsPersisted(claudeId: string, count: number, message: string) {
+  await expect
+    .poll(async () => (await queryEvents(daemon().dbPath, claudeId)).length, { message })
+    .toBe(count);
+}
+
 test("subagent permission after the parent Stop moves the card to needs input, and the unmarked Notification straggler that follows changes nothing (E2)", async ({
   page,
   request,
 }) => {
   const { path: dir, cleanup } = await scratchDirectory();
   try {
-    await page.goto(daemon().dashboardUrl);
-    const session = await launchSession(page, daemon(), { directory: dir, title: "subagent-e2" });
-    const card = sessionCard(page, "subagent-e2");
     const claudeId = "claude-e2-subagent";
-
-    await request.post(daemon().ingestURL("hook"), {
-      data: envelopedSessionStart(claudeId, await envelopeOpts(session, daemon())),
-    });
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawUserPromptSubmit(claudeId, { promptId: "p1" }),
-    });
+    const { card, hook, snapshot } = await boundSession(
+      page,
+      request,
+      dir,
+      "subagent-e2",
+      claudeId,
+    );
+    await hook(rawUserPromptSubmit(claudeId, { promptId: "p1" }));
     await expect(stateBadge(card)).toHaveText(/working/i);
 
     // Parent Stop with background work still outstanding — decision 3: still lands idle.
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawStop(claudeId, { promptId: "p1", backgroundTasks: [runningSubagentTask()] }),
-    });
+    await hook(rawStop(claudeId, { promptId: "p1", backgroundTasks: [runningSubagentTask()] }));
     await expect(stateBadge(card)).toHaveText(/idle/i);
 
     // A marked PermissionRequest for the now-closed p1 is not a straggler.
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawPermissionRequest(claudeId, "p1", { agentId: "agent-1" }),
-    });
+    await hook(rawPermissionRequest(claudeId, "p1", { agentId: "agent-1" }));
     await expect(stateBadge(card)).toHaveText(/needs input/i);
-    const afterPermission = findSession(await getState(page, daemon()), session.id);
+    const afterPermission = await snapshot();
     expect(afterPermission.state).toBe("needs_input");
     expect(afterPermission.attention?.reason).toBe("permission");
     const sinceAfterPermission = afterPermission.attention?.since;
@@ -101,25 +129,18 @@ test("subagent permission after the parent Stop moves the card to needs input, a
     // is a genuine straggler for the closed prompt — no second transition, no field
     // change. Wait for actual persistence before asserting nothing moved (the sqlite
     // oracle sessions.spec.ts's straggler test already uses for the same reason).
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawNotification(claudeId, "p1", "permission_prompt"),
-    });
-    await expect
-      .poll(async () => (await queryEvents(daemon().dbPath, claudeId)).length, {
-        message: "waiting for the straggler Notification to be persisted",
-      })
-      .toBe(5); // SessionStart, UserPromptSubmit, Stop, PermissionRequest, Notification
+    await hook(rawNotification(claudeId, "p1", "permission_prompt"));
+    // SessionStart, UserPromptSubmit, Stop, PermissionRequest, Notification
+    await eventsPersisted(claudeId, 5, "waiting for the straggler Notification to be persisted");
     await expect(stateBadge(card)).toHaveText(/needs input/i);
-    const afterNotification = findSession(await getState(page, daemon()), session.id);
+    const afterNotification = await snapshot();
     expect(afterNotification.attention?.since).toBe(sinceAfterPermission);
 
     // A marked PostToolUse for the closed p1 resumes the session and clears
     // attention — the subagent's work continuing past the permission grant.
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawPostToolUse(claudeId, { promptId: "p1", agentId: "agent-1" }),
-    });
+    await hook(rawPostToolUse(claudeId, { promptId: "p1", agentId: "agent-1" }));
     await expect(stateBadge(card)).toHaveText(/working/i);
-    const afterResume = findSession(await getState(page, daemon()), session.id);
+    const afterResume = await snapshot();
     expect(afterResume.attention).toBeNull();
   } finally {
     await cleanup();
@@ -132,37 +153,30 @@ test("#20's shape — attention latched under plan mode clears when activity arr
 }) => {
   const { path: dir, cleanup } = await scratchDirectory();
   try {
-    await page.goto(daemon().dashboardUrl);
-    const session = await launchSession(page, daemon(), {
-      directory: dir,
-      title: "subagent-e4-plan-auto",
-    });
-    const card = sessionCard(page, "subagent-e4-plan-auto");
     const claudeId = "claude-e4-plan-auto";
-
-    await request.post(daemon().ingestURL("hook"), {
-      data: envelopedSessionStart(claudeId, await envelopeOpts(session, daemon())),
-    });
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawUserPromptSubmit(claudeId, { promptId: "p1", permissionMode: "plan" }),
-    });
+    const { card, hook, snapshot } = await boundSession(
+      page,
+      request,
+      dir,
+      "subagent-e4-plan-auto",
+      claudeId,
+    );
+    await hook(rawUserPromptSubmit(claudeId, { promptId: "p1", permissionMode: "plan" }));
     await expect(stateBadge(card)).toHaveText(/planning/i);
 
-    await request.post(daemon().ingestURL("hook"), { data: rawPermissionRequest(claudeId, "p1") });
+    await hook(rawPermissionRequest(claudeId, "p1"));
     await expect(stateBadge(card)).toHaveText(/needs input/i);
-    const latched = findSession(await getState(page, daemon()), session.id);
+    const latched = await snapshot();
     expect(latched.attention?.reason).toBe("permission");
 
     // Same open prompt, activity arrives under a different permission_mode (#20's
     // acceptance path): every transitioning turn-activity event clears
     // attention and failure, not only Stop-family events.
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawUserPromptSubmit(claudeId, { promptId: "p1", permissionMode: "auto" }),
-    });
+    await hook(rawUserPromptSubmit(claudeId, { promptId: "p1", permissionMode: "auto" }));
     await expect(stateBadge(card)).toHaveText(/working/i);
     await expect(card.getByText(/needs input/i)).toHaveCount(0);
 
-    const resumed = findSession(await getState(page, daemon()), session.id);
+    const resumed = await snapshot();
     expect(resumed.attention).toBeNull();
     expect(resumed.permissionMode).toEqual({ value: "auto", source: "hook" });
   } finally {
@@ -176,27 +190,20 @@ test("a failed turn's note is cleared once the next turn starts, not carried int
 }) => {
   const { path: dir, cleanup } = await scratchDirectory();
   try {
-    await page.goto(daemon().dashboardUrl);
-    const session = await launchSession(page, daemon(), {
-      directory: dir,
-      title: "subagent-e7-failure-clear",
-    });
-    const card = sessionCard(page, "subagent-e7-failure-clear");
     const claudeId = "claude-e7-failure-clear";
-
-    await request.post(daemon().ingestURL("hook"), {
-      data: envelopedSessionStart(claudeId, await envelopeOpts(session, daemon())),
-    });
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawUserPromptSubmit(claudeId, { promptId: "p1" }),
-    });
+    const { card, hook, snapshot } = await boundSession(
+      page,
+      request,
+      dir,
+      "subagent-e7-failure-clear",
+      claudeId,
+    );
+    await hook(rawUserPromptSubmit(claudeId, { promptId: "p1" }));
     await expect(stateBadge(card)).toHaveText(/working/i);
 
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawStopFailure(claudeId, { promptId: "p1", error: "server_error" }),
-    });
+    await hook(rawStopFailure(claudeId, { promptId: "p1", error: "server_error" }));
     await expect(stateBadge(card)).toHaveText(/failed/i);
-    const failed = findSession(await getState(page, daemon()), session.id);
+    const failed = await snapshot();
     expect(failed.failure?.error).toBe("server_error");
     const stateSinceBefore = failed.stateSince;
 
@@ -206,13 +213,11 @@ test("a failed turn's note is cleared once the next turn starts, not carried int
     // though the transition genuinely happened, so force a real second boundary before
     // asserting the value moved.
     await waitForNextClockSecond();
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawUserPromptSubmit(claudeId, { promptId: "p2" }),
-    });
+    await hook(rawUserPromptSubmit(claudeId, { promptId: "p2" }));
     await expect(stateBadge(card)).toHaveText(/working/i);
     await expect(card.getByText(/server_error/)).toHaveCount(0);
 
-    const resumed = findSession(await getState(page, daemon()), session.id);
+    const resumed = await snapshot();
     expect(resumed.failure).toBeNull();
     // stateSince moved from stateSinceBefore (a real transition happened) — the separate
     // lastActivity field is the daemon-tests' to pin precisely; here only the
@@ -229,27 +234,20 @@ test("subagent tool activity past the parent Stop keeps the card working, with s
 }) => {
   const { path: dir, cleanup } = await scratchDirectory();
   try {
-    await page.goto(daemon().dashboardUrl);
-    const session = await launchSession(page, daemon(), {
-      directory: dir,
-      title: "subagent-e8-background",
-    });
-    const card = sessionCard(page, "subagent-e8-background");
     const claudeId = "claude-e8-background";
-
-    await request.post(daemon().ingestURL("hook"), {
-      data: envelopedSessionStart(claudeId, await envelopeOpts(session, daemon())),
-    });
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawUserPromptSubmit(claudeId, { promptId: "p1" }),
-    });
+    const { card, hook, snapshot } = await boundSession(
+      page,
+      request,
+      dir,
+      "subagent-e8-background",
+      claudeId,
+    );
+    await hook(rawUserPromptSubmit(claudeId, { promptId: "p1" }));
     await expect(stateBadge(card)).toHaveText(/working/i);
 
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawStop(claudeId, { promptId: "p1", backgroundTasks: [runningSubagentTask()] }),
-    });
+    await hook(rawStop(claudeId, { promptId: "p1", backgroundTasks: [runningSubagentTask()] }));
     await expect(stateBadge(card)).toHaveText(/idle/i);
-    const idleState = findSession(await getState(page, daemon()), session.id);
+    const idleState = await snapshot();
     expect(idleState.state).toBe("idle");
     const idleSince = new Date(idleState.stateSince).getTime();
 
@@ -259,21 +257,17 @@ test("subagent tool activity past the parent Stop keeps the card working, with s
     // boundary before the next transition so its stateSince is provably later, not
     // merely tied with idleSince from posting both hooks inside one wall-clock second.
     await waitForNextClockSecond();
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawPostToolUse(claudeId, { promptId: "p1", agentId: "agent-1" }),
-    });
+    await hook(rawPostToolUse(claudeId, { promptId: "p1", agentId: "agent-1" }));
     await expect(stateBadge(card)).toHaveText(/working/i);
-    const workingState = findSession(await getState(page, daemon()), session.id);
+    const workingState = await snapshot();
     expect(workingState.state).toBe("working");
     const workingSince = new Date(workingState.stateSince).getTime();
     expect(workingSince).toBeGreaterThan(idleSince);
 
     // Resumption is ordinary from here: a fresh prompt, closed by its own Stop.
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawUserPromptSubmit(claudeId, { promptId: "p2" }),
-    });
+    await hook(rawUserPromptSubmit(claudeId, { promptId: "p2" }));
     await expect(stateBadge(card)).toHaveText(/working/i);
-    await request.post(daemon().ingestURL("hook"), { data: rawStop(claudeId, { promptId: "p2" }) });
+    await hook(rawStop(claudeId, { promptId: "p2" }));
     await expect(stateBadge(card)).toHaveText(/idle/i);
   } finally {
     await cleanup();
@@ -289,34 +283,21 @@ test("a prompt-less idle_prompt leaves an idle card idle with no attention (E1, 
 }) => {
   const { path: dir, cleanup } = await scratchDirectory();
   try {
-    await page.goto(daemon().dashboardUrl);
-    const session = await launchSession(page, daemon(), { directory: dir, title: "status-e1" });
-    const card = sessionCard(page, "status-e1");
     const claudeId = "claude-status-e1";
-
-    await request.post(daemon().ingestURL("hook"), {
-      data: envelopedSessionStart(claudeId, await envelopeOpts(session, daemon())),
-    });
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawUserPromptSubmit(claudeId, { promptId: "p1" }),
-    });
-    await request.post(daemon().ingestURL("hook"), { data: rawStop(claudeId, { promptId: "p1" }) });
+    const { card, hook, snapshot } = await boundSession(page, request, dir, "status-e1", claudeId);
+    await hook(rawUserPromptSubmit(claudeId, { promptId: "p1" }));
+    await hook(rawStop(claudeId, { promptId: "p1" }));
     await expect(stateBadge(card)).toHaveText(/idle/i);
-    const before = findSession(await getState(page, daemon()), session.id);
+    const before = await snapshot();
 
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawIdlePromptWithoutPromptId(claudeId),
-    });
+    await hook(rawIdlePromptWithoutPromptId(claudeId));
     // The event is persisted even though it changes nothing: wait for that, not a sleep.
-    await expect
-      .poll(async () => (await queryEvents(daemon().dbPath, claudeId)).length, {
-        message: "waiting for the prompt-less idle_prompt to be persisted",
-      })
-      .toBe(4); // SessionStart, UserPromptSubmit, Stop, Notification
+    // SessionStart, UserPromptSubmit, Stop, Notification
+    await eventsPersisted(claudeId, 4, "waiting for the prompt-less idle_prompt to be persisted");
 
     await expect(stateBadge(card)).toHaveText(/idle/i);
     await expect(card.getByText(/needs input/i)).toHaveCount(0);
-    const after = findSession(await getState(page, daemon()), session.id);
+    const after = await snapshot();
     expect(after.state).toBe("idle");
     expect(after.attention).toBeNull();
     expect(after.failure).toBeNull();
@@ -334,35 +315,19 @@ test("an unmarked PostToolBatch moves a card waiting on ExitPlanMode from needs 
 }) => {
   const { path: dir, cleanup } = await scratchDirectory();
   try {
-    await page.goto(daemon().dashboardUrl);
-    const session = await launchSession(page, daemon(), { directory: dir, title: "status-e2" });
-    const card = sessionCard(page, "status-e2");
     const claudeId = "claude-status-e2";
-
-    await request.post(daemon().ingestURL("hook"), {
-      data: envelopedSessionStart(claudeId, await envelopeOpts(session, daemon())),
-    });
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawUserPromptSubmit(claudeId, { promptId: "p1", permissionMode: "plan" }),
-    });
+    const { card, hook, snapshot } = await boundSession(page, request, dir, "status-e2", claudeId);
+    await hook(rawUserPromptSubmit(claudeId, { promptId: "p1", permissionMode: "plan" }));
     await expect(stateBadge(card)).toHaveText(/planning/i);
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawPreToolUse(claudeId, { promptId: "p1" }),
-    });
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawExitPlanModePermissionRequest(claudeId, "p1"),
-    });
+    await hook(rawPreToolUse(claudeId, { promptId: "p1" }));
+    await hook(rawExitPlanModePermissionRequest(claudeId, "p1"));
     await expect(stateBadge(card)).toHaveText(/needs input/i);
-    expect(findSession(await getState(page, daemon()), session.id).attention?.reason).toBe(
-      "permission",
-    );
+    expect((await snapshot()).attention?.reason).toBe("permission");
 
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawPostToolBatch(claudeId, { promptId: "p1", permissionMode: "plan" }),
-    });
+    await hook(rawPostToolBatch(claudeId, { promptId: "p1", permissionMode: "plan" }));
     await expect(stateBadge(card)).toHaveText(/planning/i);
     await expect(card.getByText(/needs input/i)).toHaveCount(0);
-    expect(findSession(await getState(page, daemon()), session.id).attention).toBeNull();
+    expect((await snapshot()).attention).toBeNull();
   } finally {
     await cleanup();
   }
@@ -376,53 +341,38 @@ test("subagent-marked tool activity leaves a main-agent permission wait on needs
 }) => {
   const { path: dir, cleanup } = await scratchDirectory();
   try {
-    await page.goto(daemon().dashboardUrl);
-    const session = await launchSession(page, daemon(), { directory: dir, title: "status-e3" });
-    const card = sessionCard(page, "status-e3");
     const claudeId = "claude-status-e3";
-
-    await request.post(daemon().ingestURL("hook"), {
-      data: envelopedSessionStart(claudeId, await envelopeOpts(session, daemon())),
-    });
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawUserPromptSubmit(claudeId, { promptId: "p1" }),
-    });
-    await request.post(daemon().ingestURL("hook"), { data: rawPermissionRequest(claudeId, "p1") });
+    const { card, hook, snapshot } = await boundSession(page, request, dir, "status-e3", claudeId);
+    await hook(rawUserPromptSubmit(claudeId, { promptId: "p1" }));
+    await hook(rawPermissionRequest(claudeId, "p1"));
     await expect(stateBadge(card)).toHaveText(/needs input/i);
-    const waiting = findSession(await getState(page, daemon()), session.id);
+    const waiting = await snapshot();
     const attentionSince = waiting.attention?.since;
     expect(attentionSince).toBeTruthy();
 
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawPreToolUse(claudeId, {
+    await hook(
+      rawPreToolUse(claudeId, {
         promptId: "p1",
         permissionMode: "default",
         agentId: "agent-1",
         toolName: "Read",
       }),
-    });
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawPostToolUse(claudeId, { promptId: "p1", agentId: "agent-1" }),
-    });
-    await expect
-      .poll(async () => (await queryEvents(daemon().dbPath, claudeId)).length, {
-        message: "waiting for the subagent's tool hooks to be persisted",
-      })
-      .toBe(5); // SessionStart, UserPromptSubmit, PermissionRequest, PreToolUse, PostToolUse
+    );
+    await hook(rawPostToolUse(claudeId, { promptId: "p1", agentId: "agent-1" }));
+    // SessionStart, UserPromptSubmit, PermissionRequest, PreToolUse, PostToolUse
+    await eventsPersisted(claudeId, 5, "waiting for the subagent's tool hooks to be persisted");
 
     await expect(stateBadge(card)).toHaveText(/needs input/i);
-    const stillWaiting = findSession(await getState(page, daemon()), session.id);
+    const stillWaiting = await snapshot();
     expect(stillWaiting.state).toBe("needs_input");
     expect(stillWaiting.attention?.reason).toBe("permission");
     expect(stillWaiting.attention?.since).toBe(attentionSince);
 
     // Control: the agent that raised the wait ends it, so the events above were applied
     // rather than dropped.
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawPostToolUse(claudeId, { promptId: "p1" }),
-    });
+    await hook(rawPostToolUse(claudeId, { promptId: "p1" }));
     await expect(stateBadge(card)).toHaveText(/working/i);
-    expect(findSession(await getState(page, daemon()), session.id).attention).toBeNull();
+    expect((await snapshot()).attention).toBeNull();
   } finally {
     await cleanup();
   }
@@ -436,43 +386,28 @@ test("a subagent-raised permission wait survives main-agent and second-subagent 
 }) => {
   const { path: dir, cleanup } = await scratchDirectory();
   try {
-    await page.goto(daemon().dashboardUrl);
-    const session = await launchSession(page, daemon(), { directory: dir, title: "status-e3b" });
-    const card = sessionCard(page, "status-e3b");
     const claudeId = "claude-status-e3b";
-
-    await request.post(daemon().ingestURL("hook"), {
-      data: envelopedSessionStart(claudeId, await envelopeOpts(session, daemon())),
-    });
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawUserPromptSubmit(claudeId, { promptId: "p1" }),
-    });
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawPermissionRequest(claudeId, "p1", { agentId: "agent-1" }),
-    });
+    const { card, hook, snapshot } = await boundSession(page, request, dir, "status-e3b", claudeId);
+    await hook(rawUserPromptSubmit(claudeId, { promptId: "p1" }));
+    await hook(rawPermissionRequest(claudeId, "p1", { agentId: "agent-1" }));
     await expect(stateBadge(card)).toHaveText(/needs input/i);
 
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawPostToolUse(claudeId, { promptId: "p1" }),
-    });
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawPostToolUse(claudeId, { promptId: "p1", agentId: "agent-2" }),
-    });
-    await expect
-      .poll(async () => (await queryEvents(daemon().dbPath, claudeId)).length, {
-        message: "waiting for the other agents' PostToolUse hooks to be persisted",
-      })
-      .toBe(5); // SessionStart, UserPromptSubmit, PermissionRequest, PostToolUse x2
+    await hook(rawPostToolUse(claudeId, { promptId: "p1" }));
+    await hook(rawPostToolUse(claudeId, { promptId: "p1", agentId: "agent-2" }));
+    // SessionStart, UserPromptSubmit, PermissionRequest, PostToolUse x2
+    await eventsPersisted(
+      claudeId,
+      5,
+      "waiting for the other agents' PostToolUse hooks to be persisted",
+    );
     await expect(stateBadge(card)).toHaveText(/needs input/i);
-    const held = findSession(await getState(page, daemon()), session.id);
+    const held = await snapshot();
     expect(held.state).toBe("needs_input");
     expect(held.attention?.reason).toBe("permission");
 
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawPostToolUse(claudeId, { promptId: "p1", agentId: "agent-1" }),
-    });
+    await hook(rawPostToolUse(claudeId, { promptId: "p1", agentId: "agent-1" }));
     await expect(stateBadge(card)).toHaveText(/working/i);
-    expect(findSession(await getState(page, daemon()), session.id).attention).toBeNull();
+    expect((await snapshot()).attention).toBeNull();
   } finally {
     await cleanup();
   }
@@ -485,32 +420,26 @@ test("a main Stop while a subagent owns the permission wait keeps needs input an
 }) => {
   const { path: dir, cleanup } = await scratchDirectory();
   try {
-    await page.goto(daemon().dashboardUrl);
-    const session = await launchSession(page, daemon(), { directory: dir, title: "status-req8" });
-    const card = sessionCard(page, "status-req8");
     const claudeId = "claude-status-req8";
-
-    await request.post(daemon().ingestURL("hook"), {
-      data: envelopedSessionStart(claudeId, await envelopeOpts(session, daemon())),
-    });
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawUserPromptSubmit(claudeId, { promptId: "p1" }),
-    });
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawPermissionRequest(claudeId, "p1", { agentId: "agent-1" }),
-    });
+    const { card, hook, snapshot } = await boundSession(
+      page,
+      request,
+      dir,
+      "status-req8",
+      claudeId,
+    );
+    await hook(rawUserPromptSubmit(claudeId, { promptId: "p1" }));
+    await hook(rawPermissionRequest(claudeId, "p1", { agentId: "agent-1" }));
     await expect(stateBadge(card)).toHaveText(/needs input/i);
 
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawStop(claudeId, { promptId: "p1", backgroundTasks: [runningSubagentTask()] }),
-    });
+    await hook(rawStop(claudeId, { promptId: "p1", backgroundTasks: [runningSubagentTask()] }));
     await expect
-      .poll(async () => findSession(await getState(page, daemon()), session.id).backgroundTasks, {
+      .poll(async () => (await snapshot()).backgroundTasks, {
         message: "waiting for the Stop to be applied (it carries one running task)",
       })
       .toBe(1);
     await expect(stateBadge(card)).toHaveText(/needs input/i);
-    const after = findSession(await getState(page, daemon()), session.id);
+    const after = await snapshot();
     expect(after.state).toBe("needs_input");
     expect(after.attention?.reason).toBe("permission");
   } finally {
@@ -531,29 +460,20 @@ test("a working card whose transcript gains an interrupt line for its current pr
 }) => {
   const { path: dir, cleanup } = await scratchDirectory();
   try {
-    await page.goto(daemon().dashboardUrl);
-    const session = await launchSession(page, daemon(), { directory: dir, title: "status-e4" });
-    const card = sessionCard(page, "status-e4");
     const claudeId = "claude-status-e4";
     const transcriptPath = transcriptPathIn(dir);
-
-    await request.post(daemon().ingestURL("hook"), {
-      data: envelopedSessionStart(claudeId, {
-        ...(await envelopeOpts(session, daemon())),
-        transcriptPath,
-      }),
+    const { card, hook, snapshot } = await boundSession(page, request, dir, "status-e4", claudeId, {
+      transcriptPath,
     });
-    await request.post(daemon().ingestURL("hook"), {
-      data: rawUserPromptSubmit(claudeId, { promptId: "p1", transcriptPath }),
-    });
+    await hook(rawUserPromptSubmit(claudeId, { promptId: "p1", transcriptPath }));
     await expect(stateBadge(card)).toHaveText(/working/i);
-    const working = findSession(await getState(page, daemon()), session.id);
+    const working = await snapshot();
 
     await writeTranscript(transcriptPath, [interruptTranscriptLine("p1")]);
 
     // Shortened from the 15 s default to the plan's own bound: one poll tick is ~5 s.
     await expect(stateBadge(card)).toHaveText(/idle/i, { timeout: 10_000 });
-    const idle = findSession(await getState(page, daemon()), session.id);
+    const idle = await snapshot();
     expect(idle.state).toBe("idle");
     expect(idle.attention).toBeNull();
     expect(idle.failure).toBeNull();
