@@ -41,10 +41,10 @@ import { activeElementInsideTerminal, liveTile } from "./helpers/terminal";
 // chip and the combined note a bypass launch leaves on the card, the mainhead and a tile
 // before any hook — are render tests in
 // web/render/launch.spec.ts since 2026-10-20 (plans/_audit/relevel/launch-update.md).
-// What stays here is every launch, resume and hook: the first test keeps its pre-launch face half
-// because the launch it leads into is the claim.
+// What stays here is every launch, resume and hook; the first test checks "bypass" only to
+// launch with it.
 
-test('checking "bypass" shows the warning and turns Launch into a danger "Launch without checks"; launching posts permissionMode: bypassPermissions and spawns the flag verbatim (REQ-1, REQ-2, E1)', async ({
+test('launching with "bypass" checked posts permissionMode: bypassPermissions and spawns the flag verbatim (REQ-1, REQ-2, E1)', async ({
   page,
   daemon,
 }) => {
@@ -55,19 +55,7 @@ test('checking "bypass" shows the warning and turns Launch into a danger "Launch
     await childEntry(dialog, basename(dir.path)).click();
     await expect(launchTargetPath(dialog)).toHaveText(dir.path);
 
-    // Not checked yet: the ordinary amber, non-danger face.
-    await expect(bypassWarning(dialog)).toBeHidden();
-    await expect(launchPrimaryButton(dialog)).toHaveText("Launch");
-    await expect(launchPrimaryButton(dialog)).not.toHaveClass(/key-danger/);
-
     await bypassRadio(dialog).check();
-    await expect(bypassWarning(dialog)).toBeVisible();
-    await expect(bypassWarning(dialog)).toHaveText(
-      "Bypass permissions — every tool call runs without asking: edits, shell commands, network. Nothing stops a bad command.",
-    );
-    await expect(launchPrimaryButton(dialog)).toHaveText("Launch without checks");
-    await expect(launchPrimaryButton(dialog)).toHaveClass(/key-danger/);
-
     await dialog.getByLabel("Title").fill("bypass-launch-e1");
     await launchPrimaryButton(dialog).click();
     await expect(dialog).toBeHidden();

@@ -175,7 +175,7 @@ test("an unrecognised preset is disabled while the currently-selected preset sta
   await expect(dialog.getByRole("button", { name: "Launch" })).toBeEnabled();
 });
 
-test("the selected preset is marked invalid and blocks Launch when its own verdict is unrecognised (REQ-8, INV-1, INV-2, E2)", async ({
+test("a selected preset whose own verdict is unrecognised is marked invalid and blocks Launch, and switching away clears the mark and re-enables Launch (REQ-8, INV-1, INV-2, E2, E3)", async ({
   page,
   startDaemon,
 }) => {
@@ -197,75 +197,57 @@ test("the selected preset is marked invalid and blocks Launch when its own verdi
   const dialog = await openLaunchDialog(page);
   await dialog.getByRole("radio", { name: UNRECOGNIZED_PRESET }).check();
 
-  // Move focus off the just-checked radio before releasing the held verdict, so the
-  // assertion below can tell "the verdict's arrival left focus alone" apart from "focus
-  // merely never left the radio it was checked with". `renderModelRowState`'s doc comment
-  // (render/launch.ts, the canonical statement of this rule) says the default path never
-  // moves focus off a control that stays enabled; the only default-path exception is a
-  // focused Launch that this verdict is disabling, which is not this test's case (Title,
-  // not Launch, holds focus below) — so this dialog-open verdict (`requestModelVerdicts`,
-  // called with the default `forceFocusInvalid=false`) must leave focus on Title.
-  const titleInput = dialog.getByLabel("Title");
-  await titleInput.click();
-  await expect(titleInput).toBeFocused();
+  await test.step("the selection is kept, marked invalid and blocks Launch, without stealing focus (E2)", async () => {
+    // Move focus off the just-checked radio before releasing the held verdict, so the
+    // assertion below can tell "the verdict's arrival left focus alone" apart from "focus
+    // merely never left the radio it was checked with". `renderModelRowState`'s doc comment
+    // (render/launch.ts, the canonical statement of this rule) says the default path never
+    // moves focus off a control that stays enabled; the only default-path exception is a
+    // focused Launch that this verdict is disabling, which is not this test's case (Title,
+    // not Launch, holds focus below) — so this dialog-open verdict (`requestModelVerdicts`,
+    // called with the default `forceFocusInvalid=false`) must leave focus on Title.
+    const titleInput = dialog.getByLabel("Title");
+    await titleInput.click();
+    await expect(titleInput).toBeFocused();
 
-  releaseModelsResponse();
+    releaseModelsResponse();
 
-  // The selection is kept and marked invalid — not disabled, since only
-  // disables an unrecognised preset that ISN'T the current selection.
-  await expect(dialog.getByRole("radio", { name: UNRECOGNIZED_PRESET })).toBeChecked();
-  await expect(dialog.getByRole("radio", { name: UNRECOGNIZED_PRESET })).toBeEnabled();
-  await expect(dialog.getByRole("radio", { name: UNRECOGNIZED_PRESET })).toHaveAttribute(
-    "aria-invalid",
-    "true",
-  );
-  await expect(dialog.getByRole("radio", { name: UNRECOGNIZED_PRESET })).toHaveAttribute(
-    "aria-describedby",
-    "model-error",
-  );
-  await expect(modelError(dialog)).toBeVisible();
-  await expect(modelError(dialog)).toHaveText(new RegExp(escapeForRegExp(PRESET_REFUSAL_MESSAGE)));
-  await expect(dialog.getByRole("button", { name: "Launch" })).toBeDisabled();
+    // The selection is kept and marked invalid — not disabled, since only
+    // disables an unrecognised preset that ISN'T the current selection.
+    await expect(dialog.getByRole("radio", { name: UNRECOGNIZED_PRESET })).toBeChecked();
+    await expect(dialog.getByRole("radio", { name: UNRECOGNIZED_PRESET })).toBeEnabled();
+    await expect(dialog.getByRole("radio", { name: UNRECOGNIZED_PRESET })).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    await expect(dialog.getByRole("radio", { name: UNRECOGNIZED_PRESET })).toHaveAttribute(
+      "aria-describedby",
+      "model-error",
+    );
+    await expect(modelError(dialog)).toBeVisible();
+    await expect(modelError(dialog)).toHaveText(
+      new RegExp(escapeForRegExp(PRESET_REFUSAL_MESSAGE)),
+    );
+    await expect(dialog.getByRole("button", { name: "Launch" })).toBeDisabled();
 
-  // The dialog-open verdict marking this already-selected preset invalid must not steal
-  // focus back onto it.
-  await expect(titleInput).toBeFocused();
-});
-
-test("switching away from an invalid preset selection clears the mark and re-enables Launch (REQ-8, INV-1, INV-2, E3)", async ({
-  page,
-  startDaemon,
-}) => {
-  const daemon = await startDaemon({ stubUnrecognizedModels: [UNRECOGNIZED_PRESET] });
-  await page.goto(daemon.dashboardUrl);
-
-  // Same deterministic ordering as the test above: select fable before its verdict lands.
-  let releaseModelsResponse: () => void = () => {};
-  const modelsHeld = new Promise<void>((resolve) => {
-    releaseModelsResponse = resolve;
-  });
-  await page.route("**/api/models*", async (route) => {
-    await modelsHeld;
-    await route.continue();
+    // The dialog-open verdict marking this already-selected preset invalid must not steal
+    // focus back onto it.
+    await expect(titleInput).toBeFocused();
   });
 
-  const dialog = await openLaunchDialog(page);
-  await dialog.getByRole("radio", { name: UNRECOGNIZED_PRESET }).check();
-  releaseModelsResponse();
-  await expect(modelError(dialog)).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "Launch" })).toBeDisabled();
+  await test.step("switching to sonnet clears the mark, re-enables Launch and disables fable (E3)", async () => {
+    await dialog.getByRole("radio", { name: "sonnet" }).check();
 
-  await dialog.getByRole("radio", { name: "sonnet" }).check();
-
-  // The mark and message clear, Launch re-enables, and fable — now unselected and
-  // still unrecognised — becomes disabled.
-  await expect(modelError(dialog)).toBeHidden();
-  await expect(dialog.getByRole("radio", { name: "sonnet" })).not.toHaveAttribute(
-    "aria-invalid",
-    "true",
-  );
-  await expect(dialog.getByRole("button", { name: "Launch" })).toBeEnabled();
-  await expect(dialog.getByRole("radio", { name: UNRECOGNIZED_PRESET })).toBeDisabled();
+    // The mark and message clear, Launch re-enables, and fable — now unselected and
+    // still unrecognised — becomes disabled.
+    await expect(modelError(dialog)).toBeHidden();
+    await expect(dialog.getByRole("radio", { name: "sonnet" })).not.toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    await expect(dialog.getByRole("button", { name: "Launch" })).toBeEnabled();
+    await expect(dialog.getByRole("radio", { name: UNRECOGNIZED_PRESET })).toBeDisabled();
+  });
 });
 
 test("an unrecognised custom model submitted via Launch marks Custom model invalid, and editing its text clears the mark (REQ-9, INV-1, INV-2, E4)", async ({
@@ -455,8 +437,8 @@ test("a stale model_unrecognized refusal from a cancelled-and-reopened dialog mo
 
   // Reopening bumps `modelVerdicts`' generation (`resetForm`, called from `openModal`) —
   // the g1 POST above is now answering a generation that no longer matches. Hold the
-  // reopened dialog's own open-time GET /api/models, exactly like the "the selected
-  // preset is marked invalid…" test above, so selecting fable always lands before its
+  // reopened dialog's own open-time GET /api/models, exactly like the "a selected preset
+  // whose own verdict is unrecognised…" test above, so selecting fable always lands before its
   // own verdict rather than racing the round trip.
   let releaseModelsResponse: () => void = () => {};
   const modelsHeld = new Promise<void>((resolve) => {

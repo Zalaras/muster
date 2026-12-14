@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { access, mkdir, rm } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { promisify } from "node:util";
-import { expect, settleFor, test } from "./helpers/fixtures";
+import { expect, type Page, settleFor, test } from "./helpers/fixtures";
 import { trackMutations } from "./helpers/groups";
 import {
   childEntry,
@@ -605,62 +605,95 @@ test("a recent launched with a non-preset model preselects other… and fills Cu
   }
 });
 
-test("a browse 404 shows the daemon's error and leaves crumbs, listing, Launch in and the pressed recent unchanged (INV-3, E12)", async ({
-  page,
-  daemon,
-}) => {
-  const dir = await browseScratchDirectory(daemon);
-  try {
-    const vanishingName = "to-vanish";
-    await mkdir(join(dir.path, vanishingName));
-    const survivorName = "survivor";
-    await mkdir(join(dir.path, survivorName));
+// One body, two ways a navigation fails: the directory vanished (the daemon's 404) and the
+// request never reached the daemon (route.abort). Either way the picker keeps its crumbs,
+// listing, Launch in readout and pressed recent, and a later successful navigation clears
+// the error.
+const browseFailures = [
+  {
+    title:
+      "a browse 404 shows the daemon's error and leaves crumbs, listing, Launch in and the pressed recent unchanged (INV-3, E12)",
+    failingChild: "to-vanish",
+    error: "directory does not exist or is not a directory",
+    breakNavigation: async (_page: Page, childPath: string) => {
+      await rm(childPath, { recursive: true, force: true });
+    },
+    restore: async (_page: Page) => {},
+  },
+  {
+    title:
+      "a route.abort() on GET /api/browse during navigation shows the network error and leaves crumbs, listing and Launch in unchanged, and a later success clears it (REQ-13, INV-3)",
+    failingChild: "aborted-child",
+    error: "Could not reach musterd.",
+    // Aborts only the browse request for the clicked entry; every other request passes.
+    breakNavigation: async (page: Page, childPath: string) => {
+      await page.route("**/api/browse*", async (route) => {
+        const url = new URL(route.request().url());
+        if (url.searchParams.get("path") === childPath) {
+          await route.abort("failed");
+          return;
+        }
+        await route.continue();
+      });
+    },
+    restore: async (page: Page) => {
+      await page.unroute("**/api/browse*");
+    },
+  },
+];
 
-    await page.goto(daemon.dashboardUrl);
-    await launchSession(page, daemon, { directory: dir.path, title: "recent-seed" });
+for (const failure of browseFailures) {
+  test(failure.title, async ({ page, daemon }) => {
+    const dir = await browseScratchDirectory(daemon);
+    try {
+      await mkdir(join(dir.path, failure.failingChild));
+      const survivorName = "survivor";
+      await mkdir(join(dir.path, survivorName));
 
-    const dialog = await openLaunchDialog(page);
-    const dirName = basename(dir.path);
-    await expect(currentCrumb(dialog)).toHaveText(dirName); // opened straight onto the recent
+      await page.goto(daemon.dashboardUrl);
+      await launchSession(page, daemon, { directory: dir.path, title: "recent-seed" });
 
-    const before = {
-      crumbs: await crumbsNav(dialog).innerText(),
-      // review cycle 1 Minor 3: the requirement says listing *count* unchanged — snapshot the
-      // whole listing (including the entry about to vanish) so its disappearance from
-      // the DOM, not just the survivor's continued presence, would fail this.
-      dirs: await dialog.locator("#browse-dirs").innerText(),
-      launchTarget: await launchTargetPath(dialog).innerText(),
-      pressed: await recentButton(dialog, dirName).getAttribute("aria-pressed"),
-    };
-    // Review cycle 1 Major 5: composed ancestor chain equals the readout
-    // before the failure — combined with the byte-identical crumbs check below, this
-    // proves the composed chain is also unchanged after.
-    expect(await composedCrumbPath(dialog)).toBe(before.launchTarget);
+      const dialog = await openLaunchDialog(page);
+      const dirName = basename(dir.path);
+      await expect(currentCrumb(dialog)).toHaveText(dirName); // opened straight onto the recent
 
-    const vanishing = childEntry(dialog, vanishingName);
-    await expect(vanishing).toBeVisible();
-    await rm(join(dir.path, vanishingName), { recursive: true, force: true });
-    await vanishing.click();
+      // The whole listing, including the entry about to fail, so its disappearance would fail this.
+      const before = {
+        crumbs: await crumbsNav(dialog).innerText(),
+        dirs: await dialog.locator("#browse-dirs").innerText(),
+        launchTarget: await launchTargetPath(dialog).innerText(),
+        pressed: await recentButton(dialog, dirName).getAttribute("aria-pressed"),
+      };
+      // The composed ancestor chain equals the readout before the failure; with the
+      // byte-identical crumbs check below, it is also unchanged after.
+      expect(await composedCrumbPath(dialog)).toBe(before.launchTarget);
 
-    await expect(launchError(dialog)).toBeVisible();
-    await expect(launchError(dialog)).toHaveText("directory does not exist or is not a directory");
+      const failing = childEntry(dialog, failure.failingChild);
+      await expect(failing).toBeVisible();
+      await failure.breakNavigation(page, join(dir.path, failure.failingChild));
+      await failing.click();
 
-    expect(await crumbsNav(dialog).innerText()).toBe(before.crumbs);
-    expect(await dialog.locator("#browse-dirs").innerText()).toBe(before.dirs);
-    expect(await launchTargetPath(dialog).innerText()).toBe(before.launchTarget);
-    expect(await recentButton(dialog, dirName).getAttribute("aria-pressed")).toBe(before.pressed);
-    await expect(childEntry(dialog, survivorName)).toBeVisible(); // stale listing unchanged
-    // The vanished entry's own listing row is still there too — the "stale
-    // listing" point, not just the survivor.
-    await expect(childEntry(dialog, vanishingName)).toBeVisible();
+      await expect(launchError(dialog)).toBeVisible();
+      await expect(launchError(dialog)).toHaveText(failure.error);
+      // Not left on the `loading…` placeholder shown while the request was in flight.
+      await expect(dialog.locator("#browse-dirs .loading")).toHaveCount(0);
 
-    // A subsequent successful navigation clears the error.
-    await childEntry(dialog, survivorName).click();
-    await expect(launchError(dialog)).toBeHidden();
-  } finally {
-    await dir.cleanup();
-  }
-});
+      expect(await crumbsNav(dialog).innerText()).toBe(before.crumbs);
+      expect(await dialog.locator("#browse-dirs").innerText()).toBe(before.dirs);
+      expect(await launchTargetPath(dialog).innerText()).toBe(before.launchTarget);
+      expect(await recentButton(dialog, dirName).getAttribute("aria-pressed")).toBe(before.pressed);
+      await expect(childEntry(dialog, survivorName)).toBeVisible();
+      await expect(childEntry(dialog, failure.failingChild)).toBeVisible(); // stale listing unchanged
+
+      // A subsequent successful navigation clears the error.
+      await failure.restore(page);
+      await childEntry(dialog, survivorName).click();
+      await expect(launchError(dialog)).toBeHidden();
+    } finally {
+      await dir.cleanup();
+    }
+  });
+}
 
 test("the dialog's bounding height is unchanged after open, a child click, a crumb click and a recent click, even with an overflowing listing (INV-4, E13)", async ({
   page,
@@ -753,10 +786,9 @@ test("a failed GET /api/repos shows the error and renders the sidebar empty-stat
 // request — the `network` mode) propagated out as an uncaught rejection instead of
 // the documented `{ ok: false, error }` result. web-impl Fix Attempt 3 added a `safeFetch`
 // choke point (`api.ts`) that catches the rejection and returns a `network_error`
-// `ApiResult`. The two tests below exercise that path with a real `page.route(...).abort()`
-// — a genuine network-layer failure, not a decodable HTTP error body like the 404/500
-// tests above — which is exactly the gap cycle 1's tests missed (both of its probes
-// returned real HTTP responses that decode fine).
+// `ApiResult`. The test below and the route.abort() row of the browse-failure table above
+// exercise that path with a real `page.route(...).abort()` — a genuine network-layer
+// failure, not a decodable HTTP error body like the 404/500 tests above.
 test("a route.abort() on GET /api/repos shows the network error and the sidebar's empty state (REQ-13)", async ({
   page,
   daemon,
@@ -773,71 +805,6 @@ test("a route.abort() on GET /api/repos shows the network error and the sidebar'
   // still reaches the daemon's real browse root even though /api/repos failed at the
   // network layer (not merely with a decodable error body).
   await expect(currentCrumb(dialog)).toHaveText(basename(daemon.browseRoot));
-});
-
-test("a route.abort() on GET /api/browse during navigation shows the network error and leaves crumbs, listing and Launch in unchanged, and a later success clears it (REQ-13, INV-3)", async ({
-  page,
-  daemon,
-}) => {
-  const dir = await browseScratchDirectory(daemon);
-  try {
-    const abortedName = "aborted-child";
-    await mkdir(join(dir.path, abortedName));
-    const survivorName = "survivor";
-    await mkdir(join(dir.path, survivorName));
-
-    await page.goto(daemon.dashboardUrl);
-    await launchSession(page, daemon, { directory: dir.path, title: "recent-seed" });
-
-    const dialog = await openLaunchDialog(page);
-    const dirName = basename(dir.path);
-    await expect(currentCrumb(dialog)).toHaveText(dirName); // opened straight onto the recent
-
-    const before = {
-      crumbs: await crumbsNav(dialog).innerText(),
-      dirs: await dialog.locator("#browse-dirs").innerText(),
-      launchTarget: await launchTargetPath(dialog).innerText(),
-      pressed: await recentButton(dialog, dirName).getAttribute("aria-pressed"),
-    };
-    expect(await composedCrumbPath(dialog)).toBe(before.launchTarget);
-
-    // Abort only the browse request for the entry we're about to click — every other
-    // request (repos, the dialog's own initial browse onto the recent) passes through
-    // untouched, so this isolates the one navigation's failure the same way the 404
-    // test above isolates a single vanished directory.
-    const abortedPath = join(dir.path, abortedName);
-    await page.route("**/api/browse*", async (route) => {
-      const url = new URL(route.request().url());
-      if (url.searchParams.get("path") === abortedPath) {
-        await route.abort("failed");
-        return;
-      }
-      await route.continue();
-    });
-
-    await childEntry(dialog, abortedName).click();
-
-    await expect(launchError(dialog)).toBeVisible();
-    await expect(launchError(dialog)).toHaveText("Could not reach musterd.");
-    // Not left on the `loading…` placeholder `navigate()` shows while the request is
-    // in flight — on failure `renderListing()` restores the previous (unchanged)
-    // listing instead of leaving the loading paragraph in place forever.
-    await expect(dialog.locator("#browse-dirs .loading")).toHaveCount(0);
-
-    expect(await crumbsNav(dialog).innerText()).toBe(before.crumbs);
-    expect(await dialog.locator("#browse-dirs").innerText()).toBe(before.dirs);
-    expect(await launchTargetPath(dialog).innerText()).toBe(before.launchTarget);
-    expect(await recentButton(dialog, dirName).getAttribute("aria-pressed")).toBe(before.pressed);
-    await expect(childEntry(dialog, survivorName)).toBeVisible();
-    await expect(childEntry(dialog, abortedName)).toBeVisible(); // stale listing unchanged
-
-    // A subsequent successful navigation clears the error.
-    await page.unroute("**/api/browse*");
-    await childEntry(dialog, survivorName).click();
-    await expect(launchError(dialog)).toBeHidden();
-  } finally {
-    await dir.cleanup();
-  }
 });
 
 // web-impl Fix Attempt 2 (review cycle 1 Minor 1): ArrowRight-descend used to fire

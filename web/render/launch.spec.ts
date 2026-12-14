@@ -361,9 +361,8 @@ test("a fresh dialog with no launch history checks auto and sonnet (REQ-5, E1, E
 
 // ═══ web/e2e/bypass.spec.ts — the bypass face, the chip and the note ═══
 
-// Carries the pre-launch face half of "checking "bypass" shows the warning and turns Launch
-// into a danger "Launch without checks"…" as well — the exact warning sentence and
-// the not-checked-yet face; that journey keeps its launch half whole.
+// The one owner of the pre-launch bypass face — the exact warning sentence, both Launch faces;
+// web/e2e/bypass.spec.ts's bypass launch journey only checks "bypass" and launches.
 test('unchecking "bypass" restores the ordinary "Launch" face (INV-2)', async ({
   page,
   dashboard,
