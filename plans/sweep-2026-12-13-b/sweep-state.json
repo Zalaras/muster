@@ -1,0 +1,159 @@
+{
+  "sweep": "sweep-2026-12-13-b",
+  "parallel": 1,
+  "started_at": "2026-12-13T17:55:05Z",
+  "updated_at": "2026-12-14T01:47:52Z",
+  "batches": [
+    {
+      "n": 1,
+      "name": "sweep-2026-12-13-b-1",
+      "entries": [
+        "e1",
+        "e9"
+      ],
+      "work_type": "daemon",
+      "status": "landed",
+      "worktree": "/Users/damian/Documents/code/Projects/muster-sweep-2026-12-13-b-1",
+      "branch": "plan/sweep-2026-12-13-b-1",
+      "pid": 41047,
+      "log": "plans/sweep-2026-12-13-b/batch-1.log",
+      "started_at": "2026-12-13T17:55:25Z",
+      "finished_at": "2026-12-13T18:44:56Z",
+      "subject": "fix(connection): replace the tokens file atomically; one owner for it and MUSTER_SESSION",
+      "closes": [],
+      "landed_sha": "2e6d0229",
+      "error": null,
+      "question": null
+    },
+    {
+      "n": 2,
+      "name": "sweep-2026-12-13-b-2",
+      "entries": [
+        "e2",
+        "e3",
+        "e4"
+      ],
+      "work_type": "web",
+      "status": "landed",
+      "worktree": "/Users/damian/Documents/code/Projects/muster-sweep-2026-12-13-b-2",
+      "branch": "plan/sweep-2026-12-13-b-2",
+      "pid": 49909,
+      "log": "plans/sweep-2026-12-13-b/batch-2.log",
+      "started_at": "2026-12-13T18:45:31Z",
+      "finished_at": "2026-12-13T20:30:02Z",
+      "subject": "fix(actions): close restart confirm on daemon loss, re-anchor panel, mark cards busy",
+      "closes": [],
+      "landed_sha": "912b1919",
+      "error": null,
+      "question": null
+    },
+    {
+      "n": 3,
+      "name": "sweep-2026-12-13-b-3",
+      "entries": [
+        "e5",
+        "e8",
+        "e15"
+      ],
+      "work_type": "web",
+      "status": "landed",
+      "worktree": "/Users/damian/Documents/code/Projects/muster-sweep-2026-12-13-b-3",
+      "branch": "plan/sweep-2026-12-13-b-3",
+      "pid": 13657,
+      "log": "plans/sweep-2026-12-13-b/batch-3.log",
+      "started_at": "2026-12-13T20:30:39Z",
+      "finished_at": "2026-12-13T22:13:10Z",
+      "subject": "refactor(reader): give markdown, the reader structure and pop-out pages one owner each",
+      "closes": [],
+      "landed_sha": "aa77e070",
+      "error": null,
+      "question": null
+    },
+    {
+      "n": 4,
+      "name": "sweep-2026-12-13-b-4",
+      "entries": [
+        "e6",
+        "e18"
+      ],
+      "work_type": "web",
+      "status": "landed",
+      "worktree": "/Users/damian/Documents/code/Projects/muster-sweep-2026-12-13-b-4",
+      "branch": "plan/sweep-2026-12-13-b-4",
+      "pid": 46544,
+      "log": "plans/sweep-2026-12-13-b/batch-4.log",
+      "started_at": "2026-12-13T22:13:46Z",
+      "finished_at": "2026-12-13T23:23:47Z",
+      "subject": "fix(rail): keep hover tips on their anchor and derive shown chords from bindings",
+      "closes": [],
+      "landed_sha": "35225909",
+      "error": null,
+      "question": null
+    },
+    {
+      "n": 5,
+      "name": "sweep-2026-12-13-b-5",
+      "entries": [
+        "e7",
+        "e16",
+        "e17"
+      ],
+      "work_type": "web",
+      "status": "landed",
+      "worktree": "/Users/damian/Documents/code/Projects/muster-sweep-2026-12-13-b-5",
+      "branch": "plan/sweep-2026-12-13-b-5",
+      "pid": 89695,
+      "log": "plans/sweep-2026-12-13-b/batch-5.log",
+      "started_at": "2026-12-13T23:24:21Z",
+      "finished_at": "2026-12-14T00:07:52Z",
+      "subject": "refactor(web): give connection words, the note glyph and count plurals one owner each",
+      "closes": [],
+      "landed_sha": "5c61a042",
+      "error": null,
+      "question": null
+    },
+    {
+      "n": 6,
+      "name": "sweep-2026-12-13-b-6",
+      "entries": [
+        "e10",
+        "e13",
+        "e14"
+      ],
+      "work_type": "daemon",
+      "status": "landed",
+      "worktree": "/Users/damian/Documents/code/Projects/muster-sweep-2026-12-13-b-6",
+      "branch": "plan/sweep-2026-12-13-b-6",
+      "pid": 84123,
+      "log": "plans/sweep-2026-12-13-b/batch-6.log",
+      "started_at": "2026-12-14T00:08:27Z",
+      "finished_at": "2026-12-14T01:02:59Z",
+      "subject": "refactor(daemon): give path checks, test transcript paths and the init line one owner each",
+      "closes": [],
+      "landed_sha": "a92000d8",
+      "error": null,
+      "question": null
+    },
+    {
+      "n": 7,
+      "name": "sweep-2026-12-13-b-7",
+      "entries": [
+        "e11",
+        "e12"
+      ],
+      "work_type": "daemon",
+      "status": "landed",
+      "worktree": "/Users/damian/Documents/code/Projects/muster-sweep-2026-12-13-b-7",
+      "branch": "plan/sweep-2026-12-13-b-7",
+      "pid": 93981,
+      "log": "plans/sweep-2026-12-13-b/batch-7.log",
+      "started_at": "2026-12-14T01:03:35Z",
+      "finished_at": "2026-12-14T01:47:36Z",
+      "subject": "refactor(daemon): give the open command and the note route's size cap one owner each",
+      "closes": [],
+      "landed_sha": "f054247d",
+      "error": null,
+      "question": null
+    }
+  ]
+}
