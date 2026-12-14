@@ -1,6 +1,7 @@
 // Locators and layout oracles for plan session-notes: the Focus header's note glyph, the note
 // panel in both forms, the card / tile marker and the hover tip. Pure DOM — no daemon, no fixture
-// knowledge — so the render spec uses it directly. Roles and names are the plan's Testable UI
+// knowledge — so both tiers use it: the render specs directly, the E2E journeys through
+// web/e2e/helpers/notes.ts, which re-exports the glyph and panel locators. Roles and names are the plan's Testable UI
 // Elements rows; the marker carries only visually hidden text `Has a note`, so it is located by
 // the `.mk` slot and counted while not `hidden`.
 import type { Box } from "./geometry";

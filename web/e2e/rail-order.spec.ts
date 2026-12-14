@@ -1,20 +1,6 @@
-import {
-  type APIRequestContext,
-  expect,
-  type Page,
-  type ScratchDaemon,
-  settleFor,
-  test,
-} from "./helpers/fixtures";
-import { envelopedSessionStart, rawNotification, rawUserPromptSubmit } from "./helpers/payloads";
-import {
-  envelopeOpts,
-  getState,
-  launchSession,
-  scratchDirectory,
-  type SessionObject,
-  stateBadge,
-} from "./helpers/session";
+import { expect, settleFor, test } from "./helpers/fixtures";
+import { driveToState, launchTitled } from "./helpers/groups";
+import { getState, stateBadge } from "./helpers/session";
 import {
   enterTiles,
   gridSessionIds,
@@ -41,47 +27,6 @@ import {
 // so a session launched by a concurrently-running test in a shared daemon would silently
 // corrupt every ordering expectation in this file. `fullyParallel: true` is safe only
 // because each test's daemon, port, and tmux socket are entirely its own.
-
-/** Launches one session per title, in order, into fresh scratch directories — the
- * common "N sessions with known titles" setup nearly every test below needs. Callers
- * must `await page.goto(daemon.dashboardUrl)` first (the launch endpoint needs the
- * page's auth cookie, same as every other launch-based spec in this suite). */
-async function launchTitled(
-  page: Page,
-  daemon: ScratchDaemon,
-  titles: string[],
-): Promise<{ sessions: SessionObject[]; cleanup: () => Promise<void> }> {
-  const dirs = await Promise.all(titles.map(() => scratchDirectory()));
-  const sessions: SessionObject[] = [];
-  for (const [i, dir] of dirs.entries()) {
-    sessions.push(
-      await launchSession(page, daemon, { directory: dir.path, title: titles[i] ?? "" }),
-    );
-  }
-  return {
-    sessions,
-    cleanup: async () => {
-      await Promise.all(dirs.map((d) => d.cleanup()));
-    },
-  };
-}
-
-/** Drives a session to `needs_input` via the real ingest endpoints (SessionStart ->
- * UserPromptSubmit -> a permission Notification), exactly per kb:anchor/state.transitions. */
-async function makeNeedsInput(
-  request: APIRequestContext,
-  daemon: ScratchDaemon,
-  session: SessionObject,
-  claudeId: string,
-): Promise<void> {
-  await request.post(daemon.ingestURL("hook"), {
-    data: envelopedSessionStart(claudeId, await envelopeOpts(session, daemon)),
-  });
-  await request.post(daemon.ingestURL("hook"), { data: rawUserPromptSubmit(claudeId) });
-  await request.post(daemon.ingestURL("hook"), {
-    data: rawNotification(claudeId, "p1", "permission_prompt"),
-  });
-}
 
 test("a drag reorders the rail, the daemon persists it across a reload, Opt+Cmd+1 follows it, and a pin while the daemon is down changes nothing (E2, E3, E4, E16)", async ({
   page,
@@ -317,7 +262,7 @@ test("a state change in manual mode leaves the order alone, Attention resorts un
       await pinButton(railCard(page, "order-e10-a")).click();
       await expect.poll(() => railOrderIds(page)).toEqual([a.id, b.id, c.id]);
 
-      await makeNeedsInput(request, daemon, c, "claude-e10-c");
+      await driveToState(request, daemon, c, "claude-e10-c", "needs_input");
       await expect(stateBadge(railCard(page, "order-e10-c"))).toHaveText(/needs input/i);
       // The bottom card went needs_input — in manual mode this must NOT jump it up.
       expect(await railOrderIds(page)).toEqual([a.id, b.id, c.id]);

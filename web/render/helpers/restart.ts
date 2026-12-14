@@ -1,8 +1,10 @@
 // Locators and oracles for the restart-onto-the-latest-Claude surfaces (plan restart-latest-claude):
 // the masthead readout as the notice button, its panel and the confirm dialog with its two
-// collapsible sections. Shapes follow the plan's Testable UI Elements table, as
-// web/e2e/helpers/claude-restart.ts does: role + name where the table pins one, text where it
-// does not (the panel is reached from its head, a row from its title element).
+// collapsible sections. Pure DOM — no daemon — so both tiers use it: the render spec here
+// directly, the E2E journeys through web/e2e/helpers/claude-restart.ts, which re-exports the
+// locators beside its own daemon-side setup. Shapes follow the plan's Testable UI Elements
+// table: role + name where the table pins one, text where it does not (the panel is reached
+// from its head, a row from its title element).
 import { expect, type Locator, type Page } from "./harness";
 import { tokenColor } from "./style";
 
@@ -40,11 +42,16 @@ export function restartDialog(page: Page): Locator {
   return page.getByRole("dialog", { name: `Restart sessions on Claude Code ${INSTALLED}` });
 }
 
-/** A dialog section: the `<details>` whose summary reads `label · count`. */
-export function dialogSection(page: Page, label: string): Locator {
-  return restartDialog(page)
+/** A section of `dialog`: the `<details>` whose summary reads `label · count`. */
+export function dialogSectionIn(dialog: Locator, label: string): Locator {
+  return dialog
     .locator("details")
-    .filter({ has: page.locator("summary", { hasText: label }) });
+    .filter({ has: dialog.page().locator("summary", { hasText: label }) });
+}
+
+/** A section of the open restart dialog. */
+export function dialogSection(page: Page, label: string): Locator {
+  return dialogSectionIn(restartDialog(page), label);
 }
 
 /** The row of a session inside `scope`: the parent of its title element. */
@@ -52,10 +59,15 @@ export function rowOf(scope: Locator, title: string): Locator {
   return scope.getByText(title, { exact: true }).locator("xpath=..");
 }
 
-export function confirmButton(page: Page): Locator {
-  return restartDialog(page).getByRole("button", {
+/** The confirm button of `dialog`, whichever of its three labels it carries. */
+export function confirmButtonIn(dialog: Locator): Locator {
+  return dialog.getByRole("button", {
     name: /^(Restart \d+, queue \d+|Restart \d+|Queue \d+)$/,
   });
+}
+
+export function confirmButton(page: Page): Locator {
+  return confirmButtonIn(restartDialog(page));
 }
 
 /** Opens the panel with the pointer, then the dialog through Restart…. */

@@ -217,7 +217,17 @@ export async function launchTitled(
   daemon: ScratchDaemon,
   titles: string[],
 ): Promise<{ sessions: SessionObject[]; cleanup: () => Promise<void> }> {
-  const dirs = await Promise.all(titles.map(() => scratchDirectory()));
+  return await launchTitledIn(page, daemon, titles, () => scratchDirectory());
+}
+
+/** Launches one session per title, in order, each in a directory `makeDir` makes. */
+async function launchTitledIn(
+  page: Page,
+  daemon: ScratchDaemon,
+  titles: string[],
+  makeDir: () => Promise<{ path: string; cleanup: () => Promise<void> }>,
+): Promise<{ sessions: SessionObject[]; cleanup: () => Promise<void> }> {
+  const dirs = await Promise.all(titles.map(() => makeDir()));
   const sessions: SessionObject[] = [];
   for (const [i, dir] of dirs.entries()) {
     sessions.push(
@@ -391,19 +401,7 @@ export async function launchTitledInBrowseRoot(
   daemon: ScratchDaemon,
   titles: string[],
 ): Promise<{ sessions: SessionObject[]; cleanup: () => Promise<void> }> {
-  const dirs = await Promise.all(titles.map(() => browseScratchDirectory(daemon)));
-  const sessions: SessionObject[] = [];
-  for (const [i, dir] of dirs.entries()) {
-    sessions.push(
-      await launchSession(page, daemon, { directory: dir.path, title: titles[i] ?? "" }),
-    );
-  }
-  return {
-    sessions,
-    cleanup: async () => {
-      await Promise.all(dirs.map((d) => d.cleanup()));
-    },
-  };
+  return await launchTitledIn(page, daemon, titles, () => browseScratchDirectory(daemon));
 }
 
 /**

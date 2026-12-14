@@ -1,25 +1,13 @@
 // Helpers for claude-restart.spec.ts (plan restart-latest-claude): sessions bound to a
 // scratch daemon whose stub `claude` answers `--version` with INSTALLED, each reporting an
-// older running version through a synthesized status-line POST, plus the locators for the
-// masthead readout's notice button, its panel and the restart confirm dialog.
-//
-// Locators are transcribed from the plan's Testable UI Elements table: role + accessible name
-// where it pins one (the notice button, Ignore, Restart…, the dialog and its two buttons),
-// text where it does not (the panel head, count rows, headings, dialog rows). The panel and
-// the dialog rows carry no pinned role or id, so they are reached from their pinned text
-// (the panel is the nearest ancestor of its head that mentions "Restart"; a row is the parent
-// of its title element) rather than from a guessed tag.
+// older running version through a synthesized status-line POST. The locators for the masthead
+// readout's notice button, its panel and the restart confirm dialog are re-exported from
+// web/render/helpers/restart.ts, written once for both tiers.
 //
 // The status-line `version` is a top-level key of the status post (kb:fact/status-version-matches-installed,
 // kb:fact/running-session-version-sources); the builders in payloads.ts hardcode one value, so
 // `postRunningVersion` overrides that single key on the envelope's payload and nothing else.
-import {
-  type APIRequestContext,
-  expect,
-  type Locator,
-  type Page,
-  type ScratchDaemon,
-} from "./fixtures";
+import { type APIRequestContext, expect, type Page, type ScratchDaemon } from "./fixtures";
 import {
   envelopedSessionStart,
   envelopedStatusLineFull,
@@ -30,9 +18,23 @@ import {
 import { getState, launchSession, type SessionObject } from "./session";
 
 export { claudeVersionReadout, versionReadoutPattern, waitForHello } from "./connection";
-
-/** What the daemon's stub `claude` answers to `--version`: the installed version every test here compares against. */
-export const INSTALLED = "2.1.318";
+// The readout's notice button, its panel and the confirm dialog are pure page and live in the
+// render tier's helper; INSTALLED there is also what the daemon's stub `claude` answers to
+// `--version` here, the installed version every journey compares against.
+export {
+  confirmButtonIn as confirmButton,
+  dialogSectionIn as dialogSection,
+  ignoreButton,
+  INSTALLED,
+  noticeButton,
+  openRestartDialog,
+  panel,
+  panelCountRow,
+  panelHead,
+  panelRestartButton,
+  restartDialog,
+  rowOf,
+} from "../../render/helpers/restart";
 
 /** The daemon's wire fields this plan adds to the Session object (kb:anchor/ws.session delta). */
 export interface RestartWire {
@@ -200,69 +202,6 @@ export async function expectRestartedInPlace(
   const w = await wire(page, daemon, s.session.id);
   expect(w.claudeVersion, `${s.title}: a restart clears the running version`).toBeNull();
   expect(w.restartPending, `${s.title}: the restart cleared the pending mark`).toBe(false);
-}
-
-/** The masthead readout as the notice button (`aria-label` "Claude Code update"). */
-export function noticeButton(page: Page): Locator {
-  return page.getByRole("button", { name: "Claude Code update" });
-}
-
-/** The panel's head: the text `Claude Code <installed>`. */
-export function panelHead(page: Page): Locator {
-  return page.getByText(`Claude Code ${INSTALLED}`, { exact: true });
-}
-
-/**
- * The readout panel: the nearest ancestor of its head that mentions "Restart" (a count row,
- * a heading or the Restart… button — every non-empty panel has one).
- */
-export function panel(page: Page): Locator {
-  return panelHead(page).locator("xpath=ancestor::*[contains(., 'Restart')][1]");
-}
-
-/** A panel count row (`Restart now` / `Restart when free`): the parent of its label, which also holds the count. */
-export function panelCountRow(page: Page, label: "Restart now" | "Restart when free"): Locator {
-  return panel(page).getByText(label, { exact: true }).locator("xpath=..");
-}
-
-export function ignoreButton(page: Page): Locator {
-  return page.getByRole("button", { name: "Ignore", exact: true });
-}
-
-export function panelRestartButton(page: Page): Locator {
-  return page.getByRole("button", { name: "Restart…", exact: true });
-}
-
-/** `dialog.modal.confirm` named by its h2. */
-export function restartDialog(page: Page): Locator {
-  return page.getByRole("dialog", { name: `Restart sessions on Claude Code ${INSTALLED}` });
-}
-
-/** A dialog section: `<details><summary>` whose summary reads `label · count`. */
-export function dialogSection(dialog: Locator, label: string): Locator {
-  return dialog
-    .locator("details")
-    .filter({ has: dialog.page().locator("summary", { hasText: label }) });
-}
-
-/** The row of a session inside `scope`: the parent of its title element (title and reason are separate elements). */
-export function rowOf(scope: Locator, title: string): Locator {
-  return scope.getByText(title, { exact: true }).locator("xpath=..");
-}
-
-export function confirmButton(dialog: Locator): Locator {
-  return dialog.getByRole("button", {
-    name: /^(Restart \d+, queue \d+|Restart \d+|Queue \d+)$/,
-  });
-}
-
-/** Opens the panel with the pointer, then the dialog through Restart…; returns the dialog. */
-export async function openRestartDialog(page: Page): Promise<Locator> {
-  await noticeButton(page).click();
-  await panelRestartButton(page).click();
-  const dialog = restartDialog(page);
-  await expect(dialog).toBeVisible();
-  return dialog;
 }
 
 /** The `POST /api/sessions/restart` response body, captured while `confirm` runs. */

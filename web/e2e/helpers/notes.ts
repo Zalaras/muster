@@ -6,40 +6,27 @@
 import type { BrowserContext, Locator, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import type { ScratchDaemon } from "./daemon";
+import {
+  noteGlyph,
+  notePanel,
+  openNoteInWindow,
+  popInNote,
+  popOutNote,
+} from "../../render/helpers/notes";
 import { findSession, getState } from "./session";
 
-/** The Focus header's note glyph: `<button aria-label="Note">`, the first child of `.idrow`.
- * `exact` keeps it apart from the rename trigger, whose name is the session title. */
-export function noteGlyph(page: Page): Locator {
-  return page.locator("#mainhead").getByRole("button", { name: "Note", exact: true });
-}
-
-/** The anchored or the popped-out panel: a non-modal `role="dialog"` named `Note`. */
-export function notePanel(page: Page): Locator {
-  return page.getByRole("dialog", { name: "Note", exact: true });
-}
-
-/** The raw-text editor, present only in edit mode. */
-export function noteEditor(page: Page): Locator {
-  return notePanel(page).getByRole("textbox", { name: "Note text" });
-}
-
-/** The panel's `role="status"` text: `unsaved, musterd unreachable`, empty otherwise. */
-export function noteStatus(page: Page): Locator {
-  return notePanel(page).getByRole("status");
-}
-
-export function popOutButton(page: Page): Locator {
-  return notePanel(page).getByRole("button", { name: "Pop out note" });
-}
-
-export function popInButton(page: Page): Locator {
-  return notePanel(page).getByRole("button", { name: "Pop in note" });
-}
-
-export function closeNoteButton(page: Page): Locator {
-  return notePanel(page).getByRole("button", { name: "Close note" });
-}
+// The glyph and the panel's controls are pure page and live in the render tier's helper, written
+// once for both tiers; the journeys here keep their own names for them.
+export {
+  closeNote as closeNoteButton,
+  noteEditor,
+  noteGlyph,
+  notePanel,
+  noteStatus,
+  openNoteInWindow as openInWindowButton,
+  popInNote as popInButton,
+  popOutNote as popOutButton,
+} from "../../render/helpers/notes";
 
 /** The empty-note line shown in view mode while the note is null. */
 export function emptyNoteLine(page: Page): Locator {
@@ -104,11 +91,6 @@ export interface PanelBox {
   height: number;
 }
 
-/** The Open in window control, in either form of the panel: `<button aria-label="Open note in window">`. */
-export function openInWindowButton(page: Page): Locator {
-  return notePanel(page).getByRole("button", { name: "Open note in window" });
-}
-
 /** The pages of `context` that are note windows (`/note.html?session=<id>`). */
 export function noteWindows(context: BrowserContext): Page[] {
   return context.pages().filter((p) => new URL(p.url()).pathname.endsWith("/note.html"));
@@ -116,7 +98,7 @@ export function noteWindows(context: BrowserContext): Page[] {
 
 /** Presses Open in window with a real click and resolves with the popup it opens, loaded. */
 export async function openNoteWindow(page: Page): Promise<Page> {
-  const [popup] = await Promise.all([page.waitForEvent("popup"), openInWindowButton(page).click()]);
+  const [popup] = await Promise.all([page.waitForEvent("popup"), openNoteInWindow(page).click()]);
   await popup.waitForLoadState();
   return popup;
 }
@@ -209,6 +191,6 @@ export async function moveAndResizePanel(
 /** Opens the focused session's anchored panel from the glyph and pops it out. */
 export async function popOutFromGlyph(page: Page): Promise<void> {
   await noteGlyph(page).click();
-  await popOutButton(page).click();
-  await expect(popInButton(page)).toBeVisible();
+  await popOutNote(page).click();
+  await expect(popInNote(page)).toBeVisible();
 }

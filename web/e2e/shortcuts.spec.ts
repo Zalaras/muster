@@ -1,17 +1,6 @@
-import {
-  type APIRequestContext,
-  expect,
-  type ScratchDaemon,
-  settleFor,
-  test,
-} from "./helpers/fixtures";
-import { envelopedSessionStart, rawNotification, rawUserPromptSubmit } from "./helpers/payloads";
-import {
-  envelopeOpts,
-  launchSession,
-  scratchDirectory,
-  type SessionObject,
-} from "./helpers/session";
+import { expect, settleFor, test } from "./helpers/fixtures";
+import { driveToState } from "./helpers/groups";
+import { launchSession, scratchDirectory, type SessionObject } from "./helpers/session";
 import { activeElementInsideAnyTerminal, liveTile } from "./helpers/terminal";
 import {
   enterTiles,
@@ -42,25 +31,6 @@ import {
 // rail-order.spec.ts/views.spec.ts's rationale): live-tile-membership assertions read full
 // DOM state that a concurrently-running test's sessions would corrupt.
 
-/** Drives a session to `needs_input` via the real ingest endpoints (SessionStart ->
- * UserPromptSubmit -> a permission Notification), exactly per kb:anchor/state.transitions — copied
- * from rail-order.spec.ts's local helper of the same name/shape (each spec file keeps
- * its own copy of this helper rather than sharing one, matching that file's pattern). */
-async function makeNeedsInput(
-  request: APIRequestContext,
-  daemon: ScratchDaemon,
-  session: SessionObject,
-  claudeId: string,
-): Promise<void> {
-  await request.post(daemon.ingestURL("hook"), {
-    data: envelopedSessionStart(claudeId, await envelopeOpts(session, daemon)),
-  });
-  await request.post(daemon.ingestURL("hook"), { data: rawUserPromptSubmit(claudeId) });
-  await request.post(daemon.ingestURL("hook"), {
-    data: rawNotification(claudeId, "p1", "permission_prompt"),
-  });
-}
-
 test("pressing Opt+Cmd+0 in Tiles brings the neediest off-screen session onto the active tile's slot without moving keyboard focus (INV-5, REQ-5)", async ({
   page,
   request,
@@ -86,7 +56,7 @@ test("pressing Opt+Cmd+0 in Tiles brings the neediest off-screen session onto th
     await expect(offScreenChip(page, offTitle)).toBeVisible();
 
     // The grid is filled; only now does the off-screen session become the neediest.
-    await makeNeedsInput(request, daemon, off, "claude-e6b");
+    await driveToState(request, daemon, off, "claude-e6b", "needs_input");
     // Ingest is asynchronous: wait for the dashboard to show the session waiting before the chord.
     await expect(tilesInbox(page)).toHaveText("● 1 need you ▾");
 
