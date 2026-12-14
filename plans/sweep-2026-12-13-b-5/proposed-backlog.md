@@ -85,3 +85,11 @@ this tree and in the primary checkout, so every gate's TypeScript test-duplicati
 proposed building the glyph under a DOM in Vitest, which runs none here; caught when the plan was
 written and replaced by a render pin, at no cost. A stale `index.lock` cost web-impl one retried
 commit while I was committing beside it.
+
+## Decisions (the developer, 2026-12-14)
+
+1. filed: TODO.md § Tweaks, "Shared formatters live in the rail feature's files"
+2. filed: TODO.md § Tweaks, "The banner's daemon-down wording sits apart from the other connection words"
+3. Retro 1 (a log without a verdict blocks) — yes — applied as a pipeline change on main (docs(pipeline): retro proposals from sweep-2026-12-13-b).
+4. Retro 2 (plan-lint: red-first test that cannot compile) — yes — applied as a pipeline change on main (docs(pipeline): retro proposals from sweep-2026-12-13-b).
+5. Retro 3 (doc-reconcile log row) — duplicate of sweep-2026-12-13-b-2 retro 2. Not filed separately.

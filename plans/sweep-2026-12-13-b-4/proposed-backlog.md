@@ -85,3 +85,11 @@ step came back unmeasured (no fixture moves that card) — my instruction asked 
 cannot do; the owner's refresh is proven through the group popover. The three maintainability
 Minors (ledger #4–6) rode the wave the Majors already forced. The render guide sits at 399 of its
 400 words, so it does not name the new six-line module.
+
+## Decisions (the developer, 2026-12-14)
+
+1. filed: TODO.md § Tweaks, "A group popover closes by itself while musterd is unreachable"
+2. filed: TODO.md § Tweaks, "A shortcut label for an unknown action is silently blank"
+3. Retro 1 (agents never git reset or commit catch-all) — yes — applied as a pipeline change on main (docs(pipeline): retro proposals from sweep-2026-12-13-b).
+4. Retro 2 (a pin shows it once failed) — yes — applied as a pipeline change on main (docs(pipeline): retro proposals from sweep-2026-12-13-b).
+5. Retro 3 (impact report lists documents citing a changed path) — yes — applied as a pipeline change on main (docs(pipeline): retro proposals from sweep-2026-12-13-b).

@@ -194,3 +194,19 @@ Not proposing:
   small track. One-off.
 - The `plain-shell` flake and the missing TypeScript duplicate check are backlog entries above, not
   pipeline rules.
+
+## Decisions (the developer, 2026-12-14)
+
+1. filed: TODO.md § Tweaks, "Ignore in the Claude restart panel can't be reached from the keyboard"
+2. filed: TODO.md § Tweaks, "Ungroup settles its outcome on its own"
+3. filed: TODO.md § Tweaks, "The note panel closes on outside clicks by its own code"
+4. filed: TODO.md § Tweaks, "The restart confirm is wired unlike the other confirms"
+5. filed: TODO.md § Tweaks, "Two comments name confirm code that moved"; and filed: TODO.md § Tooling and docs, "The comment pass misses stale comments in touched files"
+6. filed: TODO.md § Bugs, "The masthead runs off-screen on narrower windows"
+7. filed: TODO.md § Bugs, "A disabled card-menu item looks enabled"
+8. filed: TODO.md § Bugs, "The plain-shell directory E2E test fails now and then"
+9. filed: TODO.md § Tweaks, "A restart-panel test restates the placement numbers"
+10. The TypeScript duplicate check does not run — not filed: taken into the boundary-checks plan.
+11. Retro 1 (standing case for keys that close a panel) — yes — applied as a pipeline change on main (docs(pipeline): retro proposals from sweep-2026-12-13-b).
+12. Retro 2 (doc-reconcile without its log) — yes — applied as a pipeline change on main (docs(pipeline): retro proposals from sweep-2026-12-13-b).
+13. Retro 3 (lesson: plan-lint note silenced unread) — yes — applied as a pipeline change on main (docs(pipeline): retro proposals from sweep-2026-12-13-b).

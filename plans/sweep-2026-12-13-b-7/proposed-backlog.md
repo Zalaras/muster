@@ -27,3 +27,8 @@ Proposed, not filed: the developer files what they want into `TODO.md` at `/land
 **Change requested**: no — "`tools/runs` is a separate developer-tool binary, not shipped, and the plan names it. If it is ever brought onto the owner, it is a small extraction proposal for the run."
 **Suggested section**: Tweaks.
 **Pre-existing**: yes — this branch does not touch `tools/runs`; `tools/CLAUDE.md` places it outside the shipped binary.
+
+## Decisions (the developer, 2026-12-14)
+
+1. An empty -open-cmd now opens the dashboard with open — not doing: intended (REQ-2).
+2. The runs page runs open on its own — not doing: `tools/runs` is a standalone developer tool.

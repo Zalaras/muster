@@ -97,3 +97,10 @@ Not proposing:
   kb:lesson/comment-pass-reads-rewritten-main-comment-as-added. The lesson working.
 - `done <step>` wants `--next` on the small track, and `done doc-reconcile --next completed` is
   refused until Final Validation has run; `finish` is the stamp. One-off state stumbles of mine.
+
+## Decisions (the developer, 2026-12-14)
+
+1. filed: TODO.md § Tweaks, "A diagram in a note has an enlarge button that does nothing"
+2. Retro 1 (plan-lint checks a routed test exists) — yes — applied as a pipeline change on main (docs(pipeline): retro proposals from sweep-2026-12-13-b).
+3. Retro 2 (/fix-batch shape for a refactor batch) — yes — applied as a pipeline change on main (docs(pipeline): retro proposals from sweep-2026-12-13-b).
+4. Retro 3 (no --no-e2e on a dashboard change) — yes — applied as a pipeline change on main (docs(pipeline): retro proposals from sweep-2026-12-13-b).

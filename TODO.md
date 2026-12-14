@@ -215,6 +215,12 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   Filed 2026-12-08 from musterd 0.36.1 / Claude Code 2.1.339, focus view, session working.
   Labels: bug, documents.
 
+- [ ] **The masthead runs off-screen on narrower windows** — below about 1140px wide, in Focus and Tiles, the masthead's right-hand readout runs past the window edge. Expected: the masthead fits at every supported width. From `plans/sweep-2026-12-13-b-2/`.
+
+- [ ] **A disabled card-menu item looks enabled** — a card-menu item that is disabled (such as Stop while a batch runs) looks and hovers like an enabled one. Expected: a disabled item looks disabled. From `plans/sweep-2026-12-13-b-2/`.
+
+- [ ] **The plain-shell directory E2E test fails now and then** — the plain-shell directory test fails occasionally in scoped and full runs and passes on rerun. Expected: it passes every run. From `plans/sweep-2026-12-13-b-2/`.
+
 ## Tweaks
 
 - [ ] **Models and efforts are not always listed in the same order** — the launch dialog lists
@@ -328,6 +334,30 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
 
 - [ ] **The restarted-daemon variable is typed out three times** — the `MUSTER_RESTARTED` environment variable name is written as a literal in three places in the daemon's startup code. Expected: one named owner for it that all three use. Found by sweep-2026-12-13-b research. Filed 2026-12-13.
 
+- [ ] **The atomic writer keeps a stale file mode** — writing identical content through the shared atomic writer leaves the file's mode as it was, so a caller that needs a fixed mode applies it again itself. Expected: the atomic writer owns the mode guarantee for every caller. From `plans/sweep-2026-12-13-b-1/`.
+
+- [ ] **Ignore in the Claude restart panel can't be reached from the keyboard** — since any Tab now closes the restart panel, its Ignore button can only be used with the pointer. Expected: every control in the panel can be reached from the keyboard. From `plans/sweep-2026-12-13-b-2/`.
+
+- [ ] **Ungroup settles its outcome on its own** — ungrouping a group reports its outcome with its own copy of the batch-outcome rule instead of the shared batch path. Expected: one batch path for every batch action, Ungroup included. From `plans/sweep-2026-12-13-b-2/`.
+
+- [ ] **The note panel closes on outside clicks by its own code** — the note panel has its own outside-click close and placement instead of the shared popover. Expected: the note panel uses the popover owner like the other anchored panels. From `plans/sweep-2026-12-13-b-2/`.
+
+- [ ] **The restart confirm is wired unlike the other confirms** — the restart confirm is wired in its controller while every other confirm is wired in its builder. Expected: all confirm dialogs are wired the same way. From `plans/sweep-2026-12-13-b-2/`.
+
+- [ ] **Two comments name confirm code that moved** — two code comments still refer to confirm-dialog code that has moved or no longer exists. Expected: comments name what exists. From `plans/sweep-2026-12-13-b-2/`.
+
+- [ ] **A restart-panel test restates the placement numbers** — a restart-panel render test hard-codes the anchored panel's gap and clamp. Expected: the test reads them from their one owner. From `plans/sweep-2026-12-13-b-2/`.
+
+- [ ] **A diagram in a note has an enlarge button that does nothing** — a diagram shown in a note carries an enlarge button with nothing behind it. Expected: the button works in notes, or a note's diagrams show none. From `plans/sweep-2026-12-13-b-3/`.
+
+- [ ] **A shortcut label for an unknown action is silently blank** — asking for the shortcut label of a misspelled or renamed action returns an empty label with no error. Expected: an unknown action name is a type error. From `plans/sweep-2026-12-13-b-4/`.
+
+- [ ] **Shared formatters live in the rail feature's files** — the time, count and plural formatters used by six features sit in the rail feature's folder. Expected: shared formatters have an owner of their own. From `plans/sweep-2026-12-13-b-5/`.
+
+- [ ] **The banner's daemon-down wording sits apart from the other connection words** — the banner's daemon-down clause has two users and lives outside the connection-words owner. Expected: it sits with the other connection words. From `plans/sweep-2026-12-13-b-5/`.
+
+- [ ] **Decide whether the reader serves docs for a session at the filesystem root** — the reader now serves docs for a session launched at `/`, which it did not before. Expected: a decision on whether `/` is served, with the rule matching it. From `plans/sweep-2026-12-13-b-6/`.
+
 ## Tooling and docs
 
 - [ ] **Revisit plan size** — the 600-word plans finish in one review cycle and under an hour; the
@@ -347,6 +377,8 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
 - [ ] **Keep or remove the standing-cases table** — a trial: after two UI plans have run with
   it, keep it if it surfaced a decision before the run, otherwise remove it
   (kb:adr/process-plan-standing-cases-and-requirement-proof).
+
+- [ ] **The comment pass misses stale comments in touched files** — a comment that names code the branch removed or moved survives a run, because only comments the branch adds are judged. Expected: a run catches stale comments in the files it touches. From `plans/sweep-2026-12-13-b-2/`.
 
 ## v1 Release
 

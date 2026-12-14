@@ -94,3 +94,11 @@ once on that sanctioned test-file break (`hook_blocks`, 00:22:28: a `[….test]`
 attributed to `internal/server/actions.go:1`), one extra turn. Pack sizes — orchestrator 42,634
 words, review-work 69,568 against the 30,000 budget: two Features and seven Touches for three
 entries; no wave came of it.
+
+## Decisions (the developer, 2026-12-14)
+
+1. filed: TODO.md § Tweaks, "Decide whether the reader serves docs for a session at the filesystem root"
+2. The runs page keeps its own copy of transcript folder naming — not doing: `tools/runs` is a standalone developer tool.
+3. Retro 1 (lesson: no-drift option still differs on a measured row) — yes — applied as a pipeline change on main (docs(pipeline): retro proposals from sweep-2026-12-13-b).
+4. Retro 2 (diagram word budget warns) — not doing: the hard cap is intended.
+5. Retro 3 (impl must give a reason per size warning) — yes — applied as a pipeline change on main (docs(pipeline): retro proposals from sweep-2026-12-13-b).

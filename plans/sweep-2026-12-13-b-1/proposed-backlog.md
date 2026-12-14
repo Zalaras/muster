@@ -74,3 +74,11 @@ pattern (ledger rows 1–2, cause plan, earliest plan-stop; a 9-minute Minor wav
 (kb:lesson/small-track-proof-covers-every-req-clause) and no check can read a test's assertions
 against a REQ's clauses. doc-reconcile took the run for a standalone one and skipped its verdict
 file; `orch-state.py next` showed it and one resumed message fixed it (10 s, one-off).
+
+## Decisions (the developer, 2026-12-14)
+
+1. The run dashboard spells the default data dir itself — not doing: `tools/runs` is a standalone developer tool, not shipped code.
+2. filed: TODO.md § Tweaks, "The atomic writer keeps a stale file mode"
+3. Retro 1 (red-first proof pins the old home) — not doing (the developer: no tests that only check something moved or is gone).
+4. Retro 2 (hand-back hook and sanctioned test breaks) — yes — applied as a pipeline change on main (docs(pipeline): retro proposals from sweep-2026-12-13-b).
+5. Retro 3 (plan-impact.py not executable) — yes — applied as a pipeline change on main (docs(pipeline): retro proposals from sweep-2026-12-13-b).
