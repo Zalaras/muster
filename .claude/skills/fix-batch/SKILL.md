@@ -220,7 +220,7 @@ shows no record with `refs: plan:<sweep>-<n>` — flip any to `accepted`, `date:
 ## 7. Final Validation and the result
 
 ```bash
-.claude/skills/orchestrate/scripts/gates.sh <sweep>-<n> --full-e2e   # --no-e2e when **E2E Scope**: none
+.claude/skills/orchestrate/scripts/gates.sh <sweep>-<n> --full-e2e   # --no-e2e only when **E2E Scope**: none and the branch changes no shipped code (gates.sh refuses it otherwise)
 ```
 
 A red spec outside the batch's scope is a regression the batch caused: one more fix wave as in

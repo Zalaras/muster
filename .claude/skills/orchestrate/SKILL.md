@@ -315,7 +315,7 @@ result.
    ```bash
    python3 $S <plan> merge-review --gates-failed <F>      # writes review.md; prints the verdict and any `WARN scope:` line — touch or promote that feature (Fix Wave Ordering § Rules) before wave 1
    git add plans/<plan>/review.md plans/<plan>/findings.jsonl plans/<plan>/review.code.md [plans/<plan>/review.browser.md] [plans/<plan>/review.maintainability.md] [plans/<plan>/review.critic.md]
-   git commit -- <those paths> -m "review(<plan>): cycle <N> — <verdict>"    # plus the harness trailers
+   git commit -m "review(<plan>): cycle <N> — <verdict>" -- <those paths>    # plus the harness trailers
    python3 $S <plan> reviewed "$(git rev-parse HEAD)"     # review_commits[N], for the next cycle's skip rules
    python3 $S <plan> finish review
    ```
@@ -334,7 +334,7 @@ cycle (kb:lesson/decision-made-inside-a-fix-wave).
 
 **Approved starts the run's one full sweep** (kb:adr/process-e2e-full-sweep-once-after-approval).
 Once the code is final — the verdict is `approved` and any Minor wave has passed its gate — start
-`gates.sh <plan> --full-e2e --all` in the background (`--no-e2e --all` for E2E Scope: none) and
+`gates.sh <plan> --full-e2e --all` in the background (`--no-e2e --all` for E2E Scope: none on a branch that changes no shipped code — gates.sh refuses it otherwise) and
 carry on with the Minor check, Step 7 and the Completion steps while it runs. `--all` keeps a docs
 check that is red mid-edit from stopping the suites. A red suite line routes as Final Validation's
 does; a green one is what Final Validation reuses.
@@ -528,7 +528,7 @@ will land, in the foreground with `timeout: 600000` (the harness backgrounds a l
 
 ```bash
 .claude/skills/orchestrate/scripts/gates.sh <plan-name> --full-e2e   # baseline + ```checks block, e2e = the whole suite
-.claude/skills/orchestrate/scripts/gates.sh <plan-name> --no-e2e     # only for E2E Scope: none
+.claude/skills/orchestrate/scripts/gates.sh <plan-name> --no-e2e     # only for E2E Scope: none with no shipped code changed; gates.sh refuses it otherwise
 ```
 
 The run's **one full E2E sweep** started at approval (Step 6); here its suites are a ledger reuse
