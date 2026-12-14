@@ -58,6 +58,88 @@ while IFS= read -r dup; do
   echo "NOTE  criterion $dup is cited by more than one edge case — re-read $dup's text against each, then write '(shared with edge case <m>)' on each citation past the first"
 done <<<"$dups"
 
+# 3b. A plan with a `## Proof`: an edge case routed to a criterion no Proof item writes a test for
+#     ("written by …") rides an existing test, so it quotes that test's title in backticks and the
+#     title must exist under web/render, web/e2e, web/src, internal, cmd or test. Twice in one sweep
+#     (sweep-2026-12-13-b-2, -b-3) an edge case named "the existing tests" without anyone opening
+#     them, and the state was never set up — a review cycle each. The lint cannot read whether the
+#     test reaches the state; it makes the planner open the file. A criterion whose checks line is
+#     itself a grep is the check, and needs no title.
+# 21. A `**Shape**` plan's red-first Proof item whose test file sits beside a module Affected Files
+#     marks new: the test cannot type-check before the module exists, and a tester treats a compile
+#     error as its own defect, not red (sweep-2026-12-13-b-5: two extra tester turns). NOTE only.
+proof_checks() {
+python3 - "$P" <<'PY'
+import os, re, subprocess, sys
+plan = open(sys.argv[1]).read()
+def section(name):
+    m = re.search(rf"^## {re.escape(name)}[^\n]*\n(.*?)(?=^## |\Z)", plan, re.S | re.M)
+    return m.group(1) if m else None
+def items(body, start, nested=False):
+    """An item runs from its opening line to the next one or a blank line; a nested item (a
+    bullet with indented sub-bullets and paragraphs) runs on past a blank line while the text
+    stays indented."""
+    out, cur = [], None
+    for line in body.splitlines():
+        if re.match(start, line):
+            if cur: out.append(cur)
+            cur = line
+        elif not line.strip():
+            if cur and not nested:
+                out.append(cur); cur = None
+        elif cur is not None and (not nested or line[0].isspace()):
+            cur += " " + line.strip()
+        elif cur is not None:
+            out.append(cur); cur = None
+    if cur: out.append(cur)
+    return out
+ID = r"\b[ERWD][0-9]+\b"
+TESTFILE = re.compile(r"(\.test\.ts|_test\.go|\.spec\.ts)$")
+proof = section("Proof")
+if proof is not None:
+    written = set()
+    for it in items(proof, r"^- ", nested=True):
+        if "written by" not in it: continue
+        tail = re.search(rf"\(({ID}(?:, *{ID})*)\)\.?\s*$", it)
+        written |= set(re.findall(ID, tail.group(1) if tail else it))
+    checks = re.search(r"^```checks[ \t]*\n(.*?)^```", plan, re.S | re.M)
+    greps = {m.group(1) for m in re.finditer(r"^([A-Z]+[0-9]+) +!? *(?:rg|grep)\b", checks.group(1) if checks else "", re.M)}
+    dirs = [d for d in ("web/render", "web/e2e", "web/src", "internal", "cmd", "test") if os.path.isdir(d)]
+    for it in items(section("Edge Cases") or "", r"^[0-9]+\. "):
+        n, _, rest = it.partition(".")
+        if "→" not in rest: continue  # check 2 reports it
+        after = rest.split("→", 1)[1]
+        if re.match(r"\s*\**untested", after): continue
+        ids = set(re.findall(ID, after))
+        if not ids or ids & written or ids <= greps: continue
+        titles = [t for t in re.findall(r"`([^`]+)`", after)
+                  if "/" not in t and not re.search(r"\.(ts|go|js|md|json|sh|py|html|css)$", t)]
+        crit = ", ".join(sorted(ids))
+        if not titles:
+            print(f"FAIL\tedge case {n} routes to {crit}, which no Proof item writes a test for: quote the existing test's title in backticks after the criterion, or write `untested: <why>`")
+        for t in titles:
+            r = subprocess.run(["grep", "-rqF", "--include=*.ts", "--include=*.go", "--", t, *dirs])
+            if r.returncode != 0:
+                print(f"FAIL\tedge case {n} cites a test that does not exist (`{t}` is under none of {', '.join(dirs)}): name the one that sets up the state, or write `untested: <why>`")
+if proof is not None and re.search(r"^\*\*Shape\*\*: *\S", plan, re.M):
+    new = set()
+    for it in items(section("Affected Files") or "", r"^- "):
+        if re.search(r"\(new\)|[:—–] *new\b", it):
+            new |= {p for p in re.findall(r"`((?:cmd|internal|web|tools)/[^`\s*]+\.[a-z]+)`", it) if not TESTFILE.search(p)}
+    for it in items(proof, r"^- ", nested=True):
+        label = re.match(r"^- \*\*([^*]+)\*\*", it)
+        if not label or not re.search(r"red[- ]first|red today", label.group(1)) or "after green" in it: continue
+        for test in dict.fromkeys(re.findall(r"`((?:cmd|internal|web|tools)/[^`\s]+)`", it)):
+            if not TESTFILE.search(test): continue
+            beside = sorted(m for m in new if os.path.dirname(m) == os.path.dirname(test))
+            if beside:
+                print(f"NOTE\tProof item '{label.group(1)}': {test} sits beside {', '.join(beside)}, which Affected Files marks new — that test cannot type-check before the module exists; write it after green and name the ownership check as the red-today proof")
+PY
+}
+while IFS=$'\t' read -r kind msg; do
+  case "$kind" in FAIL) note "$msg" ;; NOTE) echo "NOTE  $msg" ;; esac
+done < <(proof_checks)
+
 # 4. A ```checks block exists and every line is `<ID> <command>` (shortcut-fixes).
 if ! grep -q '^```checks' "$P"; then
   note 'no ```checks block'
