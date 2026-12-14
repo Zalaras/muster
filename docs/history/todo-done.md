@@ -2912,6 +2912,12 @@ that the dashboard shows.
 
 - [x] **Plurals are written six ways** ✅ done 2026-12-14 (plan `sweep-2026-12-13-b-5`, via `/fix`) — six places pluralise a count with their own wording rule. Expected: one plural helper every count uses. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
 
+- [x] **"Is this path inside that folder" is written four times** ✅ done 2026-12-14 (plan `sweep-2026-12-13-b-6`, via `/fix`) — the reader, self-update, plan lookup and session location each check whether a path sits under a folder in their own way (one by string prefix), and "resolve the path or clean it" is written several times too. Expected: one small path owner that every caller uses. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
+
+- [x] **The test transcript helper copies Claude Code's folder naming** ✅ done 2026-12-14 (plan `sweep-2026-12-13-b-6`, via `/fix`) — the test helper that writes transcripts names their folder with its own copy of Claude Code's path encoding, which already lacks production's length limit. Expected: the test helper asks the adapter for the path, so tests and production can't disagree. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
+
+- [x] **A render fixture writes a raw Claude Code transcript line** ✅ done 2026-12-14 (plan `sweep-2026-12-13-b-6`, via `/fix`) — one render fixture scenario writes a Claude Code `init` transcript line by hand instead of through the adapter's test helpers, the one place Claude Code's format may live. Expected: the line comes from the adapter's test helpers like the scenario's other lines. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
+
 ## Features
 
 - [x] **Need a way to restart all claude session with latest Claude version** ([#88](https://github.com/Zalaras/muster/issues/88)) ✅ done 2026-11-04 (plan `restart-latest-claude`, via `/orchestrate`; approved review cycle 2) —
