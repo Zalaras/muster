@@ -102,6 +102,8 @@ claim did not hold — say so and finish `blocked`. Re-spawned to re-run, the or
 
 Write to `plans/<plan-name>/web-tests.md`:
 
+A test green on today's tree is a pin: mark its Status `pass (pin)` and, once you have run it red in a throwaway copy with the source line it guards removed, add `shown red: <test file> "<test name>" — removed <source file:line>, failed <assertion>` under `## Notes` — the hand-back blocks a pin without one.
+
 ```markdown
 # Web Tests: <Plan Name>
 

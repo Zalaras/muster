@@ -10,6 +10,9 @@ pathlib.Path("ran").open("a").write("x")
 if pathlib.Path("red").exists() and __file__.endswith("handback-checks.py"):
     print("web/src/features/new.ts is not named in web/src/features/CLAUDE.md")
     sys.exit(1)
+if pathlib.Path("nolog").exists() and __file__.endswith("log-check.py"):
+    print("plans/p/doc-reconcile.md has no commit since your last change to the files you own")
+    sys.exit(1)
 """
 
 
@@ -97,6 +100,15 @@ class HandbackHook(unittest.TestCase):
                   self.hook("PreToolUse", role="review-work"), self.hook("SubagentStop", role="general-purpose")):
             self.assertEqual((0, "", ""), (r.returncode, r.stdout.strip(), r.stderr))
         self.assertEqual(0, self.ran())
+
+
+    def test_doc_reconcile_is_checked_for_its_log_only(self):
+        self.red(); (self.repo / "nolog").write_text("x")
+        out = self.denied(self.hook("PreToolUse", role="doc-reconcile"))
+        self.assertEqual("deny", out["permissionDecision"])
+        self.assertIn("run-log check for doc-reconcile", out["permissionDecisionReason"])
+        self.assertNotIn("new.ts", out["permissionDecisionReason"], "the code checks are not its")
+        self.assertEqual(1, self.ran(), "log-check.py alone ran")
 
 
 if __name__ == "__main__":

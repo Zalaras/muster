@@ -108,6 +108,8 @@ diagnosis did not hold — say so and finish `blocked`.
 
 Write to `plans/<plan-name>/render-tests.md`:
 
+A test green on today's tree is a pin: mark its Status `pass (pin)` and, once you have run it red in a throwaway copy with the source line it guards removed, add `shown red: <test file> "<test name>" — removed <source file:line>, failed <assertion>` under `## Notes` — the hand-back blocks a pin without one.
+
 ```markdown
 # Render Tests: <Plan Name>
 

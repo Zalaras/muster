@@ -159,6 +159,7 @@ is a locator defect in *your* spec (the product has not changed yet); fix it bef
 asserting new behaviour stay collection-only. Mark each Tests-table row `ran-green-at-authoring` or
 `collection-only` and paste the filtered run's summary line
 (kb:lesson/authored-tests-never-run-before-validate).
+Each `ran-green-at-authoring` row also needs a `shown red: <test file> "<test name>" — removed <source file:line>, failed <assertion>` line, run red in a throwaway copy with the source line it guards removed; the hand-back blocks a pin without one.
 
 **Red-first (`/fix`).** When the prompt says red-first, the plan's `## Proof` spec pins a defect
 that exists now: after `make web-build build`, run it live; it must fail on the assertion the plan
