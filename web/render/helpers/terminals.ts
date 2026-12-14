@@ -29,8 +29,14 @@ export function terminalsPanel(page: Page): Locator {
   return page.getByRole("dialog", { name: "Terminals", exact: true });
 }
 
-/** A terminal's row `<li>`, found by its switch button's name. */
+/** A terminal's switch button inside the panel, named for the terminal. */
 export function terminalRow(page: Page, name: string): Locator {
+  return terminalsPanel(page).getByRole("button", { name, exact: true });
+}
+
+/** A terminal's row `<li>`, which holds the switch button, the state word, ✎ and ×; found by
+ * its switch button's name. */
+export function terminalRowBox(page: Page, name: string): Locator {
   return terminalsPanel(page)
     .locator("li.trow")
     .filter({ has: page.getByRole("button", { name, exact: true }) });

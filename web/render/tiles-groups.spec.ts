@@ -15,7 +15,7 @@ import { openSettingsDialog } from "./helpers/theme";
 import {
   chips,
   chipTitles,
-  emptyTabMessage,
+  emptyGridNote,
   gridShape,
   inbox,
   inside,
@@ -650,9 +650,9 @@ test("a group whose members have all ended and are hidden shows its section empt
   await expect(tabList(page)).toBeVisible();
   await choose(page, "Finished");
   await expect(tabCount(tabButton(page, "Finished"))).toHaveText("0");
-  await expect(emptyTabMessage(page)).toBeVisible();
-  await expect(emptyTabMessage(page)).toHaveText(/^No sessions in Finished yet/);
-  await expect(emptyTabMessage(page)).toContainText("drag");
+  await expect(emptyGridNote(page)).toBeVisible();
+  await expect(emptyGridNote(page)).toHaveText(/^No sessions in Finished yet/);
+  await expect(emptyGridNote(page)).toContainText("drag");
   await expect(tilesIn(page)).toHaveCount(0);
   await expect(offRow(page).getByText(/^2 ended hidden · Show$/)).toBeVisible();
 
@@ -671,7 +671,7 @@ test("a tab with no sessions it shows says 'No sessions in <name> yet' with how 
   await dashboard.open("hide-ended-all-ended");
   await expect(tabList(page)).toBeVisible();
   await choose(page, "Finished");
-  await expect(emptyTabMessage(page)).toHaveText(
+  await expect(emptyGridNote(page)).toHaveText(
     /^No sessions in Finished yet — drag a tile's header onto its tab, or use a tile's group control$/,
   );
 });
@@ -785,7 +785,7 @@ test("a group with no members keeps its tab at zero and shows 'No sessions in Em
   expect(await tabDots(tabButton(page, "Empty"))).toEqual([]);
   await choose(page, "Empty");
   await expect(tilesIn(page)).toHaveCount(0);
-  await expect(emptyTabMessage(page)).toHaveText(
+  await expect(emptyGridNote(page)).toHaveText(
     /^No sessions in Empty yet — drag a tile's header onto its tab, or use a tile's group control$/,
   );
 });

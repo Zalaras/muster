@@ -24,7 +24,24 @@ import {
   shellTmuxTarget,
   tileSurfaceGroup,
 } from "./shell";
+import {
+  newTerminalButton,
+  shellCount as shellCountIn,
+  terminalRow,
+  terminalsOpener as terminalsOpenerIn,
+  terminalsPanel,
+} from "../../render/helpers/terminals";
 import { lastNonBlankLine, tmuxCapturePane } from "./shellinput";
+
+// The panel, its rows and the New terminal button are pure DOM and live in the render tier's
+// helper (web/render/helpers/terminals.ts), written once for both tiers; the opener and the
+// count take a `TerminalHost` here and the group or `shell` button there.
+export {
+  newTerminalButton,
+  terminalRow,
+  terminalRowBox,
+  terminalsPanel,
+} from "../../render/helpers/terminals";
 
 const execFileAsync = promisify(execFile);
 
@@ -54,25 +71,12 @@ export function docsButton(host: TerminalHost): Locator {
 }
 
 export function terminalsOpener(host: TerminalHost): Locator {
-  return host.group.getByRole("button", { name: "Terminals", exact: true });
+  return terminalsOpenerIn(host.group);
 }
 
 /** `span.shellcount` inside the `shell` button; absent (not hidden) below two terminals. */
 export function shellCount(host: TerminalHost): Locator {
-  return shellButton(host).locator("span.shellcount");
-}
-
-export function terminalsPanel(page: Page): Locator {
-  return page.getByRole("dialog", { name: "Terminals", exact: true });
-}
-
-export function terminalRow(page: Page, name: string): Locator {
-  return terminalsPanel(page).getByRole("button", { name, exact: true });
-}
-
-/** The row container: the row button's parent, which holds the name, the state word, ✎ and ×. */
-export function terminalRowBox(page: Page, name: string): Locator {
-  return terminalRow(page, name).locator("xpath=..");
+  return shellCountIn(shellButton(host));
 }
 
 export function renameButton(page: Page, name: string): Locator {
@@ -85,10 +89,6 @@ export function closeButton(page: Page, name: string): Locator {
 
 export function renameField(page: Page): Locator {
   return terminalsPanel(page).getByRole("textbox", { name: "Terminal name", exact: true });
-}
-
-export function newTerminalButton(page: Page): Locator {
-  return terminalsPanel(page).getByRole("button", { name: "New terminal", exact: true });
 }
 
 export function closeConfirm(page: Page, name: string): Locator {

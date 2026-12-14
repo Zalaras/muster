@@ -30,9 +30,17 @@ export function scratchRows(region: Locator): Locator {
   return readerNav(region).locator("button.f.scratch");
 }
 
-/** One scratch row by (a part of) its relative path. */
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** One scratch row by its whole relative path (`findings.md`, `notes/options.md`): the row
+ * whose name label reads exactly that path, so `a.md` never matches `notes/a.md`. Only in the
+ * DOM while the section is unfolded. */
 export function scratchRow(region: Locator, rel: string): Locator {
-  return scratchRows(region).filter({ hasText: rel });
+  return scratchRows(region).filter({
+    has: region.page().locator(".nm", { hasText: new RegExp(`^${escapeRegExp(rel)}$`) }),
+  });
 }
 
 /** A row's `tmp` badge. */

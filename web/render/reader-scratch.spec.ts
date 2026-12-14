@@ -82,7 +82,7 @@ async function expectClaudeRowsFitNav(region: Locator, scratch: RecordedScratch)
   }
   const noScroll = await readerNav(region).evaluate((el) => el.scrollWidth <= el.clientWidth);
   expect(noScroll, "the nav does not scroll sideways").toBe(true);
-  const nested = scratchRow(region, "options.md");
+  const nested = scratchRow(region, "notes/options.md");
   await expect(nested).toHaveAttribute("title", `${scratch.dir}/notes/options.md`);
   const label = nested.locator(".nm");
   await expect(label).toHaveCSS("text-overflow", "ellipsis");

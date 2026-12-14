@@ -23,7 +23,6 @@
 import { type Box, boxOf } from "./geometry";
 import { expect, type Locator, type Page, settleFor } from "./harness";
 import { docBar, readerNav, renderedBody } from "./reader";
-import { liveTileById } from "./tiles";
 
 // ── Reader locators ─────────────────────────────────────────────────────────────────────
 //
@@ -43,26 +42,9 @@ export {
 
 // ── Surface buttons ─────────────────────────────────────────────────────────────────────
 //
-// By role and name, as `web/e2e/helpers/shell.ts`'s `mainheadSurfaceButton` and
-// `tileSurfaceButton` are: the segmented group is `role="group" aria-label="Surface"` in
-// both hosts, and each segment a button named for its kind.
-
-export type SurfaceKind = "claude" | "shell" | "docs";
-
-/** The Focus mainhead's surface segment button, by exact accessible name. */
-export function mainheadSurfaceButton(page: Page, kind: SurfaceKind): Locator {
-  return page
-    .locator("#mainhead")
-    .getByRole("group", { name: "Surface" })
-    .getByRole("button", { name: kind, exact: true });
-}
-
-/** A tile's surface segment button, scoped by session id. */
-export function tileSurfaceButton(page: Page, sessionId: number, kind: SurfaceKind): Locator {
-  return liveTileById(page, sessionId)
-    .getByRole("group", { name: "Surface" })
-    .getByRole("button", { name: kind, exact: true });
-}
+// The surfaces helper owns the segmented control in both hosts; re-exported so the find spec
+// reads one module for the surface it opens the reader from.
+export { mainheadSurfaceButton, type SurfaceKind, tileSurfaceButton } from "./surfaces";
 
 // ── Find-bar locators ───────────────────────────────────────────────────────────────────
 

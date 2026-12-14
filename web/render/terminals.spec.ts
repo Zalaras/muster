@@ -12,7 +12,7 @@ import {
   mainheadTerminalsOpener,
   newTerminalButton,
   shellCount,
-  terminalRow,
+  terminalRowBox,
   terminalsPanel,
   tileTerminalsOpener,
 } from "./helpers/terminals";
@@ -131,8 +131,8 @@ test("the panel lists shell 1 idle and build running with the spinner, rename on
   await expect(terminalsPanel(page)).toBeVisible();
   await expect(terminalsPanel(page).getByText("Terminals", { exact: true })).toBeVisible();
 
-  const idle = terminalRow(page, "shell 1");
-  const busy = terminalRow(page, "build");
+  const idle = terminalRowBox(page, "shell 1");
+  const busy = terminalRowBox(page, "build");
   await expect(idle.locator(".tstate")).toHaveText("idle");
   await expect(busy.locator(".tstate")).toHaveText("running");
   await expect(busy.locator(".tstate .shellact")).toHaveAttribute("data-act", "busy");

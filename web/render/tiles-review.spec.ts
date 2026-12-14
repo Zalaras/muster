@@ -5,7 +5,7 @@ import { boxOf } from "./helpers/geometry";
 import { expect, type Page, type RenderFixture, test } from "./helpers/harness";
 import {
   chips,
-  emptyTabMessage,
+  emptyGridNote,
   inside,
   offRow,
   tabButton,
@@ -176,11 +176,11 @@ test("an all-ended group with hideEnded off shows 'Nothing on screen in Finished
   await tabButton(page, "Finished").click();
   await expect(tabButton(page, "Finished")).toHaveAttribute("aria-selected", "true");
   await expect(tilesIn(page)).toHaveCount(0);
-  await expect(emptyTabMessage(page)).toBeVisible();
-  await expect(emptyTabMessage(page)).toHaveText(
+  await expect(emptyGridNote(page)).toBeVisible();
+  await expect(emptyGridNote(page)).toHaveText(
     "Nothing on screen in Finished — click a chip below",
   );
-  await expect(emptyTabMessage(page)).not.toContainText("drag");
+  await expect(emptyGridNote(page)).not.toContainText("drag");
   await expect(chips(page)).toHaveCount(2);
   await expect(chips(page).first()).toBeVisible();
   await expect(offRow(page).getByText(/ended hidden · Show/)).toHaveCount(0);

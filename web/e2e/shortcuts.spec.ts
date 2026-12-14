@@ -1,6 +1,5 @@
 import { expect, settleFor, test } from "./helpers/fixtures";
-import { driveToState } from "./helpers/groups";
-import { launchSession, scratchDirectory, type SessionObject } from "./helpers/session";
+import { driveToState, launchTitled } from "./helpers/groups";
 import { activeElementInsideAnyTerminal, liveTile } from "./helpers/terminal";
 import {
   enterTiles,
@@ -36,17 +35,13 @@ test("pressing Opt+Cmd+0 in Tiles brings the neediest off-screen session onto th
   request,
   daemon,
 }) => {
-  const dirs = await Promise.all(Array.from({ length: 5 }, () => scratchDirectory()));
+  await page.goto(daemon.dashboardUrl);
+  const { sessions, cleanup } = await launchTitled(
+    page,
+    daemon,
+    Array.from({ length: 5 }, (_, i) => `e6b-${i}`),
+  );
   try {
-    await page.goto(daemon.dashboardUrl);
-    const titles = dirs.map((_, i) => `e6b-${i}`);
-    const sessions: SessionObject[] = [];
-    for (const [i, dir] of dirs.entries()) {
-      sessions.push(
-        await launchSession(page, daemon, { directory: dir.path, title: titles[i] ?? "" }),
-      );
-    }
-
     await enterTiles(page);
     await expect(gridTiles(page)).toHaveCount(4);
     const before = await gridSessionIds(page);
@@ -72,6 +67,6 @@ test("pressing Opt+Cmd+0 in Tiles brings the neediest off-screen session onto th
     await settleFor(page, 600);
     expect(await activeElementInsideAnyTerminal(page)).toBe(false);
   } finally {
-    await Promise.all(dirs.map((d) => d.cleanup()));
+    await cleanup();
   }
 });

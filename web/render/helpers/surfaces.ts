@@ -63,11 +63,12 @@ export function mainheadSurfaceButton(page: Page, kind: SurfaceKind): Locator {
   return mainheadSurfaceGroup(page).getByRole("button", { name: kind, exact: true });
 }
 
-/** A tile's segmented group, scoped by `data-session-id` (`liveTileById`) rather than
- * title text — the same disambiguation `tileRenameButton` and `tileDragHandleById` already
- * need, since every tile's footer carries identically-named `claude`/`shell` buttons. */
+/** A tile's `claude | shell | ▾ | docs` group, scoped by `data-session-id` (`liveTileById`)
+ * rather than title text, since every tile carries identically-named buttons, and found by its
+ * role and name inside the tile (`role="group"`, `aria-label="Surface"`, the same component as
+ * the mainhead's) so it holds wherever the tile puts it (kb:adr/surfaces-switch-in-tile-header). */
 export function tileSurfaceGroup(page: Page, sessionId: number): Locator {
-  return liveTileById(page, sessionId).locator(".thead .surfseg");
+  return liveTileById(page, sessionId).getByRole("group", { name: "Surface", exact: true });
 }
 
 /** One of a tile's segment buttons, by exact accessible name. */

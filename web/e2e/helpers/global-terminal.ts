@@ -14,6 +14,7 @@ import { homedir } from "node:os";
 import { promisify } from "node:util";
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
+import { viewGroup, viewSegment } from "../../render/helpers/global-terminal";
 import type { ScratchDaemon } from "./daemon";
 import { lastNonBlankLine, tmuxCapturePane } from "./shellinput";
 
@@ -28,20 +29,20 @@ export const DISCONNECTED_TEXT = "disconnected — daemon down";
 
 // ── masthead ─────────────────────────────────────────────────────────────────────────────
 
-export function viewGroup(page: Page): Locator {
-  return page.getByRole("group", { name: "View" });
-}
+// The View switcher and its segments are pure DOM and live in the render tier's helper
+// (web/render/helpers/global-terminal.ts), written once for both tiers.
+export { viewGroup };
 
 export function terminalSegment(page: Page): Locator {
-  return viewGroup(page).getByRole("button", { name: "Terminal", exact: true });
+  return viewSegment(page, "Terminal");
 }
 
 export function focusSegment(page: Page): Locator {
-  return viewGroup(page).getByRole("button", { name: "Focus", exact: true });
+  return viewSegment(page, "Focus");
 }
 
 export function tilesSegment(page: Page): Locator {
-  return viewGroup(page).getByRole("button", { name: "Tiles", exact: true });
+  return viewSegment(page, "Tiles");
 }
 
 /** Asserts which of the three segments is pressed, and that the other two are not. */

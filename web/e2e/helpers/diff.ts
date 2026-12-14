@@ -20,9 +20,14 @@ import { promisify } from "node:util";
 import type { Browser, Locator, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import type { APIRequestContext, ScratchDaemon } from "./fixtures";
+import { viewer } from "../../render/helpers/diff";
 import { git, type ScratchRepo, scratchRepo } from "./card-location";
 import { envelopedSessionStart } from "./payloads";
 import { envelopeOpts, launchSession, type SessionObject } from "./session";
+
+// The viewer region is pure DOM and lives in the render tier's helper
+// (web/render/helpers/diff.ts), written once for both tiers.
+export { viewer };
 
 const execFileAsync = promisify(execFile);
 
@@ -487,10 +492,6 @@ export function openDiffButton(page: Page): Locator {
 
 export function closeDiffButton(page: Page): Locator {
   return page.getByRole("button", { name: /Close diff ×$/ });
-}
-
-export function viewer(page: Page): Locator {
-  return page.getByRole("region", { name: "Diff", exact: true });
 }
 
 export function closeViewerButton(page: Page): Locator {

@@ -35,8 +35,13 @@ import {
   sessionCard,
   stateBadge,
 } from "./session";
+import { settingsTab } from "../../render/helpers/notifications";
 import { HookFeed } from "./state-transitions";
 import { openSettingsDialog } from "./theme";
+
+// The Settings dialog's section tab is pure DOM and lives in the render tier's helper
+// (web/render/helpers/notifications.ts), written once for both tiers.
+export { settingsTab };
 
 const execFileAsync = promisify(execFile);
 
@@ -399,12 +404,6 @@ export async function openNotificationsTab(page: Page): Promise<Locator> {
   await settingsTab(dialog, "Notifications").click();
   await expect(settingsTab(dialog, "Notifications")).toHaveAttribute("aria-selected", "true");
   return dialog;
-}
-
-export function settingsTab(dialog: Locator, name: "General" | "Notifications"): Locator {
-  return dialog
-    .getByRole("tablist", { name: "Settings sections" })
-    .getByRole("tab", { name, exact: true });
 }
 
 export function notificationsPanel(dialog: Locator): Locator {

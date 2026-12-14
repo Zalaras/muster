@@ -28,8 +28,9 @@ export function settingsTabList(dialog: Locator): Locator {
   return dialog.getByRole("tablist", { name: "Settings sections" });
 }
 
+/** A section's tab, inside the `Settings sections` tablist. */
 export function settingsTab(dialog: Locator, name: "General" | "Notifications"): Locator {
-  return dialog.getByRole("tab", { name, exact: true });
+  return settingsTabList(dialog).getByRole("tab", { name, exact: true });
 }
 
 /** The tab's own panel (`role="tabpanel"` named by its tab). General's is the form. */

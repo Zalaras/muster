@@ -26,6 +26,7 @@ import {
   newTerminalButton,
   shellCount,
   terminalRow,
+  terminalRowBox,
   terminalsPanel,
 } from "./helpers/terminals";
 import { liveTileById } from "./helpers/tiles";
@@ -232,7 +233,7 @@ test.describe("viewer", () => {
     const note = page.locator("#sizenote");
     const before = (await note.isVisible()) ? ((await note.textContent()) ?? "").trim() : "";
     await mainheadTerminalsOpener(page).click();
-    await terminalRow(page, "build").getByRole("button", { name: "build", exact: true }).click();
+    await terminalRow(page, "build").click();
     await expect(v).toHaveCount(0);
     await expect(mainheadSurfaceButton(page, "shell")).toHaveAttribute("aria-pressed", "true");
     await expect(diffButton(page)).toHaveText(/View diff ›$/);
@@ -270,7 +271,7 @@ test.describe("viewer", () => {
       }
     };
     await mainheadTerminalsOpener(page).click();
-    await terminalRow(page, "build").hover();
+    await terminalRowBox(page, "build").hover();
     await page.getByRole("button", { name: "Rename build", exact: true }).click();
     const field = terminalsPanel(page).getByRole("textbox", { name: "Terminal name", exact: true });
     await expect(field).toBeFocused();
@@ -279,7 +280,7 @@ test.describe("viewer", () => {
     await expect(field).toHaveCount(0);
     await stillOpen();
 
-    await terminalRow(page, "shell 1").hover();
+    await terminalRowBox(page, "shell 1").hover();
     const deleted = page.waitForRequest(
       (r) => r.method() === "DELETE" && /\/api\/sessions\/\d+\/shells\/1$/.test(r.url()),
     );
@@ -303,7 +304,7 @@ test.describe("viewer", () => {
     const v = await openViewer(page);
     await mainheadTerminalsOpener(page).click();
     await expect(terminalsPanel(page)).toBeVisible();
-    await terminalRow(page, "shell 1").hover();
+    await terminalRowBox(page, "shell 1").hover();
     const deleted = page.waitForRequest(
       (r) => r.method() === "DELETE" && /\/api\/sessions\/\d+\/shells\/1$/.test(r.url()),
     );

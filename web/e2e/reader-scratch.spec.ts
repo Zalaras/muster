@@ -34,7 +34,6 @@ import {
   launchWithScratchpad,
   makeNewShapeScratchpad,
   makeScratchpad,
-  noPlanChip,
   planChip,
   postHook,
   scratchRow,
@@ -88,10 +87,9 @@ test("a SessionStart naming a well-formed scratchpad folder shows 1 tmp on a fol
     const summary = claudeSummary(region);
     await expect(summary).toHaveAttribute("aria-expanded", "false");
     await expect(tmpChip(region)).toHaveText("1 tmp");
-    await expect(noPlanChip(region)).toBeVisible();
-    await expect(planChip(region)).toHaveCount(0);
+    await expect(planChip(region)).toHaveText("no plan");
     await expect(planSlotEntry(region)).toHaveCount(0);
-    await expect(scratchRows(region, scratch.dir)).toHaveCount(0);
+    await expect(scratchRows(region)).toHaveCount(0);
 
     const listing = await getScratchListing(page, daemon, session.id);
     expect(listing?.dir).toBe(scratch.dir);
@@ -159,7 +157,7 @@ test("a routed Write hook naming a new .md in the scratchpad moves the chip from
     );
 
     await expect(tmpChip(region)).toHaveText("2 tmp");
-    await expect(scratchRows(region, scratch.dir)).toHaveCount(2);
+    await expect(scratchRows(region)).toHaveCount(2);
     await expect.poll(() => claudeRowOrder(region, scratch.dir)).toEqual([second, older]);
     await expect(scratchRow(region, "second.md")).toContainText("now");
 
@@ -216,7 +214,7 @@ test("a routed Write hook naming a non-markdown file in the scratchpad adds no r
     expect(tracker.listingRequests).toBe(1);
     await unfoldClaudeSection(region);
     await expect(scratchRow(region, "data.json")).toHaveCount(0);
-    await expect(scratchRows(region, scratch.dir)).toHaveCount(2);
+    await expect(scratchRows(region)).toHaveCount(2);
   } finally {
     await scratch.cleanup();
     await cleanup();
@@ -266,7 +264,7 @@ test("a /clear pair naming a new empty scratchpad drops the tmp chip while the o
     await expect.poll(() => getScratchpadDir(page, daemon, session.id)).toBe(newScratch.dir);
     await expect(tmpChip(region)).toHaveCount(0);
     await expect(claudeSummary(region)).toBeVisible();
-    await expect(scratchRows(region, oldScratch.dir)).toHaveCount(0);
+    await expect(scratchRows(region)).toHaveCount(0);
     expect((await getScratchListing(page, daemon, session.id))?.files).toEqual([]);
     expect(tracker.listingRequests).toBe(1);
     await expect(barFileName(region)).toHaveText("findings.md");
@@ -451,7 +449,7 @@ test("an ended session keeps its claude section, plan and scratch rows openable 
       await mainheadSurfaceButton(page, "docs").click();
       const region = readerRegion(page, "scratch-e4-a");
       await expect(claudeSummary(region)).toBeVisible();
-      await expect(planChip(region)).toBeVisible();
+      await expect(planChip(region)).toHaveText("plan");
       await expect(tmpChip(region)).toHaveText("1 tmp");
       await unfoldClaudeSection(region);
 
@@ -523,7 +521,7 @@ test("a malformed, relative, wrong-parent or null scratchpad_dir never sets the 
     const region = readerRegion(page, "scratch-malformed");
 
     await test.step("a malformed, relative, wrong-parent or null scratchpad_dir leaves the scratchpad unset with no tmp chip and a null scratch block, and a well-formed one then sets it (D1, REQ-1, INV-1, edge cases 1-2)", async () => {
-      await expect(noPlanChip(region)).toBeVisible();
+      await expect(planChip(region)).toHaveText("no plan");
 
       const malformed: [string, string | null][] = [
         ["null, as a -p session sends", null],
@@ -545,7 +543,7 @@ test("a malformed, relative, wrong-parent or null scratchpad_dir never sets the 
       }
       expect(await getScratchListing(page, daemon, session.id)).toBeNull();
       await expect(tmpChip(region)).toHaveCount(0);
-      await expect(noPlanChip(region)).toBeVisible();
+      await expect(planChip(region)).toHaveText("no plan");
 
       await postHook(
         page,
@@ -609,11 +607,10 @@ test("with a plan and scratch files the folded row carries the plan and 3 tmp ch
     await mainheadSurfaceButton(page, "docs").click();
     const region = readerRegion(page, "scratch-list");
     await expect(claudeSummary(region)).toHaveAttribute("aria-expanded", "false");
-    await expect(planChip(region)).toBeVisible();
-    await expect(noPlanChip(region)).toHaveCount(0);
+    await expect(planChip(region)).toHaveText("plan");
     await expect(tmpChip(region)).toHaveText("3 tmp");
     await expect(planSlotEntry(region)).toHaveCount(0);
-    await expect(scratchRows(region, scratch.dir)).toHaveCount(0);
+    await expect(scratchRows(region)).toHaveCount(0);
 
     const listing = await getScratchListing(page, daemon, session.id);
     expect(listing?.files.map((f) => f.path)).toEqual(["notes/a.md", "b.md", "UPPER.MD"]);
@@ -717,7 +714,7 @@ test("claude-section focus identity: Enter and Space toggle the section, and the
       await summary.focus();
       await page.keyboard.press("Space");
       await expect(summary).toHaveAttribute("aria-expanded", "false");
-      await expect(scratchRows(region, scratch.dir)).toHaveCount(0);
+      await expect(scratchRows(region)).toHaveCount(0);
       await expect(summary).toBeFocused();
       expect(await page.evaluate((n) => document.activeElement === n, summaryNode)).toBe(true);
     });
@@ -801,7 +798,7 @@ test("the fold is remembered per session across a page reload, and another sessi
     await mainheadSurfaceButton(page, "docs").click();
     const regionB = readerRegion(page, "scratch-fold-b");
     await expect(claudeSummary(regionB)).toHaveAttribute("aria-expanded", "false");
-    await expect(scratchRows(regionB, scratchB.dir)).toHaveCount(0);
+    await expect(scratchRows(regionB)).toHaveCount(0);
   } finally {
     await scratchA.cleanup();
     await scratchB.cleanup();
@@ -824,7 +821,7 @@ test("a plan named after the reader opened flips the plan chip from no plan to p
     );
     await mainheadSurfaceButton(page, "docs").click();
     const region = readerRegion(page, "scratch-plan");
-    await expect(noPlanChip(region)).toBeVisible();
+    await expect(planChip(region)).toHaveText("no plan");
     await expect(tmpChip(region)).toHaveCount(0);
     const tracker = new ReaderRequestTracker(page);
 
@@ -844,8 +841,7 @@ test("a plan named after the reader opened flips the plan chip from no plan to p
       }),
     );
 
-    await expect(planChip(region)).toBeVisible();
-    await expect(noPlanChip(region)).toHaveCount(0);
+    await expect(planChip(region)).toHaveText("plan");
     await settleFor(page, 1_000);
     expect(tracker.listingRequests).toBe(0);
   } finally {
@@ -997,7 +993,7 @@ test("new-shape scratchpad folders: a SessionStart shows 1 tmp, a /clear to a se
       );
       await expect.poll(() => getScratchpadDir(page, daemon, session.id)).toBe(second.dir);
       await expect(tmpChip(region)).toHaveCount(0);
-      await expect(scratchRows(region, first.dir)).toHaveCount(0);
+      await expect(scratchRows(region)).toHaveCount(0);
       expect((await getScratchListing(page, daemon, session.id))?.files).toEqual([]);
 
       const straggler = await envelopeHook(

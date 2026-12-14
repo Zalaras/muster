@@ -33,15 +33,16 @@ const musterdBin = resolve(here, "../../../bin/musterd");
 /** The `bin/musterd` the scratch daemons run, for a command typed into a pane. */
 export const MUSTERD_BIN = musterdBin;
 
-export const PLUGIN_SWITCH_NAME = "Include Muster Claude Plugin";
+// The Plugin switch and the dialog's height are pure DOM and live in the render tier's helper
+// (web/render/helpers/launch-plugin.ts), written once for both tiers.
+export {
+  dialogHeight,
+  PLUGIN_SWITCH_NAME,
+  pluginSwitch,
+} from "../../render/helpers/launch-plugin";
 
 export const NEW_HINT =
   "Claude can read and change this session in Muster (notes, title, groups…) with the musterd command line. Ending or removing sessions still asks.";
-
-/** The switch on whichever tab is showing: exactly one is visible per tab (Testable UI Elements). */
-export function pluginSwitch(dialog: Locator): Locator {
-  return dialog.getByRole("switch", { name: PLUGIN_SWITCH_NAME });
-}
 
 /** The New tab's fixed hint line. */
 export function newHint(dialog: Locator): Locator {
@@ -206,11 +207,6 @@ export async function repoLastPlugin(
   const repo = repos.find((r) => r.path === path);
   if (!repo) throw new Error(`no repo row for ${path}`);
   return repo.lastPlugin;
-}
-
-/** The dialog's rendered height in CSS pixels. */
-export async function dialogHeight(dialog: Locator): Promise<number> {
-  return await dialog.evaluate((el) => el.getBoundingClientRect().height);
 }
 
 /** The daemon's data dir and a path inside it compare by real path (the scratch dir sits under a symlinked tmpdir). */

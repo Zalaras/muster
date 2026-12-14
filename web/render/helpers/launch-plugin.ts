@@ -8,9 +8,13 @@ export const NEW_HINT =
 export const KEPT_HINT = "Kept from this session's earlier Muster launch.";
 export const FOLDER_HINT = "This folder's last choice.";
 
-/** The Plugin switch — a native checkbox with `role="switch"`, named by its label. */
+/** The Plugin switch's label, which names it. */
+export const PLUGIN_SWITCH_NAME = "Include Muster Claude Plugin";
+
+/** The Plugin switch — a native checkbox with `role="switch"`, named by its label; exactly one
+ * is visible per tab. */
 export function pluginSwitch(dialog: Locator): Locator {
-  return dialog.getByRole("switch", { name: "Include Muster Claude Plugin" });
+  return dialog.getByRole("switch", { name: PLUGIN_SWITCH_NAME });
 }
 
 /** `#plugin-hint` — the line under the switch. */

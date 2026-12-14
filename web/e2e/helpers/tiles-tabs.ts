@@ -13,6 +13,7 @@
 import { expect } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 import type { ScratchDaemon } from "./daemon";
+import { emptyGridNote } from "../../render/helpers/tiles-groups";
 import { openMenu } from "./groups";
 import { openSettingsDialog, settingsCloseButton } from "./theme";
 
@@ -94,9 +95,10 @@ export function tilesActionsButton(page: Page): Locator {
   return page.getByRole("button", { name: "Tiles actions", exact: true });
 }
 
-/** `No sessions in <tab> yet`, the empty tab's message. */
+/** `No sessions in <tab> yet`, the empty tab's message: the render tier's empty-grid note
+ * (web/render/helpers/tiles-groups.ts) while it reads that. */
 export function emptyTabMessage(page: Page): Locator {
-  return page.getByText(/^No sessions in /);
+  return emptyGridNote(page).filter({ hasText: /^No sessions in / });
 }
 
 /** `Nothing on screen in <tab> — click a chip below`, the empty grid's line over chips. */

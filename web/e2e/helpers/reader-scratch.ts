@@ -17,6 +17,7 @@ import { dirname, join } from "node:path";
 import type { Locator, Page, ScratchDaemon } from "./fixtures";
 import { expect } from "./fixtures";
 import { envelopedSessionStart, rawUserPromptSubmit } from "./payloads";
+import { claudeSummary } from "../../render/helpers/reader-scratch";
 import { readerNav } from "./reader";
 import { envelopeOpts, launchSession, type SessionObject } from "./session";
 
@@ -228,43 +229,17 @@ export async function getScratchListing(
 }
 
 // ── Locators (the claude section — Testable UI Elements) ─────────────────────────────────
-
-/** The summary row: a button named `Claude` carrying `aria-expanded`. */
-export function claudeSummary(region: Locator): Locator {
-  return readerNav(region).getByRole("button", { name: "Claude", exact: true });
-}
-
-/** The chip inside the summary row reading exactly `plan`. */
-export function planChip(region: Locator): Locator {
-  return claudeSummary(region).getByText("plan", { exact: true });
-}
-
-/** The dimmed chip inside the summary row reading exactly `no plan`. */
-export function noPlanChip(region: Locator): Locator {
-  return claudeSummary(region).getByText("no plan", { exact: true });
-}
-
-/** The scratch-count chip, `<n> tmp`; absent at 0. */
-export function tmpChip(region: Locator): Locator {
-  return claudeSummary(region).getByText(/^\d+ tmp$/);
-}
-
-function escapeRegExp(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-/** A scratch file row by its relative path (`findings.md`, `notes/options.md`): a button whose
- * name contains the path. Only in the DOM while the section is unfolded. */
-export function scratchRow(region: Locator, rel: string): Locator {
-  return readerNav(region).getByRole("button", {
-    name: new RegExp(`(^|\\s)${escapeRegExp(rel)}(\\s|$)`),
-  });
-}
-
-/** Every scratch row of `scratchDir`, by the `title` that is the file's absolute path. */
-export function scratchRows(region: Locator, scratchDir: string): Locator {
-  return readerNav(region).locator(`button[title^="${scratchDir}/"]`);
-}
+//
+// The summary row, its chips and the scratch rows are pure DOM and live in the render tier's
+// helper (web/render/helpers/reader-scratch.ts), written once for both tiers. The plan chip is
+// one element whose text reads `plan` or `no plan`, so a journey asserts its text.
+export {
+  claudeSummary,
+  planChip,
+  scratchRow,
+  scratchRows,
+  tmpChip,
+} from "../../render/helpers/reader-scratch";
 
 /** The nav's rows in DOM order — `"plan"` for the plan row, the absolute path for a scratch row. */
 export async function claudeRowOrder(region: Locator, scratchDir: string): Promise<string[]> {

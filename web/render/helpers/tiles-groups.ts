@@ -75,7 +75,9 @@ export function tileTitles(page: Page): Promise<string[]> {
   return tilesIn(page).locator(".nm").allInnerTexts();
 }
 
-export function emptyTabMessage(page: Page): Locator {
+/** `#tiles-tab-empty`, the empty grid's note: `No sessions in <tab> yet …` for an empty tab,
+ * `Nothing on screen in <tab> — click a chip below` for one whose tiles are all off screen. */
+export function emptyGridNote(page: Page): Locator {
   return page.locator("#tiles-tab-empty");
 }
 
