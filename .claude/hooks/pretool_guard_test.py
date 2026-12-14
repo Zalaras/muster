@@ -25,8 +25,22 @@ class Bash(unittest.TestCase):
     def test_add_all_and_destructive_denied_for_agents(self):
         for c in ("git add -A", "git add .", "git add --all", "git reset --hard HEAD", "git clean -fd", "git checkout -- web/src/a.ts", "git rebase main"):
             self.assertIsNotNone(run({"tool_name": "Bash", "agent_type": "web-tests", "tool_input": {"command": c}}), c)
-        self.assertIsNone(run({"tool_name": "Bash", "agent_type": "web-tests", "tool_input": {"command": "git add web/src/a.test.ts && git commit -- web/src/a.test.ts -m 'test(x): y'"}}))
+        self.assertIsNone(run({"tool_name": "Bash", "agent_type": "web-tests", "tool_input": {"command": "git add web/src/a.test.ts && git commit -m 'test(x): y' -- web/src/a.test.ts"}}))
         self.assertIsNone(run({"tool_name": "Bash", "agent_type": "web-tests", "tool_input": {"command": "git checkout plan/x"}}))
+
+    def test_agents_reset_and_commit_only_named_paths(self):
+        a = lambda c: run({"tool_name": "Bash", "agent_type": "web-tests", "tool_input": {"command": c}})
+        for c in ("git reset", "git reset HEAD~2", "git reset --soft HEAD~1", "git reset --mixed", "git reset -q --hard -- a.ts",
+                  "git commit -m 'test(x): y'", "git add a.ts && git commit -m 'test(x): y'", "git commit --amend --no-edit",
+                  "git commit -am 'x'", "git commit -a -m 'x' -- a.ts", "git commit --all -m x -- a.ts", "git commit -i -m x -- a.ts"):
+            self.assertIsNotNone(a(c), c)
+        for c in ("git reset -- web/src/a.test.ts", "git reset -q HEAD -- a.ts b.ts",
+                  "git add a.ts && git commit -m 'test(x): y' -- a.ts", "git commit -q -m x --author 'a <b>' -- a.ts b.ts",
+                  "git commit --amend --no-edit -- a.ts", "git commit -m x --pathspec-from-file=paths.txt",
+                  "git log --all --oneline", "git commit -m 'commit -a everything' -- a.ts"):
+            self.assertIsNone(a(c), c)
+        for c in ("git reset --hard HEAD", "git commit -m x", "git commit -am x"):
+            self.assertIsNone(run({"tool_name": "Bash", "tool_input": {"command": c}}), c)   # the main session keeps them
 
     def test_proto_branch_never_merged(self):
         for c in ("git merge proto/x", "git -C ../muster merge --squash proto/x", "git cherry-pick proto/x~2"):

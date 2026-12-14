@@ -6,7 +6,8 @@ only way to block is the JSON (onFailure: block covers a crash).
 Bash — denied for every caller: `git stash`, a repo-local git identity (`git config user.*`),
 and merging or cherry-picking a `proto/` branch (a prototype is thrown away, never landed).
 Denied for subagents (payload carries agent_type): `git push`, `git add -A` / `git add .`,
-`git reset --hard`, `git clean`, `git checkout -- <path>`, `git rebase` — the worker rules say why
+`git reset` in any form but `git reset -- <path>`, a `git commit` without ` -- <path>` or with
+`-a`/`-i`, `git clean`, `git checkout -- <path>`, `git rebase` — the worker rules say why
 (a shared index, files other agents hold); the main session keeps them for /land.
 
 Edit/Write — ownership by role, from the file kinds each pipeline role may write (OWNERSHIP). The
@@ -51,7 +52,13 @@ BASH_DENY_ALL = [
 BASH_DENY_AGENT = [
     (GIT + r"push\b", "agents never push; /land pushes from the primary checkout (worker rules § Git)"),
     (GIT + r"add\s+(-A\b|--all\b|\.\s*$|\.\s)", "git add names changed files individually; never -A or . — the index is shared (worker rules § Git)"),
-    (GIT + r"reset\s+--hard\b", "git reset --hard touches files other agents hold; edit your own change back instead (worker rules § Git)"),
+    # reset and commit (sweep-2026-12-13-b-4 retro): a tester's catch-all commit took 11 files the
+    # orchestrator had staged, then its `git reset HEAD~2` moved the shared branch under two peers.
+    # An agent unstages named paths only, and commits only the paths it names.
+    (GIT + r"reset\b(?![^;&|\n]*\s--\s+[^\s;&|])", "git reset moves the shared branch or index under other agents; only `git reset -- <path>` (unstage your own named paths) is allowed — to undo your edit, edit it back (worker rules § Git)"),
+    (GIT + r"reset\b[^;&|\n]*\s--(hard|soft|mixed|merge|keep)\b", "git reset with a mode moves the shared branch or worktree; only `git reset -- <path>` is allowed (worker rules § Git)"),
+    (GIT + r"commit\b(?![^;&|\n]*(\s--\s+[^\s;&|]|--pathspec-from-file))", "git commit names its paths: `git commit -m '<subject>' -- <your files>` (options before the --) — without them it takes whatever a peer has staged (worker rules § Git)"),
+    (GIT + r"commit\b(?:(?!\s--\s)[^;&|\n])*\s(-[A-Za-z]*[ai][A-Za-z]*|--all|--include)(?=\s|$)", "git commit -a/--all/-i/--include sweeps in files other agents changed or staged; commit only your named paths: `git commit -m '<subject>' -- <your files>` (worker rules § Git)"),
     (GIT + r"clean\b", "git clean removes other agents' untracked work (worker rules § Git)"),
     (GIT + r"checkout\s+(--|\.)\s", "git checkout -- <path> discards edits other agents may hold; edit your own change back (worker rules § Git)"),
     (GIT + r"rebase\b", "agents never rebase a plan branch (worker rules § Git)"),

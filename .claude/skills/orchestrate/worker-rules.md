@@ -10,7 +10,8 @@ Work on the `plan/<plan-name>` branch the orchestrator created. At the end of yo
 own files, your `plans/<plan-name>/` log included:
 
 - `git add` only files you changed, named individually, and commit by pathspec
-  (`git commit -- <files>`) — the index is shared and a peer's `git mv` is already staged.
+  (`git commit -m '<subject>' -- <files>`, options before the `--`) — the index is shared and a
+  peer's `git mv` is already staged.
 - The subject is the one your agent file names, one sentence plus the harness trailers. A fix-mode
   commit appends ` (review cycle <N>)` with the cycle number your prompt states, or
   ` (pre-review fix)` when it says no review has run.
