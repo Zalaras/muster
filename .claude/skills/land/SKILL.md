@@ -266,3 +266,9 @@ lists the tree — a refusal means it is dirty or still in use, so stop and ask 
   stated as evidence.
 
 Then remind the developer that `/triage --audit` will show any issue whose close silently failed.
+
+**Boundary audit due?** Count the releasing commits since the newest audit report:
+`git log --oneline -E --grep '^(feat|fix|refactor|perf)' "$(git log -1 --format=%H -- "$(ls -d plans/_audit/isolation-*/report.md | sort | tail -1)")"..main | wc -l`.
+At ten or more, add one line: "boundary audit due — N releasing commits since <date>; run
+`/boundary-audit`". A reminder, never a block (kb:adr/process-boundary-audit-and-import-warning).
+The same line ends a `--sweep` report.

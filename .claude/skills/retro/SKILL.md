@@ -168,6 +168,8 @@ Report, in this order, each item numbered:
    warns exactly like an agent file over its threshold (it is read on top of one) and names the record class that grew (`kb ls --role <r>`, by `date`); a
    lesson whose point a script now enforces is a *retire* proposal (method as in § 2) — never
    one merely uncited, since packs deliver lessons without a citation.
+7. **Boundary audit** — the newest `plans/_audit/isolation-*/report.md` date, the releasing commits
+   since it, and how many of its filed TODO entries are still open.
 
 The previous audit is `plans/_audit/skills-agents-audit.md`; write the new one
 beside it as `plans/_audit/audit-<date>.md` only if the developer asks for a file.

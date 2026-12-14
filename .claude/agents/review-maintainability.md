@@ -87,8 +87,9 @@ an `[orchestrator]` Minor beginning "outside the delta:" — the orchestrator pr
    (kb:adr/process-size-linters-warn-never-fail).
 7. **Is every new type, module or seam explained?** One with no `design:` line is a Minor
    `[daemon-impl]`/`[web-impl]`.
-8. **Does a capability now have two users and still one feature's home?** An import from
-   another feature's folder or package, or a call site chaining the same shared helpers as another
+8. **Does a capability now have two users and still one feature's home?** Start from the
+   `(xfeat)` lines in the `size` WARN log — each is an import this branch added from another
+   feature's code. An import from another feature's folder or package, or a call site chaining the same shared helpers as another
    (paste both), is a Minor `[daemon-impl]`/`[web-impl]` asking for the extraction
    (`docs/conventions.md` § Design, a second user gets its own owner) — whether or not the copies
    have drifted or anything is broken: the finding is the boundary. When the two copies already

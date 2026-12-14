@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Size warnings — function length, duplicated blocks (Go and the TypeScript tests), file length,
-# and Go tests missing t.Parallel(). Never fails.
+# Go tests missing t.Parallel(), and dashboard imports of another feature's code the branch adds
+# (xfeat-imports.py). Never fails.
 #
 # Usage (from anywhere; the script cds to the project root):
 #   size-warn.sh [--changed] [--files N]
@@ -80,8 +81,19 @@ if command -v node >/dev/null 2>&1 && [[ -x web/node_modules/.bin/jscpd ]]; then
     [[ "$line" == WARN* ]] && HITS=$((HITS+1))
   done < <(if (( CHANGED )); then SIZE_WARN_SCOPE="$SCOPE" node web/scripts/test-dupl.mjs; else node web/scripts/test-dupl.mjs; fi 2>/dev/null)
 else
-  echo "NOTE  node or web/node_modules/.bin/jscpd missing — TypeScript dupl skipped (npm ci in web/)"
+  # Counted as a hit, not a NOTE: a check that silently does not run reads as a clean one
+  # (sweep-2026-12-13-b-2: jscpd was in the lockfile but not installed, and nobody noticed).
+  echo "WARN  web/package.json:1: jscpd is not installed — TypeScript dupl did not run; npm ci in web/ (dupl)"
+  HITS=$((HITS+1))
 fi
+
+# --- TypeScript: cross-feature imports this branch adds ----------------------------------
+# A second feature importing the first one's files (kb:adr/process-boundary-audit-and-import-warning).
+while IFS= read -r line; do
+  [[ -z "$line" ]] && continue
+  printf '%s\n' "$line"
+  [[ "$line" == WARN* ]] && HITS=$((HITS+1))
+done < <(python3 .claude/skills/orchestrate/scripts/xfeat-imports.py 2>/dev/null)
 
 # --- file length: non-test Go and TypeScript -----------------------------------------------
 while IFS= read -r f; do

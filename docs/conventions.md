@@ -147,6 +147,10 @@ seam (the shape chosen, why, and what it reused or matched).
   idea and moves each onto it in the same change; a copy left behind drifts (the rail card's own
   tip did beside `render/hovertip.ts`; the restart panel beside `render/popover.ts`). A change that edits
   code still hand-rolling something an owner already provides moves it onto that owner.
+- **Two backstops** (kb:adr/process-boundary-audit-and-import-warning): `size-warn` prints a
+  `(xfeat)` warning for each dashboard import a branch adds from another feature's code, and
+  `/boundary-audit` sweeps the whole repo for what got past the rules above — `/land` says when one
+  is due.
 - **Small interfaces at the consumer; seams where a test needs one and nowhere else.** An
   interface earns its existence by having a second implementation or a test that needs the
   boundary (`docs/conventions.md` § Testing's run-func seam is the model).
