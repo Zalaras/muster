@@ -1,4 +1,10 @@
-import { expect, settleFor, test } from "./helpers/fixtures";
+import {
+  expect,
+  type ScratchDaemon,
+  type ScratchDaemonOptions,
+  settleFor,
+  test,
+} from "./helpers/fixtures";
 import {
   mastheadModelSelect,
   mastheadModelWeek,
@@ -52,20 +58,36 @@ const RESETS_INSTANT_ROUNDED = new Date(Math.ceil(Date.parse(RESETS_AT) / 1000) 
 // Because `-usage-api-url` is the FakeUsageAPI's runtime port, every test spawns its
 // daemon through the `startDaemon` factory (helpers/fixtures.ts), which tears it down.
 
+/** The fake endpoint's 200 body: one weekly window per `[displayName, percent]`, all resetting
+ * at RESETS_AT. */
+function scopedWindows(windows: Array<[string, number]>): unknown {
+  return weeklyScopedUsageResponse(
+    windows.map(([displayName, percent]) => ({ displayName, percent, resetsAt: RESETS_AT })),
+  );
+}
+
+/** Points the fake endpoint at `windows`, then starts a daemon polling it with the fake token. */
+function usageDaemon(
+  startDaemon: (opts?: ScratchDaemonOptions) => Promise<ScratchDaemon>,
+  api: FakeUsageAPI,
+  windows: Array<[string, number]>,
+  opts: ScratchDaemonOptions = {},
+): Promise<ScratchDaemon> {
+  api.setResponse(200, scopedWindows(windows));
+  return startDaemon({
+    usageApiURL: api.baseURL,
+    usageTokenContent: credentialsFileContent(FAKE_TOKEN),
+    ...opts,
+  });
+}
+
 test("the masthead model readout against one fake endpoint: the select, percent, warn bar and resets suffix, a 401 marking it stale until a 200, no token in the log, and Refresh usage busy until its message lands (E1, E4, E5, E7, INV-4)", async ({
   page,
   startDaemon,
 }) => {
   const api = await FakeUsageAPI.start();
   try {
-    api.setResponse(
-      200,
-      weeklyScopedUsageResponse([{ displayName: "Fable", percent: 61, resetsAt: RESETS_AT }]),
-    );
-    const daemon = await startDaemon({
-      usageApiURL: api.baseURL,
-      usageTokenContent: credentialsFileContent(FAKE_TOKEN),
-    });
+    const daemon = await usageDaemon(startDaemon, api, [["Fable", 61]]);
     await page.goto(daemon.dashboardUrl);
 
     await test.step("with the fake endpoint returning a Fable 61% window, the readout shows the select, percent, warn bar and resets suffix (E1)", async () => {
@@ -110,10 +132,7 @@ test("the masthead model readout against one fake endpoint: the select, percent,
         await expectedResetsText(page, RESETS_INSTANT_ROUNDED),
       );
 
-      api.setResponse(
-        200,
-        weeklyScopedUsageResponse([{ displayName: "Fable", percent: 61, resetsAt: RESETS_AT }]),
-      );
+      api.setResponse(200, scopedWindows([["Fable", 61]]));
       const refreshRes2 = await page.request.post(`${daemon.baseURL}/api/usage/refresh`);
       expect(refreshRes2.status()).toBe(202);
 
@@ -146,10 +165,7 @@ test("the masthead model readout against one fake endpoint: the select, percent,
         })
         .toBeGreaterThan(countBeforeClick);
 
-      api.setResponse(
-        200,
-        weeklyScopedUsageResponse([{ displayName: "Fable", percent: 70, resetsAt: RESETS_AT }]),
-      );
+      api.setResponse(200, scopedWindows([["Fable", 70]]));
       api.release();
 
       await expect(mastheadModelWeekPercent(page)).toHaveText("70%");
@@ -166,17 +182,10 @@ test("choosing a second model in the select re-renders to that model's percent a
 }) => {
   const api = await FakeUsageAPI.start();
   try {
-    api.setResponse(
-      200,
-      weeklyScopedUsageResponse([
-        { displayName: "Fable", percent: 61, resetsAt: RESETS_AT },
-        { displayName: "Opus", percent: 20, resetsAt: RESETS_AT },
-      ]),
-    );
-    const daemon = await startDaemon({
-      usageApiURL: api.baseURL,
-      usageTokenContent: credentialsFileContent(FAKE_TOKEN),
-    });
+    const daemon = await usageDaemon(startDaemon, api, [
+      ["Fable", 61],
+      ["Opus", 20],
+    ]);
     await page.goto(daemon.dashboardUrl);
     await expect(mastheadModelWeekPercent(page)).toHaveText("61%");
     await expect(mastheadModelSelect(page).locator("option")).toHaveCount(2);
@@ -205,15 +214,7 @@ test("a daemon started with -usage-poll 0 shows unknown and 404s the refresh end
 }) => {
   const api = await FakeUsageAPI.start();
   try {
-    api.setResponse(
-      200,
-      weeklyScopedUsageResponse([{ displayName: "Fable", percent: 61, resetsAt: RESETS_AT }]),
-    );
-    const daemon = await startDaemon({
-      usagePoll: "0",
-      usageApiURL: api.baseURL,
-      usageTokenContent: credentialsFileContent(FAKE_TOKEN),
-    });
+    const daemon = await usageDaemon(startDaemon, api, [["Fable", 61]], { usagePoll: "0" });
     await page.goto(daemon.dashboardUrl);
 
     await expect(mastheadModelWeekPercent(page)).toHaveText(/unknown/i);
@@ -237,17 +238,10 @@ test("a usageModel change in one window re-renders another window's readout via 
 }) => {
   const api = await FakeUsageAPI.start();
   try {
-    api.setResponse(
-      200,
-      weeklyScopedUsageResponse([
-        { displayName: "Fable", percent: 61, resetsAt: RESETS_AT },
-        { displayName: "Opus", percent: 20, resetsAt: RESETS_AT },
-      ]),
-    );
-    const daemon = await startDaemon({
-      usageApiURL: api.baseURL,
-      usageTokenContent: credentialsFileContent(FAKE_TOKEN),
-    });
+    const daemon = await usageDaemon(startDaemon, api, [
+      ["Fable", 61],
+      ["Opus", 20],
+    ]);
     await page.goto(daemon.dashboardUrl);
     await expect(mastheadModelWeekPercent(page)).toHaveText("61%");
 
@@ -315,14 +309,7 @@ test("a model dropped from the list and later restored becomes selectable again 
   try {
     // Default pref is "Fable"; the fetched list starts without it, so the
     // control shows the disabled placeholder.
-    api.setResponse(
-      200,
-      weeklyScopedUsageResponse([{ displayName: "Opus", percent: 20, resetsAt: RESETS_AT }]),
-    );
-    const daemon = await startDaemon({
-      usageApiURL: api.baseURL,
-      usageTokenContent: credentialsFileContent(FAKE_TOKEN),
-    });
+    const daemon = await usageDaemon(startDaemon, api, [["Opus", 20]]);
     await page.goto(daemon.dashboardUrl);
 
     await expect(mastheadModelWeekPercent(page)).toHaveText(/unknown/i);
@@ -342,9 +329,9 @@ test("a model dropped from the list and later restored becomes selectable again 
     // update via the refresh button rather than waiting out the (5m default) poll.
     api.setResponse(
       200,
-      weeklyScopedUsageResponse([
-        { displayName: "Fable", percent: 61, resetsAt: RESETS_AT },
-        { displayName: "Opus", percent: 20, resetsAt: RESETS_AT },
+      scopedWindows([
+        ["Fable", 61],
+        ["Opus", 20],
       ]),
     );
     await mastheadUsageRefreshButton(page).click();

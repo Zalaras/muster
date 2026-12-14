@@ -1,5 +1,6 @@
 import { expect, test } from "./helpers/fixtures";
 import { envelopedSessionStart, rawNotification, rawUserPromptSubmit } from "./helpers/payloads";
+import { FRESH_DAEMON_PREFS } from "./helpers/prefs";
 import { railOrderIds } from "./helpers/railorder";
 import {
   envelopeOpts,
@@ -34,47 +35,8 @@ test("the view switcher and its chords, the prefs snapshot and broadcast, and th
     await test.step("GET /api/state's prefs snapshot carries the full prefs object before and after a density PUT", async () => {
       const stateRes = await page.request.get(`${daemon.baseURL}/api/state`);
       expect(stateRes.status()).toBe(200);
-      const before = (await stateRes.json()) as {
-        prefs: {
-          view: string;
-          density: string;
-          usageModel: string;
-          railSort: string;
-          theme: string;
-          updateCheck: boolean;
-          railDensity: string;
-          railActivity: string;
-          hideEnded: boolean;
-        };
-      };
-      expect(before.prefs).toEqual({
-        view: "focus",
-        density: "2x2",
-        usageModel: "Fable",
-        railSort: "manual",
-        theme: "follow",
-        updateCheck: true,
-        railDensity: "comfortable",
-        railActivity: "turn",
-        hideEnded: false,
-        notifications: {
-          enabled: true,
-          channel: "auto",
-          sound: true,
-          fiveHourAt: 80,
-          sevenDayAt: 90,
-          events: {
-            permission: true,
-            turnFinished: false,
-            turnFailed: true,
-            sessionEnded: true,
-            fiveHour: true,
-            sevenDay: true,
-            limitReset: false,
-            claudeUpdated: true,
-          },
-        },
-      });
+      const before = (await stateRes.json()) as { prefs: unknown };
+      expect(before.prefs).toEqual(FRESH_DAEMON_PREFS);
 
       const putRes = await page.request.put(`${daemon.baseURL}/api/prefs`, {
         data: { density: "3x2" },
@@ -82,47 +44,8 @@ test("the view switcher and its chords, the prefs snapshot and broadcast, and th
       expect(putRes.status()).toBe(204);
 
       const afterRes = await page.request.get(`${daemon.baseURL}/api/state`);
-      const after = (await afterRes.json()) as {
-        prefs: {
-          view: string;
-          density: string;
-          usageModel: string;
-          railSort: string;
-          theme: string;
-          updateCheck: boolean;
-          railDensity: string;
-          railActivity: string;
-          hideEnded: boolean;
-        };
-      };
-      expect(after.prefs).toEqual({
-        view: "focus",
-        density: "3x2",
-        usageModel: "Fable",
-        railSort: "manual",
-        theme: "follow",
-        updateCheck: true,
-        railDensity: "comfortable",
-        railActivity: "turn",
-        hideEnded: false,
-        notifications: {
-          enabled: true,
-          channel: "auto",
-          sound: true,
-          fiveHourAt: 80,
-          sevenDayAt: 90,
-          events: {
-            permission: true,
-            turnFinished: false,
-            turnFailed: true,
-            sessionEnded: true,
-            fiveHour: true,
-            sevenDay: true,
-            limitReset: false,
-            claudeUpdated: true,
-          },
-        },
-      });
+      const after = (await afterRes.json()) as { prefs: unknown };
+      expect(after.prefs).toEqual({ ...FRESH_DAEMON_PREFS, density: "3x2" });
     });
 
     await test.step("Cmd+\\ toggles the view and Opt+Cmd+1 focuses the top-priority session regardless of launch order (E7)", async () => {

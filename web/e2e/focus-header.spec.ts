@@ -74,6 +74,7 @@ import {
   type SessionObject,
 } from "./helpers/session";
 import { mainheadSurfaceButton, mainheadSurfaceGroup } from "./helpers/shell";
+import { countUpserts } from "./helpers/ws-frames";
 import { LONG_MODEL_ID } from "../testdata/models";
 
 test.use({ daemonOptions: { repoPoll: "200ms" } });
@@ -306,23 +307,6 @@ test("choosing Stop… and then Resume from the header's Session actions menu en
     await Promise.all([repo.cleanup(), neighbourDir.cleanup()]);
   }
 });
-
-/** Counts the `sessionUpsert` frames the dashboard receives, so a check can wait for a hook's
- * re-render deterministically instead of holding for it. */
-function countUpserts(page: Page): () => number {
-  let n = 0;
-  page.on("websocket", (ws) => {
-    ws.on("framereceived", ({ payload }) => {
-      if (typeof payload !== "string") return;
-      try {
-        if ((JSON.parse(payload) as { type?: string }).type === "sessionUpsert") n += 1;
-      } catch {
-        // not a JSON frame
-      }
-    });
-  });
-  return () => n;
-}
 
 // The header's focusable controls on one session, each through a real key and a render tick
 // (never `locator.press()`, which bundles focus and key;

@@ -657,23 +657,29 @@ function resetsOf(fixture: RenderFixture, bucket: "fiveHour" | "sevenDay"): Date
   return new Date(knownBucket(fixture, bucket).resetsAt);
 }
 
+/** Opens `usage-known` with the clock pinned at the fixture epoch, waits for the 5h bucket's
+ * percent, and returns each status-line bucket with its reset instant. Both resets fall within
+ * the hour after that epoch: today in any zone. */
+async function openSameDayResets(
+  page: Page,
+  dashboard: Dashboard,
+): Promise<ReadonlyArray<readonly ["5h" | "7d", Date]>> {
+  const fixture = await dashboard.open("usage-known");
+  await pinClock(page);
+  await expect(mastheadBucket(page, "5h")).toContainText(
+    `${Math.round(knownBucket(fixture, "fiveHour").usedPct)}%`,
+  );
+  return [
+    ["5h", resetsOf(fixture, "fiveHour")],
+    ["7d", resetsOf(fixture, "sevenDay")],
+  ];
+}
+
 test("a same-day reset renders as (HH:MM) on both status-line buckets, with no resets word or separator (E1, REQ-4)", async ({
   page,
   dashboard,
 }) => {
-  const fixture = await dashboard.open("usage-known");
-  await pinClock(page);
-  // Both resets fall within the hour after the epoch the clock sits at: today in any zone.
-  const fiveHour = resetsOf(fixture, "fiveHour");
-  const sevenDay = resetsOf(fixture, "sevenDay");
-
-  await expect(mastheadBucket(page, "5h")).toContainText(
-    `${Math.round(knownBucket(fixture, "fiveHour").usedPct)}%`,
-  );
-  for (const [bucket, at] of [
-    ["5h", fiveHour],
-    ["7d", sevenDay],
-  ] as const) {
+  for (const [bucket, at] of await openSameDayResets(page, dashboard)) {
     const expected = await expectedResetsText(page, at);
     expect(expected).toMatch(RESETS_SAME_DAY);
     await expect(mastheadBucketResets(page, bucket)).toHaveText(expected);
@@ -809,20 +815,9 @@ test("each reset suffix carries a title with the weekday, date and the HH:MM it 
   page,
   dashboard,
 }) => {
-  const fixture = await dashboard.open("usage-known");
-  await pinClock(page);
-  const fiveHour = resetsOf(fixture, "fiveHour");
-  const sevenDay = resetsOf(fixture, "sevenDay");
-
-  await expect(mastheadBucket(page, "5h")).toContainText(
-    `${Math.round(knownBucket(fixture, "fiveHour").usedPct)}%`,
-  );
   // A same-day suffix hides the weekday, so its hover is the only place the full date
   // shows: weekday + date + time, the time being exactly the one on screen.
-  for (const [bucket, at] of [
-    ["5h", fiveHour],
-    ["7d", sevenDay],
-  ] as const) {
+  for (const [bucket, at] of await openSameDayResets(page, dashboard)) {
     await expect(mastheadBucketResets(page, bucket)).toHaveText(RESETS_SAME_DAY);
     await expect(mastheadBucketResets(page, bucket)).toHaveAttribute(
       "title",

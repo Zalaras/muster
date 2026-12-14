@@ -111,17 +111,25 @@ test("the masthead has no model readout before or after a status post carrying a
   }
 });
 
+type UsageFrame = { type?: string; usage?: Record<string, unknown> };
+
+/** Every WebSocket frame the dashboard receives from here on, parsed, in arrival order. */
+function recordFrames(page: Page): UsageFrame[] {
+  const frames: UsageFrame[] = [];
+  page.on("websocket", (ws) => {
+    ws.on("framereceived", ({ payload }) => {
+      if (typeof payload !== "string") return;
+      frames.push(JSON.parse(payload) as UsageFrame);
+    });
+  });
+  return frames;
+}
+
 test("the usage object carries no model key in the snapshot, in GET /api/state and in every usage message, with null and with known buckets (D1, REQ-2, INV-2)", async ({
   page,
   daemon,
 }) => {
-  const frames: Array<{ type?: string; usage?: Record<string, unknown> }> = [];
-  page.on("websocket", (ws) => {
-    ws.on("framereceived", ({ payload }) => {
-      if (typeof payload !== "string") return;
-      frames.push(JSON.parse(payload) as { type?: string; usage?: Record<string, unknown> });
-    });
-  });
+  const frames = recordFrames(page);
   await page.goto(daemon.dashboardUrl);
   await expect(connectionStatus(page)).toHaveText("connected");
 
@@ -203,13 +211,7 @@ test("a status post changing only the model broadcasts a usage whose wire conten
   page,
   daemon,
 }) => {
-  const frames: Array<{ type?: string; usage?: Record<string, unknown> }> = [];
-  page.on("websocket", (ws) => {
-    ws.on("framereceived", ({ payload }) => {
-      if (typeof payload !== "string") return;
-      frames.push(JSON.parse(payload) as { type?: string; usage?: Record<string, unknown> });
-    });
-  });
+  const frames = recordFrames(page);
   const { session, cleanup } = await boundSession(page, daemon, "mi-model-wire", "claude-mi-mw");
   try {
     const opts = await envelopeOpts(session, daemon);

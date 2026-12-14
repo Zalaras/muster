@@ -1,4 +1,5 @@
 import { expect, test } from "./helpers/fixtures";
+import { FRESH_DAEMON_PREFS } from "./helpers/prefs";
 
 // The dashboard shell: GET /api/state sharing the snapshot shape. What the shell shows after
 // the handshake — the masthead, the connected status, the empty rail, the unknown usage
@@ -50,34 +51,7 @@ test("GET /api/state returns exactly the empty-daemon snapshot object once authe
       modelScopedError: "no-credentials",
       modelScopedSource: "subscription-api",
     },
-    prefs: {
-      view: "focus",
-      density: "2x2",
-      usageModel: "Fable",
-      railSort: "manual",
-      theme: "follow",
-      updateCheck: true,
-      railDensity: "comfortable",
-      railActivity: "turn",
-      hideEnded: false,
-      notifications: {
-        enabled: true,
-        channel: "auto",
-        sound: true,
-        fiveHourAt: 80,
-        sevenDayAt: 90,
-        events: {
-          permission: true,
-          turnFinished: false,
-          turnFailed: true,
-          sessionEnded: true,
-          fiveHour: true,
-          sevenDay: true,
-          limitReset: false,
-          claudeUpdated: true,
-        },
-      },
-    },
+    prefs: FRESH_DAEMON_PREFS,
     claudeTheme: { family: "unknown" },
     update: {
       running: expect.any(String),

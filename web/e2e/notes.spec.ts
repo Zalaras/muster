@@ -64,6 +64,7 @@ import {
 import { activeElementInsideTerminal, terminalRegion } from "./helpers/terminal";
 import { WsByteRecorder } from "./helpers/shellinput";
 import { resolvedCssVar } from "./helpers/theme";
+import { countUpserts } from "./helpers/ws-frames";
 
 const cleanups: Array<() => Promise<void>> = [];
 
@@ -677,23 +678,6 @@ test("click-away and the glyph leave a popped-out panel open, Pop in returns it 
   await page.keyboard.press("Escape");
   await expect(notePanel(page)).toHaveCount(0);
 });
-
-/** Counts the `sessionUpsert` frames the dashboard receives, so a check can wait for the daemon's
- * re-render-causing echo deterministically instead of holding for it. */
-function countUpserts(page: Page): () => number {
-  let n = 0;
-  page.on("websocket", (ws) => {
-    ws.on("framereceived", ({ payload }) => {
-      if (typeof payload !== "string") return;
-      try {
-        if ((JSON.parse(payload) as { type?: string }).type === "sessionUpsert") n += 1;
-      } catch {
-        // not a JSON frame
-      }
-    });
-  });
-  return () => n;
-}
 
 // The note controls' keyboard and focus journey on one session. The page clock is installed
 // before the dashboard loads, so each 1 s render tick under test is run (`page.clock.runFor`)
