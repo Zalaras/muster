@@ -96,6 +96,22 @@ class PlanImpact(unittest.TestCase):
         self.assertNotIn("s3.spec.ts", text)
         self.assertIn("`web/e2e/views.spec.ts` — says prefs; route /api/prefs", text)
 
+    def test_a_document_the_reference_scan_reads_that_cites_a_changed_path_is_listed(self):
+        self.write("kb.yaml", 'citations:\n  exclude: ["plans/**", "docs/history/**"]\n')
+        self.write("docs/conventions.md", "The helper lives in `internal/server/server.go:12`.")
+        self.write("docs/adr/x.md", "Context: `web/src/protocol/prefs.ts` decodes it.")
+        self.write("docs/other.md", "`internal/server/server.gone` and internal/server/server.go unquoted")
+        self.write("docs/history/old.md", "`internal/server/server.go`")
+        self.write("plans/q/plan.md", "`internal/server/server.go`")
+        subprocess.run(["git", "add", "-A"], check=True)
+        text, _, docs = self.build()
+        self.assertIn("`docs/conventions.md` — server.go", text)
+        self.assertIn("`docs/adr/x.md` — prefs.ts", text)
+        self.assertIn("`docs/features/settings/spec.md` — prefs.go, prefs.ts", text)
+        for miss in ("docs/other.md", "docs/history/old.md", "plans/q/plan.md"):
+            self.assertNotIn(miss, text)
+        self.assertEqual(docs, 3)
+
     def test_the_report_goes_stale_when_the_plans_inputs_change(self):
         self.assertIn("does not exist", pi.stale("p"))
         pathlib.Path("plans/p/impact.md").write_text(self.build()[0])

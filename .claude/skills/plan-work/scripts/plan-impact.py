@@ -19,11 +19,17 @@ owner's files share says nothing about which of them breaks, so it is reported a
 listed. The list is candidates, not a verdict: the owner of each file kind decides which ones the
 new behaviour breaks.
 
+The documents section names the feature specs and diagrams `kb for` returns for each changed file,
+plus every Markdown file the dead-reference scan (`go tool kb refs`) reads that cites a changed
+file's path in backticks: sweep-2026-12-13-b-4 deleted a module that `docs/conventions.md` and an
+accepted ADR cited, which `kb for` does not return, and the implementer's hand-back blocked on
+files it may not write. Listed here, the plan's Records section assigns them before anyone spawns.
+
 Usage (from the tree's root):
   plan-impact.py <plan>           write plans/<plan>/impact.md and print a one-line summary
   plan-impact.py <plan> --check   exit 1 when impact.md is missing or was built from other inputs
 """
-import hashlib, pathlib, re, subprocess, sys
+import hashlib, json, pathlib, re, subprocess, sys
 
 OWNERS = [   # (owner, heading, git pathspecs)
     ("daemon-tests", "Go tests", [":(glob)cmd/**/*_test.go", ":(glob)internal/**/*_test.go"]),
@@ -130,6 +136,43 @@ def kb_docs(path):
     return docs
 
 
+def citation_excludes():
+    """kb.yaml's `citations.exclude` globs, as regexes: the files no reference scan reads."""
+    try:
+        cfg = pathlib.Path("kb.yaml").read_text()
+    except OSError:
+        cfg = ""
+    m = re.search(r"^citations:\n(?:[ \t]+#.*\n)*[ \t]+exclude:[ \t]*(\[.*\])", cfg, re.M)
+    globs = json.loads(m.group(1)) if m else ["plans/**", "docs/history/**"]
+    def rx(g):
+        out, i = "", 0
+        while i < len(g):
+            if g.startswith("**/", i): out, i = out + "(?:.*/)?", i + 3
+            elif g.startswith("**", i): out, i = out + ".*", i + 2
+            elif g[i] == "*": out, i = out + "[^/]*", i + 1
+            else: out, i = out + re.escape(g[i]), i + 1
+        return re.compile(out + r"\Z")
+    return [rx(g) for g in globs]
+
+
+def citing_docs(files, list_files=git_files):
+    """{document: [changed files it cites]} over the Markdown files the reference scan reads."""
+    excluded = citation_excludes()
+    cites = {f: re.compile(rf"`{re.escape(f)}(?::[0-9][0-9,-]*)?`") for f in files}
+    found = {}
+    for doc in list_files(["*.md"]):
+        if any(x.match(doc) for x in excluded):
+            continue
+        try:
+            text = pathlib.Path(doc).read_text()
+        except (OSError, UnicodeDecodeError):
+            continue
+        for f, rx in cites.items():
+            if rx.search(text):
+                found.setdefault(doc, []).append(f)
+    return found
+
+
 def build(plan, lookup=kb_docs, list_files=git_files):
     plan_file = pathlib.Path("plans", plan, "plan.md")
     files, routes, types = inputs(plan_file.read_text())
@@ -154,6 +197,9 @@ def build(plan, lookup=kb_docs, list_files=git_files):
     for f in files:
         for d in lookup(f):
             docs.setdefault(d, []).append(f)
+    for d, fs in citing_docs(files, list_files).items():
+        named = docs.setdefault(d, [])
+        named += [f for f in fs if f not in named]
     out += ["## Documents that describe the changed files", ""]
     out += [f"- `{d}` — {', '.join(pathlib.Path(f).name for f in fs)}" for d, fs in sorted(docs.items())] or ["- none"]
     out.append("")
