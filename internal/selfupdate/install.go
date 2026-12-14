@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"github.com/Zalaras/muster/internal/pathutil"
 )
 
 // Kind is the daemon's install classification (kb:adr/update-install-kinds-decide-who-may-apply).
@@ -98,11 +100,11 @@ func Reclassify(exePath, home string, access func(dir string) error) Install {
 // write probe/git walk since a Homebrew install is typically not user-writable and must
 // still get the Homebrew remedy, never the generic unmanaged one.
 func classifyHomebrew(exePath string, env func(string) string) (Install, bool) {
-	if prefix := env("HOMEBREW_PREFIX"); prefix != "" && withinDir(exePath, prefix) {
+	if prefix := env("HOMEBREW_PREFIX"); prefix != "" && pathutil.Under(prefix, exePath) {
 		return Install{Kind: KindHomebrew, Path: exePath, Remedy: HomebrewRemedy}, true
 	}
 	for _, prefix := range homebrewPrefixes {
-		if withinDir(exePath, prefix) {
+		if pathutil.Under(prefix, exePath) {
 			return Install{Kind: KindHomebrew, Path: exePath, Remedy: HomebrewRemedy}, true
 		}
 	}
@@ -120,15 +122,6 @@ func unwritableRemedy(path, dir string, probeErr error) string {
 // the git walk found (kb:adr/update-remedy-names-path-and-cause).
 func gitTreeRemedy(path, root string) string {
 	return fmt.Sprintf("can't update %s: it is inside the git checkout %s — %s", path, root, installScriptRemedy)
-}
-
-// withinDir reports whether path is dir itself or lives somewhere below it.
-func withinDir(path, dir string) bool {
-	rel, err := filepath.Rel(filepath.Clean(dir), path)
-	if err != nil {
-		return false
-	}
-	return filepath.IsLocal(rel)
 }
 
 // gitRootBelowHome walks dir upward looking for a ".git" entry, stopping strictly below

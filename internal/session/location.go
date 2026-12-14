@@ -1,8 +1,7 @@
 package session
 
 import (
-	"path/filepath"
-	"strings"
+	"github.com/Zalaras/muster/internal/pathutil"
 )
 
 // Location is where Claude is working when that is a different checkout from the launch
@@ -35,14 +34,7 @@ func Elsewhere(launchTop, claudeTop *string, launchDir, claudeDir string) bool {
 	if claudeTop != nil {
 		return launchTop == nil || *launchTop != *claudeTop
 	}
-	return claudeDir != launchDir && !strings.HasPrefix(claudeDir, strings.TrimSuffix(launchDir, "/")+"/")
-}
-
-func ResolvePath(path string) string {
-	if resolved, err := filepath.EvalSymlinks(path); err == nil {
-		return resolved
-	}
-	return filepath.Clean(path)
+	return !pathutil.Under(launchDir, claudeDir)
 }
 
 // adoptClaudeDir records the directory Claude reported (a main-agent hook's, or the status

@@ -13,6 +13,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/Zalaras/muster/internal/pathutil"
 )
 
 // Git holds the one subprocess seam every query in this file crosses (the
@@ -122,18 +124,7 @@ func (g *Git) IsWorktree(ctx context.Context, dir string) bool {
 	if len(lines) != 2 {
 		return false
 	}
-	return resolveFrom(dir, lines[0]) != resolveFrom(dir, lines[1])
-}
-
-func resolveFrom(dir, path string) string {
-	path = strings.TrimSpace(path)
-	if !filepath.IsAbs(path) {
-		path = filepath.Join(dir, path)
-	}
-	if resolved, err := filepath.EvalSymlinks(path); err == nil {
-		return resolved
-	}
-	return filepath.Clean(path)
+	return pathutil.ResolveFrom(dir, strings.TrimSpace(lines[0])) != pathutil.ResolveFrom(dir, strings.TrimSpace(lines[1]))
 }
 
 // ListFiles returns every path `git ls-files -co --exclude-standard` reports for dir (a

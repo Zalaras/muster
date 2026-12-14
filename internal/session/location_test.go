@@ -31,6 +31,7 @@ func TestElsewhere(t *testing.T) {
 		{name: "non-git, same directory", launchTop: nil, claudeTop: nil, launchDir: "/scratch", claudeDir: "/scratch", wantAway: false},
 		{name: "non-git outside the launch directory", launchTop: nil, claudeTop: nil, launchDir: "/scratch", claudeDir: "/elsewhere", wantAway: true},
 		{name: "non-git sharing only a name prefix with the launch directory", launchTop: nil, claudeTop: nil, launchDir: "/scratch", claudeDir: "/scratch2", wantAway: true},
+		{name: "non-git spelled through the launch directory by a parent step", launchTop: nil, claudeTop: nil, launchDir: "/scratch", claudeDir: "/scratch/../scratch2", wantAway: true},
 		{name: "launch is a checkout, Claude is in a plain directory outside it", launchTop: strPtr("/r"), claudeTop: nil, launchDir: "/r", claudeDir: "/tmp/x", wantAway: true},
 		{name: "launch is a checkout, Claude is in a plain directory inside its path", launchTop: strPtr("/r"), claudeTop: nil, launchDir: "/r", claudeDir: "/r/build", wantAway: false},
 		{name: "filesystem root as the launch directory contains everything", launchTop: nil, claudeTop: nil, launchDir: "/", claudeDir: "/a/b", wantAway: false},

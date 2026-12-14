@@ -149,7 +149,7 @@ func TestLauncher_LaunchResume_Effort(t *testing.T) {
 			projectsRoot := t.TempDir()
 			dir := t.TempDir()
 			lines := append([]string{claudecodetest.CwdLine(resolvedCwd(t, dir)), claudecodetest.PermissionModeTranscriptLine("plan")}, tt.assistant...)
-			claudecodetest.WriteTranscript(t, projectsRoot, dir, "claude-past", lines...)
+			writePastTranscript(t, projectsRoot, dir, "claude-past", lines...)
 			l := newResumeLauncher(st, mgr, fake, projectsRoot)
 
 			sess, lerr := l.Launch(context.Background(), createSessionRequest{Directory: dir, ResumeSessionID: strPtr("claude-past")})
@@ -195,7 +195,7 @@ func TestLauncher_LaunchResume_LeavesTheRepoLastEffortAlone(t *testing.T) {
 	dir := t.TempDir()
 	_, _, err := st.UpsertRepo(context.Background(), store.UpsertRepoParams{Path: dir, Name: "proj", Model: "opus", PermissionMode: "auto", Effort: ptrTo("xhigh")})
 	require.NoError(t, err)
-	claudecodetest.WriteTranscript(t, projectsRoot, dir, "claude-past", claudecodetest.CwdLine(resolvedCwd(t, dir)), claudecodetest.AssistantEffortLine("claude-opus-4-5", "medium"))
+	writePastTranscript(t, projectsRoot, dir, "claude-past", claudecodetest.CwdLine(resolvedCwd(t, dir)), claudecodetest.AssistantEffortLine("claude-opus-4-5", "medium"))
 	l := newResumeLauncher(st, mgr, newFakeTmux(), projectsRoot)
 
 	sess, lerr := l.Launch(context.Background(), createSessionRequest{Directory: dir, ResumeSessionID: strPtr("claude-past")})

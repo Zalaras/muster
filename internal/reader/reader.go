@@ -8,10 +8,11 @@ import (
 	"context"
 	"errors"
 	"io/fs"
-	"os"
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/Zalaras/muster/internal/pathutil"
 )
 
 // Scope is one session's reader domain: the directory whose markdown may be listed and
@@ -35,12 +36,7 @@ func (s Scope) PathQualifies(path string) bool {
 	if !strings.EqualFold(filepath.Ext(path), ".md") {
 		return false
 	}
-	return lexicallyUnder(s.Dir, path) || (s.ScratchDir != "" && lexicallyUnder(s.ScratchDir, path))
-}
-
-func lexicallyUnder(dir, path string) bool {
-	rel, err := filepath.Rel(dir, path)
-	return err == nil && filepath.IsLocal(rel)
+	return pathutil.Under(s.Dir, path) || (s.ScratchDir != "" && pathutil.Under(s.ScratchDir, path))
 }
 
 // Confine reports whether requested may be served from this scope, and its
@@ -68,12 +64,12 @@ func (s Scope) Confine(requested string) (string, bool) {
 	if !strings.EqualFold(filepath.Ext(resolvedRequested), ".md") {
 		return "", false
 	}
-	if strings.HasPrefix(resolvedRequested, resolvedDir+string(os.PathSeparator)) {
+	if pathutil.Under(resolvedDir, resolvedRequested) && resolvedRequested != resolvedDir {
 		return resolvedRequested, true
 	}
 	if s.ScratchDir != "" {
 		if resolvedScratch, err := filepath.EvalSymlinks(filepath.Clean(s.ScratchDir)); err == nil &&
-			strings.HasPrefix(resolvedRequested, resolvedScratch+string(os.PathSeparator)) {
+			pathutil.Under(resolvedScratch, resolvedRequested) && resolvedRequested != resolvedScratch {
 			return resolvedRequested, true
 		}
 	}

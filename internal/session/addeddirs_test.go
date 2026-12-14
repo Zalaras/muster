@@ -12,7 +12,7 @@ import (
 	"github.com/Zalaras/muster/internal/claudecode"
 )
 
-// scratchDir is a fresh directory with symlinks resolved, the spelling ResolvePath returns
+// scratchDir is a fresh directory with symlinks resolved, the spelling pathutil.Resolve returns
 // (macOS t.TempDir() is /var/..., which resolves to /private/var/...).
 func scratchDir(t *testing.T) string {
 	t.Helper()
@@ -43,30 +43,6 @@ func dirPaths(dirs []Location) []string {
 		out[i] = d.Directory
 	}
 	return out
-}
-
-// TestResolvePath: a directory that exists resolves through symlinks, one that does not is
-// only cleaned (an unresolvable path keeps its spelling).
-func TestResolvePath(t *testing.T) {
-	t.Parallel()
-
-	root := scratchDir(t)
-	resolved := mkdir(t, filepath.Join(root, "real"))
-	link := symlink(t, resolved, filepath.Join(root, "link"))
-
-	cases := []struct{ name, in, want string }{
-		{"symlink resolves to its target", link, resolved},
-		{"trailing slash is cleaned", resolved + "/", resolved},
-		{"an existing real path is unchanged", resolved, resolved},
-		{"a nonexistent path is only cleaned", root + "/gone/./x/../y", root + "/gone/y"},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			assert.Equal(t, tc.want, ResolvePath(tc.in))
-		})
-	}
 }
 
 // TestNormalizeAddedDirs is the normalisation rules as a table over real directories: the

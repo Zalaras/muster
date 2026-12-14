@@ -12,6 +12,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/Zalaras/muster/internal/gitutil"
+	"github.com/Zalaras/muster/internal/pathutil"
 	"github.com/Zalaras/muster/internal/session"
 )
 
@@ -136,7 +137,7 @@ func readRepoState(ctx context.Context, t session.RepoTarget) (state session.Rep
 // directory arrives as /tmp/x from one source and /private/tmp/x from another
 // (kb:fact/cwd-follows-claude-mid-session).
 func deriveLocation(ctx context.Context, launchDir, claudeDir string) *session.Location {
-	launch, claude := session.ResolvePath(launchDir), session.ResolvePath(claudeDir)
+	launch, claude := pathutil.Resolve(launchDir), pathutil.Resolve(claudeDir)
 	launchTop, claudeTop := topLevel(ctx, launch), topLevel(ctx, claude)
 	if !session.Elsewhere(launchTop, claudeTop, launch, claude) {
 		return nil
@@ -201,6 +202,6 @@ func topLevel(ctx context.Context, dir string) *string {
 	if top == nil {
 		return nil
 	}
-	resolved := session.ResolvePath(*top)
+	resolved := pathutil.Resolve(*top)
 	return &resolved
 }

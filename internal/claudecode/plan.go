@@ -8,6 +8,8 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+
+	"github.com/Zalaras/muster/internal/pathutil"
 )
 
 // PlanFile is where a session's plan-mode plan lives, derived from its transcript.
@@ -111,10 +113,5 @@ func IsUnderDefaultPlansDir(path string) bool {
 	if err != nil {
 		return false
 	}
-	dir := DefaultPlansDir(home)
-	rel, err := filepath.Rel(dir, filepath.Clean(path))
-	if err != nil {
-		return false
-	}
-	return filepath.IsLocal(rel)
+	return pathutil.Under(DefaultPlansDir(home), path)
 }

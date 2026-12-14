@@ -214,6 +214,10 @@ func EnvelopedSessionStartTranscript(sessionID, transcriptPath string, opts Sess
 	return marshal(envelope(opts.MusterSession, opts.TmuxPane, payload))
 }
 
+func InitLine() string {
+	return marshal(map[string]any{"type": "system", "subtype": "init"})
+}
+
 // PlanAttachmentLine returns one transcript JSONL line naming planFilePath via a
 // plan_mode*/planFilePath attachment (kb:fact/plan-file-path-in-transcript).
 // attachmentType is one of "plan_mode", "plan_mode_exit" or "plan_mode_reentry" — every

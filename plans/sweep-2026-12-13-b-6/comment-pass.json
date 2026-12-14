@@ -1,0 +1,75 @@
+{
+  "plan": "sweep-2026-12-13-b-6",
+  "cycles": [
+    {
+      "cycle": 1,
+      "at": "2026-12-14T00:29:45Z",
+      "by": "judge",
+      "counts": {
+        "candidates": 4,
+        "keep": 2,
+        "drop": 2
+      },
+      "keeps": [
+        {
+          "key": "internal/claudecode/launchtranscripts.go:4ee20fab621e2889",
+          "path": "internal/claudecode/launchtranscripts.go",
+          "anchor": {
+            "kind": "above",
+            "text": "var nonTranscriptDirChar = regexp.MustCompile(`[^A-Za-z0-9-]`)",
+            "line": 44
+          },
+          "lines": [
+            "// nonTranscriptDirChar matches every character the encoding replaces with '-'",
+            "// (kb:fact/transcript-dir-encoding: \"every character outside [A-Za-z0-9-]\")."
+          ],
+          "reason": "Edited on `main`; still true: `var nonTranscriptDirChar = regexp.MustCompile(`[^A-Za-z0-9-]`)` is still declared and matches every character outside [A-Za-z0-9-], which encodeProjectsDirName replaces with '-'."
+        },
+        {
+          "key": "internal/server/renderfix.go:4b3b0c2da78f269e",
+          "path": "internal/server/renderfix.go",
+          "anchor": {
+            "kind": "above",
+            "text": "root = pathutil.Resolve(root)",
+            "line": 119
+          },
+          "lines": [
+            "// Resolved once so every path the daemon records (pathutil.Resolve resolves symlinks for",
+            "// claudeLocation) shares one prefix the normaliser can strip."
+          ],
+          "reason": "Edited on `main`; still true: `root = pathutil.Resolve(root)` resolves symlinks once so recorded paths share one prefix the normaliser can strip."
+        }
+      ],
+      "drops": [
+        {
+          "key": "internal/claudecode/claudecodetest/claudecodetest.go:7b9b302a8a36f08e",
+          "path": "internal/claudecode/claudecodetest/claudecodetest.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func InitLine() string {",
+            "line": 217
+          },
+          "lines": [
+            "// InitLine returns the transcript JSONL line Claude Code writes when a session starts."
+          ]
+        },
+        {
+          "key": "internal/claudecode/claudecodetest/transcripts.go:6f7f129411724c25",
+          "path": "internal/claudecode/claudecodetest/transcripts.go",
+          "anchor": {
+            "kind": "above",
+            "text": "func WriteTranscript(t testing.TB, path string, lines ...string) {",
+            "line": 10
+          },
+          "lines": [
+            "// WriteTranscript writes a fixture Claude Code transcript file at path, creating its",
+            "// folder. Callers pass claudecode.TranscriptPath's result, so the file lands where",
+            "// claudecode.PastSessions looks for it. lines are written one per line, in the given order",
+            "// (build them with the *Line helpers below, or a raw JSON string for a shape they don't",
+            "// cover). A caller wanting to control the file's mtime (os.Chtimes) uses the path it passed."
+          ]
+        }
+      ]
+    }
+  ]
+}

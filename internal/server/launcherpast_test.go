@@ -32,6 +32,16 @@ func resolvedCwd(t *testing.T, dir string) string {
 	return resolved
 }
 
+// writePastTranscript writes a fixture transcript for a session run in dir at the path
+// claudecode.TranscriptPath gives it under root, and returns that path (for os.Chtimes).
+func writePastTranscript(t *testing.T, root, dir, claudeSessionID string, lines ...string) string {
+	t.Helper()
+	path, err := claudecode.TranscriptPath(root, dir, claudeSessionID)
+	require.NoError(t, err)
+	claudecodetest.WriteTranscript(t, path, lines...)
+	return path
+}
+
 // TestValidateResumeRequest covers the resume-request rules and the directory-rules prefix it shares with the
 // ordinary form's validateLaunchRequest — the resume form's pure prefix, checked with no
 // launcher state at all.
@@ -141,7 +151,7 @@ func TestLauncher_LaunchResume_AdvancesMRUAndCountWithoutTouchingRememberedModel
 	fake := newFakeTmux()
 	projectsRoot := t.TempDir()
 	dir := t.TempDir()
-	claudecodetest.WriteTranscript(t, projectsRoot, dir, "claude-abc", claudecodetest.CwdLine(resolvedCwd(t, dir)))
+	writePastTranscript(t, projectsRoot, dir, "claude-abc", claudecodetest.CwdLine(resolvedCwd(t, dir)))
 
 	_, _, err := st.UpsertRepo(context.Background(), store.UpsertRepoParams{
 		Path: dir, Name: "proj", Model: "opus", PermissionMode: "acceptEdits",
@@ -220,7 +230,7 @@ func TestLauncher_LaunchResume_SeedsFromTheListing(t *testing.T) {
 			fake := newFakeTmux()
 			projectsRoot := t.TempDir()
 			dir := t.TempDir()
-			claudecodetest.WriteTranscript(t, projectsRoot, dir, "claude-abc", append([]string{claudecodetest.CwdLine(resolvedCwd(t, dir))}, tt.lines...)...)
+			writePastTranscript(t, projectsRoot, dir, "claude-abc", append([]string{claudecodetest.CwdLine(resolvedCwd(t, dir))}, tt.lines...)...)
 			l := newResumeLauncher(st, newSessionTestManager(t, st), fake, projectsRoot)
 
 			sess, lerr := l.Launch(context.Background(), createSessionRequest{Directory: dir, ResumeSessionID: strPtr("claude-abc")})
@@ -284,7 +294,7 @@ func TestLauncher_LaunchResume_Refusals(t *testing.T) {
 			fake := newFakeTmux()
 			projectsRoot := t.TempDir()
 			dir := t.TempDir()
-			claudecodetest.WriteTranscript(t, projectsRoot, dir, "claude-open", claudecodetest.CwdLine(resolvedCwd(t, dir)))
+			writePastTranscript(t, projectsRoot, dir, "claude-open", claudecodetest.CwdLine(resolvedCwd(t, dir)))
 			var open *session.Session
 			if tt.openBound != "" {
 				repo, _, err := st.UpsertRepo(context.Background(), store.UpsertRepoParams{Path: dir, Name: "proj", Model: "sonnet", PermissionMode: "default"})

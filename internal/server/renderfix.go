@@ -27,6 +27,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/Zalaras/muster/internal/claudecode"
+	"github.com/Zalaras/muster/internal/pathutil"
 	"github.com/Zalaras/muster/internal/selfupdate"
 	"github.com/Zalaras/muster/internal/store"
 )
@@ -115,11 +116,9 @@ func newRenderRig() (*renderRig, error) {
 	if err != nil {
 		return nil, err
 	}
-	// Resolved once so every path the daemon records (ResolvePath resolves symlinks for
+	// Resolved once so every path the daemon records (pathutil.Resolve resolves symlinks for
 	// claudeLocation) shares one prefix the normaliser can strip.
-	if resolved, resolveErr := filepath.EvalSymlinks(root); resolveErr == nil {
-		root = resolved
-	}
+	root = pathutil.Resolve(root)
 	for _, sub := range []string{"_webdist", "_projects"} {
 		if err = os.Mkdir(filepath.Join(root, sub), 0o755); err != nil {
 			_ = os.RemoveAll(root)

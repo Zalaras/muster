@@ -93,7 +93,7 @@ func writeReaderPlan(r *renderRig) (string, error) {
 	if err := os.MkdirAll(filepath.Dir(transcript), 0o755); err != nil {
 		return "", err
 	}
-	lines := []string{`{"type":"system","subtype":"init"}`, claudecodetest.PlanAttachmentLine("plan_mode", planPath, true)}
+	lines := []string{claudecodetest.InitLine(), claudecodetest.PlanAttachmentLine("plan_mode", planPath, true)}
 	return transcript, os.WriteFile(transcript, []byte(strings.Join(lines, "\n")+"\n"), 0o644)
 }
 

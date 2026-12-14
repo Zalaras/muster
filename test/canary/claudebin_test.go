@@ -5,7 +5,8 @@ package canary
 import (
 	"os"
 	"os/exec"
-	"path/filepath"
+
+	"github.com/Zalaras/muster/internal/pathutil"
 )
 
 // claudeBinEnv names the claude binary every step of the run execs. `make canary` sets it to
@@ -28,8 +29,5 @@ func resolveClaudeBin() string {
 	if err != nil {
 		return "claude"
 	}
-	if resolved, err := filepath.EvalSymlinks(path); err == nil {
-		return resolved
-	}
-	return path
+	return pathutil.Resolve(path)
 }

@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/Zalaras/muster/internal/claudecode"
+	"github.com/Zalaras/muster/internal/pathutil"
 	"github.com/Zalaras/muster/test/rig/failapi"
 )
 
@@ -391,8 +392,5 @@ func sameDir(field any, dir string) bool {
 	if !ok || s == "" {
 		return false
 	}
-	if resolved, err := filepath.EvalSymlinks(s); err == nil {
-		s = resolved
-	}
-	return filepath.Clean(s) == filepath.Clean(dir)
+	return pathutil.Resolve(s) == filepath.Clean(dir)
 }

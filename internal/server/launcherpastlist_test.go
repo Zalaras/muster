@@ -122,9 +122,9 @@ func TestHandleListPastSessions_OrdersNewestFirstAndMarksOpenSessionID(t *testin
 	dir := t.TempDir()
 	cwd := resolvedCwd(t, dir)
 
-	oldest := claudecodetest.WriteTranscript(t, root, dir, "claude-oldest", claudecodetest.CwdLine(cwd))
-	middle := claudecodetest.WriteTranscript(t, root, dir, "claude-middle", claudecodetest.CwdLine(cwd))
-	newest := claudecodetest.WriteTranscript(t, root, dir, "claude-newest", claudecodetest.CwdLine(cwd))
+	oldest := writePastTranscript(t, root, dir, "claude-oldest", claudecodetest.CwdLine(cwd))
+	middle := writePastTranscript(t, root, dir, "claude-middle", claudecodetest.CwdLine(cwd))
+	newest := writePastTranscript(t, root, dir, "claude-newest", claudecodetest.CwdLine(cwd))
 
 	base := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
 	require.NoError(t, os.Chtimes(oldest, base, base))
@@ -165,7 +165,7 @@ func TestHandleListPastSessions_TruncatesAt200(t *testing.T) {
 	const total = 201
 	for i := range total {
 		id := "claude-" + strconv.Itoa(i)
-		path := claudecodetest.WriteTranscript(t, root, dir, id, claudecodetest.CwdLine(cwd))
+		path := writePastTranscript(t, root, dir, id, claudecodetest.CwdLine(cwd))
 		mtime := base.Add(time.Duration(i) * time.Minute)
 		require.NoError(t, os.Chtimes(path, mtime, mtime))
 	}
@@ -194,7 +194,7 @@ func TestHandleListPastSessions_LastPromptTruncatedToFirstLineAnd200Chars(t *tes
 	longLine := strings.Repeat("x", 250)
 	rawPrompt := longLine + "\nsecond line never shown"
 
-	claudecodetest.WriteTranscript(t, root, dir, "claude-1", claudecodetest.CwdLine(cwd), claudecodetest.LastPromptTranscriptLine(rawPrompt))
+	writePastTranscript(t, root, dir, "claude-1", claudecodetest.CwdLine(cwd), claudecodetest.LastPromptTranscriptLine(rawPrompt))
 
 	f := newPastSessionsFeature(root, fakeAliveLookup{}, zerolog.Nop())
 
@@ -216,7 +216,7 @@ func TestHandleListPastSessions_NullFieldsForAStub(t *testing.T) {
 	root := t.TempDir()
 	dir := t.TempDir()
 	cwd := resolvedCwd(t, dir)
-	claudecodetest.WriteTranscript(t, root, dir, "claude-stub", claudecodetest.CwdLine(cwd))
+	writePastTranscript(t, root, dir, "claude-stub", claudecodetest.CwdLine(cwd))
 
 	f := newPastSessionsFeature(root, fakeAliveLookup{}, zerolog.Nop())
 
@@ -245,8 +245,8 @@ func TestListPastSessions_OrdersCapsMarksOpenAndCutsPrompt(t *testing.T) {
 	longLine := strings.Repeat("y", 250)
 
 	base := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
-	oldest := claudecodetest.WriteTranscript(t, root, dir, "claude-oldest", claudecodetest.CwdLine(cwd))
-	newest := claudecodetest.WriteTranscript(t, root, dir, "claude-newest", claudecodetest.CwdLine(cwd),
+	oldest := writePastTranscript(t, root, dir, "claude-oldest", claudecodetest.CwdLine(cwd))
+	newest := writePastTranscript(t, root, dir, "claude-newest", claudecodetest.CwdLine(cwd),
 		claudecodetest.LastPromptTranscriptLine(longLine+"\nsecond line never shown"))
 	require.NoError(t, os.Chtimes(oldest, base, base))
 	require.NoError(t, os.Chtimes(newest, base.Add(time.Hour), base.Add(time.Hour)))
@@ -278,7 +278,7 @@ func TestListPastSessions_CapsAtMaxAndSetsTruncated(t *testing.T) {
 	const total = maxPastSessions + 1
 	for i := range total {
 		id := "claude-" + strconv.Itoa(i)
-		path := claudecodetest.WriteTranscript(t, root, dir, id, claudecodetest.CwdLine(cwd))
+		path := writePastTranscript(t, root, dir, id, claudecodetest.CwdLine(cwd))
 		mtime := base.Add(time.Duration(i) * time.Minute)
 		require.NoError(t, os.Chtimes(path, mtime, mtime))
 	}
@@ -319,7 +319,7 @@ func TestHandleListPastSessions_PluginPerEntry(t *testing.T) {
 	dir := t.TempDir()
 	cwd := resolvedCwd(t, dir)
 	for _, id := range []string{"claude-on", "claude-off", "claude-none"} {
-		claudecodetest.WriteTranscript(t, root, dir, id, claudecodetest.CwdLine(cwd))
+		writePastTranscript(t, root, dir, id, claudecodetest.CwdLine(cwd))
 	}
 	f := newPastSessionsFeature(root, fakeAliveLookup{plugin: map[string]bool{"claude-on": true, "claude-off": false}}, zerolog.Nop())
 

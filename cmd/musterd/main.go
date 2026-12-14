@@ -24,6 +24,7 @@ import (
 	"github.com/Zalaras/muster/internal/cli"
 	"github.com/Zalaras/muster/internal/clientauth"
 	"github.com/Zalaras/muster/internal/locate"
+	"github.com/Zalaras/muster/internal/pathutil"
 	"github.com/Zalaras/muster/internal/selfupdate"
 	"github.com/Zalaras/muster/internal/server"
 	"github.com/Zalaras/muster/internal/store"
@@ -219,9 +220,7 @@ func parseFlags(args []string, stderr io.Writer) (*cliFlags, error) {
 func resolveInstall(updatePublicKeyFile string) (string, selfupdate.Install, func() selfupdate.Install, []byte, error) {
 	exePath, resolveErr := os.Executable()
 	if resolveErr == nil {
-		if resolved, err := filepath.EvalSymlinks(exePath); err == nil {
-			exePath = resolved
-		}
+		exePath = pathutil.Resolve(exePath)
 	}
 	home, _ := os.UserHomeDir()
 	install := selfupdate.Classify(version, exePath, os.Getenv, home, selfupdate.WritableDir)

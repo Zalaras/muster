@@ -1,8 +1,9 @@
 package session
 
 import (
-	"path/filepath"
 	"slices"
+
+	"github.com/Zalaras/muster/internal/pathutil"
 )
 
 // adoptAddedDirs replaces the session's added directories with reported (the status line's
@@ -23,16 +24,13 @@ func adoptAddedDirs(sess *Session, reported *[]string) bool {
 }
 
 func normalizeAddedDirs(launchDir string, reported []string, held []Location) []Location {
-	launch := ResolvePath(launchDir)
+	launch := pathutil.Resolve(launchDir)
 	out := make([]Location, 0, len(reported))
 	for _, entry := range reported {
 		if entry == "" {
 			continue
 		}
-		if !filepath.IsAbs(entry) {
-			entry = filepath.Join(launchDir, entry)
-		}
-		dir := ResolvePath(entry)
+		dir := pathutil.ResolveFrom(launchDir, entry)
 		if dir == launch || slices.ContainsFunc(out, func(l Location) bool { return l.Directory == dir }) {
 			continue
 		}

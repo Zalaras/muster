@@ -6,7 +6,7 @@ date: 2026-09-13
 summary: The docs surface — a sanitized markdown reader for a session's plan and the .md files under its directory, with a file nav, outline and pop-out.
 features: [reader]
 tags: [ux, security, claude-code-format]
-go: [internal/claudecode/plan*.go, internal/claudecode/files*.go, internal/server/reader*.go, internal/reader/**, internal/session/reader*.go]
+go: [internal/claudecode/plan*.go, internal/claudecode/files*.go, internal/server/reader*.go, internal/reader/**, internal/pathutil/**, internal/session/reader*.go]
 web: [web/src/reader/**, web/src/features/reader.ts, web/src/features/readerscroll*.ts, web/src/features/readerscratch*.ts, web/src/markdown/**, web/src/render/reader.ts, web/src/render/readerstructure.ts, web/src/render/diagramdialog.ts, web/src/doc.ts, web/doc.html, web/render/reader.spec.ts, web/render/reader-scratch.spec.ts, web/render/helpers/reader.ts, web/render/helpers/reader-scratch.ts]
 e2e: [web/e2e/reader.spec.ts, web/e2e/reader-mermaid.spec.ts, web/e2e/reader-scratch.spec.ts, web/e2e/helpers/reader.ts, web/e2e/helpers/reader-scratch.ts]
 protocol: [sessions.reader, sessions.reader-file, ws.doc-changed, ws.session]

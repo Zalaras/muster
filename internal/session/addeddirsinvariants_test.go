@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/Zalaras/muster/internal/pathutil"
 	"github.com/Zalaras/muster/internal/tmux"
 )
 
@@ -158,7 +159,7 @@ func TestAddedDirsInvariants_LaunchDirectoryNeverListed(t *testing.T) { //nolint
 
 	r := newEffortRig(t)
 	f := newAddedFixture(t)
-	resolved := ResolvePath(r.dir)
+	resolved := pathutil.Resolve(r.dir)
 	link := symlink(t, r.dir, filepath.Join(scratchDir(t), "launch-link"))
 	spellings := []string{r.dir, r.dir + "/", resolved, link, filepath.Join(r.dir, ".")}
 	starts := [][]string{nil, {f.infra}, {f.infra, f.docs}}

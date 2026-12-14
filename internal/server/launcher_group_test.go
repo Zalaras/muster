@@ -328,7 +328,7 @@ func TestSpawnWithRetries_AGroupDeletedBeforeTheSessionRowIs404(t *testing.T) {
 func (h *groupsHarness) resumeFixture(t *testing.T, claudeID string) {
 	t.Helper()
 	projectsRoot := t.TempDir()
-	claudecodetest.WriteTranscript(t, projectsRoot, h.dir, claudeID, claudecodetest.CwdLine(resolvedCwd(t, h.dir)))
+	writePastTranscript(t, projectsRoot, h.dir, claudeID, claudecodetest.CwdLine(resolvedCwd(t, h.dir)))
 	h.launcher.projectsDir = projectsRoot
 }
 

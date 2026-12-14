@@ -186,7 +186,7 @@ func TestLaunchPlugin_ResumeFormCarriesPluginAndRepoMemory(t *testing.T) {
 			h.launcher.dataDir = dataDir
 			root := t.TempDir()
 			h.launcher.projectsDir = root
-			claudecodetest.WriteTranscript(t, root, h.dir, "claude-abc", claudecodetest.CwdLine(resolvedCwd(t, h.dir)))
+			writePastTranscript(t, root, h.dir, "claude-abc", claudecodetest.CwdLine(resolvedCwd(t, h.dir)))
 
 			body := `{"directory":` + strconv.Quote(h.dir) + `,"resumeSessionId":"claude-abc","plugin":` + strconv.FormatBool(on) + `}`
 			rec := h.do(http.MethodPost, "/api/sessions", body)
@@ -212,7 +212,7 @@ func TestLaunchPlugin_ResumeFormCarriesPluginAndRepoMemory(t *testing.T) {
 		h.launcher.dataDir = pluginDataDir(t, false)
 		root := t.TempDir()
 		h.launcher.projectsDir = root
-		claudecodetest.WriteTranscript(t, root, h.dir, "claude-abc", claudecodetest.CwdLine(resolvedCwd(t, h.dir)))
+		writePastTranscript(t, root, h.dir, "claude-abc", claudecodetest.CwdLine(resolvedCwd(t, h.dir)))
 
 		rec := h.do(http.MethodPost, "/api/sessions", `{"directory":`+strconv.Quote(h.dir)+`,"resumeSessionId":"claude-abc","plugin":true}`)
 
@@ -227,7 +227,7 @@ func TestLaunchPlugin_ResumeFormCarriesPluginAndRepoMemory(t *testing.T) {
 		h := newGroupsHarness(t)
 		root := t.TempDir()
 		h.launcher.projectsDir = root
-		claudecodetest.WriteTranscript(t, root, h.dir, "claude-abc", claudecodetest.CwdLine(resolvedCwd(t, h.dir)))
+		writePastTranscript(t, root, h.dir, "claude-abc", claudecodetest.CwdLine(resolvedCwd(t, h.dir)))
 
 		rec := h.do(http.MethodPost, "/api/sessions", `{"directory":`+strconv.Quote(h.dir)+`,"resumeSessionId":"claude-abc","plugin":"x"}`)
 

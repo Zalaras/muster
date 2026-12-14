@@ -11,6 +11,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/Zalaras/muster/internal/pathutil"
 )
 
 // ProjectsDir returns the default location of Claude Code's transcript store,
@@ -49,16 +51,6 @@ func encodeProjectsDirName(resolvedDir string) string {
 	return nonTranscriptDirChar.ReplaceAllString(resolvedDir, "-")
 }
 
-// resolveTranscriptDir resolves dir's symlinks (falling back to dir itself when it cannot
-// be resolved) and cleans it — the form Claude Code encodes into a transcript folder name.
-func resolveTranscriptDir(dir string) string {
-	resolved := dir
-	if r, err := filepath.EvalSymlinks(dir); err == nil {
-		resolved = r
-	}
-	return filepath.Clean(resolved)
-}
-
 // TranscriptPath returns root/<encoded dir>/<claudeSessionID>.jsonl for the transcript of a
 // session run in dir, dir being symlink-resolved first. For a directory whose encoded name
 // exceeds maxEncodedDirNameLen the real folder carries an unidentified hash suffix, so the
@@ -69,7 +61,7 @@ func TranscriptPath(root, dir, claudeSessionID string) (string, error) {
 	if claudeSessionID == "" {
 		return "", fmt.Errorf("transcript path for %q: empty Claude session id", dir)
 	}
-	return filepath.Join(root, encodeProjectsDirName(resolveTranscriptDir(dir)), claudeSessionID+".jsonl"), nil
+	return filepath.Join(root, encodeProjectsDirName(pathutil.Resolve(dir)), claudeSessionID+".jsonl"), nil
 }
 
 // PastSession is one Claude Code session found in the projects directory for a
@@ -92,7 +84,7 @@ type PastSession struct {
 // -claude-projects-dir). An absent or unreadable root yields an empty list, not an error —
 // a fresh machine's Claude Code may never have created one.
 func PastSessions(root, dir string) ([]PastSession, error) {
-	resolvedDir := resolveTranscriptDir(dir)
+	resolvedDir := pathutil.Resolve(dir)
 
 	folders := candidateFolders(root, encodeProjectsDirName(resolvedDir))
 

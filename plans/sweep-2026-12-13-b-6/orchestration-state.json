@@ -1,0 +1,156 @@
+{
+  "plan_name": "sweep-2026-12-13-b-6",
+  "status": "completed",
+  "current_step": "completed",
+  "retry_counts": {
+    "e2e-specs": 0,
+    "daemon-impl": 0,
+    "web-impl": 0,
+    "daemon-tests": 0,
+    "web-tests": 0,
+    "render-tests": 0,
+    "e2e-validate": 0,
+    "review": 0,
+    "doc-reconcile": 0,
+    "decide": 0
+  },
+  "completed_steps": [
+    "daemon-tests",
+    "daemon-impl",
+    "review"
+  ],
+  "step_started_at": {
+    "daemon-tests": "2026-12-14T00:23:12Z",
+    "daemon-impl": "2026-12-14T00:45:35Z",
+    "review": "2026-12-14T00:29:28Z",
+    "doc-reconcile": "2026-12-14T00:50:06Z"
+  },
+  "step_finished_at": {
+    "daemon-tests": "2026-12-14T00:29:27Z",
+    "daemon-impl": "2026-12-14T00:47:30Z",
+    "review": "2026-12-14T00:50:06Z"
+  },
+  "step_attempts": {
+    "daemon-tests": [
+      {
+        "start": "2026-12-14T00:15:58Z",
+        "finish": "2026-12-14T00:16:53Z",
+        "usage_start": 37.0,
+        "usage_finish": 37.0
+      },
+      {
+        "start": "2026-12-14T00:23:12Z",
+        "finish": "2026-12-14T00:29:27Z",
+        "usage_start": 38.0,
+        "usage_finish": 38.0
+      }
+    ],
+    "daemon-impl": [
+      {
+        "start": "2026-12-14T00:16:53Z",
+        "finish": "2026-12-14T00:23:12Z",
+        "usage_start": 37.0,
+        "usage_finish": 38.0
+      },
+      {
+        "start": "2026-12-14T00:45:35Z",
+        "finish": "2026-12-14T00:47:30Z",
+        "usage_start": 21.0,
+        "usage_finish": 21.0
+      }
+    ],
+    "review": [
+      {
+        "start": "2026-12-14T00:29:28Z",
+        "finish": "2026-12-14T00:45:32Z",
+        "usage_start": 38.0,
+        "usage_finish": 38.0
+      }
+    ],
+    "doc-reconcile": [
+      {
+        "start": "2026-12-14T00:50:01Z",
+        "finish": null,
+        "usage_start": 38.0
+      },
+      {
+        "start": "2026-12-14T00:50:06Z",
+        "finish": null,
+        "usage_start": 38.0
+      }
+    ]
+  },
+  "started_at": "2026-12-14T00:15:52Z",
+  "updated_at": "2026-12-14T01:00:27Z",
+  "hook_blocks": [
+    {
+      "at": "2026-12-14T00:22:28Z",
+      "role": "daemon-impl",
+      "checks": [
+        "handback"
+      ],
+      "detail": "handback: internal/server/actions.go:1: : # github.com/Zalaras/muster/internal/server [github.com/Zalaras/muster/internal/server.test]"
+    },
+    {
+      "at": "2026-12-14T00:28:35Z",
+      "role": "daemon-tests",
+      "checks": [
+        "log"
+      ],
+      "detail": "log: plans/sweep-2026-12-13-b-6/daemon-tests.md has no commit since your last change to the files you own (1b53dadf test(sweep-2026-12-13-b-6): pathutil owner tests,"
+    },
+    {
+      "at": "2026-12-14T00:47:11Z",
+      "role": "daemon-impl",
+      "checks": [
+        "log"
+      ],
+      "detail": "log: plans/sweep-2026-12-13-b-6/daemon-implementation.md has no new `## Fix Attempt` section since this daemon-impl attempt started (2026-12-14T00:45:35Z). Add it wi"
+    }
+  ],
+  "review_parts": {
+    "1": [
+      "code",
+      "maintainability"
+    ]
+  },
+  "review_verdicts": {
+    "1": "approved"
+  },
+  "gate_runs": [
+    {
+      "at": "2026-12-14T00:29:50Z",
+      "lock_wait": 0,
+      "seconds": 764,
+      "mode": "cycle",
+      "failed": []
+    },
+    {
+      "at": "2026-12-14T00:47:32Z",
+      "lock_wait": 1,
+      "seconds": 134,
+      "mode": "wave1",
+      "failed": []
+    },
+    {
+      "at": "2026-12-14T00:49:52Z",
+      "lock_wait": 0,
+      "seconds": 585,
+      "mode": "final",
+      "failed": [
+        "doc-checks"
+      ]
+    },
+    {
+      "at": "2026-12-14T00:59:45Z",
+      "lock_wait": 0,
+      "seconds": 30,
+      "mode": "final",
+      "failed": []
+    }
+  ],
+  "review_commits": {
+    "1": "b13186b5"
+  },
+  "closes_issues": []
+}
