@@ -77,6 +77,7 @@ reaches the state, the Proof is a new row or step in it, not a sibling test
 
 ## Edge Cases
 None.   | 1. <case> → D1 | W1 | R1 | E1 | untested: <why>
+         (a criterion no Proof item writes a test for: quote the existing test's title, `→ R2 `<title>``; plan-lint finds it)
 
 ## Acceptance Criteria
 ### Automated Checks
