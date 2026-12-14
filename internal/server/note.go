@@ -28,7 +28,10 @@ type setNoteRequest struct {
 	Note json.RawMessage `json:"note"`
 }
 
-const invalidNoteMessage = "note must be a string or null"
+const (
+	maxNoteBodyBytes   = 20 << 20
+	invalidNoteMessage = "note must be a string or null"
+)
 
 func (f *noteFeature) handleSetNote(w http.ResponseWriter, r *http.Request) {
 	id, ok := parseSessionID(w, r)
@@ -36,7 +39,7 @@ func (f *noteFeature) handleSetNote(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	r.Body = http.MaxBytesReader(w, r.Body, maxIngestBodyBytes)
+	r.Body = http.MaxBytesReader(w, r.Body, maxNoteBodyBytes)
 	var req setNoteRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		var tooLarge *http.MaxBytesError

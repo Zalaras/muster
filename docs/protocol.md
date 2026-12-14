@@ -1255,8 +1255,8 @@ other session is touched (kb:adr/focus-effort-mismatch-warning-persisted-per-ses
 **required**, a string or `null`; an absent key is not a clear
 (kb:adr/connection-absent-vs-null-json-fields-decode-as-raw-message). A string that is empty or all
 whitespace is stored as `null`, the same as an explicit `null`; any other string is stored verbatim,
-untrimmed. The note has no length limit; the request body is bounded at 20 MiB, the ingest
-ceiling, as a transport guard. → `204`, no body. Every UI socket receives one `sessionUpsert` iff
+untrimmed. The note has no length limit; the request body is bounded at 20 MiB, the note route's own
+bound, as a transport guard. → `204`, no body. Every UI socket receives one `sessionUpsert` iff
 the stored note changed; a request that leaves it as it was is a `204` with no broadcast. The
 session's `alive` flag is not consulted (a dead session's note can be set). Concurrent writes: the
 last request the daemon applies wins.

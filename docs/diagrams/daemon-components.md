@@ -18,21 +18,21 @@ drawn from the import blocks, not from prose; the absent edges are the architect
 domain or server package — leaf adapters, which is what keeps Claude-Code-format knowledge inside one package
 (kb:adr/nongoal-generic-agent-abstraction-layer). `internal/session` never imports
 `internal/server`: it declares its own `PaneChecker`, `PaneSnapshotter` and `TmuxSessions` ports and
-`*tmux.Client` satisfies them, injected by the composition root. Ingest is not a package: it is `internal/server/ingest.go`, one feature type among the server's twenty-odd.
+`*tmux.Client` satisfies them, injected by the composition root. Ingest is `internal/server/ingest.go`, not a package.
 
-`internal/boundedwait`, `internal/keyedlock`, `internal/atomicfile` and `internal/pathutil` are shared primitives with no internal
+`internal/boundedwait`, `internal/keyedlock`, `internal/atomicfile`, `internal/opener` and `internal/pathutil` are shared primitives with no internal
 imports, pulled out once each stopped being one caller's helper: `boundedwait.Wait`
 is the bounded-wait-with-warn shutdown tail (`server`'s ingest queue, background-loop and
 update-apply stops; `session.Manager.Stop`'s liveness poll); `keyedlock.Locks[K]` is the
 per-id/per-target lock (`session.Manager`'s row locks, `server`'s shell and terminal
-registries); `pathutil` is path containment and resolve-or-clean. `internal/evict` is the same move one level lower: its `Oldest` rule serves
+registries); `pathutil` is path containment and resolve-or-clean; `opener` runs the `-open-cmd` program for `cmd/musterd`'s auto-open and `server`'s open-path route. `internal/evict` is the same move one level lower: its `Oldest` rule serves
 `server`'s issue-capture store and `internal/reader`'s `WriteLog`, since `internal/reader`
 must not import `internal/server` for it. `internal/reader` itself is a small domain
 package, not an adapter: a session's markdown scope, confinement and write-log rules,
 pure filesystem logic with no logger, extracted from `internal/server` to be testable
 without an HTTP server.
 
-This opens the musterd box of kb:diagram/containers. The outside systems stay on that diagram;
+This opens the musterd box of kb:diagram/containers; the outside systems stay there;
 an adapter's description names what it reaches, and only imports are wires. The loop worth
 following is still `claude` posting its own hooks back to the ingest endpoint: the daemon writes
 the wrapper scripts, tmux hosts the pane, and state arrives over HTTP rather than from the
@@ -75,6 +75,7 @@ C4Component
             Component(keyedlock, "internal/keyedlock", "Go", "Per-key lock, generic over the key type")
             Component(evict, "internal/evict", "Go", "Generic map-eviction rule")
             Component(atomicfile, "internal/atomicfile", "Go", "Atomic file replace: temp, sync, rename")
+            Component(opener, "internal/opener", "Go", "Runs the -open-cmd program: default, timeout, exec")
             Component(pathutil, "internal/pathutil", "Go", "Path containment and resolve-or-clean (symlinks resolved, else cleaned)")
             Component(clientauth, "internal/clientauth", "Go", "The tokens file (name, shape, default data dir, atomic write and read), the auth cookie's name rule and the pane variable names")
         }
@@ -94,6 +95,8 @@ C4Component
     Rel(tmuxpkg, clientauth, "MUSTER_DATA_DIR and MUSTER_SESSION env var names")
     Rel(cc, clientauth, "MUSTER_SESSION env var name")
     Rel(clientauth, atomicfile, "tokens file write")
+    Rel(cmd, opener, "dashboard auto-open")
+    Rel(server, opener, "open-path route")
     Rel(cmd, pathutil, "resolves the executable path")
     Rel(server, pathutil, "resolves paths")
     Rel(session, pathutil, "location and added-dir containment")

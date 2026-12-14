@@ -7,17 +7,15 @@ import (
 	"io/fs"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
-	"time"
 
 	"github.com/rs/zerolog"
+
+	"github.com/Zalaras/muster/internal/opener"
 )
 
 const (
-	defaultOpenCmd     = "open"
-	openCmdTimeout     = 10 * time.Second
 	maxOpenPathBody    = 64 << 10
 	msgOpenPathFailed  = "couldn't open the path; see the daemon log"
 	openActionOpened   = "opened"
@@ -40,10 +38,6 @@ type openPathResponse struct {
 
 type openRunner func(ctx context.Context, name string, args ...string) error
 
-func execOpen(ctx context.Context, name string, args ...string) error {
-	return exec.CommandContext(ctx, name, args...).Run()
-}
-
 type openPathFeature struct {
 	cmd string
 	run openRunner
@@ -51,11 +45,8 @@ type openPathFeature struct {
 }
 
 func newOpenPathFeature(cmd string, run openRunner, log zerolog.Logger) *openPathFeature {
-	if cmd == "" {
-		cmd = defaultOpenCmd
-	}
 	if run == nil {
-		run = execOpen
+		run = opener.Run
 	}
 	return &openPathFeature{cmd: cmd, run: run, log: log}
 }
@@ -101,8 +92,6 @@ func (f *openPathFeature) openPath(ctx context.Context, raw string) (string, err
 	if reveal {
 		args, action = []string{"-R", path}, openActionRevealed
 	}
-	ctx, cancel := context.WithTimeout(ctx, openCmdTimeout)
-	defer cancel()
 	if err := f.run(ctx, f.cmd, args...); err != nil {
 		return "", err
 	}

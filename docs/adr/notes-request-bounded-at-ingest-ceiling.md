@@ -1,7 +1,7 @@
 ---
 id: notes-request-bounded-at-ingest-ceiling
 type: decision
-status: accepted
+status: superseded
 date: 2026-10-21
 summary: A note has no product length cap; the note request body is bounded at the 20 MiB ingest ceiling as a transport guard, answered 413.
 features: [notes]

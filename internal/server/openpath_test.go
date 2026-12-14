@@ -136,11 +136,11 @@ func TestHandleOpenPath_ExpandsTilde(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			rec := &openRecorder{}
-			w := postOpenPath(t, rec, "", pathBody(tt.path))
+			w := postOpenPath(t, rec, "opener-stub", pathBody(tt.path))
 
 			require.Equal(t, http.StatusOK, w.Code, w.Body.String())
 			require.Len(t, rec.calls, 1)
-			assert.Equal(t, "open", rec.calls[0].name, "an empty command defaults to open")
+			assert.Equal(t, "opener-stub", rec.calls[0].name)
 			assert.Equal(t, []string{tt.want}, rec.calls[0].args)
 		})
 	}
