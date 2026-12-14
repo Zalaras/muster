@@ -210,6 +210,42 @@ class GatesTest(unittest.TestCase):
         self.assertIn("make test-race", ran)
         self.assertNotIn("make e2e", ran, out)
 
+    def test_no_e2e_is_refused_on_a_branch_that_changes_shipped_code(self):
+        self.git("checkout", "-q", "-b", "plan/t")
+        for rel in ("internal/x/x_test.go", "web/src/features/a.test.ts", "web/src/features/CLAUDE.md",
+                    "internal/triage/t.go", "internal/x/xtest/h.go", "docs/note.md"):
+            self.write(rel, (self.repo / rel).read_text() + "changed\n" if (self.repo / rel).exists() else "changed\n")
+        self.commit()
+        code, out, ran = self.gates("--no-e2e")
+        self.assertEqual(code, 0, out)
+        self.assertIn("SKIP  e2e", out)
+        for rel in ("web/src/features/a.ts", "web/doc.html", "internal/x/x.go", "cmd/musterd/main.go"):
+            self.write(rel, "changed\n")
+            code, out, ran = self.gates("--no-e2e")
+            self.assertEqual(code, 2, rel)
+            self.assertIn("--no-e2e refused", out)
+            self.assertIn(rel, out)
+            self.assertEqual(ran, [], "refused before any gate ran")
+            self.git("reset", "-q", "--hard")
+            self.git("clean", "-fdq")
+
+    def test_main_mode_runs_the_e2e_suite_when_the_push_changes_shipped_code(self):
+        self.write("plans/t/plan.md", PLAN.replace("**Features**: none", "**E2E Scope**: none\n**Features**: none"))
+        self.commit()
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        self.write("web/src/features/a.ts", "export {}; // an earlier batch of the sweep\n")
+        self.commit()
+        self.write("docs/note.md", "the last batch changed only docs\n")
+        self.commit()
+        code, out, ran = self.gates("--main")
+        self.assertEqual(code, 0, out)
+        self.assertIn("make e2e", ran, out)
+        self.assertIn("this push changes shipped code", out)
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        code, out, ran = self.gates("--main")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("make e2e", ran, out)
+
     def test_every_run_leaves_one_record_of_its_mode_time_and_failures(self):
         self.gates("--full-e2e", fail="check-kb")
         self.git("checkout", "-q", "-b", "plan/t")

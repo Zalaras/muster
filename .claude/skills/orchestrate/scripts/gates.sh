@@ -4,7 +4,8 @@
 # Usage (from anywhere; the script cds to the project root):
 #   gates.sh <plan> [--no-e2e|--full-e2e] [--checks-only] [--baseline-only] [--fresh] [--all] [--main] [--wave 1|2|3]
 #
-#   --no-e2e         omit the e2e gate (an `E2E Scope: none` plan at Final Validation)
+#   --no-e2e         omit the e2e gate (an `E2E Scope: none` plan at Final Validation); refused when
+#                    the branch changes shipped web or daemon code (see "shipped_files")
 #   --full-e2e       the e2e gate is the whole suite — Final Validation, once per plan; the only
 #                    run (with --no-e2e) that writes the completion record orch-state.py reads
 #   --e2e-scope      print the spec files the scoped e2e gate would run (see "E2E scope") and exit;
@@ -17,9 +18,10 @@
 #   --main           the check `/land` runs on `main` after a squash and before the push: the baseline
 #                    without the lines bound to the plan branch (feature scope, the comment checks,
 #                    the ```checks block), with the whole e2e suite unless the plan's E2E Scope is
-#                    `none`. A land onto a `main` that has not moved reuses every suite PASS the
-#                    branch's own run recorded, for a day; one onto a moved `main` runs them on the
-#                    merged tree (kb:lesson/sweep-ran-on-a-main-two-lands-left-red)
+#                    `none` and the push changes no shipped web or daemon code. A land onto a
+#                    `main` that has not moved reuses every suite PASS the branch's own run recorded,
+#                    for a day; one onto a moved `main` runs them on the merged tree
+#                    (kb:lesson/sweep-ran-on-a-main-two-lands-left-red)
 #   --code-fingerprint  print the tree fingerprint outside plans/ that a full run records, and exit
 #   --wave N         the gate for one fix wave: that wave's build/test/e2e commands for the
 #                    side(s) the branch touched, plus every authored check the wave can reach
@@ -121,7 +123,7 @@ fi
 
 changed_files() {              # committed range from main plus the working tree, one path per line
   local base; base="$(git merge-base main HEAD 2>/dev/null || true)"
-  { [[ -n "$base" ]] && git diff --name-only "$base" HEAD; git status --porcelain | cut -c4- | sed -E 's/^.* -> //'; } 2>/dev/null \
+  { [[ -n "$base" ]] && git diff --name-only "$base" HEAD; git status --porcelain -uall | cut -c4- | sed -E 's/^.* -> //'; } 2>/dev/null \
     | sed '/^$/d' | sort -u
 }
 
@@ -174,6 +176,37 @@ $reached"
 }
 
 if (( PRINT_SCOPE )); then e2e_scope; exit 0; fi
+
+# `E2E Scope: none` says no Proof is an E2E spec, not that no journey can break: a batch that
+# rebuilt the reader ran `--no-e2e` past two specs its own Proof named as guards
+# (sweep-2026-12-13-b-3 retro), and two daemon refactors in the same sweep skipped E2E too. A
+# branch that changes what the dashboard or the daemon ships from runs the whole suite, so
+# `--no-e2e` is refused and `--main` runs it over everything the push carries.
+shipped_files() {              # stdin paths → the ones the shipped dashboard or daemon is built from
+  grep -E '^(web/src/.+|web/[^/]+\.html|(cmd|internal)/.+\.go)$' \
+    | grep -vE '\.test\.ts$|_test\.go$|\.md$|/testdata/|^internal/triage/|^internal/[^/]+/[a-z]+test/' || true
+}
+unpushed_files() {             # on `main`: everything the push carries, plus the working tree
+  local base; base="$(git merge-base origin/main HEAD 2>/dev/null || git rev-parse -q --verify HEAD~1 2>/dev/null || true)"
+  { [[ -n "$base" ]] && git diff --name-only "$base" HEAD; git status --porcelain -uall | cut -c4- | sed -E 's/^.* -> //'; } 2>/dev/null \
+    | sed '/^$/d' | sort -u
+}
+if (( ! RUN_E2E )); then
+  if (( ON_MAIN )); then
+    shipped="$(unpushed_files | shipped_files)"
+    if [[ -n "$shipped" ]]; then
+      RUN_E2E=1; E2E_MODE=full
+      echo "NOTE  E2E Scope is none, but this push changes shipped code ($(printf '%s\n' "$shipped" | wc -l | tr -d ' ') file(s), first $(printf '%s\n' "$shipped" | sed -n 1p)) — the whole e2e suite runs"
+    fi
+  else
+    shipped="$(changed_files | shipped_files)"
+    if [[ -n "$shipped" ]]; then
+      echo "--no-e2e refused: this branch changes the shipped dashboard or daemon — run \`gates.sh $PLAN --full-e2e\`:" >&2
+      printf '%s\n' "$shipped" | sed 's/^/  /' >&2
+      exit 2
+    fi
+  fi
+fi
 
 # Re-exec once under the gate lock (header): the baseline, waves 2 and 3 and --checks-only can
 # reach Playwright (render or e2e, scoped or full, each is exclusive), so only wave 1 takes it shared. Nested
