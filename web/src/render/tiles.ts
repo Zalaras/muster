@@ -1,4 +1,5 @@
 import { requireElement, setText } from "../dom";
+import { buildNoteGlyph, noteGlyphClass } from "./notesglyph";
 import type { Session } from "../protocol/session";
 import { buildDeadSurfaceFromTemplate, collectDeadSurfaceRefs, renderDeadSurface } from "./dead";
 import {
@@ -109,7 +110,8 @@ function updateTileChrome(
   requireElement<HTMLElement>(".chip-danger", root).hidden = !bypassChip(session);
   writeLocation(refs.locationEl, session, ctx.now);
   applyClaudeMarker(root, model.claudeNote);
-  if (refs.noteGlyph.className !== model.glyphClass) refs.noteGlyph.className = model.glyphClass;
+  const noteClass = noteGlyphClass(session.note);
+  if (refs.noteGlyph.className !== noteClass) refs.noteGlyph.className = noteClass;
   renderContextRow(ctxEl, session.context, "ctxinfo");
   setText(timer, tileHeaderTimerText(session, ctx.now));
 
@@ -163,7 +165,8 @@ export function buildTile(
   );
   requireElement<HTMLElement>(".tcluster", root).prepend(surfaceSegment.root);
 
-  const noteGlyph = button("ng", root);
+  const noteGlyph = buildNoteGlyph();
+  requireElement<HTMLElement>(".sdot", root).after(noteGlyph);
   const modelBtn = button("model", root);
   const groupBtn = button("ingroup", root);
   const maximiseBtn = button("max", root);

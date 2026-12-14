@@ -1,9 +1,10 @@
 // Pure reader status-line/docChanged derivation — no DOM, no fetch; `features/reader.ts`
 // is the only caller.
 import type { ConnectionStatus } from "../app";
+import { CONNECTING_WORD, UNREACHABLE } from "../connection/words";
 import { loadingText } from "./paths";
 
-export const UNREACHABLE_TEXT = "musterd unreachable — showing last render";
+const LOST_TEXT = `${UNREACHABLE} — showing last render`;
 /** Shared by two different "unknown" moments: `features/reader.ts`'s listing fetch
  * getting `unknown_session` back for a session id the URL did carry, and `doc.ts`'s own
  * `?session=` failing to parse into one at all — the same honest word either way. */
@@ -26,8 +27,8 @@ export function deriveNotice(
   bodyRendered: boolean,
   noticeText: string | null,
 ): string | null {
-  if (status === "connecting") return "connecting…";
-  if (status === "reconnecting") return UNREACHABLE_TEXT;
+  if (status === "connecting") return CONNECTING_WORD;
+  if (status === "reconnecting") return LOST_TEXT;
   if (loadingPath !== null && bodyRendered) return loadingText(loadingPath);
   return noticeText;
 }

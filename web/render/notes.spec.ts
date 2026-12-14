@@ -11,6 +11,7 @@ import { focusSession, mainheadRenameButton } from "./helpers/focus";
 import { expect, loadFixture, type Page, settleFor, test } from "./helpers/harness";
 import {
   escapes,
+  expectGlyphMarkup,
   noteBody,
   noteEditor,
   noteGlyph,
@@ -52,6 +53,7 @@ test("the Focus glyph computes --fg and full opacity for a noted session and the
     const title = session.title ?? "";
     await focusSession(page, title);
     await expect(noteGlyph(page)).toBeVisible();
+    await expectGlyphMarkup(noteGlyph(page));
     if (session.note !== null) {
       await expect(noteGlyph(page)).toHaveCSS("color", fg);
       await expect(noteGlyph(page)).toHaveCSS("opacity", "1");
@@ -168,6 +170,7 @@ test("exactly the noted tiles show a full note glyph before the title, an empty 
     await expect(tile).toHaveCount(1);
     const glyph = tile.getByRole("button", { name: "Note", exact: true });
     await expect(glyph).toBeVisible();
+    await expectGlyphMarkup(glyph);
     // The old marker text and element are gone: the glyph is the one signal.
     await expect(tile.locator(".mk")).toHaveCount(0);
     await expect(tile.getByText(MARKER_TEXT)).toHaveCount(0);

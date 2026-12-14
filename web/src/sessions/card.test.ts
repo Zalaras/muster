@@ -1136,16 +1136,8 @@ describe("tileFooter: cols×rows, and a live/stopped marker driven by `alive` al
   });
 });
 
-describe("tileChromeModel: the tile's class, state word, note glyph and maximise control", () => {
+describe("tileChromeModel: the tile's class, state word and maximise control", () => {
   const ctx = { now: NOW, maximised: false, active: false };
-
-  it.each([
-    ["no note", null, "ng"],
-    ["a note", "## Where I am", "ng has"],
-    ["a blank-looking note kept verbatim", "  ", "ng has"],
-  ])("note glyph: %s", (_name, note, glyphClass) => {
-    expect(tileChromeModel(makeSession({ id: 1, note }), ctx).glyphClass).toBe(glyphClass);
-  });
 
   it.each([
     ["idle", {}, "tile s-idle", "idle"],

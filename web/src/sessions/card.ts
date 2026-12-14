@@ -6,7 +6,7 @@ import { PREF_DEFAULTS, type RailActivity } from "../protocol/prefs";
 import type { Session, SessionRepo } from "../protocol/session";
 import { cacheWarmth, type Warmth } from "./cache";
 import { effortReadout, type EffortReadout } from "./effort";
-import { ageAgo, elapsedSeconds, formatAge, formatTimer } from "./format";
+import { ageAgo, countOf, elapsedSeconds, formatAge, formatTimer } from "./format";
 import { basename } from "./paths";
 import { isBypassMode } from "./permission";
 
@@ -271,7 +271,6 @@ export function tileFooter(
 export interface TileChromeModel {
   className: string;
   stateWord: string;
-  glyphClass: string;
   maxLabel: string;
   maxGlyph: string;
   claudeNote: string | null;
@@ -285,7 +284,6 @@ export function tileChromeModel(
   return {
     className: `tile ${vm.stateClass}${vm.ended ? " ended" : ""}${ctx.active ? " active" : ""}`,
     stateWord: session.alive ? stateBadgeText(session.state) : "ended",
-    glyphClass: session.note === null ? "ng" : "ng has",
     maxLabel: ctx.maximised ? "Back to the grid" : "Maximise",
     maxGlyph: ctx.maximised ? "⤡" : "⤢",
     claudeNote: vm.claudeNote,
@@ -452,7 +450,7 @@ export function unreadLabel(title: string, unread: boolean): string {
 }
 
 export function backgroundTaskCount(n: number): string {
-  return n === 1 ? "1 background task" : `${n} background tasks`;
+  return countOf(n, "background task");
 }
 
 /** The card's bottom line for background work the latest Stop reported running — null when

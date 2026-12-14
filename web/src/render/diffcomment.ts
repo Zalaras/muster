@@ -1,6 +1,7 @@
+import { UNREACHABLE } from "../connection/words";
 import { button, el } from "../dom";
 
-export const NOT_SAVED = "Not saved, musterd unreachable";
+export const NOT_SAVED = `Not saved, ${UNREACHABLE}`;
 
 export interface CommentUi {
   root: HTMLElement;

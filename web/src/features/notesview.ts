@@ -1,9 +1,8 @@
 import type { ConnectionStatus } from "../app";
 import type { StatusKind } from "../render/notespanel";
-import { CONNECTING_WORD } from "./connectionhealth";
+import { CONNECTING_WORD, UNREACHABLE } from "../connection/words";
 
-export const UNREACHABLE_TEXT = "musterd unreachable";
-export const UNSAVED_TEXT = `unsaved, ${UNREACHABLE_TEXT}`;
+export const UNSAVED_TEXT = `unsaved, ${UNREACHABLE}`;
 export const REMOVED_NOTICE_TEXT = "This session has been removed.";
 
 export function adoptIncoming(shown: string, incoming: string, editing: boolean): string {
@@ -21,7 +20,7 @@ export interface WindowStatus {
 
 export function windowStatus(connection: ConnectionStatus, saveFailed: boolean): WindowStatus {
   if (saveFailed) return { text: UNSAVED_TEXT, kind: "warn" };
-  if (connection === "reconnecting") return { text: UNREACHABLE_TEXT, kind: "warn" };
+  if (connection === "reconnecting") return { text: UNREACHABLE, kind: "warn" };
   if (connection === "connecting") return { text: CONNECTING_WORD, kind: "info" };
   return { text: "", kind: "warn" };
 }

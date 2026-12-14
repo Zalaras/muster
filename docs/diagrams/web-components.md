@@ -12,7 +12,7 @@ tests: []
 refs: [kb:diagram/containers, kb:adr/process-composition-roots-registration-only, kb:adr/reader-popout-is-a-second-page, kb:adr/notes-own-window-is-a-third-page, kb:adr/connection-commands-http-ws-push-only, plans/_audit/diagrams-from-code.md]
 ---
 Drawn from `import` statements at directory granularity: `features/`, `render/`,
-`sessions/`, `terminal/`, `reader/`, `markdown/`, `confirm/`, `protocol/` and `api/` are one node each, the root
+`sessions/`, `terminal/`, `reader/`, `markdown/`, `confirm/`, `connection/`, `protocol/` and `api/` are one node each, the root
 modules are their own; `popout/` is drawn as its two modules, since one folder node would close a loop with `features/`. `protocol/` and `api/` have no barrel (`docs/conventions.md`).
 
 Three Vite entries (`web/vite.config.ts`), each a composition root that only wires
@@ -36,7 +36,7 @@ constructed outside `ws.ts`, per live terminal. `localStorage` is reached throug
 unsaved note drafts, never session state; `sessionStorage` by the update restart handoff
 (kb:adr/update-restart-reloads-dashboard) and the note panel's per-tab, per-session places. `protocol/` is imported by every layer for wire types,
 so those seven wires sit on its box rather than drawn. `dragmime.ts` is the other root-level
-leaf, owned by neither render nor terminal. `popout/link.ts` is a leaf too.
+leaf, owned by neither render nor terminal. `popout/link.ts` is a leaf, as is `connection/`.
 
 ```mermaid
 C4Component
@@ -69,6 +69,7 @@ C4Component
             Component(theme, "theme.ts", "registry", "Theme choice; first-paint hint")
             Component(shortcuts, "shortcuts.ts", "pure", "Keyboard chord table")
             Component(storage, "storage.ts", "seam", "The one localStorage/sessionStorage read/write-JSON seam")
+            Component(connection, "connection/", "pure", "The three shared connection words (unreachable, connecting, reconnecting); imports nothing")
             Component(dragmime, "dragmime.ts", "const", "The drag-reorder MIME marker, owned by neither render nor terminal")
         }
     }
@@ -108,6 +109,9 @@ C4Component
     Rel(features, dom, "lookup")
     Rel(features, theme, "theme")
     Rel(features, shortcuts, "chords")
+    Rel(features, connection, "connection words")
+    Rel(render, connection, "connection words")
+    Rel(reader, connection, "connection words")
 
     Rel(features, confirm, "restart confirm")
     Rel(render, confirm, "dialog wiring")

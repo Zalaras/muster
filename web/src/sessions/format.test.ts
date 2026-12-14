@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   agoSuffix,
   ageAgo,
+  countOf,
   elapsedSeconds,
   formatAge,
   formatResets,
@@ -10,6 +11,7 @@ import {
   formatTimer,
   formatTokens,
   GAUGE_WARN_THRESHOLD,
+  plural,
   remainingSeconds,
   remainingText,
 } from "./format";
@@ -318,5 +320,19 @@ describe("formatResetsBare: formatResets without its brackets", () => {
   it("is a bare clock for today", () => {
     const now = new Date(localIso(2026, 7, 23, 9, 15));
     expect(formatResetsBare(localIso(2026, 7, 23, 6, 5), now)).toBe("06:05");
+  });
+});
+
+describe("plural and countOf: the one count wording", () => {
+  it.each([
+    ["countOf 1", () => countOf(1, "file"), "1 file"],
+    ["countOf 0 reads plural", () => countOf(0, "file"), "0 files"],
+    ["countOf 2", () => countOf(2, "file"), "2 files"],
+    ["countOf with an explicit plural", () => countOf(2, "child", "children"), "2 children"],
+    ["countOf 1 with an explicit plural", () => countOf(1, "child", "children"), "1 child"],
+    ["plural of 1, verb pair runs/run", () => plural(1, "runs", "run"), "runs"],
+    ["plural of 5, verb pair runs/run", () => plural(5, "runs", "run"), "run"],
+  ])("%s", (_name, got, want) => {
+    expect(got()).toBe(want);
   });
 });

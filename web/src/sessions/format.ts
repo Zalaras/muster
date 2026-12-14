@@ -111,3 +111,11 @@ export function formatResetsTitle(resetsAtIso: string): string {
   });
   return `Resets ${date}, ${clockText(resetsAt)}`;
 }
+
+export function plural(n: number, singular: string, pluralForm = `${singular}s`): string {
+  return n === 1 ? singular : pluralForm;
+}
+
+export function countOf(n: number, singular: string, pluralForm?: string): string {
+  return `${n} ${plural(n, singular, pluralForm)}`;
+}

@@ -1,6 +1,7 @@
 import type { Session } from "../protocol/session";
 import type { RestartPanelModel } from "../render/restartpanel";
 import { displayTitle } from "../sessions/card";
+import { plural } from "../sessions/format";
 import { readJson, type StorageLike, writeJson } from "../storage";
 import { isFree, isOfferedRestart, restartReason, sessionsRunOlder } from "./restartplan";
 
@@ -66,7 +67,7 @@ export function buildPanelModel(notice: RestartNotice): RestartPanelModel {
       notice.behind.length === 0
         ? null
         : {
-            intro: `${sessionsRunOlder(notice.behind.length)} an older version and pick${notice.behind.length === 1 ? "s" : ""} it up only when restarted.`,
+            intro: `${sessionsRunOlder(notice.behind.length)} an older version and ${plural(notice.behind.length, "picks", "pick")} it up only when restarted.`,
             now,
             whenFree: notice.behind.length - now,
           },

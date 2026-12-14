@@ -1,4 +1,5 @@
 import type { App, ConnectionStatus } from "../app";
+import { UNREACHABLE } from "../connection/words";
 import { requireElement } from "../dom";
 import { describeConnectionHealth } from "./connectionhealth";
 import { isRestorableControl, shouldRestoreFocus } from "./connectionrestore";
@@ -12,7 +13,7 @@ import {
 import type { ClaudeCodeInfo } from "../protocol/hello";
 import type { Session } from "../protocol/session";
 
-const DAEMON_DOWN_TEXT = `musterd unreachable — ${DAEMON_ABSENCE_CLAUSE}`;
+const DAEMON_DOWN_TEXT = `${UNREACHABLE} — ${DAEMON_ABSENCE_CLAUSE}`;
 
 /** features/updaterestart.ts's implementation, typed structurally per convention (no
  * controller imports a sibling) — this is the one cross-feature contact point

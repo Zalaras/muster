@@ -1,0 +1,164 @@
+{
+  "plan_name": "sweep-2026-12-13-b-5",
+  "status": "completed",
+  "current_step": "completed",
+  "retry_counts": {
+    "e2e-specs": 0,
+    "daemon-impl": 0,
+    "web-impl": 0,
+    "daemon-tests": 0,
+    "web-tests": 0,
+    "render-tests": 0,
+    "e2e-validate": 0,
+    "review": 0,
+    "doc-reconcile": 0,
+    "decide": 0
+  },
+  "completed_steps": [
+    "web-tests",
+    "web-impl",
+    "review",
+    "doc-reconcile"
+  ],
+  "step_started_at": {
+    "web-tests": "2026-12-13T23:37:32Z",
+    "render-tests": "2026-12-13T23:30:53Z",
+    "web-impl": "2026-12-13T23:57:04Z",
+    "review": "2026-12-13T23:38:11Z",
+    "doc-reconcile": "2026-12-13T23:58:29Z"
+  },
+  "step_finished_at": {
+    "render-tests": "2026-12-13T23:32:40Z",
+    "web-tests": "2026-12-13T23:38:10Z",
+    "web-impl": "2026-12-13T23:57:49Z",
+    "review": "2026-12-13T23:58:29Z",
+    "doc-reconcile": "2026-12-14T00:05:15Z"
+  },
+  "step_attempts": {
+    "web-tests": [
+      {
+        "start": "2026-12-13T23:30:52Z",
+        "finish": "2026-12-13T23:32:40Z",
+        "usage_start": 34.0,
+        "usage_finish": 34.0
+      },
+      {
+        "start": "2026-12-13T23:37:32Z",
+        "finish": "2026-12-13T23:38:10Z",
+        "usage_start": 35.0,
+        "usage_finish": 35.0
+      }
+    ],
+    "render-tests": [
+      {
+        "start": "2026-12-13T23:30:53Z",
+        "finish": "2026-12-13T23:32:40Z",
+        "usage_start": 34.0,
+        "usage_finish": 34.0
+      }
+    ],
+    "web-impl": [
+      {
+        "start": "2026-12-13T23:32:40Z",
+        "finish": "2026-12-13T23:37:32Z",
+        "usage_start": 34.0,
+        "usage_finish": 35.0
+      },
+      {
+        "start": "2026-12-13T23:57:04Z",
+        "finish": "2026-12-13T23:57:49Z",
+        "usage_start": 35.0,
+        "usage_finish": 35.0
+      }
+    ],
+    "review": [
+      {
+        "start": "2026-12-13T23:38:11Z",
+        "finish": "2026-12-13T23:57:00Z",
+        "usage_start": 35.0,
+        "usage_finish": 35.0
+      }
+    ],
+    "doc-reconcile": [
+      {
+        "start": "2026-12-13T23:58:21Z",
+        "finish": null,
+        "usage_start": 35.0
+      },
+      {
+        "start": "2026-12-13T23:58:29Z",
+        "finish": "2026-12-14T00:00:26Z",
+        "usage_start": 35.0,
+        "usage_finish": 36.0
+      }
+    ]
+  },
+  "started_at": "2026-12-13T23:30:40Z",
+  "updated_at": "2026-12-14T00:05:15Z",
+  "hook_blocks": [
+    {
+      "at": "2026-12-13T23:32:10Z",
+      "role": "web-tests",
+      "checks": [
+        "handback"
+      ],
+      "detail": "handback: web/src/connection/words.test.ts(7,65): error TS2307: Cannot find module './words' or its corresponding type declarations."
+    },
+    {
+      "at": "2026-12-13T23:32:13Z",
+      "role": "render-tests",
+      "checks": [
+        "log"
+      ],
+      "detail": "log: plans/sweep-2026-12-13-b-5/render-tests.md has no commit since your last change to the files you own (b3a55921 test(sweep-2026-12-13-b-5): pin the note glyph's "
+    },
+    {
+      "at": "2026-12-13T23:35:24Z",
+      "role": "web-impl",
+      "checks": [
+        "log",
+        "handback"
+      ],
+      "detail": "log: plans/sweep-2026-12-13-b-5/web-implementation.md has no commit since your last change to the files you own (86139354 refactor(sweep-2026-12-13-b-5): one owner f | handback: web/src/render/CLAUDE.md: 407 words outside kb fragments (budget 400)"
+    }
+  ],
+  "review_parts": {
+    "1": [
+      "code",
+      "browser",
+      "maintainability"
+    ]
+  },
+  "review_verdicts": {
+    "1": "approved"
+  },
+  "gate_runs": [
+    {
+      "at": "2026-12-13T23:38:24Z",
+      "lock_wait": 0,
+      "seconds": 673,
+      "mode": "cycle",
+      "failed": []
+    },
+    {
+      "at": "2026-12-13T23:58:25Z",
+      "lock_wait": 0,
+      "seconds": 334,
+      "mode": "final",
+      "failed": [
+        "doc-checks"
+      ]
+    },
+    {
+      "at": "2026-12-14T00:04:06Z",
+      "lock_wait": 0,
+      "seconds": 65,
+      "mode": "final",
+      "failed": []
+    }
+  ],
+  "review_commits": {
+    "1": "7a71e286"
+  },
+  "closes_issues": []
+}

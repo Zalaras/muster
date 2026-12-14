@@ -7,7 +7,7 @@
 import type { RestartImpact } from "../api/update";
 import type { UpdateInfo } from "../protocol/update";
 import type { UpdateViewModel } from "../render/update";
-import { ageAgo } from "../sessions/format";
+import { ageAgo, countOf } from "../sessions/format";
 
 /** Every apply phase during which a request is genuinely in flight — drives the
  * `aria-busy="true"` and the "phase not in flight" clause of the Buttons-enabled rule. */
@@ -141,6 +141,5 @@ export function restartImpactText(impact: RestartImpact): string {
   if (titles.length === 0) {
     return "No plain-terminal shells are open. Claude sessions keep running and are re-adopted after the restart.";
   }
-  const noun = titles.length === 1 ? "shell" : "shells";
-  return `${titles.length} plain-terminal ${noun} will close: ${titles.join(", ")}. Claude sessions keep running and are re-adopted after the restart.`;
+  return `${countOf(titles.length, "plain-terminal shell")} will close: ${titles.join(", ")}. Claude sessions keep running and are re-adopted after the restart.`;
 }

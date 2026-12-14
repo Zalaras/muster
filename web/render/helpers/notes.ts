@@ -4,7 +4,7 @@
 // Elements rows; the marker carries only visually hidden text `Has a note`, so it is located by
 // the `.mk` slot and counted while not `hidden`.
 import type { Box } from "./geometry";
-import type { Locator, Page } from "./harness";
+import { expect, type Locator, type Page } from "./harness";
 
 /** The Focus header's note glyph: `<button aria-label="Note">`; `exact` keeps it apart from
  * the rename trigger, whose name is the session title. */
@@ -97,4 +97,17 @@ export function escapes(inner: Box, outer: Box): string | null {
     problems.push(`bottom ${inner.y + inner.height} > ${outer.y + outer.height}`);
   }
   return problems.length === 0 ? null : problems.join("; ");
+}
+
+/** The glyph's markup, the same in every host: it announces a dialog popup, starts collapsed, and
+ * draws the shared symbol in an svg with a box. */
+export async function expectGlyphMarkup(glyph: Locator): Promise<void> {
+  await expect(glyph).toHaveAttribute("aria-haspopup", "dialog");
+  await expect(glyph).toHaveAttribute("aria-expanded", "false");
+  const svg = glyph.locator("svg");
+  await expect(svg).toHaveCount(1);
+  await expect(svg.locator("use")).toHaveAttribute("href", "#note-glyph");
+  const box = await svg.boundingBox();
+  expect(box?.width ?? 0).toBeGreaterThan(0);
+  expect(box?.height ?? 0).toBeGreaterThan(0);
 }

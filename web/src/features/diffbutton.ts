@@ -1,11 +1,9 @@
 import type { DiffBody, DiffScope, DiffSummary, ScopeCounts } from "../api/diff";
 import type { ApiErrorBody } from "../api/http";
+import { UNREACHABLE } from "../connection/words";
+import { countOf } from "../sessions/format";
 
 export const MINUS = "−";
-
-function plural(n: number, word: string): string {
-  return `${n} ${word}${n === 1 ? "" : "s"}`;
-}
 
 export function signedCounts(additions: number, deletions: number): string {
   return `+${additions} ${MINUS}${deletions}`;
@@ -16,7 +14,7 @@ export function countsText(counts: {
   additions: number;
   deletions: number;
 }): string {
-  return `${plural(counts.files, "file")} ${signedCounts(counts.additions, counts.deletions)}`;
+  return `${countOf(counts.files, "file")} ${signedCounts(counts.additions, counts.deletions)}`;
 }
 
 export function pickScope(summary: DiffSummary): DiffScope {
@@ -54,7 +52,7 @@ export function diffButtonTitle(summary: DiffSummary): string {
 export function summaryLine(body: DiffBody): string {
   const additions = body.files.reduce((sum, f) => sum + f.additions, 0);
   const deletions = body.files.reduce((sum, f) => sum + f.deletions, 0);
-  return `${plural(body.files.length, "file")} · ${signedCounts(additions, deletions)} · against ${body.base}`;
+  return `${countOf(body.files.length, "file")} · ${signedCounts(additions, deletions)} · against ${body.base}`;
 }
 
 function fileSignature(file: DiffBody["files"][number]): string {
@@ -74,12 +72,12 @@ export function whatChanged(shown: DiffBody, latest: DiffBody): string {
   }
   for (const path of before.keys()) if (!after.has(path)) gone++;
   const parts: string[] = [];
-  if (added > 0) parts.push(plural(added, "new file"));
-  if (changed > 0) parts.push(`${plural(changed, "file")} changed`);
-  if (gone > 0) parts.push(`${plural(gone, "file")} no longer changed`);
+  if (added > 0) parts.push(countOf(added, "new file"));
+  if (changed > 0) parts.push(`${countOf(changed, "file")} changed`);
+  if (gone > 0) parts.push(`${countOf(gone, "file")} no longer changed`);
   return parts.length > 0 ? parts.join(", ") : "its contents changed";
 }
 
 export function diffErrorText(error: ApiErrorBody): string {
-  return error.code === "network_error" ? "musterd unreachable" : error.message;
+  return error.code === "network_error" ? UNREACHABLE : error.message;
 }

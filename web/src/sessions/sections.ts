@@ -10,6 +10,7 @@ import type { RailSort } from "../protocol/prefs";
 import type { Session, SessionState } from "../protocol/session";
 import { cacheWarmth, groupWarmthHover, latestEntered, waitingMembers, type Warmth } from "./cache";
 import { cardTimerText, displayTitle, stateBadgeText } from "./card";
+import { countOf } from "./format";
 import { insertAtDragTarget } from "./reorder";
 import { orderRail } from "./sort";
 
@@ -273,7 +274,7 @@ export function emptySectionLine(section: Pick<Section, "id">): string {
 /** `1 session`, `3 sessions` — the count phrase the popover, the bulk dialogs and the delete-group
  * dialog all use. */
 export function sessionsPhrase(n: number): string {
-  return `${n} ${n === 1 ? "session" : "sessions"}`;
+  return countOf(n, "session");
 }
 
 /** A summary item's hover title: `2 needs input`, `1 ended`. */

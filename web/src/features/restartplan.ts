@@ -2,6 +2,7 @@ import type { Session } from "../protocol/session";
 import type { RestartDialogModel } from "../render/restartdialog";
 import type { RestartRow } from "../render/restartpanel";
 import { backgroundTaskCount, displayTitle } from "../sessions/card";
+import { countOf, plural } from "../sessions/format";
 
 export type RestartCandidate = Pick<
   Session,
@@ -49,7 +50,7 @@ export function restartConfirmLabel(now: number, queued: number): string {
 }
 
 export function sessionsRunOlder(count: number): string {
-  return count === 1 ? "1 live session runs" : `${count} live sessions run`;
+  return `${countOf(count, "live session")} ${plural(count, "runs", "run")}`;
 }
 
 export function buildDialogModel(plan: RestartPlan, installed: string): RestartDialogModel {

@@ -2,7 +2,7 @@
 // docChanged-dispatch derivations. No DOM, no fetch (docs/conventions.md).
 import { describe, expect, it } from "vitest";
 import type { ConnectionStatus } from "../app";
-import { classifyDocChanged, deriveNotice, UNREACHABLE_TEXT } from "./notice";
+import { classifyDocChanged, deriveNotice } from "./notice";
 
 describe("deriveNotice — status precedence (INV-POPOUT-CONNECTING, W3)", () => {
   // "connecting" (never connected): always "connecting…", independent of every
@@ -31,7 +31,7 @@ describe("deriveNotice — status precedence (INV-POPOUT-CONNECTING, W3)", () =>
   for (const [loadingPath, bodyRendered, noticeText] of reconnectingCells) {
     it(`is the unreachable text for status "reconnecting" with loadingPath=${JSON.stringify(loadingPath)}, bodyRendered=${bodyRendered}, noticeText=${JSON.stringify(noticeText)}`, () => {
       expect(deriveNotice("reconnecting", loadingPath, bodyRendered, noticeText)).toBe(
-        UNREACHABLE_TEXT,
+        "musterd unreachable — showing last render",
       );
     });
   }

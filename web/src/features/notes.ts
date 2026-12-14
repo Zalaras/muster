@@ -3,6 +3,7 @@ import { isShown, lowestShownBottom, requireElement } from "../dom";
 import type { Session } from "../protocol/session";
 import { placeAnchored } from "../render/anchored";
 import { rerenderNoteDiagrams } from "../render/notes";
+import { buildNoteGlyph, noteGlyphClass } from "../render/notesglyph";
 import {
   buildNotePanel,
   type Gesture,
@@ -50,7 +51,8 @@ export interface NotesHandle {
 }
 
 export function initNotes(app: App, deps: NotesDeps): NotesHandle {
-  const mainGlyph = requireElement<HTMLButtonElement>("#mainhead .ng");
+  const mainGlyph = buildNoteGlyph();
+  requireElement<HTMLElement>("#mainhead .idrow").prepend(mainGlyph);
   const mainEl = requireElement<HTMLElement>(".main");
   const mainheadEl = requireElement<HTMLElement>("#mainhead");
   const effortStripEl = requireElement<HTMLElement>("#effort-strip");
@@ -176,7 +178,7 @@ export function initNotes(app: App, deps: NotesDeps): NotesHandle {
     syncExpanded();
     const session = sessionOf(app.state.focusedId);
     if (session === undefined) return;
-    const className = session.note === null ? "ng" : "ng has";
+    const className = noteGlyphClass(session.note);
     if (mainGlyph.className !== className) mainGlyph.className = className;
   }
 

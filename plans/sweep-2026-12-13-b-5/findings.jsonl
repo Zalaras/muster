@@ -1,0 +1,1 @@
+{"cause": "impl", "confidence": 60, "cycle": 1, "disposition": "routed", "earliest": "agent-exit", "id": "web/src/render/notesglyph.ts:buildNoteGlyph:rail-marker-icon-copy-left", "part": "maintainability", "severity": "Minor", "summary": "**[web-impl]** The new note-glyph owner leaves the rail card's copy of the same icon markup in", "tags": ["web-impl"]}

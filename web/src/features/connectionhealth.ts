@@ -1,7 +1,6 @@
 import type { ConnectionStatus } from "../app";
+import { CONNECTING_WORD, RECONNECTING_WORD, UNREACHABLE } from "../connection/words";
 import type { ConnectionHealthDescription } from "../render/masthead";
-
-export const CONNECTING_WORD = "connecting…";
 
 const CONNECTED: ConnectionHealthDescription = {
   health: "ok",
@@ -15,13 +14,13 @@ const CONNECTING: ConnectionHealthDescription = {
 };
 const UPDATING: ConnectionHealthDescription = {
   health: "pending",
-  word: "reconnecting…",
+  word: RECONNECTING_WORD,
   title: "Restarting musterd for an update…",
 };
 const DOWN: ConnectionHealthDescription = {
   health: "down",
-  word: "reconnecting…",
-  title: "musterd unreachable — reconnecting…",
+  word: RECONNECTING_WORD,
+  title: `${UNREACHABLE} — ${RECONNECTING_WORD}`,
 };
 
 export function describeConnectionHealth(
