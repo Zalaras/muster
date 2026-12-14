@@ -39,7 +39,7 @@ Majors against `git diff <review_commits[N-1]>..HEAD` (from `python3
 what the issue asked. Then ask the per-file questions below of the non-test files that diff
 touches, not the whole branch. Record each prior item in a `## Delta` table (prior issue, fix
 commit, verified how). Prior Minors are the orchestrator's to check. A finding outside the diff is
-a `[note]` beginning "outside the delta:", never a tagged issue.
+an `[orchestrator]` Minor beginning "outside the delta:" — the orchestrator proposes it for the backlog, never an agent-tagged issue.
 
 ## What You Read — and What You Do Not
 
@@ -93,7 +93,7 @@ a `[note]` beginning "outside the delta:", never a tagged issue.
    (`docs/conventions.md` § Design, a second user gets its own owner) — whether or not the copies
    have drifted or anything is broken: the finding is the boundary. When the two copies already
    disagree, cite both lines: that is a second implementation, question 1's Major. Outside the diff
-   it is a `[note]` naming both sites — the run proposes it.
+   it is an `[orchestrator]` Minor beginning "outside the delta:" naming both sites — the run proposes it.
    **And the reverse:** a new shared helper, module or constant — `rg` for the older copies of
    the idea and paste the result; a copy left un-migrated is a Minor asking for the move. A touched
    file that hand-rolls what an existing owner provides (its own popover, hover tip, confirm
@@ -149,7 +149,7 @@ the merged `review.md` (parallel commits would race on the index).
 
 ### Minor
 ### Notes
-1. **[note]** <observation, no change requested>
+1. **[note]** <pure observation — nothing should change; anything asking for a change is a Minor>
 ```
 
 Cross-reference by part ("maintainability Major 1"); numbering restarts per reviewer file.

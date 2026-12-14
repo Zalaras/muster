@@ -84,8 +84,7 @@ looked at.
 Critical or an agent-tagged Major (kb:adr/process-minors-verified-not-re-reviewed). Re-measure
 those, record each in a `## Delta` table (prior issue, fix commit, verified how), then only the
 matrix cells whose surface `git diff <review_commits[N-1]>..HEAD` touches. Prior Minors are the
-orchestrator's. A defect on an untouched surface is a `[note]` beginning "outside the delta:"
-unless Critical.
+orchestrator's. A defect on an untouched surface is an `[orchestrator]` Minor beginning "outside the delta:" — the orchestrator proposes it for the backlog, unless Critical.
 
 ## Honesty and Terminal Rules (each violation Critical)
 

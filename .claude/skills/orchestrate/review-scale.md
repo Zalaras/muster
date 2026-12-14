@@ -20,10 +20,14 @@ implementing agent's — never write, build or run one.
   orchestrator routes it in that agent's wave and verifies the fix against the diff itself; a
   Minor never blocks approval and never causes a re-review
   (kb:adr/process-minors-verified-not-re-reviewed). It still costs a wave, so keep the line to Note sharp.
-- **Note** — an observation with no change requested. Tag it `[note]`, never with an agent tag — an
-  agent tag is a request for work. List notes under their own `### Notes` heading. Every note
-  reaches the developer: the run gives each one a disposition at its end
-  (kb:adr/process-every-note-gets-a-disposition). Code comments are
+- **Note** — a pure observation: nothing should change, now or later — a measurement, a behaviour
+  confirmed as intended, a size warning whose reason holds, a cell you could not measure. Tag it
+  `[note]`, never with an agent tag. List notes under their own `### Notes` heading. **Anything that
+  asks for a change is not a note** (kb:adr/process-notes-are-pure-observations): on code the branch
+  changed it is a Minor or higher tagged to the owning agent, fixed in this run; on code it did not
+  change it is a Minor tagged `[orchestrator]` beginning "outside the delta:", which Completion
+  proposes for the backlog. Every note still reaches the developer: the run gives each one a
+  disposition at its end (kb:adr/process-every-note-gets-a-disposition). Code comments are
   not reviewed: no issue or note asks for, judges or cites one — the comment pass owns them
   (kb:adr/process-review-never-reviews-comments).
 
@@ -59,8 +63,10 @@ contested ids and their evidence into the next cycle's prompt; the reviewer rule
 
 - `[daemon-impl]` / `[web-impl]` / `[daemon-tests]` / `[web-tests]` / `[render-tests]` / `[e2e-specs]` — that agent
   fixes it in its wave.
-- `[note]` — nobody in the run; never routed. Completion gives it a disposition (`/orchestrate`
-  Completion step 3), from every cycle's review files, not only the last.
+- `[note]` — nobody in the run; never routed, because it asks for nothing. Completion gives it a
+  disposition (`/orchestrate` Completion step 3), from every cycle's review files, not only the last.
+- `[orchestrator]` Minor beginning "outside the delta:" — a change wanted on code the branch did not
+  touch; Completion step 2 proposes it in `proposed-backlog.md`. It never opens a cycle.
 - `[orchestrator]` — work no pipeline agent may do: `TODO.md` ticks (ticks only — follow-up worth
   keeping is *proposed* in `plans/<plan>/proposed-backlog.md`, and filing it is the developer's call:
   kb:adr/process-backlog-entries-are-the-users-to-file), an ADR for a `deviation:` line, an

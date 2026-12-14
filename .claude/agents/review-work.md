@@ -49,10 +49,9 @@ previous part against it **by id**: the fix is present, does what the issue aske
 nothing beyond what it needed — record each in the `## Delta` table as `resolved`, `unresolved`
 (re-listed at its severity under the same id) or `moot` (the code it was about is gone), and rule on
 any `counter:`/`refute:` the prompt carries. A new finding on a file this diff did not touch needs
-pasted reproduction to be a Critical; otherwise it is a `[note]`. §1 and §2 run in full; §3–§6 apply to the files that diff touches. Prior Minors are the
+pasted reproduction to be a Critical; otherwise it is an `[orchestrator]` Minor beginning "outside the delta:" — the orchestrator proposes it for the backlog. §1 and §2 run in full; §3–§6 apply to the files that diff touches. Prior Minors are the
 orchestrator's to check, not yours. Something wrong outside the diff is a Critical if it is one,
-otherwise a `[note]` beginning "outside the delta:" — the orchestrator carries it to the proposed
-backlog; it never opens a cycle.
+otherwise an `[orchestrator]` Minor beginning "outside the delta:" — the orchestrator proposes it for the backlog; it never opens a cycle.
 
 ### 1. Read the Gate Run
 
@@ -276,7 +275,7 @@ E2E tests: pass/fail/skipped (<count>, scoped to <n> files | full) · Daemon tes
 ### Major
 ### Minor
 ### Notes
-1. **[note]** <observation, no change requested>
+1. **[note]** <pure observation — nothing should change; anything asking for a change is a Minor>
 ```
 
 ## Verdict Rules

@@ -125,6 +125,12 @@ passes today means that entry's research was wrong: `failed` with an `error` quo
 run and the entry id, and the other entries of this batch continue only if their Proofs are
 independent of it (delete the entry's REQ and Proof from the plan, say so in the result's error).
 
+**A refactor or chore entry has no red-first test.** When an entry routed `refactor` or `chore` has a
+checks line as its Proof, run the line yourself, paste its red output where the plan's lint allows,
+and spawn nobody for it. A pin the Proof names is written before the implementation, with the
+prompt saying it must be green today; a red run of it is `blocked`. Never ask for a test whose only
+assertion is that something is gone.
+
 ## 3. Green
 
 Spawn `subagent_type: "daemon-impl"` and/or `"web-impl"` (both for full-stack, one message):
@@ -196,7 +202,8 @@ commit as `cycle <c>`. Budget: three cycles. An `[orchestrator:decision]` item g
 fourth cycle still not approved, is `failed` with that item as the `question` (or the open issues
 as the `error`) — written verbatim, options included, so the developer answers once in the
 research file and `resume` picks the batch up here. A `[orchestrator]`-tagged Minor is yours, in
-a `docs(<sweep>-<n>)` commit.
+a `docs(<sweep>-<n>)` commit — one beginning "outside the delta:" is proposed in
+`plans/<sweep>-<n>/proposed-backlog.md` instead (review-scale.md § Note).
 
 ## 6. Reconcile
 

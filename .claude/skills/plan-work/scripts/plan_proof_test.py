@@ -123,6 +123,15 @@ class PlanProof(unittest.TestCase):
         out = pp.skeleton(PLAN, cases)
         self.assertIn("| Settings dialog | carry-over | ? |  |", out)
 
+    def test_a_ui_surface_is_asked_about_the_keys_that_close_it(self):
+        # sweep-2026-12-13-b-2: a panel moved onto closeOnTab, and nobody asked where focus went
+        # once Tab closed it or whether its Ignore button could still be reached; a review Major
+        # and a keyboard regression followed.
+        cases = pp.standing_cases()
+        self.assertIn(("ui", "keys"), {(g, k) for g, k, _ in cases})
+        out = pp.skeleton(PLAN, cases)
+        self.assertIn("| Settings dialog | keys | ? |  |", out)
+
 
 if __name__ == "__main__":
     unittest.main()
