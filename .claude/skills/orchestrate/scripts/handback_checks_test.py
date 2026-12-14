@@ -57,6 +57,52 @@ class Handback(unittest.TestCase):
         self.assertEqual(hb.check("web-impl", run), [])
         self.assertEqual(len(hb.check("web-tests", runner(["web/src/features/tiles.test.ts"], {"npx tsc": (2, ts)}))), 1)
 
+    def test_a_test_build_typecheck_line_reruns_the_implementers_lint_with_tests_off(self):
+        typecheck = ("cmd/musterd/httpstop.go:1: : # github.com/x/muster/cmd/musterd "
+                     "[github.com/x/muster/cmd/musterd.test]\n")
+        seen = []
+        def run(cmd, cwd=None):
+            if cmd[0] == "golangci-lint":
+                seen.append(cmd)
+                if "--tests=false" in cmd:
+                    return (1, "cmd/musterd/main.go:9:2: ineffassign\n") if real else (0, "")
+                return 1, typecheck
+            return runner(["cmd/musterd/httpstop.go"], {})(cmd, cwd)
+        real = False
+        self.assertEqual(hb.check("daemon-impl", run), [])
+        self.assertEqual(seen[-1], ["golangci-lint", "run", "--tests=false"])
+        real = True
+        self.assertEqual(hb.check("daemon-impl", run), ["cmd/musterd/main.go:9:2: ineffassign"])
+        run2 = runner(["cmd/musterd/a_test.go"], {"golangci-lint run": (1, "cmd/musterd/a_test.go:3:1: x [p.test]\n")})
+        self.assertEqual(hb.check("daemon-tests", run2), ["cmd/musterd/a_test.go:3:1: x [p.test]"])
+
+    def test_a_size_warning_on_a_touched_file_needs_a_named_reason(self):
+        warn = ("WARN  cmd/musterd/main.go:1: file is 585 lines (threshold 500) (filelen)\n"
+                "WARN  internal/server/renderfix.go:1: file is 565 lines (threshold 500) (filelen)\n"
+                "WARN  internal/other/x.go:3:1: Function 'f' is too long (funlen)\n"
+                "WARN  cmd/musterd/main_test.go:9:1: Function missing the call to method parallel (paralleltest)\n"
+                "size-warn: 4 hits\n")
+        changed = ["cmd/musterd/main.go", "internal/server/renderfix.go", "cmd/musterd/main_test.go"]
+        run = runner(changed, {"bash .claude/skills/orchestrate/scripts/size-warn.sh": (0, warn)})
+        self.write("plans/p/daemon-implementation.md",
+                   "## Changes\nSize: `renderfix.go` mentioned outside Decisions\n## Decisions\n"
+                   "- size: `internal/server/renderfix.go` is one cohesive owner\n## Handoff\n")
+        lines = hb.check("daemon-impl", run)
+        self.assertIn("`Size:` line", lines[0])
+        self.assertEqual(lines[1:], ["  WARN  cmd/musterd/main.go:1: file is 585 lines (threshold 500) (filelen)"])
+        self.write("plans/p/daemon-implementation.md",
+                   "## Decisions\nSize: `internal/server/renderfix.go` one owner\n## Fix Attempt 1\n"
+                   "Size: `main.go` is the ordered startup sequence\n")
+        self.assertEqual(hb.check("daemon-impl", run), [])
+        self.assertEqual(hb.check("daemon-tests", run), [])
+
+    def test_a_web_size_warning_reads_the_web_log(self):
+        warn = "WARN  web/src/features/launch.ts:1: file is 890 lines (threshold 500) (filelen)\n"
+        run = runner(["web/src/features/launch.ts"], {"bash .claude/skills/orchestrate/scripts/size-warn.sh": (0, warn)})
+        self.assertEqual(len(hb.check("web-impl", run)), 2)
+        self.write("plans/p/web-implementation.md", "## Decisions\nsize: `features/launch.ts` one dialog controller\n")
+        self.assertEqual(hb.check("web-impl", run), [])
+
     def test_biome_runs_over_the_roles_changed_files_only(self):
         self.write("web/src/a.ts", "x"); self.write("web/src/a.test.ts", "x")
         seen = []

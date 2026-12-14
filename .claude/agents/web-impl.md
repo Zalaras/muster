@@ -109,8 +109,8 @@ make size-warn         # from the project root: funlen / dupl / file length
 make check-kb          # from the project root: feature registry, CLAUDE.md word budgets
 ```
 
-A size warning on a file you touched never fails a gate, but one you trip on purpose gets its
-reason as a line in `## Decisions`; the maintainability reviewer reads both
+A size warning on a file you touched never fails a gate, but each gets its reason, tripped
+by you or not, as a `Size:` line in `## Decisions`; the maintainability reviewer reads both
 (kb:adr/process-size-linters-warn-never-fail). Split a module when the split makes it clearer,
 never to silence the line.
 
@@ -201,7 +201,7 @@ pasted, not inferred from the diff.
 <one line per trade-off, including any Testable UI Elements row you could not implement as written; a departure from the plan starts `deviation:` and ends `→ ADR: pending` — the orchestrator writes the record; you never write `docs/`; every REQ the plan lists
 for your side appears in Changes or here as deliberately not done, with why — an unmentioned REQ is a review Minor at best (kb:lesson/unmentioned-req-costs-a-review-minor)>
 
-<one `design:` line per new module, type or seam — the shape chosen, why, what it reused or matched (paste the `rg` that found nothing to reuse), and for state touched by more than one render pass its owner; plus one line per size warning you kept on purpose, with the reason. The maintainability reviewer reads these without the plan>
+<one `design:` line per new module, type or seam — the shape chosen, why, what it reused or matched (paste the `rg` that found nothing to reuse), and for state touched by more than one render pass its owner; plus one `Size:` line per size warning on a file you touched, with the reason. The maintainability reviewer reads these without the plan>
 
 <a line per doc claim this work changes, starting `doc-delta:` — when what shipped makes a sentence in the plan's `## Doc Delta` wrong, or adds one it lacks. The orchestrator amends the staged delta. `doc-reconcile` reads these after review, so a change you do not report here lands with the docs still describing the old behaviour>
 

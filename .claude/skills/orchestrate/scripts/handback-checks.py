@@ -55,9 +55,24 @@ def changed_files(run=run):
 
 
 def go_lint(role, changed, run):
+    """golangci-lint's lines in the role's files. For an implementer, a typecheck line from a `.test`
+    build is a test file it may not edit, reported at a source file of the package: lint again with
+    tests off and report only that. Why (sweep-2026-12-13-b-1 and -6 retros): the hook blocked
+    daemon-impl twice on a test break the plan sanctioned, which the wave-1 gate already tolerates."""
     code, out = run(["golangci-lint", "run"])
     if not code:
         return []
+    mine = lint_lines(role, out)
+    if role in IMPL and any(TEST_BUILD.search(l) for l in mine):
+        code, out = run(["golangci-lint", "run", "--tests=false"])
+        return lint_lines(role, out) if code else []
+    return mine
+
+
+TEST_BUILD = re.compile(r"\[[^\s\]]+\.test\]")
+
+
+def lint_lines(role, out):
     return [l for l in out.splitlines()
             if (m := re.match(r"^([^\s:]+\.go):\d+(?::\d+)?: ", l)) and owns(role, m.group(1))]
 
@@ -112,6 +127,39 @@ def kb(role, changed, run):
             and (m := re.match(r"^([^\s:]+):", l)) and m.group(1) in changed and owns(role, m.group(1))]
 
 
+IMPL_LOG = {"daemon-impl": "daemon-implementation.md", "web-impl": "web-implementation.md"}
+SIZE_HIT = re.compile(r"^WARN\s+([^\s:]+):\d+")
+SIZE_REASON = re.compile(r"^\s*(?:[-*]\s*)?size:", re.I)
+
+
+def size_reasons(role, changed, run):
+    """Each `size-warn.sh --changed` hit on a file the implementer changed needs a `Size:` line
+    naming that file (its path or its name) in the log's `## Decisions` or a later Fix Attempt.
+    Why (sweep-2026-12-13-b-6 retro): two files already over on main, shortened by the batch, went
+    without a reason, and review-maintainability's missing-reason Minor cost a wave and a gate."""
+    if role not in IMPL_LOG:
+        return []
+    code, out = run(["bash", ".claude/skills/orchestrate/scripts/size-warn.sh", "--changed"])
+    if code is None:
+        return []
+    hits = [l.strip() for l in out.splitlines()
+            if (m := SIZE_HIT.match(l)) and m.group(1) in changed and owns(role, m.group(1))]
+    if not hits:
+        return []
+    branch = run(["git", "rev-parse", "--abbrev-ref", "HEAD"])[1].strip()
+    log = pathlib.Path("plans", branch[len("plan/"):], IMPL_LOG[role])
+    text = "\n" + log.read_text() if log.exists() else ""
+    after = text.split("\n## Decisions", 1)[1] if "\n## Decisions" in text else ""
+    reasons = [l for l in after.splitlines() if SIZE_REASON.match(l)]
+    missing = [h for h in hits if not any(pathlib.PurePath(SIZE_HIT.match(h).group(1)).name in r for r in reasons)]
+    if not missing:
+        return []
+    return [f"A size warning on a file you touched has no reason in {log}: add a `Size:` line naming "
+            "the file to `## Decisions` with the reason it holds, or restructure where that is "
+            "clearer — never a split that only silences the line; review-maintainability counts a "
+            "hit with no reason as a Minor (kb:adr/process-size-linters-warn-never-fail)."] + ["  " + h for h in missing]
+
+
 def tail(label, out, n=30):
     lines = out.strip().splitlines()
     return [f"{label} failed:"] + ["  " + l for l in lines[-n:]]
@@ -120,8 +168,8 @@ def tail(label, out, n=30):
 ROUTE_GUARD = whole("the CLI route guard (go test -run Route ./internal/cli/)",
                     ["go", "test", "-count=1", "-run", "Route", "./internal/cli/"])
 CHECKS = {
-    "daemon-impl": [go_lint, ROUTE_GUARD, kb],
-    "web-impl": [tsc, biome, features_inventory, kb],
+    "daemon-impl": [go_lint, ROUTE_GUARD, kb, size_reasons],
+    "web-impl": [tsc, biome, features_inventory, kb, size_reasons],
     "daemon-tests": [go_lint, kb],
     "web-tests": [tsc, biome, kb],
     "render-tests": [whole("make render-lint", ["sh", "scripts/render-lint.sh"], "web"), kb],
