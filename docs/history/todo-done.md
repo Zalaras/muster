@@ -2918,6 +2918,10 @@ that the dashboard shows.
 
 - [x] **A render fixture writes a raw Claude Code transcript line** ✅ done 2026-12-14 (plan `sweep-2026-12-13-b-6`, via `/fix`) — one render fixture scenario writes a Claude Code `init` transcript line by hand instead of through the adapter's test helpers, the one place Claude Code's format may live. Expected: the line comes from the adapter's test helpers like the scenario's other lines. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
 
+- [x] **The note route borrows ingest's request-size cap** ✅ done 2026-12-14 (plan `sweep-2026-12-13-b-7`, via `/fix`) — the note save route limits its request body with the hook ingest's 20 MiB cap, so changing ingest's cap changes the note route's. Expected: each route owns its own cap, sized for what it accepts. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
+
+- [x] **Two ways to run the open command** ✅ done 2026-12-14 (plan `sweep-2026-12-13-b-7`, via `/fix`) — the daemon runs the `-open-cmd` program once to open the dashboard at startup and again, separately, for terminal links, each with its own timeout, and the default `open` is spelled in two places. Expected: one opener with one default that both use. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
+
 ## Features
 
 - [x] **Need a way to restart all claude session with latest Claude version** ([#88](https://github.com/Zalaras/muster/issues/88)) ✅ done 2026-11-04 (plan `restart-latest-claude`, via `/orchestrate`; approved review cycle 2) —

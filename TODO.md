@@ -324,10 +324,6 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   Filed 2026-12-11 from musterd 0.37.0 / Claude Code 2.1.322, focus view, session idle.
   Labels: enhancement, documents, ux.
 
-- [ ] **The note route borrows ingest's request-size cap** — the note save route limits its request body with the hook ingest's 20 MiB cap, so changing ingest's cap changes the note route's. Expected: each route owns its own cap, sized for what it accepts. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
-
-- [ ] **Two ways to run the open command** — the daemon runs the `-open-cmd` program once to open the dashboard at startup and again, separately, for terminal links, each with its own timeout, and the default `open` is spelled in two places. Expected: one opener with one default that both use. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
-
 - [ ] **Go tests outside the adapter hand-write Claude Code hook payloads** — several session, server and daemon tests spell Claude Code hook bodies with real field names by hand instead of through the adapter's test helpers, the one place Claude Code's format may live. Expected: every Claude Code wire shape in a Go test comes from the adapter's test helpers. Found by sweep-2026-12-13-b research. Filed 2026-12-13.
 
 - [ ] **The restarted-daemon variable is typed out three times** — the `MUSTER_RESTARTED` environment variable name is written as a literal in three places in the daemon's startup code. Expected: one named owner for it that all three use. Found by sweep-2026-12-13-b research. Filed 2026-12-13.
