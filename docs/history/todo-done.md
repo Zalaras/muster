@@ -2903,6 +2903,15 @@ that the dashboard shows.
 
 - [x] **Shortcut labels are typed by hand** ✅ done 2026-12-14 (plan `sweep-2026-12-13-b-4`, via `/fix`) — buttons, tooltips and the page show chords such as ⌥⌘G, ⌥⌘N and ⌘↑ as hand-typed text, apart from the shortcuts table that binds them. Expected: every shown chord comes from the shortcuts table, so changing a binding changes its label. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
 
+- [x] **"musterd unreachable" reads differently in the reader and note window** ✅ done 2026-12-14 (plan `sweep-2026-12-13-b-5`, via `/fix`) — the docs reader
+  and the note window show different unreachable texts, and the "connecting…" word is defined in
+  more than one place. Expected: connection wording comes from one owner, so every surface says the
+  same thing. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
+
+- [x] **The note glyph's look is decided in two places** ✅ done 2026-12-14 (plan `sweep-2026-12-13-b-5`, via `/fix`) — the rail and the tiles each decide the note glyph's class from whether a session has a note, and its markup is in the page twice. Expected: one owner for the glyph that both use. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
+
+- [x] **Plurals are written six ways** ✅ done 2026-12-14 (plan `sweep-2026-12-13-b-5`, via `/fix`) — six places pluralise a count with their own wording rule. Expected: one plural helper every count uses. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
+
 ## Features
 
 - [x] **Need a way to restart all claude session with latest Claude version** ([#88](https://github.com/Zalaras/muster/issues/88)) ✅ done 2026-11-04 (plan `restart-latest-claude`, via `/orchestrate`; approved review cycle 2) —
