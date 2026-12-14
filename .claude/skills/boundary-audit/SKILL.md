@@ -30,10 +30,12 @@ Each is told, verbatim as needed:
   owners`) imported by another; two call sites chaining the same shared helpers; the same rule,
   constant, wording, storage key, path computation, timeout or plumbing (popover, hover tip, dialog,
   socket, page boot) written in more than one place; a hand-rolled copy of something an owner
-  already provides; Claude Code format outside `internal/claudecode`. Web: also run
+  already provides; Claude Code format outside `internal/claudecode`; a test helper or locator
+  copied between `web/e2e/helpers/` and `web/render/helpers/` instead of re-exported. Web: also run
   `go tool kb owners` over the import graph. Go: `go list -f '{{.ImportPath}}: {{join .Imports " "}}' ./...`.
 - **Skip** what the previous report already lists and is still open in `TODO.md` (give them the
-  list), `tools/` (standalone developer tools) and test-only copies the boundary ADRs permit.
+  list), `tools/` (standalone developer tools) and the Claude Code wire shapes the TypeScript E2E
+  helpers may spell (kb:adr/ingest-wire-shaped-fixtures-via-claudecodetest).
 - **Per finding**: title; `file:line` for every copy with pasted `rg` evidence; consumers; drift seen or
   "none yet"; the commit that made the second copy (`git log --format='%h %ad %s' --date=short`);
   the proposed owner (folder + entry point). Ranked by maintenance cost. Plus a short "checked and

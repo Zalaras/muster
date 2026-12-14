@@ -116,7 +116,10 @@ Each row's rationale is an ADR: `go tool kb ls --type adr | grep '/stack-'`.
   When the same pure logic is genuinely about session data rather than one feature's own
   concern, it lives in `sessions/` instead.
 - E2E spec files and `web/e2e/helpers/<feature>.ts`, and render specs and
-  `web/render/helpers/<feature>.ts`, are named for the same feature seam.
+  `web/render/helpers/<feature>.ts`, are named for the same feature seam. A locator or DOM helper
+  both suites use has one owner, the render helper; the E2E helper re-exports it (under its own name
+  if it must), never copies it (§ Design, one owner per concept; exemplar
+  `web/e2e/helpers/claude-restart.ts`).
 
 ## Design
 
