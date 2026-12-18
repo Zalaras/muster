@@ -83,12 +83,20 @@ release turns out to be red.
 
 ## 4. Run the canary
 
+`<scratchpad>` is this session's scratchpad directory as the harness names it
+(`<tmp>/claude-<uid>/s/<12 digits>/scratchpad` — kb:fact/scratchpad-dir-under-s-folder); it may
+not exist yet, so create it first or `tee` silently writes nothing.
+
 ```sh
+mkdir -p <scratchpad>
 make canary 2>&1 | tee <scratchpad>/canary-<version>.log
 ```
 
 ~2.5–3 min. Keep the log — it is the evidence for whatever you claim next; read a failure to the
 end before summarising it.
+
+**Never judge a gate by a piped tail.** `make … | tail` reports `tail`'s exit status and shows only
+the last lines, so a failing stage is invisible. Redirect to a log and read the real status.
 
 ## 5. Read the outcome
 
@@ -98,8 +106,12 @@ things remain:
 
 ```sh
 make gen-kb   # the resolved ceiling is embedded in generated kb files — see below
-make check
+make check > <scratchpad>/check-<version>.log 2>&1; echo "make check exit=$?"
 ```
+
+`make check` is expensive (~10 min): run it once, redirected as above — never through a pipe — and
+read the log, not a second run. A failure confined to timeouts under machine load (check `uptime`)
+is rerun per test, not by re-running the whole gate; do not push until `make check` has passed.
 
 Every generated file that lists a `..canary` fact renders the **resolved** ceiling, so a
 ceiling bump makes all of them stale — `docs/INDEX.md`, the per-feature `INDEX.md` files and
