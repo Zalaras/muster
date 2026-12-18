@@ -1,0 +1,62 @@
+{
+  "sweep": "sweep-2026-12-18",
+  "created_at": "2026-12-18T09:31:06+00:00",
+  "selector": "\"The branch diff compares against the remote's default branch, not the local one\" \"The diff viewer forgets the chosen scope\"",
+  "parallel": 1,
+  "entries": [
+    {
+      "id": "e1",
+      "title": "The branch diff compares against the remote's default branch, not the local one",
+      "issue": null,
+      "section": "Bugs",
+      "work_type": "full-stack",
+      "features": [
+        "diff"
+      ],
+      "files": [
+        "internal/gitdiff/gitdiff.go",
+        "internal/gitdiff/gitdiff_test.go",
+        "web/src/render/diffchrome.ts",
+        "web/src/features/diffviewer.ts",
+        "web/src/style.css",
+        "web/render/diff.spec.ts",
+        "docs/protocol.md",
+        "docs/features/diff/spec.md"
+      ],
+      "route": "fix",
+      "research": "plans/sweep-2026-12-18/research/e1.md",
+      "batch": 1
+    },
+    {
+      "id": "e2",
+      "title": "The diff viewer forgets the chosen scope",
+      "issue": null,
+      "section": "Tweaks",
+      "work_type": "web",
+      "features": [
+        "diff"
+      ],
+      "files": [
+        "web/src/features/diffviewer.ts",
+        "web/src/features/diffviewerstate.ts",
+        "web/src/features/diffbutton.ts",
+        "web/src/features/diff.ts",
+        "web/render/diff.spec.ts",
+        "docs/features/diff/spec.md"
+      ],
+      "route": "fix",
+      "research": "plans/sweep-2026-12-18/research/e2.md",
+      "batch": 1
+    }
+  ],
+  "batches": [
+    {
+      "n": 1,
+      "entries": [
+        "e1",
+        "e2"
+      ],
+      "work_type": "full-stack"
+    }
+  ]
+}
