@@ -303,18 +303,26 @@ import re, sys, pathlib
 plan = pathlib.Path(sys.argv[1]).read_text()
 m = re.search(r"^## Doc Delta\n(.*?)(?=^## |\Z)", plan, re.S | re.M)
 if m:
-    delta, cur, adds, cuts = m.group(1), None, {}, {}
+    # A block opens at any `**<feature>**` line, whatever follows the name (sweep-2026-12-18-1's
+    # `**diff** (`path`) — becomes true: … Stops being true: …` matched nothing, so a 995-word spec
+    # went unwarned and doc-reconcile cut true sentences); either marker, in any case, anywhere in
+    # the block, switches where the following words count. A named spec is checked even at 0/0.
+    delta, cur, mode, adds, cuts, named = m.group(1), None, None, {}, {}, set()
     for line in delta.splitlines():
-        h = re.match(r"^\*\*([a-z0-9-]+)\*\* — (becomes true|stops being true)", line)
-        if h:  # an inline delta counts too: launch-dialog-fixes' one-paragraph delta registered nothing
-            cur = (h.group(1), h.group(2))
-            d = adds if cur[1] == "becomes true" else cuts
-            d[cur[0]] = d.get(cur[0], 0) + len(line[h.end():].split())
+        h = re.match(r"^\*\*([a-z0-9-]+)\*\*", line)
+        if h:
+            cur, mode = h.group(1), None
+            named.add(cur)
+            line = line[h.end():]
+        if not cur:
             continue
-        if cur and line.startswith("- "):
-            d = adds if cur[1] == "becomes true" else cuts
-            d[cur[0]] = d.get(cur[0], 0) + len(line.split())
-    for f in sorted(set(adds) | set(cuts)):
+        for part in re.split(r"(becomes true|stops being true)", line, flags=re.I):
+            if part.lower() in ("becomes true", "stops being true"):
+                mode = part.lower()
+            elif mode:
+                d = adds if mode == "becomes true" else cuts
+                d[cur] = d.get(cur, 0) + len(part.split())
+    for f in sorted(named):
         spec = pathlib.Path(f"docs/features/{f}/spec.md")
         if not spec.exists(): continue
         body = spec.read_text().split("---", 2)[-1]
