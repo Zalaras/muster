@@ -358,6 +358,13 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
 
 - [ ] **Decide whether the reader serves docs for a session at the filesystem root** — the reader now serves docs for a session launched at `/`, which it did not before. Expected: a decision on whether `/` is served, with the rule matching it. From `plans/sweep-2026-12-13-b-6/`.
 
+- [ ] **Shift clicking a markdown file should open the renderer** ([#142](https://github.com/Zalaras/muster/issues/142)) — Shift
+  clicking a markdown file opens the built-in Claude Code viewer instead of the Muster renderer.
+  Expected: Shift clicking a markdown file should open the Muster renderer, with room to support
+  other file types later.
+  Filed 2026-12-13 from musterd 0.37.3 / Claude Code 2.1.346, focus view, session idle.
+  Labels: enhancement, documents.
+
 ## Tooling and docs
 
 - [ ] **Revisit plan size** — the 600-word plans finish in one review cycle and under an hour; the
