@@ -208,14 +208,6 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   On hold 2026-12-03: not reproduced; the developer is waiting to see whether it recurs before
   going further. Research and open questions: `plans/global-terminal-loss/research/e1.md`.
 
-- [ ] **Branch diff should show diff to base branch** ([#138](https://github.com/Zalaras/muster/issues/138)) — When the
-  session's launch checkout is on `main` (including while Claude works on a branch in a worktree),
-  the Branch diff shows the same as Uncommitted. A session on its own branch shows the branch's
-  commits correctly (checked live 2026-12-18). Expected: the Branch diff shows the work on Claude's
-  branch against its base branch.
-  Filed 2026-12-08 from musterd 0.36.1 / Claude Code 2.1.339, focus view, session working.
-  Labels: bug, documents.
-
 - [ ] **The masthead runs off-screen on narrower windows** — below about 1140px wide, in Focus and Tiles, the masthead's right-hand readout runs past the window edge. Expected: the masthead fits at every supported width. From `plans/sweep-2026-12-13-b-2/`.
 
 - [ ] **A disabled card-menu item looks enabled** — a card-menu item that is disabled (such as Stop while a batch runs) looks and hovers like an enabled one. Expected: a disabled item looks disabled. From `plans/sweep-2026-12-13-b-2/`.

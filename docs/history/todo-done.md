@@ -2605,6 +2605,13 @@ that the dashboard shows.
 
 ## Bugs
 
+- [x] **Branch diff should show diff to base branch** ([#138](https://github.com/Zalaras/muster/issues/138)) ✅ closed 2026-12-18 (no code change: checked live, a session on its own branch shows the branch's commits against `main`; the report came from a launch checkout on `main`, which falls back by design, kb:adr/diff-follows-launch-directory-checkout) — The
+  branch diff view shows only uncommitted changes instead of the difference between the branch and
+  its base branch. Expected: The branch diff should show the changes between the current branch and
+  its base branch.
+  Filed 2026-12-08 from musterd 0.36.1 / Claude Code 2.1.339, focus view, session working.
+  Labels: bug, documents.
+
 - [x] **Interrupt didn't return to IDLE status** ([#127](https://github.com/Zalaras/muster/issues/127)) ✅ closed 2026-11-19 (research `interrupt-to-idle-bug`, no code change: the accepted early-interrupt gap, kb:adr/lifecycle-early-interrupt-gap-accepted) — After
   pressing Esc to interrupt a session, its status stays as working instead of returning to idle.
   Expected: An interrupted session should return to the idle status once the interrupt happens.
