@@ -25,3 +25,9 @@
 - **Change requested**: yes — test-harness code.
 - **Suggested section**: Tooling
 - **Pre-existing**: the harness is unchanged by this branch.
+
+## Decisions (the developer, 2026-12-18)
+
+1. The diff side panel keeps the other scope's files after a failed read — filed: TODO.md § Bugs, "The diff side panel keeps the other scope's files after a failed read".
+2. plan-lint names the deletions when a Doc Delta grows a spec at its word budget — already done: e552ff45 (rule 13 reads any delta layout; a warning, not a failure). Not filed.
+3. Render harness fails a page holding a repeated element id — filed: TODO.md § Tooling and docs, "A repeated element id reaches review".

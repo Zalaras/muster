@@ -214,6 +214,8 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
 
 - [ ] **The plain-shell directory E2E test fails now and then** — the plain-shell directory test fails occasionally in scoped and full runs and passes on rerun. Expected: it passes every run. From `plans/sweep-2026-12-13-b-2/`.
 
+- [ ] **The diff side panel keeps the other scope's files after a failed read** — with musterd unreachable, switching scope shows the read error while the Files list still lists the previous scope's files. Expected: a failed read shows no files from another scope. From `plans/sweep-2026-12-18-1/`.
+
 ## Tweaks
 
 - [ ] **Models and efforts are not always listed in the same order** — the launch dialog lists
@@ -379,6 +381,8 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   (kb:adr/process-plan-standing-cases-and-requirement-proof).
 
 - [ ] **The comment pass misses stale comments in touched files** — a comment that names code the branch removed or moved survives a run, because only comments the branch adds are judged. Expected: a run catches stale comments in the files it touches. From `plans/sweep-2026-12-13-b-2/`.
+
+- [ ] **A repeated element id reaches review** — a page holding two elements with the same id passes every gate and is caught only by a reviewer. Expected: the render tests fail any page that holds a repeated element id. From `plans/sweep-2026-12-18-1/`.
 
 ## v1 Release
 
