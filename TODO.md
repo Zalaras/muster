@@ -184,11 +184,12 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   scrollbar. Expected: one clickable mark per change, all inside the map box, at any change count.
   From `plans/diff-viewer/`.
 
-- [ ] **The branch diff compares against the remote's default branch, not the branch it came
-  from** — a branch made from local `main` with unpushed commits shows those commits in its Branch
-  diff, and a branch made from another branch is compared with `main`. Expected: the Branch diff
-  compares against the branch this one was created from; when that cannot be told, the local
-  default branch, and the remote's only when there is no local one. Filed 2026-12-18.
+- [ ] **The branch diff compares against the remote's default branch, not the local one** — a
+  branch made from local `main` with unpushed commits shows those commits in its Branch diff.
+  Expected: the Branch diff compares against the local default branch, and the remote's only when
+  there is no local one; the viewer says which it used and that it is not the branch this one was
+  made from, as an ⓘ beside `Branch` (mockup B, `plans/diff-base/mockups/base-note.html`).
+  Filed 2026-12-18.
 
 - [ ] **The claude-version issue-capture spec sometimes sees status `unknown`** —
   `web/e2e/claude-version.spec.ts:57` expects the issue capture's `claudeCode.status` to be `below`

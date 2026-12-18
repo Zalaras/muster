@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en" data-theme="instrument"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diff base note</title>
+<link rel="stylesheet" href="../../../web/src/style.css">
+<link rel="stylesheet" href="../../diff-viewer/mockups/changed-notice.css">
+<style>
+body { padding: 20px; background: var(--bg); color: var(--fg); }
+.mk-frame { height: 230px; }
+.mk-base { color: var(--fg); }
+.mk-src { color: var(--fg-dim); }
+.mk-warn { color: var(--amber); }
+/* B: info button + popover */
+.mk-info { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border: 1px solid var(--line-control); border-radius: 50%; font: 600 11px var(--mono); color: var(--fg-muted); cursor: default; background: none; margin-left: -6px; }
+.mk-pop { position: absolute; top: 26px; left: -8px; width: 330px; z-index: 30; background: var(--bg-raised); border: 1px solid var(--line-control); padding: 10px 12px; font: 400 var(--fs-sm)/1.45 var(--sans); color: var(--fg); text-align: left; box-shadow: 0 8px 24px #0008; }
+.mk-pop b { font-weight: 600; }
+.mk-pop .mk-src { display: block; margin-top: 6px; font-size: var(--fs-xs); }
+/* C: base line under the toolbar */
+.mk-baseline { display: flex; gap: 8px; align-items: baseline; padding: 5px 12px; border-bottom: 1px solid var(--line); font-size: var(--fs-xs); color: var(--fg-muted); background: var(--bg-raised); }
+.mk-baseline code { font-family: var(--mono); color: var(--fg); }
+.mk-baseline .mk-warn code { color: var(--amber); }
+</style>
+</head><body>
+<div class="mk-page">
+<h1>The Branch diff compares with the default branch. How does the viewer say so?</h1>
+<p class="mk-q">The rule: Branch compares with local <code>main</code> (the default branch), with <code>origin/main</code> only when there is no local one. It never compares with the branch this one was made from. Switch the state to see each case.</p>
+<div class="mk-ctl"><span>Mock state</span>
+<div class="dv-seg" role="group" aria-label="Mock state">
+<button type="button" class="dv-segbtn" data-s="local" aria-pressed="true">local main</button>
+<button type="button" class="dv-segbtn" data-s="remote" aria-pressed="false">no local main → origin</button>
+<button type="button" class="dv-segbtn" data-s="on" aria-pressed="false">already on main</button></div></div>
+
+<section class="mk-exp"><h2 class="mk-part"><span class="mk-tag">A</span> The summary names the base and why</h2>
+<div class="mk-frame" data-v="a"></div>
+<div class="mk-cap"><p>The existing summary line says which branch and where it came from, e.g. "against main (local default) @ a1b2c3d".</p><ul>
+<li>Good: no new element; the text is where the base is shown today.</li>
+<li>Cost: the summary gets longer and is easy to skim past.</li></ul></div></section>
+
+<section class="mk-exp"><h2 class="mk-part"><span class="mk-tag">B</span> An ⓘ beside Branch explains the rule</h2>
+<div class="mk-frame" data-v="b"></div>
+<div class="mk-cap"><p>The summary stays short; an ⓘ next to the Branch button opens a short explanation (shown open here).</p><ul>
+<li>Good: explains the rule in full, including "not the branch it came from", without crowding the toolbar.</li>
+<li>Cost: the explanation is hidden until hovered.</li></ul></div></section>
+
+<section class="mk-exp"><h2 class="mk-part"><span class="mk-tag">C</span> A thin base line under the toolbar in Branch scope</h2>
+<div class="mk-frame" data-v="c"></div>
+<div class="mk-cap"><p>In Branch scope only, a one-line strip under the toolbar states the base and the rule; the fallback to origin reads in amber.</p><ul>
+<li>Good: always visible while comparing, and plain about the rule.</li>
+<li>Cost: one more row (about 24px) above the diff.</li></ul></div></section>
+</div>
+<script>
+const S = {
+  local:  { name: "main", why: "local default", sha: "a1b2c3d", warn: false },
+  remote: { name: "origin/main", why: "no local main", sha: "9f8e7d6", warn: true },
+  on:     { name: "HEAD", why: "already on main", sha: "4c5d6e7", warn: false },
+};
+let state = "local";
+const row = (o, n, k, t) => `<div class="dv-row n2 dv-${k}"><span class="dv-n">${o}</span><span class="dv-n">${n}</span><span class="dv-t">${t}</span></div>`;
+const body = `<div class="dv-file"><div class="dv-fhead"><span class="dv-chev">▾</span><span class="dv-st dv-st-mod">M</span><span class="dv-fpath">internal/gitdiff/gitdiff.go</span><span class="dv-ncnt"><span class="dv-addn">+6</span> <span class="dv-deln">−3</span></span></div><div class="dv-fbody"><div class="dv-scroll">
+<div class="dv-row n0"><span class="dv-hunk">@@ -228,9 +228,12 @@ func (r *Reader) defaultBranch(ctx context.Context, top string) (string, bool) {</span></div>
+${row(228,228,"ctx","func (r *Reader) defaultBranch(ctx context.Context, top string) (string, bool) {")}
+${row(229,"","del",'\tcandidates := []string{"main", "master"}')}
+${row("",229,"add","\tcandidates := localFirst(originHead, \"main\", \"master\")")}
+</div></div></div>`;
+function summary(v, s) {
+  if (state === "on") return `<span class="dv-summary">3 files · +12 −4 · against HEAD (${s.sha}) — already on main</span>`;
+  if (v === "a") return `<span class="dv-summary">3 files · +12 −4 · against <span class="mk-base ${s.warn ? "mk-warn" : ""}">${s.name}</span> <span class="mk-src ${s.warn ? "mk-warn" : ""}">(${s.why})</span> @ ${s.sha}</span>`;
+  return `<span class="dv-summary">3 files · +12 −4 · against ${s.name} @ ${s.sha}</span>`;
+}
+function info(s) {
+  const now = state === "on"
+    ? "You are on <b>main</b>, so Branch shows only uncommitted changes."
+    : s.warn ? "There is no local <b>main</b>, so it uses <b>origin/main</b>." : "Now: local <b>main</b>.";
+  return `<span class="mk-info" aria-label="How Branch picks its base">i<span class="mk-pop">Branch compares with this repo's default branch: local <b>main</b> first, <b>origin/main</b> if there is no local one. It does <b>not</b> compare with the branch this one was made from.<span class="mk-src">${now}</span></span></span>`;
+}
+function baseline(s) {
+  if (state === "on") return `<div class="mk-baseline">On the default branch <code>main</code> — Branch shows the last commit's changes only.</div>`;
+  const what = s.warn
+    ? `<span class="mk-warn">Compared with <code>origin/main</code> — there is no local <code>main</code>.</span>`
+    : `<span>Compared with local <code>main</code>, the default branch.</span>`;
+  return `<div class="mk-baseline">${what}<span class="mk-src">Not the branch this one was made from.</span></div>`;
+}
+function frame(v) {
+  const s = S[state];
+  return `<div class="dv-root" data-mode="unified">
+<div class="dv-toolbar"><div class="dv-seg"><button class="dv-segbtn" aria-pressed="false">Uncommitted</button><button class="dv-segbtn" aria-pressed="true">Branch</button></div>
+${v === "b" ? info(s) : ""}
+<div class="dv-seg"><button class="dv-segbtn" aria-pressed="true">Unified</button><button class="dv-segbtn" aria-pressed="false">Split</button><button class="dv-segbtn" aria-pressed="false">Review</button></div>
+${summary(v, s)}<button class="dv-btn">Refresh</button><button class="dv-btn dv-close" aria-label="Close">×</button></div>
+${v === "c" ? baseline(s) : ""}
+<div class="dv-main"><div class="dv-bodywrap"><div class="dv-body">${body}</div></div>
+<div class="dv-side"><div class="dv-tabs"><button class="dv-tab" aria-pressed="true">Files</button><button class="dv-tab" aria-pressed="false">Comments (0)</button></div><div class="dv-files"></div></div></div></div>`;
+}
+function draw() { document.querySelectorAll(".mk-frame").forEach(f => { f.innerHTML = frame(f.dataset.v); f.style.overflow = f.dataset.v === "b" ? "visible" : "hidden"; }); }
+document.querySelectorAll(".mk-ctl [data-s]").forEach(b => b.addEventListener("click", () => {
+  state = b.dataset.s;
+  document.querySelectorAll(".mk-ctl [data-s]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  draw();
+}));
+draw();
+</script></body></html>
