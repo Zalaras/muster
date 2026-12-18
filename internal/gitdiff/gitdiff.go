@@ -202,9 +202,8 @@ func (r *Reader) resolveBase(ctx context.Context, top string, scope Scope) (disp
 	if !ok {
 		return headBase + " — no default branch found", "HEAD", nil
 	}
-	short := strings.TrimPrefix(name, "origin/")
-	if current, _ := r.try(ctx, top, "symbolic-ref", "-q", "--short", "HEAD"); current == short {
-		return fmt.Sprintf("%s — already on %s", headBase, short), "HEAD", nil
+	if current, _ := r.try(ctx, top, "symbolic-ref", "-q", "--short", "HEAD"); current == strings.TrimPrefix(name, "origin/") {
+		return fmt.Sprintf("%s — already on %s", headBase, current), "HEAD", nil
 	}
 	merge, ok := r.try(ctx, top, "merge-base", "HEAD", name)
 	if !ok {
@@ -214,7 +213,7 @@ func (r *Reader) resolveBase(ctx context.Context, top string, scope Scope) (disp
 	if err != nil {
 		return "", "", err
 	}
-	return fmt.Sprintf("%s @ %s", short, strings.TrimSpace(mergeShort)), merge, nil
+	return fmt.Sprintf("%s @ %s", name, strings.TrimSpace(mergeShort)), merge, nil
 }
 
 func (r *Reader) try(ctx context.Context, top string, args ...string) (string, bool) {
@@ -229,7 +228,7 @@ func (r *Reader) defaultBranch(ctx context.Context, top string) (string, bool) {
 	candidates := []string{"main", "master"}
 	if out, err := r.output(ctx, top, nil, "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD"); err == nil {
 		if target := strings.TrimSpace(out); target != "" {
-			candidates = append([]string{target}, candidates...)
+			candidates = []string{strings.TrimPrefix(target, "origin/"), "main", "master", target}
 		}
 	}
 	for _, name := range candidates {

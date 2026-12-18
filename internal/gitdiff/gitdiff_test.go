@@ -339,6 +339,38 @@ func TestRead_BranchScopeBases(t *testing.T) {
 		require.Len(t, branch.Files, 1)
 		assert.Equal(t, "t.txt", branch.Files[0].Path)
 	})
+
+	aheadOfOrigin := func(t *testing.T) (dir, localMain string) {
+		t.Helper()
+		dir = newRepo(t, map[string]string{"a.txt": "a\n"})
+		gitIn(t, dir, "update-ref", "refs/remotes/origin/main", gitIn(t, dir, "rev-parse", "HEAD"))
+		gitIn(t, dir, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")
+		for _, f := range []string{"u1.txt", "u2.txt"} {
+			writeFile(t, dir, f, f+"\n")
+			commitAll(t, dir, "unpushed "+f)
+		}
+		localMain = gitIn(t, dir, "rev-parse", "--short", "HEAD")
+		gitIn(t, dir, "checkout", "-q", "-b", "feature")
+		writeFile(t, dir, "f.txt", "f\n")
+		commitAll(t, dir, "feature work")
+		return dir, localMain
+	}
+
+	t.Run("local default branch wins over origin's", func(t *testing.T) {
+		dir, localMain := aheadOfOrigin(t)
+
+		branch := readScope(t, dir, ScopeBranch)
+
+		assert.Equal(t, "main @ "+localMain, branch.Base)
+		require.Len(t, branch.Files, 1)
+	})
+
+	t.Run("origin's default only with no local one", func(t *testing.T) {
+		dir, _ := aheadOfOrigin(t)
+		gitIn(t, dir, "branch", "-q", "-D", "main")
+
+		assert.Regexp(t, `^origin/main @ [0-9a-f]+$`, readScope(t, dir, ScopeBranch).Base)
+	})
 }
 
 func TestFingerprint_DependsOnContentOnly(t *testing.T) {

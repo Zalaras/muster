@@ -1,0 +1,30 @@
+{
+  "plan": "sweep-2026-12-18-1",
+  "cycles": [
+    {
+      "cycle": 1,
+      "at": "2026-12-18T09:39:43Z",
+      "by": "judge",
+      "counts": {
+        "candidates": 1,
+        "keep": 0,
+        "drop": 1
+      },
+      "keeps": null,
+      "drops": [
+        {
+          "key": "web/src/features/diffviewerstate.ts:8ad3f8adcef0ef1f",
+          "path": "web/src/features/diffviewerstate.ts",
+          "anchor": {
+            "kind": "on",
+            "text": "chosenScope: DiffScope | null;",
+            "line": 40
+          },
+          "lines": [
+            "// diffviewer.ts, the last scope clicked, or the one remembered for the session"
+          ]
+        }
+      ]
+    }
+  ]
+}

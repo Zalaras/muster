@@ -7,6 +7,7 @@ export type SideTab = "files" | "comments";
 export interface ChromeRefs {
   root: HTMLElement;
   scopes: Record<DiffScope, HTMLButtonElement>;
+  baseNow: HTMLElement;
   views: Record<DiffView, HTMLButtonElement>;
   summary: HTMLElement;
   reviewTools: HTMLElement;
@@ -43,9 +44,32 @@ function segment(label: string): HTMLElement {
   return group;
 }
 
-function buildToolbar(): Pick<
+function buildBaseNote(sessionId: number): { note: HTMLElement; baseNow: HTMLElement } {
+  const note = el("span", "dv-info");
+  const trigger = button("dv-info-btn", "ⓘ");
+  trigger.setAttribute("aria-label", "How Branch picks its base");
+  const tipId = `dv-info-tip-${sessionId}`;
+  trigger.setAttribute("aria-describedby", tipId);
+  const tip = el("span", "dv-info-tip");
+  tip.id = tipId;
+  tip.setAttribute("role", "tooltip");
+  const rule = el(
+    "span",
+    "dv-info-rule",
+    "Branch compares with this repo's default branch — the local one first, origin's only when there is no local one. It does not compare with the branch this one was made from.",
+  );
+  const baseNow = el("span", "dv-info-now");
+  tip.append(rule, baseNow);
+  note.append(trigger, tip);
+  return { note, baseNow };
+}
+
+function buildToolbar(
+  sessionId: number,
+): Pick<
   ChromeRefs,
   | "scopes"
+  | "baseNow"
   | "views"
   | "summary"
   | "reviewTools"
@@ -62,6 +86,7 @@ function buildToolbar(): Pick<
     branch: toggle("Branch", "dv-seg-btn"),
   };
   scopeGroup.append(scopes.uncommitted, scopes.branch);
+  const { note, baseNow } = buildBaseNote(sessionId);
   const viewGroup = segment("View");
   const views = {
     unified: toggle("Unified", "dv-seg-btn"),
@@ -82,6 +107,7 @@ function buildToolbar(): Pick<
   close.setAttribute("aria-label", "Close diff viewer");
   toolbar.append(
     scopeGroup,
+    note,
     viewGroup,
     summary,
     reviewTools,
@@ -92,6 +118,7 @@ function buildToolbar(): Pick<
   return {
     toolbar,
     scopes,
+    baseNow,
     views,
     summary,
     reviewTools,
@@ -149,10 +176,10 @@ function buildSide(): Pick<
   };
 }
 
-export function buildChrome(): ChromeRefs {
+export function buildChrome(sessionId: number): ChromeRefs {
   const root = el("section", "dv");
   root.setAttribute("aria-label", "Diff");
-  const tools = buildToolbar();
+  const tools = buildToolbar(sessionId);
   const bar = buildBar();
   const side = buildSide();
   const main = el("div", "dv-main");

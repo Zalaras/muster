@@ -30,7 +30,9 @@ import { type CommentWrites, newViewerState, type ViewerCtx } from "./diffviewer
 export interface ViewerDeps {
   id: number;
   initialView: DiffView;
+  initialScope: DiffScope | null;
   rememberView(view: DiffView): void;
+  rememberScope(scope: DiffScope): void;
   reviewChanged(): void;
   close(): void;
 }
@@ -52,8 +54,8 @@ function indexIn(target: Element, selector: string, attr: string): number {
 }
 
 export function createViewer(deps: ViewerDeps): Viewer {
-  const chrome = buildChrome();
-  const s = newViewerState(deps.initialView);
+  const chrome = buildChrome(deps.id);
+  const s = newViewerState(deps.initialView, deps.initialScope);
   const ctx: ViewerCtx = { id: deps.id, chrome, s, reviewChanged: deps.reviewChanged };
   const comments = createComments(ctx);
   let requestId = 0;
@@ -65,6 +67,7 @@ export function createViewer(deps: ViewerDeps): Viewer {
     setPressed(chrome.scopes.branch, s.scope === "branch");
     for (const view of ["unified", "split", "review"] as const)
       setPressed(chrome.views[view], s.view === view);
+    setText(chrome.baseNow, s.scope === "branch" && s.diff ? `Now: ${s.diff.base}` : "");
     setText(chrome.summary, s.diff ? summaryLine(s.diff) : "");
     for (const tab of ["files", "comments"] as const) setPressed(chrome.tabs[tab], s.tab === tab);
     chrome.filesPanel.hidden = s.tab !== "files";
@@ -162,6 +165,8 @@ export function createViewer(deps: ViewerDeps): Viewer {
   }
 
   function setScope(scope: DiffScope): void {
+    s.chosenScope = scope;
+    deps.rememberScope(scope);
     if (scope === s.scope && s.load === "ready") return;
     s.scrollTop = 0;
     void load(scope);
@@ -216,7 +221,7 @@ export function createViewer(deps: ViewerDeps): Viewer {
     if (s.open) return;
     s.open = true;
     s.tab = "files";
-    void load(pickScope(summary));
+    void load(s.chosenScope ?? pickScope(summary));
   }
 
   function hide(): void {

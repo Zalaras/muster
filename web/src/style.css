@@ -5492,6 +5492,61 @@ body[data-rail-density="compact"] .r2 .mk {
   font-weight: 600;
 }
 
+.dv-info {
+  position: relative;
+  display: inline-flex;
+  margin-left: -6px;
+}
+
+.dv-info-btn {
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--fg-muted);
+  cursor: help;
+}
+
+.dv-info-btn:hover,
+.dv-info-btn:focus-visible {
+  color: var(--fg);
+}
+
+.dv-info-tip {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 5;
+  width: 320px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-control);
+  border-radius: 6px;
+  background: var(--bg-raised);
+  color: var(--fg);
+  box-shadow: 0 8px 24px var(--scrim);
+}
+
+.dv-info:hover .dv-info-tip,
+.dv-info:focus-within .dv-info-tip {
+  display: block;
+}
+
+.dv-info-rule {
+  display: block;
+  color: var(--fg-muted);
+}
+
+.dv-info-now {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--mono);
+}
+
+.dv-info-now:empty {
+  display: none;
+}
+
 .dv-btn {
   padding: 3px 10px;
   border: 1px solid var(--line-control);

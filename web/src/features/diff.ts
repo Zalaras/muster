@@ -1,15 +1,16 @@
-import { type DiffSummary, fetchDiffSummary } from "../api/diff";
+import { type DiffScope, type DiffSummary, fetchDiffSummary } from "../api/diff";
 import type { App, RenderFrame } from "../app";
 import { requireElement } from "../dom";
 import { setText } from "../dom";
 import type { DiffView } from "../render/diffbody";
 import { visibleIds } from "../sessions/live";
-import { readJson, safeLocalStorage, writeJson } from "../storage";
+import { readJson, removeItem, safeLocalStorage, writeJson } from "../storage";
 import { diffButtonText, diffButtonTitle } from "./diffbutton";
 import { createViewer, type Viewer } from "./diffviewer";
 
 const POLL_MS = 5000;
 const VIEW_KEY = "muster.diffView";
+const scopeKey = (id: number): string => `muster.diffScope.${id}`;
 
 export interface DiffDeps {
   surfaces: { focusSelected(id: number): void };
@@ -32,6 +33,10 @@ export interface DiffHandle {
 
 function parseView(value: unknown): DiffView | null {
   return value === "unified" || value === "split" || value === "review" ? value : null;
+}
+
+function parseScope(value: unknown): DiffScope | null {
+  return value === "uncommitted" || value === "branch" ? value : null;
 }
 
 function dismissOpenPopover(): boolean {
@@ -59,7 +64,9 @@ export function initDiff(app: App, deps: DiffDeps): DiffHandle {
     const viewer = createViewer({
       id,
       initialView: remembered(),
+      initialScope: readJson(storage, scopeKey(id), parseScope, null),
       rememberView: (view) => writeJson(storage, VIEW_KEY, view),
+      rememberScope: (scope) => writeJson(storage, scopeKey(id), scope),
       reviewChanged: () => poll(id),
       close: () => close(id),
     });
@@ -177,6 +184,7 @@ export function initDiff(app: App, deps: DiffDeps): DiffHandle {
 
   app.on("sessionRemoved", (id) => {
     viewers.delete(id);
+    removeItem(storage, scopeKey(id));
     summaries.delete(id);
   });
 

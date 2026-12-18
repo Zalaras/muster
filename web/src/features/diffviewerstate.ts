@@ -37,6 +37,7 @@ export type LoadState = "idle" | "loading" | "ready" | "error";
 export interface ViewerState {
   open: boolean; // diffviewer.ts
   scope: DiffScope; // diffviewer.ts
+  chosenScope: DiffScope | null;
   view: DiffView; // diffviewer.ts
   tab: SideTab; // diffviewer.ts
   load: LoadState; // diffviewer.ts
@@ -63,10 +64,11 @@ export interface ViewerState {
   scrollTop: number; // diffviewer.ts
 }
 
-export function newViewerState(view: DiffView): ViewerState {
+export function newViewerState(view: DiffView, chosenScope: DiffScope | null = null): ViewerState {
   return {
     open: false,
     scope: "uncommitted",
+    chosenScope,
     view,
     tab: "files",
     load: "idle",

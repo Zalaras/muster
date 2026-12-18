@@ -1,0 +1,148 @@
+{
+  "plan_name": "sweep-2026-12-18-1",
+  "status": "completed",
+  "current_step": "completed",
+  "retry_counts": {
+    "e2e-specs": 0,
+    "daemon-impl": 0,
+    "web-impl": 0,
+    "daemon-tests": 0,
+    "web-tests": 0,
+    "render-tests": 0,
+    "e2e-validate": 0,
+    "review": 1,
+    "doc-reconcile": 0,
+    "decide": 0
+  },
+  "completed_steps": [
+    "daemon-tests",
+    "render-tests",
+    "daemon-impl",
+    "web-impl",
+    "review",
+    "doc-reconcile"
+  ],
+  "step_started_at": {
+    "daemon-impl": "2026-12-18T09:35:19Z",
+    "web-impl": "2026-12-18T09:35:24Z",
+    "review": "2026-12-18T10:09:44Z",
+    "doc-reconcile": "2026-12-18T10:12:16Z"
+  },
+  "step_finished_at": {
+    "daemon-tests": "2026-12-18T09:35:26Z",
+    "render-tests": "2026-12-18T09:35:26Z",
+    "daemon-impl": "2026-12-18T09:39:08Z",
+    "web-impl": "2026-12-18T09:49:53Z",
+    "review": "2026-12-18T10:12:15Z",
+    "doc-reconcile": "2026-12-18T10:30:56Z"
+  },
+  "step_attempts": {
+    "daemon-tests": [
+      {
+        "start": null,
+        "finish": "2026-12-18T09:35:18Z",
+        "usage_finish": 4.0
+      }
+    ],
+    "render-tests": [
+      {
+        "start": null,
+        "finish": "2026-12-18T09:35:18Z",
+        "usage_finish": 4.0
+      }
+    ],
+    "daemon-impl": [
+      {
+        "start": "2026-12-18T09:35:19Z",
+        "finish": "2026-12-18T09:39:08Z",
+        "usage_start": 4.0,
+        "usage_finish": 4.0
+      }
+    ],
+    "web-impl": [
+      {
+        "start": "2026-12-18T09:35:24Z",
+        "finish": "2026-12-18T09:39:09Z",
+        "usage_start": 4.0,
+        "usage_finish": 4.0
+      }
+    ],
+    "review": [
+      {
+        "start": "2026-12-18T09:49:40Z",
+        "finish": "2026-12-18T09:55:24Z",
+        "usage_start": 4.0,
+        "usage_finish": 5.0
+      },
+      {
+        "start": "2026-12-18T10:09:44Z",
+        "finish": "2026-12-18T10:12:12Z",
+        "usage_start": 5.0,
+        "usage_finish": 5.0
+      }
+    ],
+    "doc-reconcile": [
+      {
+        "start": "2026-12-18T10:12:16Z",
+        "finish": "2026-12-18T10:30:56Z",
+        "usage_start": 5.0,
+        "usage_finish": 6.0
+      }
+    ]
+  },
+  "started_at": "2026-12-18T09:33:36Z",
+  "updated_at": "2026-12-18T10:30:56Z",
+  "gate_runs": [
+    {
+      "at": "2026-12-18T09:39:49Z",
+      "lock_wait": 1,
+      "seconds": 585,
+      "mode": "cycle",
+      "failed": []
+    },
+    {
+      "at": "2026-12-18T09:57:30Z",
+      "lock_wait": 1,
+      "seconds": 731,
+      "mode": "cycle",
+      "failed": []
+    },
+    {
+      "at": "2026-12-18T10:16:11Z",
+      "lock_wait": 1,
+      "seconds": 880,
+      "mode": "final",
+      "failed": []
+    }
+  ],
+  "review_parts": {
+    "1": [
+      "code",
+      "browser"
+    ],
+    "2": [
+      "code",
+      "browser"
+    ]
+  },
+  "review_verdicts": {
+    "1": "needs-changes",
+    "2": "approved"
+  },
+  "review_commits": {
+    "1": "e2eb9955f46301f4ce23385835af981f283e55bb",
+    "2": "c2d5b116f03defb4b31ee4aeb6f472b3f709b862"
+  },
+  "review_cycle": 2,
+  "hook_blocks": [
+    {
+      "at": "2026-12-18T09:57:13Z",
+      "role": "web-impl",
+      "checks": [
+        "log"
+      ],
+      "detail": "log: plans/sweep-2026-12-18-1/web-implementation.md has no commit since your last change to the files you own (8cce1442 fix(sweep-2026-12-18-1): unique id per diff v"
+    }
+  ],
+  "closes_issues": []
+}

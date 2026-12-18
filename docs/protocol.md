@@ -1349,8 +1349,8 @@ Common to the two read endpoints: the **checkout** is the git top level of the s
 - `uncommitted` — the working tree against `HEAD`, plus every untracked, not-ignored file as an
   added file. With no commits yet, every file is added.
 - `branch` — the working tree against the merge base of `HEAD` and the default branch, plus
-  untracked files. The default branch is the first that resolves of `origin/HEAD`'s target, `main`,
-  `master`. When none resolves, when the current branch *is* the default branch, or when there is
+  untracked files. The default branch is the first that resolves of the local branch `origin/HEAD`'s target names, `main`,
+  `master`, then `origin/HEAD`'s target itself. When none resolves, when the current branch *is* the default branch, or when there is
   no merge base, `branch` compares against `HEAD` exactly as `uncommitted` does, and `base` says so.
 
 A rename appears only as git reports it (a staged `git mv`); an unstaged move reads as a deleted
@@ -1393,7 +1393,7 @@ at that content.
   "scope": "uncommitted",        // echoes the scope read
   "base": "HEAD (1a2b3c4)",      // string — display text naming what the scope compares against:
                                  //   uncommitted: "HEAD (<short sha>)", or "empty repository" with no commits;
-                                 //   branch: "main @ <short sha of the merge base>", or "HEAD (<short sha>) — already on main",
+                                 //   branch: "main @ <short sha of the merge base>" (or "origin/main @ <short sha>" when only origin has it), or "HEAD (<short sha>) — already on main",
                                  //   or "HEAD (<short sha>) — no default branch found"
   "fingerprint": "9f2c41d0",     // string — as the summary's for this scope
   "files": [                     // ordered by path; every changed file, never cut off

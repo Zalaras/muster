@@ -383,6 +383,71 @@ test.describe("viewer", () => {
     await expect(v.locator(".dv-summary")).toHaveText(/^0 files · \+0 −0 · against HEAD/);
   });
 
+  test("an ⓘ after Branch says it compares with the default branch, not the branch this one was made from, and names the base (R1, REQ-3)", async ({
+    page,
+    dashboard,
+  }) => {
+    await openDiff(dashboard, page, "diff-branch-only");
+    const v = await openViewer(page);
+    const info = v.getByRole("button", { name: "How Branch picks its base" });
+    await expect(info).toBeVisible();
+    const branch = v.getByRole("button", { name: "Branch", exact: true });
+    const [b, i] = await Promise.all([branch.boundingBox(), info.boundingBox()]);
+    if (!b || !i) throw new Error("no boxes");
+    expect(i.x).toBeGreaterThanOrEqual(b.x + b.width - 1);
+    const tip = (t: Locator) => [
+      expect(t.getByText(/default branch/)).toBeVisible(),
+      expect(t.getByText(/does not compare with the branch this one was made from/)).toBeVisible(),
+      expect(t.getByText(/Now: main @ [0-9a-f]+/)).toBeVisible(),
+    ];
+    await info.hover();
+    await Promise.all(tip(page.locator("body")));
+    await page.mouse.move(0, 0);
+    await expect(page.getByText(/default branch/)).toBeHidden();
+    await info.focus();
+    await Promise.all(tip(page.locator("body")));
+  });
+
+  test("reopening the viewer shows the scope last chosen, after switching to Claude and after a reload (R2, REQ-4)", async ({
+    page,
+    dashboard,
+  }) => {
+    await openDiff(dashboard, page, "diff");
+    let v = await openViewer(page);
+    await v.getByRole("button", { name: "Branch", exact: true }).click();
+    await mainheadSurfaceButton(page, "claude").click();
+    await expect(viewer(page)).toBeHidden();
+    v = await openViewer(page);
+    await expect(v.getByRole("button", { name: "Branch", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await page.reload();
+    await expect(diffButton(page)).toBeVisible();
+    v = await openViewer(page);
+    await expect(v.getByRole("button", { name: "Branch", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
+  test("a remembered scope with no changes still opens, reading No changes (R3, REQ-5)", async ({
+    page,
+    dashboard,
+  }) => {
+    await openDiff(dashboard, page, "diff-branch-only");
+    let v = await openViewer(page);
+    await v.getByRole("button", { name: "Uncommitted", exact: true }).click();
+    await mainheadSurfaceButton(page, "claude").click();
+    await expect(viewer(page)).toBeHidden();
+    v = await openViewer(page);
+    await expect(v.getByRole("button", { name: "Uncommitted", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(v.getByText("No changes", { exact: true })).toBeVisible();
+  });
+
   test("Unified is one column with both numbers, removed and added in their tokens (R8, REQ-12)", async ({
     page,
     dashboard,

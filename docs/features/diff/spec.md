@@ -20,38 +20,37 @@ The diff is of the git checkout the session's launch directory is in — the who
 where Claude has moved to
 (kb:adr/diff-follows-launch-directory-checkout). `Uncommitted` is the working tree against the last
 commit, untracked files included. `Branch` is the working tree against where the branch left the
-default branch; on the default branch, or with none found, it compares against the last commit and says so. A repository with no commits reads every
+default branch — the local one, or origin's only when there is no local one, never the branch this one was made from; an ⓘ beside `Branch` says so and names the base used. On the default branch, or with none found, it compares against the last commit and says so. A repository with no commits reads every
 file as added. A rename shows as `old → new` only as git reports it. The daemon
-reads git through its CLI and never writes to the repository (kb:adr/diff-read-only-git-cli). The
+reads git through its CLI, read-only (kb:adr/diff-read-only-git-cli). The
 diff is never cut off; an untracked file over 256 KiB or holding a NUL byte reads as binary, as
 does an image (kb:adr/diff-uncapped-first-pass).
 
 ## The button
 
-At the right end of the Focus pane's size row sits the diff button; the row grows no taller, and where the pane has no size note (docs, an ended session, the viewer itself) the row holds only
-the button. It reads the uncommitted counts (`8 files +51 −9`), or the branch counts prefixed
+The diff button ends the Focus pane's size row; where the pane has no size note the row holds only the button. It reads the uncommitted counts (`8 files +51 −9`), or the branch counts prefixed
 `branch ·` when only committed work differs, then `💬 n` while the session has open comments, then
 `View diff ›` — `Close diff ×` while the viewer is open. It is absent while the checkout is clean
 and no comment is open, and always when the launch directory is not in a git repository
-(kb:adr/diff-entry-button-in-size-row). The dashboard asks for the focused session's counts, and in Tiles every on-screen tile's, every
+(kb:adr/diff-entry-button-in-size-row). The dashboard polls the focused session's counts, and in Tiles every on-screen tile's, every
 5 s while the page is visible, so the button follows the checkout within ten
-seconds; an ended session shows it too, and it keeps its last counts while musterd cannot be
+seconds; an ended session shows it, and it keeps its last counts while musterd cannot be
 reached (kb:adr/diff-counts-polled-for-focused-session). Each tile's footer ends in the same chip, which opens the viewer inside the tile
 (kb:adr/diff-chip-in-tile-footer-polled-per-visible-tile).
 
 ## The viewer
 
 The button opens the viewer in place of the pane. While it is open no segment of the surface switch
-is selected; the button, the viewer's `Close diff viewer`, or Escape returns to the surface that was
-selected, and choosing a segment or a terminal shows that surface instead (kb:spec/surfaces). The viewer is per session and tab. It opens on `Uncommitted` when that has files, otherwise `Branch`, and states what
+is selected; the button, `Close diff viewer`, or Escape returns to the surface that was
+selected, and choosing a segment or a terminal shows that surface instead (kb:spec/surfaces). The viewer is per session and tab. It opens on the scope last chosen for that session, kept across a reload, or before any choice on `Uncommitted` when that has files, otherwise `Branch`, and states what
 it compares against.
 
 Each file is a section headed by its status, path and counts, folded by its header; a binary file
-reads `Binary file not shown`; a clean scope reads `No changes`. A Files list beside the diff jumps
+reads `Binary file not shown`; a clean scope `No changes`. A Files list beside the diff jumps
 to each file. `Unified` is one column with old and new line numbers; `Split` puts old left and new
 right with a change's rows lined up. A browser starts on Unified and remembers the chosen view.
 Where a removed line and its replacement are mostly the same, the differing words carry a stronger
-red or green in every view.
+colour in every view.
 
 ## Review
 
@@ -61,14 +60,13 @@ tick box, on its header and its Files row, is unchecked, mixed with `2/5`, or ch
 unticks every change in the file. The toolbar reads `6 / 17 changes reviewed` with `Reset`. A change
 map at the edge marks each change unreviewed, before, reviewed or commented, and jumps to it. With
 focus in the viewer and outside a text field, `j`/`k` move the current change, Space flips it, `x`
-ticks it and `Shift+X` ticks its file; Escape closes an open popover menu first, then a comment box, then a selection, then the viewer.
+ticks it and `Shift+X` ticks its file; Escape closes a popover menu, then a comment box, then a selection, then the viewer.
 
 ## Comments
 
 Hovering a line shows a `+`; clicking it, dragging from it, or clicking a line number and
 shift-clicking another opens a box headed `Commenting on lines 93–96`. A saved comment sits under
-its last line headed `Lines 93–96`, with Edit and Resolve; Resolve folds it with Reopen, and the
-opened folded row offers Delete. The `Comments (n)` tab lists open comments and jumps to each,
+its last line headed `Lines 93–96`, with Edit and Resolve; Resolve folds it with Reopen; opened, it offers Delete. The `Comments (n)` tab lists open comments and jumps to each,
 resolved ones under a closed `Resolved (n)`; every count shown is of open comments. A comment that
 cannot be saved keeps its box and text and reads `Not saved, musterd unreachable`.
 
@@ -90,11 +88,11 @@ A diff that cannot be read says `Couldn't read the diff: <reason>` with Refresh.
 
 Comments and ticks live on the session row, written one comment or one set of ticks at a time and
 never broadcast; another window sees them when it next opens or refreshes the diff, and two writes
-to one comment leave the later. They stay with an ended session and survive resume, reconcile and
+to one comment leave the later. They survive ending, resume, reconcile and
 restart; Remove deletes them with the row (kb:adr/diff-review-on-session-row-per-item-writes). No
 hook, status post or `/clear` touches them. They are never in an issue snapshot
-(kb:adr/issue-payload-allowlist-never-dump), and no diff line or comment text is logged.
+(kb:adr/issue-payload-allowlist-never-dump); no diff or comment text is logged.
 
 ## Does not
 
-Stage, commit, discard or edit; highlight syntax; diff arbitrary commits or added directories.
+Stage, commit, discard or edit; highlight syntax; diff arbitrary commits.
