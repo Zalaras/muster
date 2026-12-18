@@ -1,0 +1,29 @@
+{
+  "sweep": "sweep-2026-12-18",
+  "parallel": 1,
+  "started_at": "2026-12-18T09:31:09Z",
+  "updated_at": "2026-12-18T10:32:47Z",
+  "batches": [
+    {
+      "n": 1,
+      "name": "sweep-2026-12-18-1",
+      "entries": [
+        "e1",
+        "e2"
+      ],
+      "work_type": "full-stack",
+      "status": "landed",
+      "worktree": "/Users/damian/Documents/code/Projects/muster-sweep-2026-12-18-1",
+      "branch": "plan/sweep-2026-12-18-1",
+      "pid": 22647,
+      "log": "plans/sweep-2026-12-18/batch-1.log",
+      "started_at": "2026-12-18T09:31:31Z",
+      "finished_at": "2026-12-18T10:32:31Z",
+      "subject": "fix(diff): Branch compares with the local default branch; scope is kept",
+      "closes": [],
+      "landed_sha": "515da596",
+      "error": null,
+      "question": null
+    }
+  ]
+}
