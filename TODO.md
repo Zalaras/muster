@@ -184,13 +184,6 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
   scrollbar. Expected: one clickable mark per change, all inside the map box, at any change count.
   From `plans/diff-viewer/`.
 
-- [ ] **The branch diff compares against the remote's default branch, not the local one** — a
-  branch made from local `main` with unpushed commits shows those commits in its Branch diff.
-  Expected: the Branch diff compares against the local default branch, and the remote's only when
-  there is no local one; the viewer says which it used and that it is not the branch this one was
-  made from, as an ⓘ beside `Branch` (mockup B, `plans/diff-base/mockups/base-note.html`).
-  Filed 2026-12-18.
-
 - [ ] **The claude-version issue-capture spec sometimes sees status `unknown`** —
   `web/e2e/claude-version.spec.ts:57` expects the issue capture's `claudeCode.status` to be `below`
   and sometimes receives `unknown`; it went red once in a gate run and passed on re-run of the same
@@ -222,10 +215,6 @@ surface is not a `/fix`; `/fix` stops and says so, and the entry moves up a sect
 - [ ] **The plain-shell directory E2E test fails now and then** — the plain-shell directory test fails occasionally in scoped and full runs and passes on rerun. Expected: it passes every run. From `plans/sweep-2026-12-13-b-2/`.
 
 ## Tweaks
-
-- [ ] **The diff viewer forgets the chosen scope** — after choosing `Branch`, switching to
-  another surface and reopening the diff, it opens on `Uncommitted` again. Expected: reopening the
-  diff shows the scope last chosen for that session. Filed 2026-12-18.
 
 - [ ] **Models and efforts are not always listed in the same order** — the launch dialog lists
   models as sonnet, opus, haiku, fable. Expected: models always appear in the order haiku, sonnet,

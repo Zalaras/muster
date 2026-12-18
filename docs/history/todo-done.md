@@ -2831,6 +2831,13 @@ that the dashboard shows.
   not. Expected: a restart marks its cards busy like any other batch action, through one batch
   path. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
 
+- [x] **The branch diff compares against the remote's default branch, not the local one** ✅ done 2026-12-18 (plan `sweep-2026-12-18-1`, via `/fix`) — a
+  branch made from local `main` with unpushed commits shows those commits in its Branch diff.
+  Expected: the Branch diff compares against the local default branch, and the remote's only when
+  there is no local one; the viewer says which it used and that it is not the branch this one was
+  made from, as an ⓘ beside `Branch` (mockup B, `plans/diff-base/mockups/base-note.html`).
+  Filed 2026-12-18.
+
 ## Tweaks
 
 - [x] **Add mark unread right click option** ([#103](https://github.com/Zalaras/muster/issues/103)) ✅ done 2026-10-26 (plan `remove-unread-right-click-1`, via `/fix`) — There
@@ -2928,6 +2935,10 @@ that the dashboard shows.
 - [x] **The note route borrows ingest's request-size cap** ✅ done 2026-12-14 (plan `sweep-2026-12-13-b-7`, via `/fix`) — the note save route limits its request body with the hook ingest's 20 MiB cap, so changing ingest's cap changes the note route's. Expected: each route owns its own cap, sized for what it accepts. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
 
 - [x] **Two ways to run the open command** ✅ done 2026-12-14 (plan `sweep-2026-12-13-b-7`, via `/fix`) — the daemon runs the `-open-cmd` program once to open the dashboard at startup and again, separately, for terminal links, each with its own timeout, and the default `open` is spelled in two places. Expected: one opener with one default that both use. From the isolation audit (`plans/_audit/isolation-2026-12/report.md`). Filed 2026-12-13.
+
+- [x] **The diff viewer forgets the chosen scope** ✅ done 2026-12-18 (plan `sweep-2026-12-18-1`, via `/fix`) — after choosing `Branch`, switching to
+  another surface and reopening the diff, it opens on `Uncommitted` again. Expected: reopening the
+  diff shows the scope last chosen for that session. Filed 2026-12-18.
 
 ## Features
 
