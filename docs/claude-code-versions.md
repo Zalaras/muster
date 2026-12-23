@@ -1,6 +1,6 @@
 # Claude Code versions
 
-**Verified range: <!-- versions:range -->2.1.246–2.1.355<!-- /versions:range --> —
+**Verified range: <!-- versions:range -->2.1.246–2.1.357<!-- /versions:range --> —
 declared in `internal/claudecode/observed_versions.txt` and asserted by `make canary`.**
 
 Versions `make canary` has gone green on (one row per green run outside the range, appended
@@ -43,6 +43,7 @@ by `go run ./tools/versions bump`; this table is generated — edit the record, 
 | 2.1.346 | 2026-12-12 | make canary |
 | 2.1.352 | 2026-12-18 | make canary |
 | 2.1.355 | 2026-12-22 | make canary |
+| 2.1.357 | 2026-12-23 | make canary |
 <!-- /versions:table -->
 
 ## Why a range, not a pin
